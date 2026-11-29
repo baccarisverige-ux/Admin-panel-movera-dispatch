@@ -11,6 +11,7 @@ import { zoneFilterOf } from "./zoneFilter";
 import { deskCall, settingsIssue } from "./supportDesk";
 import { adminLabel } from "./format";
 import { inboxPath, joinInboxPages, waitingSinceText } from "./supportInbox";
+import { isDeletionTicket, openSinceText } from "./deletedAccounts";
 
 /**
  * Live builds only (contract v0.9.0 §16; v0.18.15 §37 support desk, owner 2026-11-02 decisions/other-support-promos.md
@@ -32,8 +33,15 @@ export const TOPIC_CODES = Object.keys(CATEGORY_LABEL);
 const STATUS_LABEL: Record<SupportTicket["status"], string> = { open: "New", pending: "Waiting for them", resolved: "Solved", closed: "Closed" };
 
 export function categoryLabel(code: string): string {
+  // v0.18.188 (contract.json#deletionFollowUp.adminTicket): the server-only follow-up topic, never in TOPIC_CODES.
+  if (isDeletionTicket(code)) return tr("Account deleted");
   const label = CATEGORY_LABEL[code];
   return label ? tr(label as Parameters<typeof tr>[0]) : code;
+}
+
+/** v0.18.188: the red "Account deleted" mark with the open-since age (deletion follow-up tickets). */
+function DeletionMark({ createdAt }: { createdAt: string }) {
+  return <b className="danger-text" data-testid="ticket-deletion-mark">{tr("Account deleted")} · {openSinceText(createdAt, new Date())}</b>;
 }
 
 function when(iso: string): string {
@@ -230,7 +238,7 @@ export function LiveSupport() {
                     <button type="button" className="link-action" data-command="admin.ticket.view" onClick={() => { setSelected(item.ticketId); setNotice(""); setError(null); }}>
                       <b>{item.subject}</b>
                       <small>
-                        {categoryLabel(item.category)} · {item.openedBy === "rider" ? tr("Rider") : tr("Driver")} · {tr(STATUS_LABEL[item.status] as Parameters<typeof tr>[0])} · {when(item.updatedAt)}
+                        {isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)} · {item.openedBy === "rider" ? tr("Rider") : tr("Driver")} · {tr(STATUS_LABEL[item.status] as Parameters<typeof tr>[0])} · {when(item.updatedAt)}
                         {item.assignedTo ? <> · {adminLabel(item.assignedTo.name)}</> : null}
                         {item.late?.reply || item.late?.solve ? <> · <b className="danger-text">{tr("Late")}</b></> : null}
                         {waiting ? <> · <span data-testid="live-ticket-waiting">{waiting}</span></> : null}
@@ -244,6 +252,7 @@ export function LiveSupport() {
               {current && ticket ? (
                 <article className="panel" data-testid="live-ticket">
                   <h3>{ticket.subject}</h3>
+                  {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} /><br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
                   <p className="op-help">
                     {categoryLabel(ticket.category)} · {ticket.openedBy === "rider" && ticket.riderId ? <Link to={`/riders/${ticket.riderId}`}>{tr("Rider")} {ticket.riderId}</Link> : ticket.driverId ? <Link to={`/drivers/${ticket.driverId}`}>{tr("Driver")} {ticket.driverId}</Link> : null}
                     {ticket.tripId ? <> · <Link to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
@@ -281,6 +290,7 @@ export function LiveSupport() {
                     <button type="button" className="secondary-btn" data-command="admin.support.assign" disabled={othersClaim || busy || !assignee || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("assign", { adminId: assignee === "-" ? null : assignee, reason: reason.trim() }, tr("Ticket handed over."))}>{tr("Assign")}</button>
                     <label className="field">{tr("Topic")}
                       <select aria-label={tr("Ticket topic")} value={ticket.category} disabled={othersClaim || busy} onChange={(event) => desk("topic", { category: event.target.value }, tr("Topic changed to {0}.", [categoryLabel(event.target.value)]))} data-command="admin.ticket.topic">
+                        {isDeletionTicket(ticket.category) ? <option value={ticket.category}>{categoryLabel(ticket.category)}</option> : null}
                         {TOPIC_CODES.map((code) => <option key={code} value={code}>{categoryLabel(code)}</option>)}
                       </select>
                     </label>

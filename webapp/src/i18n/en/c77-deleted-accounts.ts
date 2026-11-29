@@ -1,0 +1,23 @@
+/** en dictionary, area c77-deleted-accounts: People › Deleted accounts and the Support mark of the account_deletion follow-up ticket (contract v0.18.188 contract.json#deletionFollowUp; owner 2026-11-29 "safe way", "add a section in admin for drivers' and riders' deleted account history"). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+export const enC77DeletedAccounts = {
+  "Deleted accounts": "Deleted accounts",
+  "Every account deletion of drivers and riders. The phone number is never shown; after the erase only the anonymised id and the dates.": "Every account deletion of drivers and riders. The phone number is never shown; after the erase only the anonymised id and the dates.",
+  "Follow-up only: the deletion cannot be blocked or undone from here.": "Follow-up only: the deletion cannot be blocked or undone from here.",
+  "Started by": "Started by",
+  "Kept by law": "Kept by law",
+  "Follow-up ticket": "Follow-up ticket",
+  "Personal data erased on {0}": "Personal data erased on {0}",
+  "Closed, pending erase ({0} days left)": "Closed, pending erase ({0} days left)",
+  "An admin": "An admin",
+  "The driver in the app": "The driver in the app",
+  "The rider in the app": "The rider in the app",
+  "Trips: {0}": "Trips: {0}",
+  "Earnings: {0}": "Earnings: {0}",
+  "Wallet: {0}": "Wallet: {0}",
+  "Debts: {0}": "Debts: {0}",
+  "Open {0} days": "Open {0} days",
+  "Open {0} h": "Open {0} h",
+  "Account deleted": "Account deleted",
+  "No deleted accounts.": "No deleted accounts.",
+  "Live data only: sign in to the Movera server to see the deleted accounts.": "Live data only: sign in to the Movera server to see the deleted accounts.",
+};
