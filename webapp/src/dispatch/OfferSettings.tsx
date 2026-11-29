@@ -1,9 +1,10 @@
-import { CreditCard, EyeOff, HandCoins, MessageSquareText, Percent, RotateCcw } from "lucide-react";
+import { ArrowUpCircle, CreditCard, EyeOff, HandCoins, MessageSquareText, Percent, RotateCcw } from "lucide-react";
 import { Card, Choice, Num, Row, Switch } from "./fields";
 import { CANCEL_RATE_DRIVER_TEXT, EXCLUSIVE_REASON_MAX, EXCLUSIVE_REASONS, OFFER_CARD_DETAILS, type OfferCardDetails } from "./offers";
 import { raiseFactorField, raiseFactorLabel } from "./offerRules";
 import type { CountryDispatch, ZoneDispatch } from "./rules";
 import { tr, trn, trx } from "../i18n";
+import { UPGRADE_CATEGORIES, UPGRADE_VALIDITY_RANGE, upgradeOfferDefault, upgradeStepOf } from "./upgradeOffer";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean };
 
@@ -39,6 +40,37 @@ export function RaiseLimitCard({ zone, onChange, disabled }: Props) {
       <Row info="dispatch.offerCard.highestPriceARiderCanOffer" label={tr("Highest price a rider can offer")} help={tr("For example 2× on a trip booked at 200: at most 400. From {0} to {1}.", [raiseFactorLabel(low), raiseFactorLabel(high)])}>
         <Num label={tr("Rider raise limit")} value={factor} unit="×" min={low} max={high} step={step} disabled={disabled} onChange={(maxFactor) => onChange({ ...zone, raisePrice: { maxFactor: Math.round(maxFactor * 10) / 10 } })} />
       </Row>
+    </Card>
+  );
+}
+
+/**
+ * v0.18.186 (contract.json#upgradeWhileSearching; owner 2026-11-29 "Everything now", upgrade rule and correction "Premium
+ * ask to add money"): while a pay-in-car ride searches, the rider gets a short-lived price to switch to a higher category
+ * (or, for some categories, to add price). Per zone or the country standard; the start minute is the upgrade waiting step.
+ */
+export function UpgradeOfferCard({ zone, onChange, disabled }: Props) {
+  const offer = zone.upgradeOffer ?? upgradeOfferDefault();
+  const set = (patch: Partial<typeof offer>) => onChange({ ...zone, upgradeOffer: { ...offer, ...patch } });
+  const options = (from: string) => [
+    { id: "next", label: tr("Next higher price") },
+    { id: "raise", label: tr("Add price (same category)") },
+    { id: "none", label: tr("No offer") },
+    ...UPGRADE_CATEGORIES.filter((c) => c.id !== from).map((c) => ({ id: c.id, label: c.label })),
+  ];
+  return (
+    <Card title={tr("Upgrade while searching")} tone="green" icon={<ArrowUpCircle size={18} />} help={tr("While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.")}>
+      <div data-testid="dx-upgrade-offer">
+        <Row info="dispatch.upgrade.on" label={tr("Upgrade offer")} on={offer.on} disabled={disabled} onToggle={(on) => set({ on })} />
+        <Row info="dispatch.upgrade.validitySeconds" label={tr("Offer valid (s)")} help={tr("How long the price holds. From {0} to {1} s.", [String(UPGRADE_VALIDITY_RANGE.min), String(UPGRADE_VALIDITY_RANGE.max)])}>
+          <Num label={tr("Offer valid (s)")} value={offer.validitySeconds} unit="s" min={UPGRADE_VALIDITY_RANGE.min} max={UPGRADE_VALIDITY_RANGE.max} step={5} disabled={disabled} onChange={(validitySeconds) => set({ validitySeconds: Math.round(validitySeconds) })} />
+        </Row>
+        {UPGRADE_CATEGORIES.map((c) => (
+          <Row key={c.id} info={`dispatch.upgrade.ladder.${c.id}`} label={tr("Booked {0}", [c.label])}>
+            <Choice label={tr("Offer for {0}", [c.label])} value={upgradeStepOf(offer, c.id)} disabled={disabled} onChange={(to) => set({ ladder: { ...offer.ladder, [c.id]: to } })} options={options(c.id)} />
+          </Row>
+        ))}
+      </div>
     </Card>
   );
 }

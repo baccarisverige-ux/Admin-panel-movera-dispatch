@@ -31,6 +31,7 @@ import { INCIDENT_OPS_KEY, caseOf, emptyIncidentOps, normalizeIncidentOps, type 
 import { answerLabel, asRideChecks, followText, isRed, reasonText, shiftOf, shifted, triggerLabel } from "../safety/rideCheck";
 import {
   TRIP_OPS_KEY,
+  categoryLabel,
   callsOf,
   canSeePrivate,
   chatOf,
@@ -493,6 +494,16 @@ export function TripPage() {
               {facts.waiting.paidMinutes !== null ? <div><dt>{tr("Paid waiting")}</dt><dd data-testid="trip-paid-minutes">{trn("{0} min", facts.waiting.paidMinutes)}</dd></div> : null}
               {facts.waiting.noShowFeeMinor !== null ? <div><dt>{tr("No-show fee")}</dt><dd>{liveMoney(facts.waiting.noShowFeeMinor)}{facts.waiting.noShowDriverShareMinor !== null ? ` · ${tr("driver gets {0}", [liveMoney(facts.waiting.noShowDriverShareMinor)])}` : ""}</dd></div> : null}
             </dl>
+          ) : null}
+          {facts?.upgrade ? (
+            <div className="op-cash" data-testid="trip-upgrade-box">
+              {/* v0.18.186 (contract.json#upgradeWhileSearching.admin): the rider upgraded while searching. */}
+              <b>{tr("Upgraded while searching")}</b>
+              <dl className="op-split-lines">
+                <div><dt>{tr("From → to")}</dt><dd data-testid="trip-upgrade">{`${categoryLabel(facts.upgrade.fromCategoryId)} → ${categoryLabel(facts.upgrade.toCategoryId)}`}</dd></div>
+                <div><dt>{tr("Time")}</dt><dd>{new Date(facts.upgrade.at).toLocaleString()}</dd></div>
+              </dl>
+            </div>
           ) : null}
           {facts?.pin ? (
             <div className="op-cash" data-testid="trip-pin-box">
