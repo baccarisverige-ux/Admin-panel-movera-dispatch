@@ -898,6 +898,18 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/sessions/sign-out`, { ...(one ? { sessionId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
       return done("Saved.");
     }
+    // v0.18.189 (contract.json#biometricSignIn.admin): revoke one Face ID phone ({ deviceId }) or every one ({ all: true })
+    // of a rider / driver, with the admin's reason (live/LiveBiometricDevices.tsx).
+    if (input.action === "admin.rider.biometricRevoke" || input.action === "admin.driver.biometricRevoke") {
+      const { deviceId, all } = (input.value ?? {}) as { deviceId?: unknown; all?: unknown };
+      const reason = (input.reason ?? "").trim();
+      if (!reason) throw new ApiError(400, tr("Write a reason."), { code: "invalid_request", reason: "reason_required", retryable: false });
+      const one = typeof deviceId === "string" && deviceId ? deviceId : undefined;
+      if (!one && all !== true) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", reason: "device_or_all", retryable: false });
+      const list = input.action === "admin.rider.biometricRevoke" ? "riders" : "drivers";
+      await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/biometric-devices/revoke`, { ...(one ? { deviceId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
+      return done("Saved.");
+    }
     // v0.18.29 A2 (fix job 0) (owner G16 Q16-2): Warn → Pause → Ban with the admin's reason; level none clears it.
     if (input.action === "admin.rider.moderate") {
       const { level, pauseDays } = (input.value ?? {}) as { level?: string; pauseDays?: number };

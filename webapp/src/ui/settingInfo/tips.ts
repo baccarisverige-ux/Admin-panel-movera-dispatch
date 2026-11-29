@@ -373,6 +373,22 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On for Sweden: rider Sara types +46 70 123 45 67 and gets an SMS with the words Movera: din inloggningskod är 482193.",
     "Off: no real person can sign in, no SMS is sent; On: every real number of this country can ask for a code, up to the daily limit.",
   ),
+  "tips.biometricSignIn.enabled": t(
+    "After one SMS sign-in, a rider or driver can turn on Face ID (Touch ID, or the fingerprint or face unlock on Android) and then signs in with it, with no new SMS. Off: every sign-in needs an SMS code; the phones that use Face ID are asked for SMS at their next sign-in.",
+    `${STANDARD_ONLY} Rider and driver apps (iPhone and Android, not the web), numbers of this country. Nothing biometric leaves the phone: Movera keeps only a random key.`,
+    "On or off.",
+    "On.",
+    "On for Sweden: rider Sara signs in once with an SMS code, taps Ja on Använd Face ID nästa gång?, and from then on opens the app with her face.",
+    "Off: everyone signs in with an SMS code each time a session ends; On: an SMS is needed only the first time on each phone.",
+  ),
+  "tips.biometricSignIn.maxAgeDays": t(
+    "How many days a phone may keep signing in with Face ID without a new SMS sign-in. Empty (no limit) is the owner's rule: SMS only the first time.",
+    `${STANDARD_ONLY} Rider and driver apps: past the limit the app asks for an SMS code once, then Face ID works again.`,
+    "No limit, or 1 to 365 days, whole numbers.",
+    "No limit.",
+    "30: a driver who signed in by SMS on 1 March and uses Face ID every day is asked for an SMS code once on 31 March.",
+    "1: an SMS almost every day, Face ID saves little; no limit: never another SMS on that phone unless something changes (sign-out, a new face, an admin revokes it).",
+  ),
   "tips.smsSignIn.dailyCap": t(
     "The most sign-in SMS sent to this country's numbers in 24 hours. It protects against someone making the server send thousands of paid SMS. At the limit new sign-in codes stop and an alert opens; from 80 % an earlier alert warns.",
     `${STANDARD_ONLY} Rider and driver apps: at the limit they say We cannot send more SMS codes right now. Admins get the alert (System) when the System health alert is on for the country. Test numbers are never counted.`,

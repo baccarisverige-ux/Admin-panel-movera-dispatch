@@ -1,0 +1,41 @@
+import { ScanFace } from "lucide-react";
+import { BIOMETRIC_MAX_AGE, type BiometricSignIn } from "../config/biometricSignIn";
+import { tr, trn } from "../i18n";
+import { SettingInfo } from "../ui/SettingInfo";
+import { NumberField } from "./NumberField";
+
+type Props = { value: BiometricSignIn; saved: BiometricSignIn; canEdit: boolean; onStandard: boolean; onChange: (value: BiometricSignIn) => void };
+
+/**
+ * Contract v0.18.189 (contract.json#biometricSignIn; owner 2026-11-29 "Build now", "SMS only the first time to sign in"):
+ * Pricing › Tips & limits › "Face ID sign-in" — on/off for one country and the days a phone may go without an SMS
+ * sign-in (CountryRules.biometricSignIn), on the country Standard only; read-only on a zone. Default on, no limit.
+ */
+export function BiometricSignInCard({ value, saved, canEdit, onStandard, onChange }: Props) {
+  const editable = canEdit && onStandard;
+  const limited = value.maxAgeDays !== null;
+  return (
+    <div className="fee-card" data-testid="biometric-sign-in">
+      <div>
+        <strong>{trn("{0} Face ID sign-in", <ScanFace size={14} aria-hidden="true" />)}</strong>
+        <small>{tr("On: after one SMS sign-in, riders and drivers can sign in with Face ID, Touch ID or the phone's fingerprint, with no new SMS. Off: every sign-in needs an SMS code and the phones that use it are asked for SMS at their next sign-in. Nothing biometric leaves the phone.")}</small>
+        {!onStandard ? <small className="dx-note">{tr("Set for the whole country: choose the country Standard at the top to change it.")}</small> : null}
+      </div>
+      <label className="mini-switch big">
+        <input type="checkbox" aria-label={tr("Face ID sign-in")} data-testid="biometric-sign-in-on" checked={value.enabled} disabled={!editable} onChange={(event) => onChange({ ...value, enabled: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.enabled" label={tr("Face ID sign-in")} />
+        <span aria-hidden="true"><i /></span>
+        {value.enabled ? tr("On") : tr("Off")}
+      </label>
+      <label className="mini-switch">
+        <input type="checkbox" aria-label={tr("Ask for SMS again after some days")} data-testid="biometric-sign-in-limit" checked={limited} disabled={!editable} onChange={(event) => onChange({ ...value, maxAgeDays: event.target.checked ? 30 : null })} /><SettingInfo id="tips.biometricSignIn.maxAgeDays" label={tr("Ask for SMS again after some days")} />
+        <span aria-hidden="true"><i /></span>
+        {limited ? tr("Ask for SMS again after some days") : tr("No limit: SMS only the first time")}
+      </label>
+      {limited ? (
+        <div data-testid="biometric-sign-in-days">
+          <NumberField info="tips.biometricSignIn.maxAgeDays" label={tr("Days without SMS, at most")} value={value.maxAgeDays ?? 30} step={1} min={BIOMETRIC_MAX_AGE.min} max={BIOMETRIC_MAX_AGE.max} disabled={!editable} changed={value.maxAgeDays !== saved.maxAgeDays} onChange={(days) => onChange({ ...value, maxAgeDays: Math.round(days) })} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

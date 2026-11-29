@@ -1,0 +1,86 @@
+/**
+ * Contract v0.18.189 (contract.json#biometricSignIn; owner 2026-11-29 "Build now", "SMS only the first time to sign in"):
+ * Pricing › Tips & limits › "Face ID sign-in" (CountryRules.biometricSignIn, country Standard only) and the Face ID card
+ * on the rider and driver pages (list, revoke one or all with a reason). Written before the code: none of it existed.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { BIOMETRIC_MAX_AGE, BIOMETRIC_SIGN_IN_DEFAULT, biometricSignInIssues, biometricSignInLines, biometricSignInOf } from "./biometricSignIn.ts";
+import { countryRulesOf, COUNTRY_RULES_PANEL_KEYS } from "../live/configDocs.ts";
+import { COUNTRY_WIDE_FIELDS, PRICING_FIELDS } from "./countrySettings.ts";
+import { ApiError } from "../api/httpClient.ts";
+import { commandById } from "../commands/registry.ts";
+import { createLiveAdminApi } from "../live/liveAdminApi.ts";
+import { LIVE_COMMANDS } from "../live/liveCommands.ts";
+import { BIOMETRIC_PERMISSIONS, biometricDevicesPath, biometricLine } from "../live/biometricDevices.ts";
+import type { LiveClient } from "../live/session.ts";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
+import { enC78Biometric } from "../i18n/en/c78-biometric.ts";
+
+const src = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+type Bio = { configDefaults: { biometricSignIn: { enabled: boolean; maxAgeDays: number | null } }; biometricSignIn: { maxAgeDaysRange: [number, number]; permissions: Record<string, string>; routes: Record<string, string> } };
+const C = JSON.parse(src("../../../contracts/contract.json")) as Bio;
+
+test("defaults and range are the contract's (on, no limit; 1-365)", () => {
+  assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C.configDefaults.biometricSignIn);
+  assert.deepEqual([BIOMETRIC_MAX_AGE.min, BIOMETRIC_MAX_AGE.max], C.biometricSignIn.maxAgeDaysRange);
+  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null });
+  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30 }), { enabled: false, maxAgeDays: 30 });
+  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null });
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400 }).length, 1);
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null }), []);
+});
+
+test("save dialog lines and the document written (only when not the default, or already stored)", () => {
+  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null }, { enabled: false, maxAgeDays: 30 }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
+  const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
+  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null } }, null)["biometricSignIn"], undefined);
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null } }, { biometricSignIn: { enabled: false, maxAgeDays: null } })["biometricSignIn"], { enabled: true, maxAgeDays: null });
+  assert.ok((COUNTRY_RULES_PANEL_KEYS as readonly string[]).includes("biometricSignIn"));
+  assert.ok((COUNTRY_WIDE_FIELDS as readonly string[]).includes("biometricSignIn") && (PRICING_FIELDS as readonly string[]).includes("biometricSignIn"));
+  assert.match(src("../pricing/CountryExtrasPanel.tsx"), /<BiometricSignInCard /);
+});
+
+test("revoke commands: live, reason, the contract's permissions and paths", async () => {
+  for (const [id, permission] of [["admin.rider.biometricRevoke", C.biometricSignIn.permissions["revokeRider"]], ["admin.driver.biometricRevoke", C.biometricSignIn.permissions["revokeDriver"]]] as const) {
+    assert.ok(LIVE_COMMANDS.has(id), `${id} is sent to the server`);
+    const spec = commandById(id);
+    assert.equal(spec?.permission, permission);
+    assert.equal(spec?.reason, true);
+  }
+  assert.equal(BIOMETRIC_PERMISSIONS.rider.read, C.biometricSignIn.permissions["listRider"]);
+  assert.equal(BIOMETRIC_PERMISSIONS.driver.read, C.biometricSignIn.permissions["listDriver"]);
+  assert.equal(biometricDevicesPath("rider", "rdr 1"), "/admin/riders/rdr%201/biometric-devices");
+  assert.equal(`GET ${biometricDevicesPath("driver", "{driverId}").replace("%7B", "{").replace("%7D", "}")}`, C.biometricSignIn.routes["listDriver"]);
+  const posts: Array<{ path: string; body: unknown }> = [];
+  const client = { baseUrl: "x", state: () => ({ accessToken: "a" }), admin: () => ({ adminId: "adm_1" }), subscribe: () => () => undefined, json: async () => ({ items: [] }), post: async (path: string, body: unknown) => { posts.push({ path, body }); return { revoked: 1, items: [] }; }, put: async () => ({}), del: async () => ({}) } as unknown as LiveClient;
+  const api = createLiveAdminApi(client);
+  const base = { before: "", after: "" };
+  await api.command({ ...base, action: "admin.rider.biometricRevoke", targetId: "rdr_1", reason: " Lost phone ", value: { deviceId: "dev-1234567890abcdef" } });
+  await api.command({ ...base, action: "admin.driver.biometricRevoke", targetId: "drv_1", reason: "Shared phone", value: { all: true } });
+  assert.deepEqual(posts, [
+    { path: "/admin/riders/rdr_1/biometric-devices/revoke", body: { deviceId: "dev-1234567890abcdef", reason: "Lost phone" } },
+    { path: "/admin/drivers/drv_1/biometric-devices/revoke", body: { all: true, reason: "Shared phone" } },
+  ]);
+  await assert.rejects(api.command({ ...base, action: "admin.rider.biometricRevoke", targetId: "rdr_1", reason: " ", value: { all: true } }), (e: unknown) => e instanceof ApiError && e.reason === "reason_required");
+  await assert.rejects(api.command({ ...base, action: "admin.rider.biometricRevoke", targetId: "rdr_1", reason: "Why", value: {} }), (e: unknown) => e instanceof ApiError && e.reason === "device_or_all");
+  assert.equal(posts.length, 2);
+});
+
+test("the card is on both pages; the method line; every text in sv / fr / en", () => {
+  assert.match(src("../pages/DriverDetailPage.tsx"), /<LiveBiometricDevices kind="driver"/);
+  assert.match(src("../pages/RiderDetailPage.tsx"), /<LiveBiometricDevices kind="rider"/);
+  assert.equal(biometricLine({ deviceId: "d", platform: "ios", kind: "face", createdAt: "", lastUsedAt: null, lastSmsAt: "" }), "iPhone · Face ID");
+  assert.equal(biometricLine({ deviceId: "d", platform: "ios", kind: "fingerprint", createdAt: "", lastUsedAt: null, lastSmsAt: "" }), "iPhone · Touch ID");
+  assert.equal(biometricLine({ deviceId: "d", platform: "android", kind: "fingerprint", createdAt: "", lastUsedAt: null, lastSmsAt: "" }), "Android · fingerprint");
+  for (const key of Object.keys(enC78Biometric)) {
+    assert.ok(key in en, key);
+    assert.ok((sv as Record<string, string>)[key] && (sv as Record<string, string>)[key] !== key, `sv ${key}`);
+    assert.ok((fr as Record<string, string>)[key] && (fr as Record<string, string>)[key] !== key, `fr ${key}`);
+  }
+  assert.equal((sv as Record<string, string>)["Face ID sign-in"], "Inloggning med Face ID");
+});

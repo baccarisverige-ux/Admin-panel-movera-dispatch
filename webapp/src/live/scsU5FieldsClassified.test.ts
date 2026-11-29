@@ -105,7 +105,7 @@ const countryInput = {
   driverPayChangeMax: settings.driverPayChangeMax, bonusCampaignMax: settings.bonusCampaignMax, personLimits: settings.personLimits,
   onTripMinDonePct: settings.onTripMinDonePct, chainLateFreeCancelMin: settings.chainLateFreeCancelMin, calls: settings.calls, chat: settings.chat,
   dontMatchAgain: settings.dontMatchAgain, walletCreditMax: settings.walletCreditMax, maxRiderDebt: settings.maxRiderDebt,
-  driverOwesLimit: settings.driverOwesLimit, driverPayRequest: settings.driverPayRequest, emergencyNumbers: settings.emergencyNumbers, sosContactsSms: settings.sosContactsSms, smsSignIn: settings.smsSignIn, riderFeeStripe: settings.riderFeeStripe,
+  driverOwesLimit: settings.driverOwesLimit, driverPayRequest: settings.driverPayRequest, emergencyNumbers: settings.emergencyNumbers, sosContactsSms: settings.sosContactsSms, smsSignIn: settings.smsSignIn, riderFeeStripe: settings.riderFeeStripe, biometricSignIn: settings.biometricSignIn,
 };
 
 /** The keys each admin publish of an app document passes to patchChanged (liveSettings.ts publishAppParts callers). */
@@ -147,7 +147,8 @@ const ENTRIES: Entry[] = [
     schema: "CountryRules",
     built: countryRulesOf("SE", "SEK", countryInput, null),
     // v0.18.184 (contract.json#smsProviders): providerOrder is written only when the admin picks a non-default order.
-    ownedWhenSet: ["smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder"],
+    // v0.18.189 (contract.json#biometricSignIn): written only when not the default (on, no limit) or already stored.
+    ownedWhenSet: ["smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays"],
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
     kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes"],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),

@@ -1,0 +1,37 @@
+import { tr } from "../i18n/core.ts";
+
+/**
+ * Contract v0.18.189 (contract.json#biometricSignIn; owner 2026-11-29 "Build now", "SMS only the first time to sign in.
+ * After Face ID is registered, no SMS is needed again"): CountryRules.biometricSignIn { enabled, maxAgeDays } of the
+ * COUNTRY STANDARD only. Never saved = on, no maximum age (configDefaults.biometricSignIn). Admin › Pricing ›
+ * Tips & limits › card "Face ID sign-in". maxAgeDays null = no limit; 1-365 = days since the last SMS sign-in on a phone.
+ */
+export type BiometricSignIn = { enabled: boolean; maxAgeDays: number | null };
+export const BIOMETRIC_SIGN_IN_DEFAULT: BiometricSignIn = { enabled: true, maxAgeDays: null };
+export const BIOMETRIC_MAX_AGE = { min: 1, max: 365 } as const;
+
+const ageOk = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= BIOMETRIC_MAX_AGE.min && value <= BIOMETRIC_MAX_AGE.max;
+
+/** The stored block; anything missing or wrong is the default (the server reads it the same way). */
+export function biometricSignInOf(raw: unknown): BiometricSignIn {
+  const value = (raw && typeof raw === "object" ? raw : {}) as { enabled?: unknown; maxAgeDays?: unknown };
+  return {
+    enabled: typeof value.enabled === "boolean" ? value.enabled : BIOMETRIC_SIGN_IN_DEFAULT.enabled,
+    maxAgeDays: ageOk(value.maxAgeDays) ? value.maxAgeDays : null,
+  };
+}
+
+/** What stops a save (the server would answer 400 invalid_document). */
+export function biometricSignInIssues(name: string, value: BiometricSignIn): string[] {
+  return value.maxAgeDays === null || ageOk(value.maxAgeDays) ? [] : [tr("{0} Face ID: days without SMS must be empty (no limit) or a whole number from {1} to {2}.", [name, BIOMETRIC_MAX_AGE.min, BIOMETRIC_MAX_AGE.max])];
+}
+
+const ageLabel = (days: number | null): string => (days === null ? tr("no limit") : tr("{0} days", [days]));
+
+/** The save dialog lines when the switch or the maximum age changes. */
+export function biometricSignInLines(before: BiometricSignIn, after: BiometricSignIn): string[] {
+  const lines: string[] = [];
+  if (before.enabled !== after.enabled) lines.push(tr("Face ID sign-in: {0} → {1}", [tr(before.enabled ? "on" : "off"), tr(after.enabled ? "on" : "off")]));
+  if (before.maxAgeDays !== after.maxAgeDays) lines.push(tr("Days without SMS: {0} → {1}", [ageLabel(before.maxAgeDays), ageLabel(after.maxAgeDays)]));
+  return lines;
+}

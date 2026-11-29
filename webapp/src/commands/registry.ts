@@ -134,6 +134,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.driver.bankReview", label: "Review driver bank details", reason: true, permission: "documents.approve" },
   { id: "admin.driver.note", label: "Save private driver note", reason: true, permission: "drivers.activate" },
   { id: "admin.driver.signOut", label: "Sign driver out", reason: true, permission: "drivers.activate" },
+  // v0.18.189 (contract.json#biometricSignIn.admin): revoke one or all Face ID phones of a driver.
+  { id: "admin.driver.biometricRevoke", label: "Revoke driver Face ID", reason: true, permission: "drivers.activate" },
   { id: "admin.driver.category", label: "Change driver category eligibility", reason: true, permission: "drivers.activate" },
   // v0.18.162 (contract.json#driverCountryFirst.adminSet): the driver page's Country field, the only admin change.
   { id: "admin.driver.country", label: "Change driver country", reason: true, permission: "drivers.activate" },
@@ -308,6 +310,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.rider.block", label: "Block rider", reason: true, permission: "riders.block" },
   { id: "admin.rider.unblock", label: "Unblock rider", reason: true, permission: "riders.block" },
   { id: "admin.rider.signOut", label: "Sign rider out", reason: true, permission: "riders.block" },
+  // v0.18.189 (contract.json#biometricSignIn.admin): revoke one or all Face ID phones of a rider.
+  { id: "admin.rider.biometricRevoke", label: "Revoke rider Face ID", reason: true, permission: "riders.block" },
   { id: "admin.rider.privacy", label: "Advance privacy request", reason: true, permission: "riders.block" },
   { id: "admin.rider.note", label: "Save private rider note", reason: true, permission: "support.reply" },
   { id: "admin.rider.promoAdd", label: "Add rider promotion", reason: true, permission: "riders.promotions" },
