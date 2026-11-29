@@ -77,3 +77,12 @@ export function openSinceText(createdAt: string, now: Date): string {
   if (days >= 1) return tr("Open {0} days", [days]);
   return tr("Open {0} h", [Math.floor(ms / 3_600_000)]);
 }
+
+/** contract.json#supportDesk.settings.defaults.deletionFollowUpDays (owner 2026-11-29 "Yes, 30 days alert"). */
+export const FOLLOW_UP_DAYS_DEFAULT = 30;
+
+/** The follow-up line on an account_deletion ticket (server fields followUpDueAt / late.followUp); null on other tickets. */
+export function followUpText(t: { followUpDueAt?: string; late?: { followUp?: boolean } }, date: (iso: string) => string): string | null {
+  if (!t.followUpDueAt) return null;
+  return t.late?.followUp ? tr("Overdue: follow up was due {0}", [date(t.followUpDueAt)]) : tr("Follow up by {0}", [date(t.followUpDueAt)]);
+}

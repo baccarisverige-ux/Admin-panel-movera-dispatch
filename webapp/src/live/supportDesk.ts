@@ -11,6 +11,9 @@ export function deskCall(ticketId: string, verb: "claim" | "leave" | "assign" | 
 /** Settings checks before Save (the server checks the same: contract.json#supportDesk.settings.limits). */
 export function settingsIssue(s: SupportSettings): string | null {
   if (!s.topics.some((t) => t.on)) return tr("At least one topic must be on.");
+  // v0.18.188 (contract.json#supportDesk.settings.limits): deletionFollowUpDays 1-365.
+  const days = s.deletionFollowUpDays;
+  if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > 365)) return tr("Deletion follow-up must be 1 to 365 days.");
   for (const r of s.replies ?? []) if (!r.title.trim() || !r.text.trim() || r.title.length > 80 || r.text.length > 2000) return tr("Each ready reply needs a title (up to 80) and a text (up to 2000).");
   for (const t of s.topics) {
     if (!Number.isInteger(t.firstReplyMin) || t.firstReplyMin < 1 || t.firstReplyMin > 10080) return tr("First answer must be 1 to 10080 minutes.");

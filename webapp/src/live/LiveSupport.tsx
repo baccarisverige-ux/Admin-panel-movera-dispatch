@@ -11,7 +11,7 @@ import { zoneFilterOf } from "./zoneFilter";
 import { deskCall, settingsIssue } from "./supportDesk";
 import { adminLabel } from "./format";
 import { inboxPath, joinInboxPages, waitingSinceText } from "./supportInbox";
-import { isDeletionTicket, openSinceText } from "./deletedAccounts";
+import { FOLLOW_UP_DAYS_DEFAULT, followUpText, isDeletionTicket, openSinceText } from "./deletedAccounts";
 
 /**
  * Live builds only (contract v0.9.0 §16; v0.18.15 §37 support desk, owner 2026-11-02 decisions/other-support-promos.md
@@ -70,9 +70,9 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
     setBusy(true);
     setError(null);
     try {
-      const { country: c, topics, replies } = current;
+      const { country: c, topics, replies, deletionFollowUpDays } = current;
       // Checker LOW: the revision read; someone else's newer save gives a clear error to reload.
-      await client.put(`/admin/support/settings`, { country: c, expectedRev: saved.data?.rev ?? 1, topics, replies: replies ?? [] });
+      await client.put(`/admin/support/settings`, { country: c, expectedRev: saved.data?.rev ?? 1, topics, replies: replies ?? [], ...(deletionFollowUpDays !== undefined ? { deletionFollowUpDays } : {}) });
       setDraft(null);
       setNotice(tr("Support settings saved."));
       void queryClient.invalidateQueries({ queryKey: ["live", "supportSettings", country] });
@@ -107,6 +107,11 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
             ))}
           </tbody>
         </table>
+        {/* v0.18.188 (owner 2026-11-29 "Yes, 30 days alert"; contract.json#deletionFollowUp.deadline). */}
+        <label className="field" data-testid="deletion-follow-up-days"><span>{tr("Deletion follow-up alert after (days)")}</span>
+          <input type="number" min={1} max={365} value={current.deletionFollowUpDays ?? FOLLOW_UP_DAYS_DEFAULT} onChange={(event) => patch({ deletionFollowUpDays: Number(event.target.value) })} />
+          <small className="op-help">{tr("An Account deleted ticket still open after this many days raises an alert in Alerts.")}</small>
+        </label>
         <h4>{tr("Ready replies")}</h4>
         <p className="op-help">{tr("Agents pick one, change it and send it. One list per language.")}</p>
         <ul className="pm-list" data-testid="live-support-replies">
@@ -240,7 +245,7 @@ export function LiveSupport() {
                       <small>
                         {isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)} · {item.openedBy === "rider" ? tr("Rider") : tr("Driver")} · {tr(STATUS_LABEL[item.status] as Parameters<typeof tr>[0])} · {when(item.updatedAt)}
                         {item.assignedTo ? <> · {adminLabel(item.assignedTo.name)}</> : null}
-                        {item.late?.reply || item.late?.solve ? <> · <b className="danger-text">{tr("Late")}</b></> : null}
+                        {item.late?.reply || item.late?.solve || item.late?.followUp ? <> · <b className="danger-text">{tr("Late")}</b></> : null}
                         {waiting ? <> · <span data-testid="live-ticket-waiting">{waiting}</span></> : null}
                       </small>
                     </button>
@@ -252,7 +257,7 @@ export function LiveSupport() {
               {current && ticket ? (
                 <article className="panel" data-testid="live-ticket">
                   <h3>{ticket.subject}</h3>
-                  {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} /><br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
+                  {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} />{followUpText(ticket, when) ? <><br /><b className={ticket.late?.followUp ? "danger-text" : undefined} data-testid="ticket-follow-up">{followUpText(ticket, when)}</b></> : null}<br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
                   <p className="op-help">
                     {categoryLabel(ticket.category)} · {ticket.openedBy === "rider" && ticket.riderId ? <Link to={`/riders/${ticket.riderId}`}>{tr("Rider")} {ticket.riderId}</Link> : ticket.driverId ? <Link to={`/drivers/${ticket.driverId}`}>{tr("Driver")} {ticket.driverId}</Link> : null}
                     {ticket.tripId ? <> · <Link to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}

@@ -9,7 +9,7 @@ import { ADMIN, API, TICKETS, fakeTripServer, signIn } from "./live-fake";
  */
 const ALL = { admin: { permissions: [...ADMIN.permissions, "support.reply", "riders.read", "drivers.read", "drivers.viewSensitive", "riders.viewSensitive"] } };
 const opened = new Date(Date.now() - 3 * 86_400_000 - 3_600_000).toISOString();
-const DELETION_TICKET = { ...TICKETS[0], ticketId: "TKDEL", tripId: undefined, openedBy: "driver", riderId: undefined, driverId: "D2847", category: "account_deletion", subject: "Radera mitt konto", status: "open", feedback: undefined, createdAt: opened, updatedAt: opened, lastMessageAt: opened };
+const DELETION_TICKET = { ...TICKETS[0], ticketId: "TKDEL", tripId: undefined, openedBy: "driver", riderId: undefined, driverId: "D2847", category: "account_deletion", subject: "Radera mitt konto", status: "open", feedback: undefined, createdAt: opened, updatedAt: opened, lastMessageAt: opened, followUpDueAt: new Date(Date.parse(opened) + 2 * 86_400_000).toISOString(), late: { reply: false, solve: false, followUp: true } };
 const DRIVERS = [
   { accountKind: "driver", accountId: "D2847", requestedAt: opened, startedBy: "person", status: "closed", eraseDueAt: new Date(Date.parse(opened) + 30 * 86_400_000).toISOString(), daysLeft: 27, firstName: "Ali", country: "SE", ticketId: "TKDEL", kept: { trips: 412, earningsEntries: 398, walletEntries: 0, debts: 1 } },
   { accountKind: "driver", accountId: "drv_01M5ERASED", requestedAt: "2026-10-01T08:00:00Z", startedBy: "person", status: "erased", eraseDueAt: "2026-10-31T08:00:00Z", erasedAt: "2026-10-31T09:00:00Z", country: "SE", ticketId: "TKOLD", kept: { trips: 57, earningsEntries: 55, walletEntries: 0, debts: 0 } },
@@ -36,6 +36,8 @@ test("support marks the deletion ticket with its age; the deleted accounts page 
   const ticket = page.getByTestId("live-ticket");
   await expect(ticket.getByTestId("ticket-deletion-mark")).toBeVisible();
   await expect(ticket).toContainText("Follow-up only: the deletion cannot be blocked or undone from here.");
+  // Owner "Yes, 30 days alert": past the Support setting the ticket says it is overdue (here a 2-day setting).
+  await expect(ticket.getByTestId("ticket-follow-up")).toContainText("Overdue: follow up was due");
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/03-admin-support-deletion-ticket-en.png` });
 
   await page.goto("/deleted-accounts");

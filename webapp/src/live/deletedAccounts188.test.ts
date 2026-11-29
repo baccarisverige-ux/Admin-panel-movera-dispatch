@@ -68,3 +68,30 @@ test("the page is in the menu; sv / fr / en texts", () => {
     assert.equal((fr as Record<string, string>)[key], f);
   }
 });
+
+test("owner \"Yes, 30 days alert\": the Support setting, the overdue mark on the ticket and the Alerts kind", async () => {
+  const { KINDS } = await import("../alerts/engine.ts");
+  const { LIVE_KIND_SOURCE } = await import("../alerts/reads.ts");
+  const { settingsIssue } = await import("./supportDesk.ts");
+  const { followUpText, FOLLOW_UP_DAYS_DEFAULT } = await import("./deletedAccounts.ts");
+  assert.equal(FOLLOW_UP_DAYS_DEFAULT, C.supportDesk.settings.defaults.deletionFollowUpDays);
+  assert.equal(FOLLOW_UP_DAYS_DEFAULT, 30);
+  const kind = KINDS.find((k) => k.id === "deletion_follow_up");
+  assert.ok(kind, "deletion_follow_up is an alert kind");
+  assert.equal(kind.group, C.alertDesk.kindGroups.deletion_follow_up);
+  assert.equal(kind.level, C.alertDesk.serverDetection.kindDefaults.deletion_follow_up.level);
+  assert.equal((LIVE_KIND_SOURCE as Record<string, unknown>).deletion_follow_up, "server");
+  const ENGINE = readFileSync(new URL("../alerts/engine.ts", import.meta.url), "utf8");
+  assert.match(ENGINE, /ref\.ticketId && alert\.kind === "deletion_follow_up"\) return `\/tickets\/\$\{ref\.ticketId\}`/);
+  const base = { country: "SE" as const, topics: [{ code: "help", on: true, firstReplyMin: 60, solveHours: 24 }] };
+  assert.equal(settingsIssue({ ...base, deletionFollowUpDays: 30 }), null);
+  assert.equal(settingsIssue({ ...base, deletionFollowUpDays: 0 }), "Deletion follow-up must be 1 to 365 days.");
+  assert.equal(settingsIssue({ ...base, deletionFollowUpDays: 366 }), "Deletion follow-up must be 1 to 365 days.");
+  const d = (iso: string) => iso.slice(0, 10);
+  assert.equal(followUpText({ followUpDueAt: "2026-12-29T10:00:00Z", late: { followUp: true } }, d), "Overdue: follow up was due 2026-12-29");
+  assert.equal(followUpText({ followUpDueAt: "2026-12-29T10:00:00Z", late: { followUp: false } }, d), "Follow up by 2026-12-29");
+  assert.equal(followUpText({}, d), null);
+  assert.match(SUPPORT, /deletionFollowUpDays/);
+  assert.match(SUPPORT, /followUpText\(ticket/);
+  for (const [key, s] of [["Account deletion follow-up overdue: {0}", "Uppföljning av raderat konto försenad: {0}"], ["Deletion follow-up alert after (days)", "Larm för uppföljning av raderat konto efter (dagar)"]] as const) assert.equal((sv as Record<string, string>)[key], s);
+});
