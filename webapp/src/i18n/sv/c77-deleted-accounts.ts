@@ -32,4 +32,5 @@ export const svC77DeletedAccounts: Record<keyof typeof enC77DeletedAccounts, str
   "Account deletion follow-up overdue: {0}": "Uppföljning av raderat konto försenad: {0}",
   "Open {0} days · {1}": "Öppet {0} dagar · {1}",
   "Follow-up ticket solved {0}": "Uppföljningsärendet löst {0}",
+  "Reactivated on {0}": "Återaktiverat {0}",
 };

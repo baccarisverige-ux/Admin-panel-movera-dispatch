@@ -30,4 +30,5 @@ export const enC77DeletedAccounts = {
   "Account deletion follow-up overdue: {0}": "Account deletion follow-up overdue: {0}",
   "Open {0} days · {1}": "Open {0} days · {1}",
   "Follow-up ticket solved {0}": "Follow-up ticket solved {0}",
+  "Reactivated on {0}": "Reactivated on {0}",
 };

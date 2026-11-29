@@ -9754,4 +9754,5 @@
 ["An Account deleted follow-up ticket still open after the days set in Support settings (default 30). Solved when the ticket is solved or closed. It never blocks or undoes the deletion.","An Account deleted follow-up ticket still open after the days set in Support settings (default 30). Solved when the ticket is solved or closed. It never blocks or undoes the deletion."],
 ["Account deletion follow-up overdue: {0}","Account deletion follow-up overdue: {0}"],
 ["Open {0} days · {1}","Open {0} days · {1}"],
-["Follow-up ticket solved {0}","Follow-up ticket solved {0}"]]
+["Follow-up ticket solved {0}","Follow-up ticket solved {0}"],
+["Reactivated on {0}","Reactivated on {0}"]]

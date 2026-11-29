@@ -13,7 +13,9 @@ export type DeletedAccount = {
   accountId: string;
   requestedAt: string;
   startedBy: "person" | "admin";
-  status: "closed" | "erased";
+  status: "closed" | "erased" | "reactivated";
+  /** v0.18.188 (contract.json#deletionFollowUp.reactivation): the driver signed in again within the window. */
+  reactivatedAt?: string;
   eraseDueAt: string;
   daysLeft?: number;
   erasedAt?: string;
@@ -45,6 +47,7 @@ export function deletedCsvName(kind: DeletedKind, today: string): string {
 
 /** The owner's words: closed (pending erase, N days left) or personal data erased on <date>. */
 export function deletedStatusText(row: DeletedAccount, date: (iso: string) => string): string {
+  if (row.status === "reactivated") return tr("Reactivated on {0}", [date(row.reactivatedAt ?? row.requestedAt)]);
   if (row.status === "erased") return tr("Personal data erased on {0}", [date(row.erasedAt ?? row.eraseDueAt)]);
   return tr("Closed, pending erase ({0} days left)", [row.daysLeft ?? 0]);
 }

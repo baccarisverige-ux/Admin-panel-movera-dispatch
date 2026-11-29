@@ -9754,4 +9754,5 @@
 ["An Account deleted follow-up ticket still open after the days set in Support settings (default 30). Solved when the ticket is solved or closed. It never blocks or undoes the deletion.","Un ticket de suivi Compte supprimé encore ouvert après les jours fixés dans les réglages du support (30 par défaut). Résolu quand le ticket est résolu ou fermé. Il ne bloque ni n'annule jamais la suppression."],
 ["Account deletion follow-up overdue: {0}","Suivi de compte supprimé en retard : {0}"],
 ["Open {0} days · {1}","Ouvert depuis {0} jours · {1}"],
-["Follow-up ticket solved {0}","Ticket de suivi résolu {0}"]]
+["Follow-up ticket solved {0}","Ticket de suivi résolu {0}"],
+["Reactivated on {0}","Réactivé le {0}"]]

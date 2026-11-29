@@ -95,3 +95,13 @@ test("owner \"Yes, 30 days alert\": the Support setting, the overdue mark on the
   assert.match(SUPPORT, /followUpText\(ticket/);
   for (const [key, s] of [["Account deletion follow-up overdue: {0}", "Uppföljning av raderat konto försenad: {0}"], ["Deletion follow-up alert after (days)", "Larm för uppföljning av raderat konto efter (dagar)"]] as const) assert.equal((sv as Record<string, string>)[key], s);
 });
+
+test("owner: a driver reactivated within 30 days shows \"Reactivated on <date>\" (status reactivated)", () => {
+  const d = (iso: string) => iso.slice(0, 10);
+  const r = row({ status: "reactivated", reactivatedAt: "2026-12-09T10:00:00Z", daysLeft: undefined });
+  assert.equal(deletedStatusText(r, d), "Reactivated on 2026-12-09");
+  assert.equal(deletedName(r), "Ali · drv_1");
+  assert.deepEqual(C.deletionFollowUp.reactivation.includes("Riders: unchanged"), true);
+  assert.equal((sv as Record<string, string>)["Reactivated on {0}"], "Återaktiverat {0}");
+  assert.equal((fr as Record<string, string>)["Reactivated on {0}"], "Réactivé le {0}");
+});

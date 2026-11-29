@@ -12,6 +12,7 @@ const opened = new Date(Date.now() - 3 * 86_400_000 - 3_600_000).toISOString();
 const DELETION_TICKET = { ...TICKETS[0], ticketId: "TKDEL", tripId: undefined, openedBy: "driver", riderId: undefined, driverId: "D2847", category: "account_deletion", subject: "Radera mitt konto", status: "open", feedback: undefined, createdAt: opened, updatedAt: opened, lastMessageAt: opened, followUpDueAt: new Date(Date.parse(opened) + 2 * 86_400_000).toISOString(), late: { reply: false, solve: false, followUp: true } };
 const DRIVERS = [
   { accountKind: "driver", accountId: "D2847", requestedAt: opened, startedBy: "person", status: "closed", eraseDueAt: new Date(Date.parse(opened) + 30 * 86_400_000).toISOString(), daysLeft: 27, firstName: "Ali", country: "SE", ticketId: "TKDEL", kept: { trips: 412, earningsEntries: 398, walletEntries: 0, debts: 1 } },
+  { accountKind: "driver", accountId: "D3011", requestedAt: "2026-11-10T08:00:00Z", startedBy: "person", status: "reactivated", eraseDueAt: "2026-12-10T08:00:00Z", reactivatedAt: "2026-11-18T07:30:00Z", firstName: "Bo", country: "SE", ticketId: "TKREACT", kept: { trips: 120, earningsEntries: 118, walletEntries: 0, debts: 0 } },
   { accountKind: "driver", accountId: "drv_01M5ERASED", requestedAt: "2026-10-01T08:00:00Z", startedBy: "person", status: "erased", eraseDueAt: "2026-10-31T08:00:00Z", erasedAt: "2026-10-31T09:00:00Z", country: "SE", ticketId: "TKOLD", kept: { trips: 57, earningsEntries: 55, walletEntries: 0, debts: 0 } },
 ];
 const RIDERS = [{ accountKind: "rider", accountId: "R501", requestedAt: "2026-11-20T10:00:00Z", startedBy: "person", status: "closed", eraseDueAt: "2026-12-20T10:00:00Z", daysLeft: 21, firstName: "Sara", country: "SE", kept: { trips: 9, earningsEntries: 0, walletEntries: 2, debts: 1 } }];
@@ -47,6 +48,7 @@ test("support marks the deletion ticket with its age; the deleted accounts page 
   await expect(list.locator("[data-deleted='D2847']")).toContainText("Closed, pending erase (27 days left)");
   await expect(list.locator("[data-deleted='D2847']")).toContainText("Trips: 412 · Earnings: 398 · Debts: 1");
   await expect(list.locator("[data-deleted='D2847'] a[href='/tickets/TKDEL']")).toBeVisible();
+  await expect(list.locator("[data-deleted='D3011']")).toContainText("Reactivated on");
   const erased = list.locator("[data-deleted='drv_01M5ERASED']");
   await expect(erased).toContainText("Personal data erased on");
   await expect(erased).not.toContainText("·  drv");
