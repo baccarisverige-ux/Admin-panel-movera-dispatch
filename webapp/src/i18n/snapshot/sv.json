@@ -9724,4 +9724,5 @@
 ["SMS company order","Ordning för sms-företag"],
 ["{0} only","Endast {0}"],
 ["{0}, then {1} (backup)","{0}, sedan {1} (reserv)"],
-["SMS company order: {0} → {1}","Ordning för sms-företag: {0} → {1}"]]
+["SMS company order: {0} → {1}","Ordning för sms-företag: {0} → {1}"],
+["The rider sends the link from the phone with WhatsApp or SMS, to the contacts he ticks; Movera sends nothing itself.","Resenären skickar länken från telefonen med WhatsApp eller sms till kontakterna hen kryssar i; Movera skickar inget själv."]]

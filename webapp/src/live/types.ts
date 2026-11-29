@@ -361,7 +361,7 @@ export type Rider = {
   language?: string;
   deletionRequestedAt?: string;
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own PIN choice. */
-  safety?: { pinAlways: boolean };
+  safety?: { pinAlways: boolean; tripShare?: boolean; tripShareAuto?: boolean };
 };
 
 /** GET /admin/payments (PaymentIntent; the cash week adds cashCollected and walletApplied). */

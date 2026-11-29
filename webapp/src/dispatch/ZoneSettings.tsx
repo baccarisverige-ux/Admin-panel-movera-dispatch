@@ -533,7 +533,7 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
       </Card>
       <RideCheckCard zone={zone} onChange={onChange} disabled={disabled} />
       {/* BQ-S10 (owner Q1 "admin on/off per zone", S10 Q6 default on; contract v0.18.116 contract.json#shareTrip): the rider document's shareTrip { on }. */}
-      <Card title={tr("Share trip link")} tone="green" icon={<Shield size={18} />} help={tr("During a trip the rider can send a live link to someone they trust. The page shows the car, the plate and the arrival time. The car’s position shows only while the rider is in the car, and never near the pickup, a stop or the drop-off. The link stops at drop-off.")}>
+      <Card title={tr("Share trip link")} tone="green" icon={<Shield size={18} />} help={tr("During a trip the rider can send a live link to someone they trust. The page shows the car, the plate and the arrival time. The car’s position shows only while the rider is in the car, and never near the pickup, a stop or the drop-off. The link stops at drop-off.") + " " + tr("The rider sends the link from the phone with WhatsApp or SMS, to the contacts he ticks; Movera sends nothing itself.")}>
         <Row info="dispatch.zone.ridersCanShareALiveTripLink" label={tr("Riders can share a live trip link")} help={tr("Off: the rider app hides Share trip and every live link of this zone stops. Usual value: on.")} on={zone.shareTrip?.on ?? CONFIG_DEFAULTS.shareTripOn} disabled={disabled} onToggle={(on) => onChange({ ...zone, shareTrip: { on } })} />
       </Card>
       {/* v0.18.158 (owner 2026-11-24 "Add to admin all kind of crash"; contract.json#crashCatcher.setting): crashReports { on } in each app document. */}

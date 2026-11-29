@@ -257,6 +257,9 @@ export type LiveRiderFacts = {
   walletByCurrency?: { amountMinor: number; currency: string }[];
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own "PIN on all my rides" (null from an older server). */
   pinAlways?: boolean | null;
+  /** v0.18.185 (contract.json#shareTripV3.preferences): Dela resestatus switches, read-only. */
+  tripShare?: boolean | null;
+  tripShareAuto?: boolean | null;
 };
 
 /** A trip row: a DemoRecord whose status is a contract TripStatus. */
