@@ -30,7 +30,7 @@ export const SETTINGS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Off: no rider sees the wallet (unless a zone override turns it on); On: the wallet shows.",
   ),
   "config.switch.pin": t(
-    "Decides nothing since v0.18.175. The rider app follows each zone's 'Rider PIN before Start' (Dispatch › Zone › Safety), and a rider can ask for a PIN on all his own rides.",
+    "Decides nothing since v0.18.182. The rider app follows each zone's 'Rider PIN before Start' (Dispatch › Zone › Safety), and a rider can ask for a PIN on all his own rides.",
     RIDER,
     "Read-only.",
     "On.",

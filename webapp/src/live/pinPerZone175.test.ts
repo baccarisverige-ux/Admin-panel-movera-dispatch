@@ -24,8 +24,8 @@ const RIDER_PAGE = readFileSync(new URL("../pages/RiderDetailPage.tsx", import.m
 const trip = (extra: Partial<Trip>): Trip => ({ tripId: "trp_1", status: "arrived", version: 3, zoneId: "Z001", categoryId: "economy", kind: "live", pickup: { address: "A", lat: 59.3, lng: 18 }, dropoff: { address: "B", lat: 59.31, lng: 18.01 }, stops: [], fare: { amountMinor: 10000, currency: "SEK" }, paymentMethod: "cash", updatedAt: "2026-11-28T10:00:00Z", ...extra }) as unknown as Trip;
 const rider = (extra: Partial<Rider>): Rider => ({ riderId: "rdr_1", firstName: "Anna", phone: "+46700000000", status: "active", version: 2, outstanding: null, ...extra }) as unknown as Rider;
 
-test("the admin carries contract 0.18.175 (pinPerZone)", () => {
-  assert.equal(C.version, "0.18.175");
+test("the admin carries contract 0.18.182 (job 0.18.175 pinPerZone)", () => {
+  assert.equal(C.version, "0.18.182");
   assert.equal(CONTRACT_VERSION, C.version);
   assert.deepEqual(C.pinPerZone.sources, ["zone", "rider", "both"]);
 });
@@ -53,7 +53,7 @@ test("Settings: the old PIN switch stays (Rule 21), relabelled, read-only, and i
   assert.ok(pin, "kept, not deleted");
   assert.equal(pin.label, "PIN (old — set per zone in Dispatch › Safety)");
   assert.match(CONFIG_PAGE, /item\.id === "pin"[\s\S]{0,400}data-testid="config-switch-old-pin"/);
-  assert.match(SETTING_INFO, /Decides nothing since v0\.18\.175/);
+  assert.match(SETTING_INFO, /Decides nothing since v0\.18\.182/);
 });
 
 test("texts sv / fr / en as the owner approved (plan A7)", () => {
