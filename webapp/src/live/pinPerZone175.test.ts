@@ -25,7 +25,7 @@ const trip = (extra: Partial<Trip>): Trip => ({ tripId: "trp_1", status: "arrive
 const rider = (extra: Partial<Rider>): Rider => ({ riderId: "rdr_1", firstName: "Anna", phone: "+46700000000", status: "active", version: 2, outstanding: null, ...extra }) as unknown as Rider;
 
 test("the admin carries contract 0.18.182 (job 0.18.175 pinPerZone)", () => {
-  assert.equal(C.version, "0.18.182");
+  assert.equal(C.version, "0.18.183");
   assert.equal(CONTRACT_VERSION, C.version);
   assert.deepEqual(C.pinPerZone.sources, ["zone", "rider", "both"]);
 });
