@@ -1,5 +1,5 @@
 {
-  "note": "v0.18.178 (contract.json#carCatalogue): a sample GET /driver/car-catalogue answer (3 of the 40 seed makes, a few models each) and the vehicle cases.",
+  "note": "v0.18.183 (contract.json#carCatalogue): a sample GET /driver/car-catalogue answer (3 of the 40 seed makes, a few models each) and the vehicle cases.",
   "catalogue": {
     "version": 1,
     "attribution": "Contains data from the European Environment Agency (EEA), CO2 monitoring of new passenger cars, CC BY 4.0.",
