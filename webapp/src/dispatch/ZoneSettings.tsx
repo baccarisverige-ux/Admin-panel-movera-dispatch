@@ -87,7 +87,7 @@ export function ZoneSettings(props: Props) {
   return <Alerts {...props} />;
 }
 
-function Modes({ zone, onChange, busy, disabled }: Props) {
+function Modes({ zone, onChange, busy, disabled, feeCategories }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
   const choose = zone.choose;
   return (
@@ -100,7 +100,7 @@ function Modes({ zone, onChange, busy, disabled }: Props) {
 
       <OfferCardSettings zone={zone} onChange={onChange} disabled={disabled} />
       <RaiseLimitCard zone={zone} onChange={onChange} disabled={disabled} />
-      <UpgradeOfferCard zone={zone} onChange={onChange} disabled={disabled} />
+      <UpgradeOfferCard zone={zone} onChange={onChange} disabled={disabled} categories={feeCategories} />
 
       <Card title={tr("Which mode runs")} tone="green" icon={<Gauge size={18} />} help={tr("Let the system choose by how busy the zone is, or choose yourself.")}>
         <Row info="dispatch.zone.howToChoose" label={tr("How to choose")}>

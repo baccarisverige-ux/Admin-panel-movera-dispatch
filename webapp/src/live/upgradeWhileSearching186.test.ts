@@ -5,7 +5,7 @@ import { dispatchDocumentOf } from "./configDocs.ts";
 import { rulesOfDispatch } from "./dispatchDoc.ts";
 import { zoneDefault } from "../dispatch/rules/defaults.ts";
 import { tripFacts } from "./liveAdminApi.ts";
-import { upgradeIssues, upgradeOfferDefault, upgradeOfferOf, upgradeStepOf } from "../dispatch/upgradeOffer.ts";
+import { upgradeCategoriesOf, upgradeIssues, upgradeOfferDefault, upgradeOfferOf, upgradeStepOf } from "../dispatch/upgradeOffer.ts";
 import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
@@ -56,4 +56,12 @@ test("trip facts: the server's TripProjection.upgrade shows on the trip page", (
   assert.deepEqual(tripFacts({ ...base, upgrade: { fromCategoryId: "economy", toCategoryId: "priority", at: "2026-11-29T10:00:00Z" } } as unknown as Trip).upgrade, { fromCategoryId: "economy", toCategoryId: "priority", at: "2026-11-29T10:00:00Z" });
   assert.equal(tripFacts(base as unknown as Trip).upgrade, null);
   assert.match(TRIP_PAGE, /data-testid="trip-upgrade"/);
+});
+
+test("the ladder lists the zone's real catalog (admin-added types too), the seed only without one", () => {
+  const zone = [{ id: "economy", label: "Movera" }, { id: "van_plus", label: "Van Plus" }];
+  assert.deepEqual(upgradeCategoriesOf(zone).map((c) => c.id), ["economy", "van_plus"]);
+  assert.deepEqual(upgradeCategoriesOf([]).map((c) => c.id), C.categories.seed);
+  assert.match(CARD, /categories=\{feeCategories\}|upgradeCategoriesOf\(categories\)/);
+  assert.match(ZONE, /<UpgradeOfferCard [^>]*categories=\{feeCategories\}/);
 });

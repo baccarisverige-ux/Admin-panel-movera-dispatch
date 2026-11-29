@@ -34,6 +34,11 @@ export function upgradeOfferOf(raw: unknown): UpgradeOffer {
 /** The categories the card lists: the contract seed, in its order. */
 export const UPGRADE_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = contract.categories.seed.map((id) => ({ id, label: (contract.categories.labels as Record<string, string>)[id] ?? id }));
 
+/** The rows of the ladder: the zone's catalog categories (Pricing), else the seed. */
+export function upgradeCategoriesOf(catalog: readonly { id: string; label: string }[] | undefined): ReadonlyArray<{ id: string; label: string }> {
+  return catalog && catalog.length ? catalog.map(({ id, label }) => ({ id, label })) : UPGRADE_CATEGORIES;
+}
+
 /** The offer of a booked category (missing = next). */
 export const upgradeStepOf = (offer: UpgradeOffer, categoryId: string): string => offer.ladder[categoryId] ?? "next";
 
