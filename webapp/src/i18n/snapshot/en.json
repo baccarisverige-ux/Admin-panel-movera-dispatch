@@ -9720,4 +9720,8 @@
 ["Already in the catalogue.","Already in the catalogue."],
 ["Already in the catalogue, hidden: use Show.","Already in the catalogue, hidden: use Show."],
 ["You need the right to edit vehicles.","You need the right to edit vehicles."],
-["This entry no longer exists.","This entry no longer exists."]]
+["This entry no longer exists.","This entry no longer exists."],
+["SMS company order","SMS company order"],
+["{0} only","{0} only"],
+["{0}, then {1} (backup)","{0}, then {1} (backup)"],
+["SMS company order: {0} → {1}","SMS company order: {0} → {1}"]]

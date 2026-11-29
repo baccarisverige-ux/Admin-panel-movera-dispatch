@@ -95,6 +95,7 @@ import { frC67SignupV2 } from "./fr/c67-signup-v2.ts";
 import { frC69GoogleRoadLines } from "./fr/c69-google-road-lines.ts";
 import { frC70PreferredAreas } from "./fr/c70-preferred-areas.ts";
 import { frC73CarCatalogue } from "./fr/c73-car-catalogue.ts";
+import { frC74SmsProviders } from "./fr/c74-sms-providers.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./fr/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -195,4 +196,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC69GoogleRoadLines,
   ...frC70PreferredAreas,
   ...frC73CarCatalogue,
+  ...frC74SmsProviders,
 };
