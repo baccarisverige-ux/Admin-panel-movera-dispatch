@@ -96,6 +96,7 @@ import { svC69GoogleRoadLines } from "./sv/c69-google-road-lines.ts";
 import { svC70PreferredAreas } from "./sv/c70-preferred-areas.ts";
 import { svC73CarCatalogue } from "./sv/c73-car-catalogue.ts";
 import { svC74SmsProviders } from "./sv/c74-sms-providers.ts";
+import { svC76BugTraces } from "./sv/c76-bug-traces.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -197,4 +198,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC70PreferredAreas,
   ...svC73CarCatalogue,
   ...svC74SmsProviders,
+  ...svC76BugTraces,
 };

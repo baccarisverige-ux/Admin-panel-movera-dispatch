@@ -14,11 +14,14 @@ test("Crashes & errors (live): a viewer reads GET /admin/errors, filters, marks 
   await page.getByRole("link", { name: "Crashes & errors", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Crashes & errors" })).toBeVisible();
   const table = page.locator(".errors-page table");
-  await expect(table.getByRole("row").nth(1)).toContainText("Server timeout");
-  await expect(table.getByRole("row").nth(2)).toContainText("Old rider error");
-  await page.getByLabel("App", { exact: true }).selectOption("rider");
-  await expect.poll(() => state.calls.some((call) => call.method === "GET" && call.path === "/api/v1/admin/errors?limit=200&app=rider")).toBe(true);
+  // v0.18.187 (owner "clear separation for each app and admin panel"): Rider app | Driver app | Admin panel tabs; the
+  // list is read once for every app and each tab shows its own (the server's groups under Admin panel).
+  await expect(page.getByRole("tab", { name: /Rider app/ })).toHaveAttribute("aria-selected", "true");
+  await expect(table.getByRole("row").nth(1)).toContainText("Old rider error");
   await expect(table).not.toContainText("Server timeout");
+  await page.getByRole("tab", { name: /Admin panel/ }).click();
+  await expect(table.getByRole("row").nth(1)).toContainText("Server timeout");
+  await page.getByRole("tab", { name: /Rider app/ }).click();
   await table.getByRole("row").nth(1).getByRole("button", { name: "Mark fixed" }).click();
   await expect(table.getByRole("row").nth(1).locator(".errors-pill")).toHaveText("Fixed");
   const patch = state.calls.find((call) => call.method === "PATCH");

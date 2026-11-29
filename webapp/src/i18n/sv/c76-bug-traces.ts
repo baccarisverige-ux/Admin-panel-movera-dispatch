@@ -1,0 +1,31 @@
+/** Swedish dictionary, area c76-bug-traces (contract v0.18.187 contract.json#diagnosticTrace). Merged in ../sv.ts in this order. */
+import type { enC76BugTraces } from "../en/c76-bug-traces.ts";
+
+export const svC76BugTraces: Record<keyof typeof enC76BugTraces, string> = {
+  "Bug traces": "Felspår",
+  "Bug traces on": "Felspår på",
+  "Trace this person": "Spåra den här personen",
+  "On until {0}": "På till {0}",
+  "Keep traces (days)": "Spara spår (dagar)",
+  "Send every N minutes": "Skicka var N:e minut",
+  "On for (hours)": "Påslagen i (timmar)",
+  "Suspicious": "Misstänkt",
+  "Admin switch": "Adminbrytare",
+  "Person id": "Person-id",
+  "Every reason": "Alla orsaker",
+  "Every area": "Alla områden",
+  "{0} traces": "{0} spår",
+  "Received": "Mottaget",
+  "Fields": "Fält",
+  "Person": "Person",
+  "The last events of the driver and rider apps (screens, buttons, online and radar, sounds, pushes, the ride steps, network calls), sent on an error, on something suspicious or while tracing is on for a person. No names, phone numbers, e-mails, free text or places.": "De senaste händelserna i förar- och passagerarappen (skärmar, knappar, online och radar, ljud, pushnotiser, resans steg, nätverksanrop), skickade vid ett fel, vid något misstänkt eller medan spårning är på för en person. Inga namn, telefonnummer, e-post, fritext eller platser.",
+  "Off: the apps send no bug trace at all.": "Av: apparna skickar inga felspår alls.",
+  "Traces are kept at most 30 days.": "Spår sparas högst 30 dagar.",
+  "No bug traces here.": "Inga felspår här.",
+  "Could not load the bug traces. It is tried again in 30 seconds.": "Kunde inte läsa in felspåren. Det provas igen om 30 sekunder.",
+  "While on, this person's app sends its last events every few minutes and when it goes to the background. Nothing changes in the app.": "När den är på skickar personens app sina senaste händelser med några minuters mellanrum och när den går i bakgrunden. Inget ändras i appen.",
+  "Bug traces: global switch and settings": "Felspår: huvudbrytare och inställningar",
+  "Bug traces: trace one person": "Felspår: spåra en person",
+  "Bug log": "Fellogg",
+  "Something went wrong in the panel.": "Något gick fel i panelen.",
+};

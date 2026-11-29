@@ -1,4 +1,5 @@
 import { ONBOARDING_SETTINGS_KEY, contractTypeOf, emptySettingsBook, normalizeSettingsBook } from "../drivers/onboardingSettings";
+import { TracePersonSwitch } from "../errors/TracePersonSwitch";
 import { NO_PREFERRED_AREAS, preferredAreasText } from "../zones/areas";
 import { isLiveData, liveDriverOf } from "../live/realData";
 import { DRIVER_BY_ID_LIST } from "../live/listNames";
@@ -704,6 +705,7 @@ export function DriverDetailPage() {
           </div>
         </TabPanel>
         {liveData ? <LiveDriverPreferences driverId={driver.id} /> : null}
+        <TracePersonSwitch actor="driver" subjectId={driver.id} />
       </div>
     </div>
   );

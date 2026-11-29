@@ -157,3 +157,20 @@
 #google-budget .dash-btn.publish { background: #2FBF5B; color: #12201C; border-color: #2FBF5B; box-shadow: none; }
 #google-budget .dash-btn.publish:disabled { background: #2FBF5B; opacity: 0.45; }
 #google-budget h3 { color: #12201C; }
+
+/* v0.18.187 (contract.json#diagnosticTrace): Crashes & errors › Bug traces, the timeline and the per-person switch. */
+.bug-traces { margin-top: 16px; }
+.bt-settings { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 8px 0 12px; }
+.bt-setting { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.bt-setting input { width: 90px; }
+.bt-switch { display: inline-flex; gap: 8px; align-items: center; }
+.bt-timeline { margin-top: 12px; }
+.bt-areas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.bt-events { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.bt-events li { display: grid; grid-template-columns: 150px 70px 72px minmax(110px, auto) 1fr; gap: 8px; padding: 4px 6px; border-bottom: 1px solid rgba(127, 127, 127, 0.18); align-items: baseline; }
+.bt-events li.bt-alarm { background: rgba(214, 69, 65, 0.12); }
+.bt-events code { white-space: normal; word-break: break-word; opacity: 0.85; }
+.bt-offset { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.bt-area { font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+.trace-person { margin-top: 12px; }
+@media (max-width: 720px) { .bt-events li { grid-template-columns: 1fr 1fr; } }

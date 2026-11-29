@@ -5,7 +5,6 @@ import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
 import {
   createDemoErrors,
-  ERROR_APPS,
   ERROR_KINDS,
   kindLabelKey,
   ERROR_PLATFORMS,
@@ -24,6 +23,16 @@ import {
 } from "../errors/errors";
 
 /** v0.18.158: a group's reports load only when its detail is opened (own chunk). */
+/** v0.18.187: the bug traces (own chunk). */
+const BugTraces = lazy(() => import("../errors/BugTraces").then((module) => ({ default: module.BugTraces })));
+const TraceSettingsCard = lazy(() => import("../errors/BugTraces").then((module) => ({ default: module.TraceSettingsCard })));
+
+/** v0.18.187 (owner 2026-11-29 "clear separation for each app and admin panel"): the three top-level tabs. */
+type Tab = "rider" | "driver" | "admin";
+const TABS: readonly Tab[] = ["rider", "driver", "admin"];
+const tabLabel = (tab: Tab) => (tab === "rider" ? tr("Rider app") : tab === "driver" ? tr("Driver app") : tr("Admin panel"));
+/** The crash groups of a tab: the app's own; the admin panel tab also holds the server's (the panel's back end). */
+const groupApp = (tab: Tab): ErrorApp => (tab === "admin" ? "server" : tab);
 const ErrorReports = lazy(() => import("../errors/ErrorReports").then((module) => ({ default: module.ErrorReports })));
 
 /** The demo build's groups: one store per tab, so "Mark fixed" stays until a reload, like the live list would. */
@@ -45,9 +54,11 @@ export function ErrorsPage() {
   const [filters, setFilters] = useState<ErrorFilters>({});
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("rider");
+  const [traceOf, setTraceOf] = useState<string | null>(null);
   const list = useQuery({
     queryKey: ["errors", live ? "live" : "demo", filters],
-    queryFn: async (): Promise<ErrorGroupPage> => (live ? live.client.json<ErrorGroupPage>(errorsPath(filters)) : demoErrors.list(filters)),
+    queryFn: async (): Promise<ErrorGroupPage> => (live ? live.client.json<ErrorGroupPage>(errorsPath({ ...filters, app: undefined })) : demoErrors.list({ ...filters, app: undefined })),
     refetchInterval: ERRORS_REFRESH_MS,
   });
   const mark = useMutation({
@@ -59,7 +70,9 @@ export function ErrorsPage() {
     onError: () => setFailed(true),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["errors"] }),
   });
-  const items = useMemo(() => sortNewest(list.data?.items ?? []), [list.data]);
+  const everyApp = useMemo(() => sortNewest(list.data?.items ?? []), [list.data]);
+  const items = useMemo(() => everyApp.filter((item) => item.app === groupApp(tab)), [everyApp, tab]);
+  const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t, everyApp.filter((item) => item.app === groupApp(t)).length])) as Record<Tab, number>, [everyApp]);
   // The version filter offers every version seen so far, so choosing one keeps the others in the list.
   const [seen, setSeen] = useState<string[]>([]);
   const versions = useMemo(() => versionsOf(items), [items]);
@@ -68,6 +81,7 @@ export function ErrorsPage() {
   const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—");
 
   return (
+    <>
     <div className="errors-page">
       <div className="page-heading">
         <div>
@@ -75,12 +89,18 @@ export function ErrorsPage() {
           <p>{tr("Crashes and errors from the driver app, the rider app and the server, grouped when they are the same. Newest first.")}</p>
         </div>
       </div>
-      <section className="panel" aria-label={tr("Crashes & errors")}>
+      <div className="errors-tabs" role="tablist" aria-label={tr("App")}>
+        {TABS.map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} data-command="admin.errors.view" className={`dash-btn ${tab === t ? "" : "ghost"}`} onClick={() => { setTab(t); setOpen(null); setTraceOf(null); }}>
+            {tabLabel(t)} <small>({counts[t]})</small>
+          </button>
+        ))}
+      </div>
+      <Suspense fallback={null}>
+        <TraceSettingsCard app={tab} />
+      </Suspense>
+      <section className="panel" aria-label={tr("Crashes & errors")} role="tabpanel">
         <div className="pl-filters errors-filters">
-          <select aria-label={tr("App")} data-command="admin.errors.view" value={filters.app ?? ""} onChange={(e) => set({ app: (e.target.value || undefined) as ErrorApp | undefined })}>
-            <option value="">{tr("Every app")}</option>
-            {ERROR_APPS.map((app) => <option key={app} value={app}>{appLabel(app)}</option>)}
-          </select>
           <select aria-label={tr("Platform")} data-command="admin.errors.view" value={filters.platform ?? ""} onChange={(e) => set({ platform: (e.target.value || undefined) as ErrorPlatform | undefined })}>
             <option value="">{tr("Every platform")}</option>
             {ERROR_PLATFORMS.map((platform) => <option key={platform} value={platform}>{platformLabel(platform)}</option>)}
@@ -140,6 +160,15 @@ export function ErrorsPage() {
                   </button>
                   <button
                     type="button"
+                    data-command="admin.errors.view"
+                    className="dash-btn small ghost"
+                    aria-pressed={traceOf === item.id}
+                    onClick={() => setTraceOf(traceOf === item.id ? null : item.id)}
+                  >
+                    {tr("Bug log")}
+                  </button>
+                  <button
+                    type="button"
                     data-command="admin.errors.status"
                     className="dash-btn small ghost"
                     disabled={mark.isPending}
@@ -161,5 +190,11 @@ export function ErrorsPage() {
         <p className="dx-calm errors-note">{tr("A group marked fixed opens again by itself if it happens again. Personal data (e-mails, phone numbers, places) is removed before a report is saved; reports are kept 30 days.")}</p>
       </section>
     </div>
+    <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}>
+      {tab === "admin" ? <BugTraces key="admin-crashes" app="admin" mode="crashes" /> : null}
+      {traceOf ? <BugTraces key={`of-${traceOf}`} app={tab} mode="crash" errorId={traceOf} /> : null}
+      <BugTraces key={`${tab}-other`} app={tab} mode="other" />
+    </Suspense>
+    </>
   );
 }
