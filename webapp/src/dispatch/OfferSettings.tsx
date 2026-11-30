@@ -62,7 +62,7 @@ export function UpgradeOfferCard({ zone, onChange, disabled, categories }: Props
     ...list.filter((c) => c.id !== from).map((c) => ({ id: c.id, label: c.label })),
   ];
   return (
-    <Card title={tr("Upgrade while searching")} tone="green" icon={<ArrowUpCircle size={18} />} help={tr("While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.")}>
+    <Card title={tr("Upgrade while searching")} tone="green" icon={<ArrowUpCircle size={18} />} help={tr("While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step. When the rider opens Cancel, the offer shows at any time.")}>
       <div data-testid="dx-upgrade-offer">
         <Row info="dispatch.upgrade.on" label={tr("Upgrade offer")} on={offer.on} disabled={disabled} onToggle={(on) => set({ on })} />
         <Row info="dispatch.upgrade.validitySeconds" label={tr("Offer valid (s)")} help={tr("How long the price holds. From {0} to {1} s.", [String(UPGRADE_VALIDITY_RANGE.min), String(UPGRADE_VALIDITY_RANGE.max)])}>

@@ -9726,7 +9726,7 @@
 ["{0}, then {1} (backup)","{0}, puis {1} (secours)"],
 ["SMS company order: {0} → {1}","Ordre des sociétés SMS : {0} → {1}"],
 ["Upgrade while searching","Surclassement pendant la recherche"],
-["While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.","Tant qu’une course payée à bord est en recherche, le client peut passer à une catégorie supérieure pour une prise en charge plus rapide, à un prix valable peu de temps. Cela commence à la minute de l’étape d’attente Surclassement."],
+["While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step. When the rider opens Cancel, the offer shows at any time.","Tant qu’une course payée à bord est en recherche, le client peut passer à une catégorie supérieure pour une prise en charge plus rapide, à un prix valable peu de temps. Cela commence à la minute de l’étape d’attente Surclassement. Quand le client ouvre Annuler, l’offre s’affiche à tout moment."],
 ["Upgrade offer","Offre de surclassement"],
 ["Offer valid (s)","Offre valable (s)"],
 ["How long the price holds. From {0} to {1} s.","Durée de validité du prix. De {0} à {1} s."],

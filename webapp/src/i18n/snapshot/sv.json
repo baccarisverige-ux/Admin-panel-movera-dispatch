@@ -9726,7 +9726,7 @@
 ["{0}, then {1} (backup)","{0}, sedan {1} (reserv)"],
 ["SMS company order: {0} → {1}","Ordning för sms-företag: {0} → {1}"],
 ["Upgrade while searching","Uppgradering under sökning"],
-["While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.","Medan en resa som betalas i bilen fortfarande söker kan kunden byta till en högre kategori för snabbare upphämtning, till ett pris som gäller en kort stund. Det börjar vid minuten för väntesteget Uppgradera."],
+["While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step. When the rider opens Cancel, the offer shows at any time.","Medan en resa som betalas i bilen fortfarande söker kan kunden byta till en högre kategori för snabbare upphämtning, till ett pris som gäller en kort stund. Det börjar vid minuten för väntesteget Uppgradera. När kunden öppnar Avboka visas erbjudandet när som helst."],
 ["Upgrade offer","Uppgraderingserbjudande"],
 ["Offer valid (s)","Erbjudandet gäller (s)"],
 ["How long the price holds. From {0} to {1} s.","Hur länge priset gäller. Från {0} till {1} s."],

@@ -22,7 +22,7 @@ const ZONE = readFileSync(new URL("../dispatch/ZoneSettings.tsx", import.meta.ur
 const TRIP_PAGE = readFileSync(new URL("../pages/TripPage.tsx", import.meta.url), "utf8");
 
 test("the admin carries contract 0.18.186 and the owner's ladder defaults (Premium = add price)", () => {
-  assert.equal(C.version, "0.18.186");
+  assert.equal(C.version, "0.18.191");
   const d = upgradeOfferDefault();
   assert.deepEqual(d, { on: true, validitySeconds: 30, ladder: { economy: "priority", comfort: "premium", xl: "raise", child_seat: "raise", premium: "raise" } });
   assert.equal(upgradeStepOf(d, "electric"), "next");
@@ -64,4 +64,13 @@ test("the ladder lists the zone's real catalog (admin-added types too), the seed
   assert.deepEqual(upgradeCategoriesOf([]).map((c) => c.id), C.categories.seed);
   assert.match(CARD, /categories=\{feeCategories\}|upgradeCategoriesOf\(categories\)/);
   assert.match(ZONE, /<UpgradeOfferCard [^>]*categories=\{feeCategories\}/);
+});
+
+test("v0.18.191 (owner 2026-11-30 'Also can show at any Time when try to cancel'): the card help says the cancel sheet shows the offer at any time", () => {
+  assert.equal(C.cancelFreeAnyTime.since, "0.18.191");
+  assert.match(CARD, /When the rider opens Cancel, the offer shows at any time\./);
+  const key = "While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step. When the rider opens Cancel, the offer shows at any time.";
+  assert.match((sv as Record<string, string>)[key] ?? "", /När kunden öppnar Avboka/);
+  assert.match((fr as Record<string, string>)[key] ?? "", /Quand le client ouvre Annuler/);
+  assert.ok((en as Record<string, string>)[key]);
 });
