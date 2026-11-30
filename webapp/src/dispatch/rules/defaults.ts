@@ -1,3 +1,4 @@
+import { searchingSheetDefault } from "../searchingSheet.ts";
 import { MARKETS, zoneById, type MarketId, type MarketZone } from "../../markets/markets.ts";
 import contract from "../../../../contracts/contract.json" with { type: "json" };
 import { fromSek } from "../../pricing/zonePricing.ts";
@@ -109,6 +110,7 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     shareTrip: { on: CONFIG_DEFAULTS.shareTripOn },
     crashReports: { rider: CONFIG_DEFAULTS.crashReportsOn, driver: CONFIG_DEFAULTS.crashReportsOn },
     liveLocation: { share: CONFIG_DEFAULTS.liveLocationShare, adjustPickupMeters: CONFIG_DEFAULTS.adjustPickupMeters },
+    searchingSheet: searchingSheetDefault(),
     driverProfile: { on: CONFIG_DEFAULTS.driverProfileOn, reviews: CONFIG_DEFAULTS.driverReviewsOn },
     oneStream: { on: CONFIG_DEFAULTS.driverOneStream },
     oneStreamFallback: { ...CONFIG_DEFAULTS.driverOneStreamFallback },

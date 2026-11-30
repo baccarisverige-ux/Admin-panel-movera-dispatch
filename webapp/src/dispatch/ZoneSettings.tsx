@@ -1,6 +1,7 @@
 import { liveLocationOf } from "./rules/liveLocation";
 import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, roadLinesOf } from "./rules/liveTraffic";
 import { RideCheckCard } from "./RideCheckCard";
+import { SearchingSheetCard } from "./SearchingSheetCard";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -552,6 +553,8 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
         <Row info="dispatch.zone.ridersSeeTheDriverProfile" label={tr("Riders see the driver profile")} help={tr("Off: the card opens only the simple driver page. Usual value: on.")} on={zone.driverProfile?.on ?? CONFIG_DEFAULTS.driverProfileOn} disabled={disabled} onToggle={(on) => onChange({ ...zone, driverProfile: { on, reviews: zone.driverProfile?.reviews ?? CONFIG_DEFAULTS.driverReviewsOn } })} />
         <Row info="dispatch.zone.writtenReviewsOnTheDriverProfile" label={tr("Written reviews on the driver profile")} help={tr("On: riders may write a short review after the trip; each one shows only after an admin approves it in Reviews › Driver reviews. Usual value: off until someone moderates.")} on={zone.driverProfile?.reviews ?? CONFIG_DEFAULTS.driverReviewsOn} disabled={disabled} onToggle={(reviews) => onChange({ ...zone, driverProfile: { on: zone.driverProfile?.on ?? CONFIG_DEFAULTS.driverProfileOn, reviews } })} />
       </Card>
+      {/* v0.18.192 (owner 2026-11-30 "Ok so now build"; contract.json#searchingSheet.setting): the rider document's searchingSheet. */}
+      <SearchingSheetCard zone={zone} onChange={onChange} disabled={disabled} />
     </div>
   );
 }
