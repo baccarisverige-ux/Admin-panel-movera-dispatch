@@ -20,7 +20,11 @@ type Contract = {
 const contract = contractJson<Contract>("contract.json");
 
 test("the onboarding constants equal contract.json#driverOnboarding (v0.5.3)", () => {
+<<<<<<< HEAD
   assert.equal(contract.version, "0.18.192");
+=======
+  assert.equal(contract.version, "0.18.191");
+>>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
   assert.deepEqual(DOCUMENT_TYPES, contract.driverOnboarding.documents.types);
   assert.deepEqual(REQUIRED_DOCUMENTS, contract.driverOnboarding.documents.required);
   assert.deepEqual(ONBOARDING_COUNTRIES, contract.driverOnboarding.countries);

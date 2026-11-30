@@ -21,7 +21,11 @@ const PANEL = readFileSync(new URL("../vehicles/CarCataloguePanel.tsx", import.m
 const make = (name: string, models: string[] = [], hidden = false): AdminCarMake => ({ makeId: carKey(name).replace(/ /g, "-"), name, hidden, source: "eea", models: models.map((m) => ({ modelId: m, name: m, hidden: false, source: "eea" })) });
 
 test("the admin carries contract 0.18.183 (job 0.18.178) with the catalogue routes and permissions, no DELETE", () => {
+<<<<<<< HEAD
   assert.equal(C.version, "0.18.192");
+=======
+  assert.equal(C.version, "0.18.191");
+>>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
   assert.equal(CONTRACT_VERSION, C.version);
   assert.match(OPENAPI, /operationId: adminGetCarCatalogue\n[\s\S]*?x-permission: drivers\.read/);
   for (const id of ["adminAddCarMake", "adminAddCarModel", "adminUpdateCarMake", "adminUpdateCarModel"]) assert.match(OPENAPI, new RegExp(`operationId: ${id}\\n[\\s\\S]*?x-permission: vehicles\\.edit`), id);

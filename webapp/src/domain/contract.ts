@@ -4,7 +4,11 @@ import { formatMoney } from "./money.ts";
 export { CURRENCIES, formatMoney, isMoney, moneySchema, toMajorString, type CurrencyCode, type Money } from "./money.ts";
 
 /** Version of the shared Movera contract this admin follows (contracts/contract.json). */
+<<<<<<< HEAD
 export const CONTRACT_VERSION = "0.18.192" as const;
+=======
+export const CONTRACT_VERSION = "0.18.191" as const;
+>>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
 
 /** The 19 trip statuses of contract v0.3.0 (contract.json#tripStatus.values), in lifecycle order. */
 export const TRIP_STATUSES = [
