@@ -1,7 +1,4 @@
-<<<<<<< HEAD
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
-=======
->>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
 import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only

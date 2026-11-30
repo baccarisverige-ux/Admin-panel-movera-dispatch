@@ -25,11 +25,7 @@ const DIGITS: Record<string, number> = { SEK: 100, EUR: 100, TND: 1000 };
 const major = (money: Money) => money.amountMinor / DIGITS[money.currency]!;
 
 test("the admin pins the contract it carries (0.18.88; S5 J3 landed in 0.18.82)", () => {
-<<<<<<< HEAD
   assert.equal(C.version, "0.18.192");
-=======
-  assert.equal(C.version, "0.18.191");
->>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
   assert.equal(CONTRACT_VERSION, C.version);
 });
 

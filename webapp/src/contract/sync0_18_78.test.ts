@@ -22,11 +22,7 @@ function schemaBlock(name: string): string {
 }
 
 test("the admin pins the contract it carries (0.18.88; L78 landed in 0.18.78)", () => {
-<<<<<<< HEAD
   assert.equal(C.version, "0.18.192");
-=======
-  assert.equal(C.version, "0.18.191");
->>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
   assert.equal(CONTRACT_VERSION, C.version);
 });
 

@@ -30,11 +30,7 @@ const NOW = "2026-10-19T08:00:00Z";
 const state = () => appConfigState({ now: NOW });
 
 test("contract v0.7.2: version, X-Api-Version, payment methods, languages and ratings", () => {
-<<<<<<< HEAD
   assert.equal(contract.version, "0.18.192");
-=======
-  assert.equal(contract.version, "0.18.191");
->>>>>>> 8f1755cc8e779efcf8b22809ba982e5e540a7462
   assert.equal(contract.headers["X-Api-Version"], "0.5");
   assert.deepEqual([...PAYMENT_METHODS], contract.paymentMethods);
   assert.ok(!contract.paymentMethods.includes("swish") && !contract.paymentMethods.includes("d17"));
