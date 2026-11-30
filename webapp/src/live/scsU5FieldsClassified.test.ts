@@ -139,7 +139,9 @@ const ENTRIES: Entry[] = [
   {
     schema: "DispatchDocument",
     built: dispatchDocumentOf(liveRules(emptyDispatchBook(), ZONE), ZONE, null),
-    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines"],
+    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines",
+      // v0.18.190 (contract.json#dispatchReoffer): written once "Coming back to a driver" differs from the defaults.
+      "reoffer", "reoffer.afterExclusive", "reoffer.afterRadar", "reoffer.as", "reoffer.othersFirst", "reoffer.waitSeconds"],
     kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds"],
     save: merge,
   },

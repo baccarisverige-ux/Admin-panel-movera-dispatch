@@ -441,6 +441,12 @@ export type ZoneDispatch = {
   };
   /** v0.18.39 §63 (boss 1 for the owner): a driver who let this many offers of a trip pass is not asked again in that search (1–5, default 2). */
   reaskLimit: number;
+  /**
+   * v0.18.190 (owner 2026-11-29 "Coming back to a driver", contract.json#dispatchReoffer): after a driver declined or let
+   * an offer of the trip run out, may it come back to him in this search, as which kind, after how many other drivers
+   * and after how long (0 = no wait). The defaults are the behaviour before v0.18.190.
+   */
+  reoffer: ReofferRules;
   /** v0.18.9: drivers of these zones also get offers from search step afterStep (0 = the last step). */
   neighbours: { on: boolean; zoneIds: string[]; afterStep: number };
   /**
@@ -695,3 +701,7 @@ export type DispatchBook = {
   radarZoneRules: RadarZoneRule[];
 };
 
+
+/** v0.18.190 (contract.json#dispatchReoffer): "Coming back to a driver" (Admin › Dispatch › Radar · Exclusive). */
+export type ReofferAs = "either" | "exclusive" | "radar";
+export type ReofferRules = { afterExclusive: boolean; afterRadar: boolean; as: ReofferAs; othersFirst: { on: boolean; drivers: number }; waitSeconds: number };

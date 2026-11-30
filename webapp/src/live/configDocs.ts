@@ -6,6 +6,7 @@
  * Owner 2026-10-27: a zone without its own settings uses its country's Standard ("Uses standard"); publishing has no
  * second admin; tips, raise steps and driver bonus limits are country rules (country_rules).
  */
+import { reofferIsDefault, reofferToDoc } from "../dispatch/reoffer.ts";
 import contractJson from "../../../contracts/contract.json" with { type: "json" };
 import type { ChatSettings } from "../config/chatSettings.ts";
 import type { CurrencyCode, Money } from "../domain/money.ts";
@@ -210,6 +211,9 @@ function n2Parts(zone: ZoneDispatch, base: Doc | null): Doc {
   const nd = { on: zone.noDriverNearby.on, afterSec: zone.noDriverNearby.afterSec, message: zone.noDriverNearby.message };
   const out: Doc = {};
   if (base === null || "reaskLimit" in base || zone.reaskLimit !== N2_DEFAULTS.reaskLimit) out["reaskLimit"] = zone.reaskLimit;
+  // v0.18.190 (contract.json#dispatchReoffer): written once it differs from the defaults (or was written before), so an
+  // untouched zone republishes the same document and keeps the behaviour before v0.18.190.
+  if ((base !== null && "reoffer" in base) || !reofferIsDefault(zone.reoffer)) out["reoffer"] = reofferToDoc(zone.reoffer);
   if (base === null || "noDriverNearby" in base || JSON.stringify(nd) !== JSON.stringify(N2_DEFAULTS.noDriverNearby)) out["noDriverNearby"] = nd;
   return out;
 }

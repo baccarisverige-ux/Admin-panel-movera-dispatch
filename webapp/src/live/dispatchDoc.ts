@@ -8,6 +8,7 @@ import { completeBookingWindow, completeEarlyEnd, RIDE_CHECK_LIMITS, rideCheckDe
 import { completeOfferCard } from "../dispatch/offers.ts";
 import { CONFIG_DEFAULTS, headingValue } from "../config/zoneDefaults.ts";
 import { AUTO_ARRIVE_DEFAULT_METERS, LEAVE_DEFAULT_METERS, validAutoArrive } from "../dispatch/offerRules.ts";
+import { reofferFromDoc } from "../dispatch/reoffer.ts";
 import { validPickupMove, validRaiseFactor, validSamePoint } from "../dispatch/offerRules.ts";
 
 type Doc = Record<string, unknown>;
@@ -47,6 +48,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.limits = { maxPickupKm: typeof raw.limits?.maxPickupKm === "number" ? raw.limits.maxPickupKm : 0, maxPickupEtaMin: typeof raw.limits?.maxPickupEtaMin === "number" ? raw.limits.maxPickupEtaMin : 0, farReachKm: typeof far === "number" && far > 0 && far <= 50 ? far : zone.limits.farReachKm };
     const ask = (doc as { reaskLimit?: unknown }).reaskLimit;
     zone.reaskLimit = typeof ask === "number" && Number.isInteger(ask) && ask >= 1 && ask <= 5 ? ask : zone.reaskLimit;
+    // v0.18.190 (contract.json#dispatchReoffer): "Coming back to a driver"; missing or bad values keep the defaults (as before).
+    zone.reoffer = reofferFromDoc((doc as { reoffer?: unknown }).reoffer, zone.reoffer);
     // v0.18.163 (contract.json#liveTraffic.setting): set in the document, else not set (the country default).
     const traffic = liveTrafficFromDoc(doc);
     if (traffic) zone.liveTraffic = traffic;
