@@ -63,6 +63,7 @@ import { FALLBACK_POLL_MS, liveStreamState, tripChangedSince, tripChangeMark } f
 import { SettingsChanged, createLiveSettings } from "./liveSettings.ts";
 import { readDraft, savePublish, standardKey } from "./configDocs.ts";
 import { driverPayAdjustBody } from "./moneyGuard.ts";
+import { offerTimers, pickupPayOn } from "./offerTimers.ts";
 
 export const NOT_CONNECTED = "Not connected yet.";
 
@@ -85,6 +86,7 @@ function fullName(first: string, last?: string): string {
 }
 
 export { docState, performanceFacts } from "./docState.ts";
+export { offerTimers, pickupPayOn } from "./offerTimers.ts";
 
 export function driverRecord(driver: Driver, live?: LiveDriverRow): DemoRecord {
   const location = live?.location ?? driver.location;
@@ -1475,28 +1477,4 @@ export function refreshedNotice(refreshed: number, sent: number, raised: boolean
     ? tr(refreshed === 1 ? "Price raised for {0} driver who already saw the ride." : "Price raised for {0} drivers who already saw the ride.", [refreshed])
     : tr(refreshed === 1 ? "{0} driver already sees the ride and keeps the offer." : "{0} drivers already see the ride and keep the offer.", [refreshed]);
   return [first, sent > 0 ? tr(sent === 1 ? "Also sent to {0} new driver." : "Also sent to {0} new drivers.", [sent]) : "", out].filter(Boolean).join(" ");
-}
-
-/** The first whole number of seconds above 0 (the server does the same; contract defaults assign 30 s, radar 15 s). */
-function positiveSeconds(...values: unknown[]): number {
-  for (const value of values) if (typeof value === "number" && Number.isFinite(value) && value >= 1) return Math.round(value);
-  return 15;
-}
-
-/** The offer timers an admin send runs on, as the server picks them (dispatch/runtime.ts sendAdminOffers). */
-export function offerTimers(driverDoc: unknown, dispatchDoc: unknown, radarRuleSeconds?: number): { exclusiveSeconds: number; radarSeconds: number } {
-  const offers = ((driverDoc as { offers?: Record<string, unknown> } | null)?.offers ?? {}) as Record<string, unknown>;
-  const dispatch = (dispatchDoc ?? {}) as { radar?: { seconds?: unknown }; exclusive?: { seconds?: unknown } };
-  return {
-    exclusiveSeconds: positiveSeconds(offers["assignAcceptSeconds"], offers["exclusiveSeconds"], dispatch.exclusive?.seconds, 30),
-    radarSeconds: positiveSeconds(radarRuleSeconds, offers["radarSeconds"], dispatch.radar?.seconds, 15),
-  };
-}
-
-/** Whether the zone's live driver document pays pickup pay on assigned / radar offers of this category (contract PickupPayOffers). */
-export function pickupPayOn(driverDoc: unknown, categoryId: string): { assigned: boolean; radar: boolean } {
-  const pay = ((driverDoc as { pickupPay?: unknown } | null)?.pickupPay ?? {}) as { offers?: Record<string, unknown>; byCategory?: Record<string, { enabled?: unknown; ranges?: unknown[] }> };
-  const rate = pay.byCategory?.[categoryId];
-  const on = Boolean(rate && rate.enabled === true && Array.isArray(rate.ranges) && rate.ranges.length > 0);
-  return { assigned: on && pay.offers?.["assigned"] === true, radar: on && pay.offers?.["radar"] === true };
 }
