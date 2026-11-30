@@ -74,3 +74,20 @@ test("v0.18.191 (owner 2026-11-30 'Also can show at any Time when try to cancel'
   assert.match((fr as Record<string, string>)[key] ?? "", /Quand le client ouvre Annuler/);
   assert.ok((en as Record<string, string>)[key]);
 });
+
+test("v0.18.191 popup (owner mockup v3 'Yes, build'): Popup shows for (s) default 25 and Popup sound default on, read and written per zone", async () => {
+  const { upgradePopupDefault, upgradePopupOf } = await import("../dispatch/upgradeOffer.ts");
+  assert.deepEqual(upgradePopupDefault(), { seconds: 25, sound: true });
+  assert.deepEqual(upgradePopupOf({ seconds: 40, sound: false }), { seconds: 40, sound: false });
+  assert.deepEqual(upgradePopupOf({ seconds: 500, sound: "x" }), { seconds: 25, sound: true });
+  const zone = rulesOfDispatch({ upgradePopup: { seconds: 30, sound: false } } as never, null, zoneDefault("Z001"));
+  assert.deepEqual((zone as { upgradePopup?: unknown }).upgradePopup, { seconds: 30, sound: false });
+  const doc = dispatchDocumentOf(zone, "Z001", null) as { upgradePopup: { seconds: number; sound: boolean } };
+  assert.deepEqual(doc.upgradePopup, { seconds: 30, sound: false });
+  assert.match(CARD, /info="dispatch\.upgrade\.popupSeconds"/);
+  assert.match(CARD, /info="dispatch\.upgrade\.popupSound"/);
+  for (const k of ["Popup shows for (s)", "Popup sound"] as const) {
+    assert.ok((sv as Record<string, string>)[k] && (sv as Record<string, string>)[k] !== k, "sv " + k);
+    assert.ok((fr as Record<string, string>)[k] && (fr as Record<string, string>)[k] !== k, "fr " + k);
+  }
+});

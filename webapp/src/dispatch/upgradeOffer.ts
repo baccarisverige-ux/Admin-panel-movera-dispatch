@@ -31,6 +31,25 @@ export function upgradeOfferOf(raw: unknown): UpgradeOffer {
   return out;
 }
 
+/**
+ * v0.18.191 (contract.json#cancelFreeAnyTime.popup; owner 2026-11-30 mockup v3 "Yes, build"): the floating upgrade card on
+ * the rider's search screen: how long it shows (count-down, then it closes) and its one soft sound (DispatchDocument.upgradePopup).
+ */
+export type UpgradePopup = { seconds: number; sound: boolean };
+const P = (contract.configDefaults.dispatch.zone as unknown as { upgradePopup: UpgradePopup }).upgradePopup;
+export const UPGRADE_POPUP_RANGE = { min: 10, max: 120 } as const;
+export function upgradePopupDefault(): UpgradePopup {
+  return { seconds: P.seconds, sound: P.sound };
+}
+export function upgradePopupOf(raw: unknown): UpgradePopup {
+  const out = upgradePopupDefault();
+  if (!raw || typeof raw !== "object") return out;
+  const v = raw as { seconds?: unknown; sound?: unknown };
+  if (typeof v.seconds === "number" && Number.isInteger(v.seconds) && v.seconds >= UPGRADE_POPUP_RANGE.min && v.seconds <= UPGRADE_POPUP_RANGE.max) out.seconds = v.seconds;
+  if (typeof v.sound === "boolean") out.sound = v.sound;
+  return out;
+}
+
 /** The categories the card lists: the contract seed, in its order. */
 export const UPGRADE_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = contract.categories.seed.map((id) => ({ id, label: (contract.categories.labels as Record<string, string>)[id] ?? id }));
 

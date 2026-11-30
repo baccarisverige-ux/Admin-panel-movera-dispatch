@@ -1,4 +1,4 @@
-import { upgradeOfferOf } from "../dispatch/upgradeOffer.ts";
+import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only
  * this part: dispatch/rules.ts needs it; the save / publish code stays in the lazily loaded live chunk).
@@ -73,6 +73,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     if (factor !== null) zone.raisePrice = { maxFactor: factor };
     // v0.18.186 (contract.json#upgradeWhileSearching): the server's upgrade offer; missing or bad parts = the default.
     zone.upgradeOffer = upgradeOfferOf(doc["upgradeOffer"]);
+    // v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card's settings; missing or bad = the default.
+    zone.upgradePopup = upgradePopupOf(doc["upgradePopup"]);
     if (Array.isArray(d.waiting)) zone.waiting = d.waiting.map((step) => ({ ...step, ...(step.extraMin === null ? { extraMin: undefined } : {}) })).map(({ extraMin, ...rest }) => (extraMin === undefined ? rest : { ...rest, extraMin }));
   }
   const offers = (driver?.["offers"] ?? null) as { radarApp?: ZoneDispatch["radarApp"]; offerCard?: unknown; autoOffline?: { on?: boolean; missedExclusive?: number; noFixMinutes?: number } } | null;

@@ -1,4 +1,4 @@
-import { upgradeOfferDefault } from "../dispatch/upgradeOffer.ts";
+import { upgradeOfferDefault, upgradePopupDefault } from "../dispatch/upgradeOffer.ts";
 /**
  * Contract v0.8.0 settings flow, admin side: the demo stores (Pricing's ZoneBook, Dispatch's ZoneDispatch, the app
  * documents' parts) as the server's config documents and back, and the calls that save and publish them
@@ -249,6 +249,8 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     raisePrice: { maxFactor: zone.raisePrice.maxFactor },
     // v0.18.186 (contract.json#upgradeWhileSearching.setting): the upgrade offer and its ladder.
     upgradeOffer: structuredClone(zone.upgradeOffer ?? upgradeOfferDefault()),
+    // v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card's seconds and sound.
+    upgradePopup: { ...(zone.upgradePopup ?? upgradePopupDefault()) },
   };
 }
 
