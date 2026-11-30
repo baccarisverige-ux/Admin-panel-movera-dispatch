@@ -291,6 +291,8 @@ export type Trip = {
   pinBlocked?: boolean;
   /** v0.18.175 (contract.json#pinPerZone.pinSource): why the trip needs a PIN; only with pinRequired. */
   pinSource?: "zone" | "rider" | "both";
+  /** v0.18.186 (contract.json#upgradeWhileSearching.projection): the rider switched category while searching. */
+  upgrade?: { fromCategoryId: string; toCategoryId: string; at: string };
   /** v0.18.9 (G7, contract.json#onTrip): the server's ride check asked to both sides, the latest route change, the admin flag. */
   rideCheck?: TripRideCheck;
   routeChange?: TripRouteChange;

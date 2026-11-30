@@ -1,3 +1,4 @@
+import { upgradeOfferDefault } from "../dispatch/upgradeOffer.ts";
 /**
  * Contract v0.8.0 settings flow, admin side: the demo stores (Pricing's ZoneBook, Dispatch's ZoneDispatch, the app
  * documents' parts) as the server's config documents and back, and the calls that save and publish them
@@ -246,6 +247,8 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     waiting: zone.waiting.map((step) => ({ id: step.id, kind: step.kind, on: step.on, afterMin: step.afterMin, message: step.message, extraMin: step.extraMin ?? null })),
     // v0.18.6 (owner G4-E4): the rider raise limit; publishing it also writes the zone's rider app config (server).
     raisePrice: { maxFactor: zone.raisePrice.maxFactor },
+    // v0.18.186 (contract.json#upgradeWhileSearching.setting): the upgrade offer and its ladder.
+    upgradeOffer: structuredClone(zone.upgradeOffer ?? upgradeOfferDefault()),
   };
 }
 

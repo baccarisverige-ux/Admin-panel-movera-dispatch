@@ -183,6 +183,8 @@ export type LiveTripFacts = {
     arrivedBy?: "auto" | "tap" | null; awaySince?: string | null; pausedSeconds?: number; pauseCount?: number } | null;
   /** v0.18.8 (G6): the rider PIN when the trip needs one (the admin reads it to the driver on the phone). */
   /** v0.18.175 (contract.json#pinPerZone.pinSource): source = why the trip needs a PIN (zone | rider | both; "zone" from an older server). */
+  /** v0.18.186 (contract.json#upgradeWhileSearching): upgraded while searching (TripProjection.upgrade); absent on older records. */
+  upgrade?: { fromCategoryId: string; toCategoryId: string; at: string } | null;
   pin: { code: string | null; verified: boolean; attempts: number | null; blocked: boolean; source: "zone" | "rider" | "both" } | null;
   /** The cancel as the server recorded it: who, the reason code, the fee, whether it is paid / owed / waived, which rule set it, and the driver's share. */
   /** v0.18.9 (G7): the server's ride check, the latest route change (with the driver's money) and the admin flag. */
