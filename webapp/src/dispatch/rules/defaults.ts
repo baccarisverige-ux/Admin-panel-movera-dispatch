@@ -5,11 +5,14 @@ import { CONFIG_DEFAULTS, headingValue } from "../../config/zoneDefaults.ts";
 import { RAISE_MAX_FACTOR_DEFAULT } from "../offerRules.ts";
 import { cancelFeeDefaults, completeCancelFees, legacyCancelFees } from "../cancelFees.ts";
 import { CANCEL_RATE_LIMIT_DEFAULT, cancelReasonsDefault, completeCancelReasons, completeExclusiveReasons, completeOfferCard, completePickupWait, exclusiveReasonsDefault, offerCardDefault, pickupWaitDefault } from "../offers.ts";
+import { reofferFromDoc } from "../reoffer.ts";
 import { completeDestinationMode, completeNextTrips, destinationModeDefault, nextTripsDefault } from "../tripRules.ts";
-import { EARLY_END_DEFAULT, completeEarlyEnd, EXTRAS, type RideTypeId, type LateEtaReassignTo, type RideTypeRule, RESERVATION_LIST_TO, HOME_POPUP_TO, RIDE_TYPES, RAISE_CAP_SEK, RESERVATION_CANCEL_TO, LATE_ETA_REASSIGN_TO, type LateEtaRules, BOOKING_WINDOW_DEFAULT, completeBookingWindow, type ReservationRules, type WaitStep, type RideCheckRules, RIDE_CHECK_LIMITS, rideCheckDefault, type ZoneDispatch, type CountryDispatch, type DispatchEvent, type DriverGroup, type Preset, type DispatchBook } from "./model.ts";
+import { EARLY_END_DEFAULT, completeEarlyEnd, EXTRAS, type RideTypeId, type LateEtaReassignTo, type RideTypeRule, RESERVATION_LIST_TO, HOME_POPUP_TO, RIDE_TYPES, RAISE_CAP_SEK, RESERVATION_CANCEL_TO, LATE_ETA_REASSIGN_TO, type LateEtaRules, BOOKING_WINDOW_DEFAULT, completeBookingWindow, type ReservationRules, type WaitStep, type RideCheckRules, RIDE_CHECK_LIMITS, rideCheckDefault, type ZoneDispatch, type CountryDispatch, type DispatchEvent, type DriverGroup, type Preset, type DispatchBook, type ReofferRules } from "./model.ts";
 
 /** Dispatch rules, part: Defaults, presets and filling older saves (was rules.ts lines 588–956). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** v0.18.39 §63: the contract defaults of the far reach and "No driver nearby" (one source). */
+/** v0.18.190: "Coming back to a driver" defaults (contract.json#dispatchReoffer.defaults, one source). */
+export const REOFFER_DEFAULTS = (contract as unknown as { dispatchReoffer: { defaults: ReofferRules } }).dispatchReoffer.defaults;
 const NO_DRIVER_NEARBY = (contract as unknown as { noDriverNearby: { defaults: { noDriverNearby: { on: boolean; afterSec: number; message: string }; farReachKm: number; reaskLimit: number } } }).noDriverNearby.defaults;
 
 export const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -79,6 +82,8 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     limits: { maxPickupKm: 0, maxPickupEtaMin: 0, farReachKm: NO_DRIVER_NEARBY.farReachKm },
     noDriverNearby: { ...NO_DRIVER_NEARBY.noDriverNearby },
     reaskLimit: NO_DRIVER_NEARBY.reaskLimit,
+    // v0.18.190 (contract.json#dispatchReoffer.defaults): the behaviour before v0.18.190.
+    reoffer: structuredClone(REOFFER_DEFAULTS),
     neighbours: { on: false, zoneIds: [], afterStep: 0 },
     factors: [
       { id: "eta", on: true, weight: 40 },
@@ -390,6 +395,8 @@ export function complete(zoneId: string, stored: Partial<ZoneDispatch> | undefin
   merged.rideCheck = completeRideCheck(base.rideCheck, stored.rideCheck);
   merged.destinationMode = completeDestinationMode(stored.destinationMode);
   merged.nextTrips = completeNextTrips(stored.nextTrips);
+  // v0.18.190: older saves have no "Coming back to a driver" (the defaults = the behaviour before).
+  merged.reoffer = reofferFromDoc(stored.reoffer, base.reoffer);
   return { ...(merged as ZoneDispatch), zoneId };
 }
 

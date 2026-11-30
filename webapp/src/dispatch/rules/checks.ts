@@ -48,6 +48,9 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   // v0.18.39 §63 (contract.json#noDriverNearby.ranges): far reach > 0 and <= 50 km; "No driver nearby" 1–30 min.
   if (!(zone.limits.farReachKm > 0 && zone.limits.farReachKm <= 50)) issues.push("Far reach: must be above 0 and at most 50 km (the widest step or less = off).");
   if (!Number.isInteger(zone.reaskLimit) || zone.reaskLimit < 1 || zone.reaskLimit > 5) issues.push("Ask one driver at most: 1 to 5 offers.");
+  // v0.18.190 (contract.json#dispatchReoffer.ranges): other drivers first 1–10, wait 0–600 s.
+  if (zone.reoffer.othersFirst.on && (!Number.isInteger(zone.reoffer.othersFirst.drivers) || zone.reoffer.othersFirst.drivers < 1 || zone.reoffer.othersFirst.drivers > 10)) issues.push("Coming back to a driver: other drivers first must be 1 to 10.");
+  if (!Number.isInteger(zone.reoffer.waitSeconds) || zone.reoffer.waitSeconds < 0 || zone.reoffer.waitSeconds > 600) issues.push("Coming back to a driver: the wait must be 0 to 600 seconds.");
   if (zone.noDriverNearby.afterSec < 60 || zone.noDriverNearby.afterSec > 1800) issues.push("No driver nearby: the time must be 1 to 30 minutes.");
   if (zone.noDriverNearby.on && !zone.noDriverNearby.message.trim()) issues.push("No driver nearby: write the message the rider sees.");
   if (zone.neighbours.on && zone.neighbours.zoneIds.length === 0) issues.push("Neighbour zones: choose at least one zone or switch it off.");

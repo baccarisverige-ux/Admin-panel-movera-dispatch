@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Car, Layers, ListOrdered, Plus, Power, Radar, Route, Smartphone, Target, Trash2 } from "lucide-react";
 import { Card, Choice, Num, Row, Switch } from "./fields";
 import { autoOfflineText } from "./offerRules";
+import { ComebackCard, OverviewCard, WhatWillHappenCard } from "./ComebackCards";
 import type { OfferMode, StartMode, ZoneDispatch } from "./rules";
 import { tr, trn } from "../i18n";
 
@@ -74,6 +75,8 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
   const off = disabled || !zone.radar.on;
   return (
     <>
+      <OverviewCard zone={zone} />
+      <WhatWillHappenCard zone={zone} />
       <StartOrderCard zone={zone} onChange={onChange} disabled={disabled} zoneId={zoneId} />
       <Card title={tr("Radar")} info="dispatch.offer.radar" tone="purple" icon={<Radar size={18} />} help={tr("One request is shown to several nearby drivers at once. The first to accept gets it.")} off={!zone.radar.on} aside={<Switch label={tr("Radar")} on={zone.radar.on} disabled={disabled} onChange={(on) => set({ radar: { ...zone.radar, on } })} />}>
         <Row info="dispatch.offer.driversWhoSeeIt" label={tr("Drivers who see it")} help={tr("The nearest suitable drivers, all at the same time.")}>
@@ -137,6 +140,8 @@ export function ExclusiveRules({ zone, onChange, disabled, zoneId }: Props) {
   const off = disabled || !zone.exclusive.on;
   return (
     <>
+      <OverviewCard zone={zone} />
+      <WhatWillHappenCard zone={zone} />
       <StartOrderCard zone={zone} onChange={onChange} disabled={disabled} zoneId={zoneId} />
       <Card title={tr("Exclusive")} info="dispatch.offer.exclusive" tone="blue" icon={<Target size={18} />} help={tr("One request goes to one driver at a time, the best first.")} off={!zone.exclusive.on} aside={<Switch label={tr("Exclusive")} on={zone.exclusive.on} disabled={disabled} onChange={(on) => set({ exclusive: { ...zone.exclusive, on } })} />}>
         <Row info="dispatch.offer.timeToAccept" label={tr("Time to accept")} help={tr("Each driver has this long to say yes.")}>
@@ -158,6 +163,7 @@ export function ExclusiveRules({ zone, onChange, disabled, zoneId }: Props) {
         </Row>
         <p className="dx-note">{trn("{0} The best driver, drivers finishing a ride nearby and favourite drivers are in {1}. What the offer card shows is in {2}.", <Target size={13} aria-hidden="true" />, <Link to={`/dispatch?tab=best&zone=${zoneId}`}>{tr("Dispatch › Best driver")}</Link>, <Link to={`/dispatch?zone=${zoneId}&card=Offer+card`}>{tr("Dispatch › Modes")}</Link>)}</p>
       </Card>
+      <ComebackCard zone={zone} onChange={onChange} disabled={disabled} />
     </>
   );
 }
