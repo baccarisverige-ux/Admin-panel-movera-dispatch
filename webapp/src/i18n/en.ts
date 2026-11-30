@@ -95,6 +95,7 @@ import { enC69GoogleRoadLines } from "./en/c69-google-road-lines.ts";
 import { enC70PreferredAreas } from "./en/c70-preferred-areas.ts";
 import { enC73CarCatalogue } from "./en/c73-car-catalogue.ts";
 import { enC74SmsProviders } from "./en/c74-sms-providers.ts";
+import { enC77DeletedAccounts } from "./en/c77-deleted-accounts.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
@@ -197,6 +198,7 @@ export const en = {
   ...enC70PreferredAreas,
   ...enC73CarCatalogue,
   ...enC74SmsProviders,
+  ...enC77DeletedAccounts,
   ...enC75UpgradeWhileSearching,
 } as const;
 
