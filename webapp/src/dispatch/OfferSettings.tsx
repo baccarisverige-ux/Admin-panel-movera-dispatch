@@ -4,7 +4,7 @@ import { CANCEL_RATE_DRIVER_TEXT, EXCLUSIVE_REASON_MAX, EXCLUSIVE_REASONS, OFFER
 import { raiseFactorField, raiseFactorLabel } from "./offerRules";
 import type { CountryDispatch, ZoneDispatch } from "./rules";
 import { tr, trn, trx } from "../i18n";
-import { UPGRADE_VALIDITY_RANGE, upgradeCategoriesOf, upgradeOfferDefault, upgradeStepOf } from "./upgradeOffer";
+import { UPGRADE_POPUP_RANGE, UPGRADE_VALIDITY_RANGE, upgradeCategoriesOf, upgradeOfferDefault, upgradePopupDefault, upgradeStepOf } from "./upgradeOffer";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean };
 
@@ -55,6 +55,8 @@ export function UpgradeOfferCard({ zone, onChange, disabled, categories }: Props
   const list = upgradeCategoriesOf(categories);
   const offer = zone.upgradeOffer ?? upgradeOfferDefault();
   const set = (patch: Partial<typeof offer>) => onChange({ ...zone, upgradeOffer: { ...offer, ...patch } });
+  const popup = zone.upgradePopup ?? upgradePopupDefault();
+  const setPopup = (patch: Partial<typeof popup>) => onChange({ ...zone, upgradePopup: { ...popup, ...patch } });
   const options = (from: string) => [
     { id: "next", label: tr("Next higher price") },
     { id: "raise", label: tr("Add price (same category)") },
@@ -62,12 +64,16 @@ export function UpgradeOfferCard({ zone, onChange, disabled, categories }: Props
     ...list.filter((c) => c.id !== from).map((c) => ({ id: c.id, label: c.label })),
   ];
   return (
-    <Card title={tr("Upgrade while searching")} tone="green" icon={<ArrowUpCircle size={18} />} help={tr("While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.")}>
+    <Card title={tr("Upgrade while searching")} tone="green" icon={<ArrowUpCircle size={18} />} help={tr("While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step. When the rider opens Cancel, the offer shows at any time.")}>
       <div data-testid="dx-upgrade-offer">
         <Row info="dispatch.upgrade.on" label={tr("Upgrade offer")} on={offer.on} disabled={disabled} onToggle={(on) => set({ on })} />
         <Row info="dispatch.upgrade.validitySeconds" label={tr("Offer valid (s)")} help={tr("How long the price holds. From {0} to {1} s.", [String(UPGRADE_VALIDITY_RANGE.min), String(UPGRADE_VALIDITY_RANGE.max)])}>
           <Num label={tr("Offer valid (s)")} value={offer.validitySeconds} unit="s" min={UPGRADE_VALIDITY_RANGE.min} max={UPGRADE_VALIDITY_RANGE.max} step={5} disabled={disabled} onChange={(validitySeconds) => set({ validitySeconds: Math.round(validitySeconds) })} />
         </Row>
+        <Row info="dispatch.upgrade.popupSeconds" label={tr("Popup shows for (s)")} help={tr("The floating card on the search screen counts down and closes by itself. From {0} to {1} s.", [String(UPGRADE_POPUP_RANGE.min), String(UPGRADE_POPUP_RANGE.max)])}>
+          <Num label={tr("Popup shows for (s)")} value={popup.seconds} unit="s" min={UPGRADE_POPUP_RANGE.min} max={UPGRADE_POPUP_RANGE.max} step={5} disabled={disabled} onChange={(seconds) => setPopup({ seconds: Math.round(seconds) })} />
+        </Row>
+        <Row info="dispatch.upgrade.popupSound" label={tr("Popup sound")} on={popup.sound} disabled={disabled} onToggle={(sound) => setPopup({ sound })} />
         {list.map((c) => (
           <Row key={c.id} info={`dispatch.upgrade.ladder.${c.id}`} label={tr("Booked {0}", [c.label])}>
             <Choice label={tr("Offer for {0}", [c.label])} value={upgradeStepOf(offer, c.id)} disabled={disabled} onChange={(to) => set({ ladder: { ...offer.ladder, [c.id]: to } })} options={options(c.id)} />
