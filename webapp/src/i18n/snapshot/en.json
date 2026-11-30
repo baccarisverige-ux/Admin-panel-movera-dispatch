@@ -9755,4 +9755,16 @@
 ["Account deletion follow-up overdue: {0}","Account deletion follow-up overdue: {0}"],
 ["Open {0} days · {1}","Open {0} days · {1}"],
 ["Follow-up ticket solved {0}","Follow-up ticket solved {0}"],
-["Reactivated on {0}","Reactivated on {0}"]]
+["Reactivated on {0}","Reactivated on {0}"],
+["Upgrade while searching","Upgrade while searching"],
+["While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.","While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step."],
+["Upgrade offer","Upgrade offer"],
+["Offer valid (s)","Offer valid (s)"],
+["How long the price holds. From {0} to {1} s.","How long the price holds. From {0} to {1} s."],
+["Booked {0}","Booked {0}"],
+["Offer for {0}","Offer for {0}"],
+["Next higher price","Next higher price"],
+["Add price (same category)","Add price (same category)"],
+["Upgraded while searching","Upgraded while searching"],
+["Upgrade offer valid: 10 to 120 seconds.","Upgrade offer valid: 10 to 120 seconds."],
+["Upgrade ladder: a category cannot upgrade to itself.","Upgrade ladder: a category cannot upgrade to itself."]]

@@ -1,3 +1,4 @@
+import type { UpgradeOffer } from "../upgradeOffer.ts";
 import { market, type MarketId } from "../../markets/markets.ts";
 import { PICKUP_MOVE_RANGE } from "../offerRules.ts";
 import { DEFAULT_FEE_CATEGORIES, RESERVATION_FREE_MAX_MIN, feeRow, type CancelFeeTable, type CancelFeeType, type FeeCategory } from "../cancelFees.ts";
@@ -465,6 +466,8 @@ export type ZoneDispatch = {
    * (DispatchDocument.raisePrice.maxFactor, contract range 1–3, default 2). The server copies it to the rider app.
    */
   raisePrice: { maxFactor: number };
+  /** v0.18.186 (contract.json#upgradeWhileSearching): DispatchDocument.upgradeOffer; missing on older books = the contract default. */
+  upgradeOffer?: UpgradeOffer;
   /** Q17: a trip hidden with × in the Live list can come back after this many minutes if it is still in Radar. */
   hiddenComesBackMin: number;
   /** Q18: while driving a rider only Exclusive offers come, at most `count` at a time. */

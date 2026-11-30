@@ -9755,4 +9755,16 @@
 ["Account deletion follow-up overdue: {0}","Uppföljning av raderat konto försenad: {0}"],
 ["Open {0} days · {1}","Öppet {0} dagar · {1}"],
 ["Follow-up ticket solved {0}","Uppföljningsärendet löst {0}"],
-["Reactivated on {0}","Återaktiverat {0}"]]
+["Reactivated on {0}","Återaktiverat {0}"],
+["Upgrade while searching","Uppgradering under sökning"],
+["While a pay-in-car ride is still searching, the rider can switch to a higher category for a faster pickup, at a price that holds for a short time. It starts at the minute of the upgrade waiting step.","Medan en resa som betalas i bilen fortfarande söker kan kunden byta till en högre kategori för snabbare upphämtning, till ett pris som gäller en kort stund. Det börjar vid minuten för väntesteget Uppgradera."],
+["Upgrade offer","Uppgraderingserbjudande"],
+["Offer valid (s)","Erbjudandet gäller (s)"],
+["How long the price holds. From {0} to {1} s.","Hur länge priset gäller. Från {0} till {1} s."],
+["Booked {0}","Bokad {0}"],
+["Offer for {0}","Erbjudande för {0}"],
+["Next higher price","Nästa högre pris"],
+["Add price (same category)","Höj priset (samma kategori)"],
+["Upgraded while searching","Uppgraderad under sökning"],
+["Upgrade offer valid: 10 to 120 seconds.","Uppgraderingserbjudandet gäller: 10 till 120 sekunder."],
+["Upgrade ladder: a category cannot upgrade to itself.","Uppgraderingsstege: en kategori kan inte uppgraderas till sig själv."]]

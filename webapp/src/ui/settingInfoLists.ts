@@ -1,3 +1,4 @@
+import { UPGRADE_CATEGORIES } from "../dispatch/upgradeOffer.ts";
 import { PRICE_ROWS } from "../pricing/zonePricing.ts";
 import { PICKUP_OFFERS } from "../pricing/pickupPay.ts";
 import { CALL_FIELDS } from "../config/callSettings.ts";
@@ -28,6 +29,8 @@ export const SETTING_INFO_LISTS: Readonly<Record<string, readonly string[]>> = {
   "settings.payment.": [...ZONE_PAYMENT_METHODS],
   "settings.language.": [...APP_IDS],
   "settings.requestLimits.": [...REQUEST_LIMIT_FIELDS],
+  // v0.18.186: Dispatch › Upgrade while searching, one row per category.
+  "dispatch.upgrade.ladder.": UPGRADE_CATEGORIES.map((c) => c.id),
   // config/AppUpdatePanel.tsx (v0.18.154 P16c): settings.appUpdate.<minVersion|storeUrls>.<android|ios>.
   "settings.appUpdate.": MIN_FIELD_KINDS.flatMap((kind) => MIN_PLATFORMS.map((platform) => `${kind}.${platform}`)),
   "dispatch.zone.factor.": FACTORS.map((item) => item.id),

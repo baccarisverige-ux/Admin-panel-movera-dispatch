@@ -1,3 +1,4 @@
+import { upgradeIssues } from "../upgradeOffer.ts";
 import { currencySymbol } from "../../pricing/zonePricing.ts";
 import { commissionOfMajor, type CommissionRule } from "../../pricing/commissionSteps.ts";
 import { validRaiseFactor, validSamePoint } from "../offerRules.ts";
@@ -30,6 +31,8 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (zone.radar.on && (zone.hiddenComesBackMin < 1 || zone.hiddenComesBackMin > 60)) issues.push("Radar in the driver app: a hidden trip can come back after 1 to 60 minutes.");
   // v0.18.6 (G4-E4): contract.json#dispatch.raisePrice.range; the server answers 400 invalid_document outside it.
   if (validRaiseFactor(zone.raisePrice.maxFactor) === null) issues.push("Rider raise limit: must be 1× to 3× the booked price.");
+  // v0.18.186: the upgrade offer validity and ladder.
+  if (zone.upgradeOffer) issues.push(...upgradeIssues(zone.upgradeOffer));
   issues.push(...exclusiveReasonIssues(zone.exclusiveReasons));
   issues.push(...pickupWaitIssues(zone.pickupWait, countryOfZone(zone.zoneId)));
   if (zone.exclusive.on && (zone.exclusive.drivers < 1 || zone.exclusive.drivers > 10)) issues.push("Exclusive: drivers to try must be 1 to 10.");
