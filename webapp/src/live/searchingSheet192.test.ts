@@ -5,7 +5,7 @@ import { appConfigState, riderAppConfig } from "../config/appConfigs.ts";
 import { OWNED, dispatchDocumentOf, dispatchOwnedFor, patchChanged, rulesOfDispatch, type Doc } from "./configDocs.ts";
 import { zoneDefault } from "../dispatch/rules.ts";
 import { changeLines } from "../dispatch/rules/changes.ts";
-import { imageFromLink, moveCard, searchingSheetDefault, searchingSheetOf, validImage } from "../dispatch/searchingSheet.ts";
+import { COMPRESS_STEPS, IMAGE_MAX_CHARS, imageFromLink, moveCard, searchingSheetDefault, searchingSheetOf, validImage } from "../dispatch/searchingSheet.ts";
 import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
@@ -36,6 +36,11 @@ test("read: stored order kept, missing cards added, bad values = defaults; move 
   assert.equal(imageFromLink("http://cdn.test/a.jpg"), null);
   assert.equal(validImage("data:image/png;base64,AAAA"), true);
   assert.equal(validImage("data:text/html;base64,AAAA"), false);
+  // Five pictures must fit in the server's 1 MB JSON body: at most 150,000 characters each.
+  assert.equal(IMAGE_MAX_CHARS, 150_000);
+  assert.equal(validImage("data:image/jpeg;base64," + "A".repeat(150_000 - 23)), true);
+  assert.equal(validImage("data:image/jpeg;base64," + "A".repeat(150_000 - 22)), false);
+  assert.ok(COMPRESS_STEPS[0][0] <= 720 && COMPRESS_STEPS.every(([side], i) => i === 0 || side <= COMPRESS_STEPS[i - 1][0]));
 });
 
 test("publish: the rider document carries searchingSheet; read back from it; the change line names it", () => {

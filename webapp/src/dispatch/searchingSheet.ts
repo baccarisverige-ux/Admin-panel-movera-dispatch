@@ -14,7 +14,8 @@ export type SearchingSheet = { autoAdvanceSeconds: number; gameOn: boolean; popu
 const D = (contract.configDefaults as unknown as { searchingSheet: SearchingSheet }).searchingSheet;
 export const CARD_TEXT_MAX = { title: 80, text: 160, button: 30 } as const;
 /** The largest uploaded picture kept in the document (characters of its data URL). */
-export const IMAGE_MAX_CHARS = 400_000;
+/** 150,000 characters each: five pictures plus texts must fit in the server's 1 MB save body. */
+export const IMAGE_MAX_CHARS = 150_000;
 
 export function searchingSheetDefault(): SearchingSheet {
   return structuredClone(D);
@@ -71,12 +72,15 @@ export function imageFromLink(link: string): string | null {
 }
 
 /**
- * Compresses an uploaded picture in the browser to a JPEG data URL under IMAGE_MAX_CHARS (longest side 900 px, then
+ * Compresses an uploaded picture in the browser to a JPEG data URL under IMAGE_MAX_CHARS (longest side 720 px, then
  * lower quality / size until it fits). Null when it cannot be made small enough.
  */
+/** Longest side (px) and JPEG quality tried in order until the picture is at most IMAGE_MAX_CHARS. */
+export const COMPRESS_STEPS = [[720, 0.8], [720, 0.68], [600, 0.62], [480, 0.55], [400, 0.5], [320, 0.45]] as const;
+
 export async function compressUpload(file: Blob): Promise<string | null> {
   const bitmap = await createImageBitmap(file);
-  for (const [side, quality] of [[900, 0.82], [900, 0.7], [700, 0.7], [600, 0.6], [480, 0.55]] as const) {
+  for (const [side, quality] of COMPRESS_STEPS) {
     const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
