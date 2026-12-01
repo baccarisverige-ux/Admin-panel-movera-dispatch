@@ -21,6 +21,7 @@ export type KindId =
   | "app_crash"
   | "car_no_country"
   | "driver_no_country"
+  | "deletion_follow_up"
   | "rule";
 
 export const LEVELS: { id: Level; label: string }[] = [
@@ -93,6 +94,8 @@ export const KINDS: KindDef[] = [
   // v0.18.161 (owner 2026-11-25 "Show as errors and must check what happen"; contract alertDesk kind car_no_country): found by the server.
   { id: "car_no_country", group: "system", label: "Car with no country", help: "A car whose country is unknown (no fleet, no driver or a driver with no country). Someone must check what happened. Solved when the car has a country.", mode: "fixed", level: "important", path: "/vehicles" },
   // v0.18.162 (owner 2026-11-25 "Yes"; contract alertDesk kind driver_no_country): found by the server.
+  // v0.18.188 (owner 2026-11-29 "Yes, 30 days alert"; contract alertDesk kind deletion_follow_up): found by the server.
+  { id: "deletion_follow_up", group: "riders", label: "Account deletion follow-up overdue", help: "An Account deleted follow-up ticket still open after the days set in Support settings (default 30). Solved when the ticket is solved or closed. It never blocks or undoes the deletion.", mode: "fixed", level: "important", path: "/support" },
   { id: "driver_no_country", group: "system", label: "Driver with no country", help: "A driver with data but no country (not shown under any country). Set his country on the driver page. Solved when he has a country.", mode: "fixed", level: "important", path: "/drivers" },
 ];
 
@@ -335,6 +338,8 @@ function foundPath(alert: FoundAlert): string | undefined {
   if (ref.vehicleId && alert.kind === "car_no_country") return `/vehicles/${ref.vehicleId}`;
   // v0.18.162: a driver with no country opens his page (the Country field).
   if (ref.driverId && alert.kind === "driver_no_country") return `/drivers/${ref.driverId}`;
+  // v0.18.188: an overdue deletion follow-up opens its ticket.
+  if (ref.ticketId && alert.kind === "deletion_follow_up") return `/tickets/${ref.ticketId}`;
   if (ref.driverId && kindDef(alert.kind)?.group === "drivers") return `/drivers/${ref.driverId}`;
   if (ref.riderId && alert.kind === "rider_cancels") return `/riders/${ref.riderId}`;
   return undefined;

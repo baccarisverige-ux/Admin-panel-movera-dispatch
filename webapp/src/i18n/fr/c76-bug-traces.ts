@@ -1,4 +1,4 @@
-/** French dictionary, area c76-bug-traces (contract v0.18.187 contract.json#diagnosticTrace). Merged in ../fr.ts in this order. */
+/** French dictionary, area c76-bug-traces (contract v0.18.193 contract.json#diagnosticTrace). Merged in ../fr.ts in this order. */
 import type { enC76BugTraces } from "../en/c76-bug-traces.ts";
 
 export const frC76BugTraces: Record<keyof typeof enC76BugTraces, string> = {

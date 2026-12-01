@@ -1,4 +1,4 @@
-/** en dictionary, area c76-bug-traces: the apps' bug traces (contract v0.18.187 contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both apps"). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+/** en dictionary, area c76-bug-traces: the apps' bug traces (contract v0.18.193 contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both apps"). Add new keys at the end of this file. Merged in ../en.ts in this order. */
 export const enC76BugTraces = {
   "Bug traces": "Bug traces",
   "Bug traces on": "Bug traces on",

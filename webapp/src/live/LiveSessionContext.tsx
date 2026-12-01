@@ -50,7 +50,7 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
     setAgentsState(state ? [agentFromAdmin(state.admin)] : []);
   }), [client]);
 
-  // v0.18.187 (contract.json#diagnosticTrace.admin_panel): the panel's bug log goes with the signed-in admin's token;
+  // v0.18.193 (contract.json#diagnosticTrace.admin_panel): the panel's bug log goes with the signed-in admin's token;
   // the switch (global, admin panel, this admin) is read at sign-in and every 30 min. Signed out: nothing leaves the tab.
   useEffect(() => {
     if (!admin) {

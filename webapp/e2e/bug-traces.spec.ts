@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both
+ * Contract v0.18.193 (contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both
  * apps", "add log for admin itself! Make it clear separation for each app and admin panel"): Crashes & errors in the demo
  * build (example data, no real person): the three tabs, each with its own crash list, its own traces that are not
  * crashes, its own switch; a crash row opens its bug log; "Trace this person" on a driver page.

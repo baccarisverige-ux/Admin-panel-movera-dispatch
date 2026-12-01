@@ -23,11 +23,11 @@ import {
 } from "../errors/errors";
 
 /** v0.18.158: a group's reports load only when its detail is opened (own chunk). */
-/** v0.18.187: the bug traces (own chunk). */
+/** v0.18.193: the bug traces (own chunk). */
 const BugTraces = lazy(() => import("../errors/BugTraces").then((module) => ({ default: module.BugTraces })));
 const TraceSettingsCard = lazy(() => import("../errors/BugTraces").then((module) => ({ default: module.TraceSettingsCard })));
 
-/** v0.18.187 (owner 2026-11-29 "clear separation for each app and admin panel"): the three top-level tabs. */
+/** v0.18.193 (owner 2026-11-29 "clear separation for each app and admin panel"): the three top-level tabs. */
 type Tab = "rider" | "driver" | "admin";
 const TABS: readonly Tab[] = ["rider", "driver", "admin"];
 const tabLabel = (tab: Tab) => (tab === "rider" ? tr("Rider app") : tab === "driver" ? tr("Driver app") : tr("Admin panel"));

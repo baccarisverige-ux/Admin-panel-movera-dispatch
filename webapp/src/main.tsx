@@ -30,7 +30,7 @@ import "./styles/settingInfo.css";
 // G5: a deep link that came through GitHub Pages' 404 page (?p=/trips/T123) opens that page, not the Dashboard.
 restoreDeepLink(window.location, import.meta.env.BASE_URL, (url) => window.history.replaceState(null, "", url));
 
-// v0.18.187 (contract.json#diagnosticTrace.admin_panel): the panel's own bug log (window errors, rejections, buttons).
+// v0.18.193 (contract.json#diagnosticTrace.admin_panel): the panel's own bug log (window errors, rejections, buttons).
 installAdminTrace();
 
 createRoot(document.getElementById("root")!).render(

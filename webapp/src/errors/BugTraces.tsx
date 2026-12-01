@@ -26,7 +26,7 @@ import {
 } from "./traces";
 
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both apps"):
+ * Contract v0.18.193 (contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both apps"):
  * Crashes & errors › Bug traces. The global switch and the settings (keep days, every N minutes, default hours), the
  * trace list (filter by app, reason and person id) and the timeline of one trace (time, +ms, area, event, fields; filter by
  * area). Live: GET /admin/traces every 30 s, GET /admin/traces/{id}, GET/PUT /admin/traces/settings; the demo build answers

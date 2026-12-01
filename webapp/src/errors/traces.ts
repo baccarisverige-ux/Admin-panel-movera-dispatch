@@ -1,5 +1,5 @@
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace; owner 2026-11-29 "Could u add log in different area all kind to find
+ * Contract v0.18.193 (contract.json#diagnosticTrace; owner 2026-11-29 "Could u add log in different area all kind to find
  * bugs?", "I want bug log for each functionality of both apps", a global on/off switch next to the per-person one): the
  * apps' bug traces. GET /admin/traces lists them, newest first; GET /admin/traces/{traceId} is one timeline; GET/PUT
  * /admin/traces/settings holds the global switch, keep days (1-30), every N minutes and the default hours; GET/PUT/DELETE

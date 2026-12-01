@@ -1,5 +1,5 @@
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace.admin_panel; owner 2026-11-29 "add log for admin itself! Make it clear
+ * Contract v0.18.193 (contract.json#diagnosticTrace.admin_panel; owner 2026-11-29 "add log for admin itself! Make it clear
  * separation for each app and admin panel"): the admin panel's own bug log, same design as the apps. The last 300 safe
  * events (screens as route templates, buttons as their data-command id, API calls as method + route template + status +
  * ms, errors as their type name only) in memory and in localStorage; sent as kind trace, reason error, app admin, to

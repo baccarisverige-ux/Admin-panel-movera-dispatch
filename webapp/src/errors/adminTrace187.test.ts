@@ -3,7 +3,7 @@ import test from "node:test";
 import { AdminTrace, BUFFER_SIZE, errorType, routeTemplate, scrubFields, unsafe } from "./adminTrace.ts";
 
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace.admin_panel; owner 2026-11-29 "add log for admin itself! Make it
+ * Contract v0.18.193 (contract.json#diagnosticTrace.admin_panel; owner 2026-11-29 "add log for admin itself! Make it
  * clear separation for each app and admin panel"): the admin panel's own bug log — scrubber, buffer, the error triggers
  * (window error, unhandled rejection, render error, failed admin action), the rate limit, the per-person and global
  * switches and the outbox. Rule 36: fails on main — there is no adminTrace.ts.

@@ -158,7 +158,7 @@
 #google-budget .dash-btn.publish:disabled { background: #2FBF5B; opacity: 0.45; }
 #google-budget h3 { color: #12201C; }
 
-/* v0.18.187 (contract.json#diagnosticTrace): Crashes & errors › Bug traces, the timeline and the per-person switch. */
+/* v0.18.193 (contract.json#diagnosticTrace): Crashes & errors › Bug traces, the timeline and the per-person switch. */
 .bug-traces { margin-top: 16px; }
 .bt-settings { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 8px 0 12px; }
 .bt-setting { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }

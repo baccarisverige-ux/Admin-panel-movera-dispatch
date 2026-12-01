@@ -14,7 +14,7 @@ test("Crashes & errors (live): a viewer reads GET /admin/errors, filters, marks 
   await page.getByRole("link", { name: "Crashes & errors", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Crashes & errors" })).toBeVisible();
   const table = page.locator(".errors-page table");
-  // v0.18.187 (owner "clear separation for each app and admin panel"): Rider app | Driver app | Admin panel tabs; the
+  // v0.18.193 (owner "clear separation for each app and admin panel"): Rider app | Driver app | Admin panel tabs; the
   // list is read once for every app and each tab shows its own (the server's groups under Admin panel).
   await expect(page.getByRole("tab", { name: /Rider app/ })).toHaveAttribute("aria-selected", "true");
   await expect(table.getByRole("row").nth(1)).toContainText("Old rider error");

@@ -8,7 +8,7 @@ import { COMMANDS } from "../commands/registry.ts";
 import { createDemoTraces, fieldsText, isAlarm, offsetText, settingProblem, timeline, TRACE_AREAS, TRACE_DEFAULTS, TRACE_REASONS, traceSwitchPath, tracesPath, type TraceArea } from "./traces.ts";
 
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both
+ * Contract v0.18.193 (contract.json#diagnosticTrace; owner 2026-11-29 "I want bug log for each functionality of both
  * apps", a global on/off switch next to the per-person one): the admin Bug traces — list query, timeline filter and
  * order, the settings limits (keep days at most 30), the per-person switch (default 24 h), the commands and the sv/fr/en
  * texts. Rule 36: fails on main — there is no traces.ts, no admin.traces.* command and no c76 texts.

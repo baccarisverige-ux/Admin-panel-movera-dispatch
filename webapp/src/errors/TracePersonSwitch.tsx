@@ -6,7 +6,7 @@ import { demoTraces } from "./demoTraces";
 import { traceSwitchPath, type TraceApp, type TracePersonSwitch } from "./traces";
 
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace.admin; Rule 0 setting): "Trace this person" on the driver and rider
+ * Contract v0.18.193 (contract.json#diagnosticTrace.admin; Rule 0 setting): "Trace this person" on the driver and rider
  * pages. On = for the settings' default hours (24 h unless changed); the app then sends its last events every few minutes
  * and when it goes to the background. Live: GET/PUT/DELETE /admin/traces/switches/{actor}/{subjectId} (settings.publish).
  */

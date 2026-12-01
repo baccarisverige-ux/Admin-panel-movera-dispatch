@@ -29,7 +29,7 @@ test("Crashes & errors: three tabs (Rider app | Driver app | Admin panel), filte
   await session(page, "anna");
   await page.goto("/errors");
   const table = page.locator(".errors-page table");
-  // v0.18.187 (owner "clear separation for each app and admin panel"): each tab its own crash list.
+  // v0.18.193 (owner "clear separation for each app and admin panel"): each tab its own crash list.
   await page.getByRole("tab", { name: /Driver app/ }).click();
   await expect(table.getByRole("row").nth(1)).toContainText("Cannot read properties of undefined");
   await expect(table.getByRole("row").nth(1)).toContainText("Android");

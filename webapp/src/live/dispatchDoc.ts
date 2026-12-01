@@ -1,3 +1,5 @@
+import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
+import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only
  * this part: dispatch/rules.ts needs it; the save / publish code stays in the lazily loaded live chunk).
@@ -70,6 +72,10 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     // v0.18.6 (G4-E4): the rider raise limit as the server has it; a missing or bad value keeps the contract default.
     const factor = validRaiseFactor((doc["raisePrice"] as { maxFactor?: unknown } | undefined)?.maxFactor);
     if (factor !== null) zone.raisePrice = { maxFactor: factor };
+    // v0.18.186 (contract.json#upgradeWhileSearching): the server's upgrade offer; missing or bad parts = the default.
+    zone.upgradeOffer = upgradeOfferOf(doc["upgradeOffer"]);
+    // v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card's settings; missing or bad = the default.
+    zone.upgradePopup = upgradePopupOf(doc["upgradePopup"]);
     if (Array.isArray(d.waiting)) zone.waiting = d.waiting.map((step) => ({ ...step, ...(step.extraMin === null ? { extraMin: undefined } : {}) })).map(({ extraMin, ...rest }) => (extraMin === undefined ? rest : { ...rest, extraMin }));
   }
   const offers = (driver?.["offers"] ?? null) as { radarApp?: ZoneDispatch["radarApp"]; offerCard?: unknown; autoOffline?: { on?: boolean; missedExclusive?: number; noFixMinutes?: number } } | null;
@@ -132,6 +138,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.shareTrip = { on: typeof on === "boolean" ? on : typeof older === "boolean" ? older : true };
     // v0.18.144 (contract.json#liveLocation.setting): never saved or a bad value = the default (off, 30 m), as the server.
     zone.liveLocation = liveLocationOf({ liveLocation: rider["liveLocation"] as ZoneDispatch["liveLocation"] });
+    // v0.18.192 (contract.json#searchingSheet.setting): never saved or a bad value = the default, as the server.
+    zone.searchingSheet = searchingSheetOf(rider["searchingSheet"]);
     // v0.18.155 (contract.json#driverProfile.setting): never saved = the contract defaults (profile on, reviews off).
     const dp = rider["driverProfile"] as { on?: unknown; reviews?: unknown } | undefined;
     zone.driverProfile = { on: typeof dp?.on === "boolean" ? dp.on : true, reviews: typeof dp?.reviews === "boolean" ? dp.reviews : false };

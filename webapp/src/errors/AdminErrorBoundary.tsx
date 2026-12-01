@@ -3,7 +3,7 @@ import { tr } from "../i18n";
 import { adminTrace } from "./adminTrace";
 
 /**
- * Contract v0.18.187 (contract.json#diagnosticTrace.admin_panel; owner 2026-11-29 "add log for admin itself!"): the
+ * Contract v0.18.193 (contract.json#diagnosticTrace.admin_panel; owner 2026-11-29 "add log for admin itself!"): the
  * panel's React error boundary. A render error is traced (its type name only) and the trace goes to Crashes & errors ›
  * Admin panel; the panel shows one short line with Reload instead of a white page.
  */

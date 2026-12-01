@@ -146,7 +146,7 @@ export function createLiveClient(options: Options) {
     const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
     const sent = await freshToken();
     if (!sent) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
-    // v0.18.187 (contract.json#diagnosticTrace.admin_panel): every call is traced (method, route template, status, ms).
+    // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every call is traced (method, route template, status, ms).
     const started = Date.now();
     const traced = <T,>(p: Promise<T>): Promise<T> =>
       p.then(
