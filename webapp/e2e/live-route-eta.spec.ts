@@ -32,6 +32,15 @@ for (const lines of [true, false]) {
     const route = page.getByTestId("trip-route");
     await route.scrollIntoViewIfNeeded();
     await expect(route).toBeVisible();
+    // Review round 2: the lines themselves (the fake list rows carry no road lines, like the real server).
+    const map = route.locator(".op-map");
+    if (lines) {
+      await expect(map).toHaveAttribute("data-path-points", "10");
+      await expect(map).toHaveAttribute("data-approach-points", "5");
+    } else {
+      await expect(map).toHaveAttribute("data-path-points", "0");
+      await expect(map).toHaveAttribute("data-approach-points", "0");
+    }
     await page.waitForTimeout(1500);
     await shot(page, `admin-trip-map-${lines ? "road" : "no-straight-line"}-sv`);
   });

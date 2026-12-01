@@ -90,5 +90,7 @@ export function RouteMap({ stops, path, approach = [], points = [], driven = NO_
   }, [ready, stops, path, approach, points, driven]);
 
   if (failed) return <p className="dx-map-hidden">{tr("The map needs WebGL, which this browser has turned off. The stops are listed below.")}</p>;
-  return <div ref={host} className="op-map" role="img" aria-label={label} />;
+  // route-eta-2026-12-01 (review round 2): how many points each line drew (0 = not drawn), for checks and e2e.
+  const drawn = (line: readonly LatLng[]) => (line.length > 2 ? line.length : 0);
+  return <div ref={host} className="op-map" role="img" aria-label={label} data-path-points={drawn(path)} data-approach-points={drawn(approach)} />;
 }

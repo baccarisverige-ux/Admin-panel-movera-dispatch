@@ -30,4 +30,6 @@ export const svC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   // route-eta-2026-12-01 (Fable review): the notes say the separate allowance and no straight line.
   "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.": "Priset och körningen till upphämtningen räknas här. 4 är max; du kan bara sänka det. Omdirigeringar använder den extra kvoten ovan.",
   "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Priset, körningen till upphämtningen och sedan omdirigeringarna som tillåts ovan. Svarar inte Google ritas ingen väg (aldrig en rak linje) och admins får ett larm.",
+  // route-eta-2026-12-01 (review round 2): the nearest driver in km, never client minutes.
+  "Nearest: {0} · {1} km": "Närmast: {0} · {1} km",
 };

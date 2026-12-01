@@ -30,4 +30,6 @@ export const frC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   // route-eta-2026-12-01 (Fable review): the notes say the separate allowance and no straight line.
   "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.": "Le prix et le trajet jusqu'à la prise en charge comptent ici. 4 au maximum ; vous pouvez seulement baisser. Les recalculs utilisent le quota en plus ci-dessus.",
   "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Le prix, le trajet jusqu'à la prise en charge, puis les recalculs autorisés ci-dessus. Si Google ne répond pas, aucun itinéraire n'est tracé (jamais une ligne droite) et les admins reçoivent une alerte.",
+  // route-eta-2026-12-01 (review round 2): the nearest driver in km, never client minutes.
+  "Nearest: {0} · {1} km": "Le plus proche : {0} · {1} km",
 };

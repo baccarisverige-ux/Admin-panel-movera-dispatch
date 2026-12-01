@@ -28,4 +28,6 @@ export const enC69GoogleRoadLines = {
   // route-eta-2026-12-01 (Fable review): the notes say the separate allowance and no straight line.
   "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.": "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.",
   "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.",
+  // route-eta-2026-12-01 (review round 2): the nearest driver in km, never client minutes.
+  "Nearest: {0} · {1} km": "Nearest: {0} · {1} km",
 } as const;

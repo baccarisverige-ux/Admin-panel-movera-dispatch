@@ -172,14 +172,19 @@ export function TripPage() {
     () => (trip ? offersFor(trip, drivers.data ?? [], vehicles.data ?? []).filter((driver) => !free || free.has(driver.id)) : []),
     [drivers.data, trip, vehicles.data, free],
   );
-  const route = useMemo(() => (trip ? routeOf(trip) : null), [trip]);
+  // Review round 2: the trip's road lines come from the page's own read of GET /admin/trips/{tripId} (list rows never
+  // carry them), so the booked line shows for a trip opened from the list too.
+  const pageLive = dispatchOffers.data?.live ?? null;
+  const route = useMemo(() => (trip ? routeOf(pageLive ? ({ ...trip, liveTrip: pageLive } as typeof trip) : trip) : null), [trip, pageLive]);
   const trace = useTripTrace(tripId, trip?.status, live && Boolean(trip?.driverId) && can(role, "trips.read"));
   const chosen = driverId || eligible[0]?.id || "";
   // v0.18.7 (G5): the trip's live facts follow the page's own read of GET /admin/trips/{tripId} (ETA every 30 s,
   // the car's position, the rider summary, the terms and the cancel fee); the list's copy is the fallback.
   const facts = dispatchOffers.data?.live ?? (trip ? liveTripOf(trip) : null);
-  // route-eta-2026-12-01: a new leg version (a server re-route) reads the trip again for its new road line.
-  const staleLeg = legOutOfDate(facts) ? facts?.etaLegVersion ?? 0 : 0;
+  // route-eta-2026-12-01 (review round 2): the list copy follows the live stream (its eta.legVersion); when it is newer
+  // than the leg of the page's own read, the trip is read again at once for the new road line (not the 15 s poll).
+  const listFacts = trip ? liveTripOf(trip) : null;
+  const staleLeg = legOutOfDate({ etaLegVersion: listFacts?.etaLegVersion ?? 0, legLine: pageLive?.legLine ?? null }) ? listFacts?.etaLegVersion ?? 0 : 0;
   useEffect(() => {
     if (staleLeg > 0) void dispatchOffers.refetch();
   }, [staleLeg]); // eslint-disable-line react-hooks/exhaustive-deps

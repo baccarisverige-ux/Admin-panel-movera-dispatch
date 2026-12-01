@@ -9692,6 +9692,7 @@
 ["Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.","Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default."],
 ["The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.","The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above."],
 ["The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.","The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert."],
+["Nearest: {0} · {1} km","Nearest: {0} · {1} km"],
 ["Favourite areas","Favourite areas"],
 ["Drivers pick these areas in the app. Booked rides in their areas are shown first; they never change who may see a ride.","Drivers pick these areas in the app. Booked rides in their areas are shown first; they never change who may see a ride."],
 ["Search areas","Search areas"],
