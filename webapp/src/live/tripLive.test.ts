@@ -171,3 +171,12 @@ test("fix job 6 (owner Q4): the wallet shows one balance per currency, never a s
 test("route-eta-2026-12-01: Google polylines decode to the road points", () => {
   assert.deepEqual(decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@"), [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]);
 });
+
+test("route-eta-2026-12-01: the dashboard route is the server road line only, never a straight line", async () => {
+  const { roadRouteOf } = await import("../dashboard/live.ts");
+  const road: [number, number][] = [[59.33, 18.06], [59.335, 18.062], [59.338, 18.068], [59.34, 18.07]];
+  const base = { pickup: { lat: 59.33, lng: 18.06 }, dropoff: { lat: 59.34, lng: 18.07 } };
+  assert.equal(roadRouteOf({ id: "T1", liveTrip: { ...base, routeLine: road, legLine: null } } as never)?.path.length, 4);
+  assert.equal(roadRouteOf({ id: "T1", liveTrip: { ...base, routeLine: [road[0]!, road[3]!] } } as never), null);
+  assert.equal(roadRouteOf({ id: "T1", liveTrip: { ...base } } as never), null);
+});
