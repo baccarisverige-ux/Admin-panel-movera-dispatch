@@ -535,6 +535,12 @@ export type ZoneDispatch = {
    */
   liveLocation?: { share: boolean; adjustPickupMeters: number };
   /**
+   * v0.18.192 (owner 2026-11-30 "Ok so now build"; contract.json#searchingSheet.setting): the rider searching sheet
+   * cards (on/off, order, texts sv/fr/en, images), auto-advance seconds, the game and the popup image. Dispatch › Safety.
+   * Sent as the rider document's searchingSheet. Optional so rules saved before it still load (the defaults then).
+   */
+  searchingSheet?: import("../searchingSheet.ts").SearchingSheet;
+  /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.
    */
