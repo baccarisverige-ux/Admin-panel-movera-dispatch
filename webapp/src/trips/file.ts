@@ -74,8 +74,11 @@ export function routeOf(trip: DemoRecord): TripRouteInfo {
   if (live) {
     // Live: the trip's own pickup, stops and drop-off; the line joins them. Distance and minutes are not on the trip.
     const stops: RouteStop[] = stopsOf(trip).map((stop) => ({ kind: stop.kind, label: stop.label, at: [stop.lat, stop.lng] as LatLng }));
-    const path = stops.map((stop) => stop.at);
-    const center: LatLng = [path.reduce((sum, at) => sum + at[0], 0) / path.length, path.reduce((sum, at) => sum + at[1], 0) / path.length];
+    // route-eta-2026-12-01: the server's road line of the trip (never the straight lines joining the stops); none yet: no line.
+    const road = live.routeLine ?? [];
+    const path: LatLng[] = road.length > 2 ? road : [];
+    const at = stops.map((stop) => stop.at);
+    const center: LatLng = [at.reduce((sum, p) => sum + p[0], 0) / at.length, at.reduce((sum, p) => sum + p[1], 0) / at.length];
     return { stops, path, approach: [], km: NaN, minutes: NaN, center };
   }
   const index = tripIndex(trip.id);

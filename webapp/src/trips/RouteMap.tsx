@@ -16,10 +16,11 @@ const NO_LINE: readonly LatLng[] = [];
 const STOP_COLOR = { pickup: "#1a9256", stop: "#eda100", dropoff: "#c63c3c" };
 const POINT_COLOR = { rider: "#6250d6", driver: "#2a78d6", alert: "#e34948" };
 
+// route-eta-2026-12-01: a planned line of two points is the straight estimate and is never drawn (the driven trace is real GPS).
 function geo(stops: readonly MapStop[], path: readonly LatLng[], approach: readonly LatLng[], points: readonly MapPoint[], driven: readonly LatLng[] = []) {
   const features: GeoJSON.Feature[] = [];
-  if (approach.length > 1) features.push({ type: "Feature", properties: { kind: "approach" }, geometry: { type: "LineString", coordinates: approach.map(([lat, lng]) => [lng, lat]) } });
-  if (path.length > 1) features.push({ type: "Feature", properties: { kind: "path" }, geometry: { type: "LineString", coordinates: path.map(([lat, lng]) => [lng, lat]) } });
+  if (approach.length > 2) features.push({ type: "Feature", properties: { kind: "approach" }, geometry: { type: "LineString", coordinates: approach.map(([lat, lng]) => [lng, lat]) } });
+  if (path.length > 2) features.push({ type: "Feature", properties: { kind: "path" }, geometry: { type: "LineString", coordinates: path.map(([lat, lng]) => [lng, lat]) } });
   // BQ-A08: the car's real driven line (GET /admin/trips/{tripId}/trace), drawn over the planned route.
   if (driven.length > 1) features.push({ type: "Feature", properties: { kind: "driven" }, geometry: { type: "LineString", coordinates: driven.map(([lat, lng]) => [lng, lat]) } });
   for (const stop of stops) features.push({ type: "Feature", properties: { kind: "stop", color: STOP_COLOR[stop.kind] }, geometry: { type: "Point", coordinates: [stop.at[1], stop.at[0]] } });

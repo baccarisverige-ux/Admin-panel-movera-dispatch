@@ -173,6 +173,10 @@ export type LiveTripFacts = {
   driverLocation: { lat: number; lng: number; measuredAt: string } | null;
   /** v0.18.7 (G5 Q4): the server's road-route ETA to the pickup or the drop-off; null while arrived or after the end. */
   eta: { etaSeconds: number; distanceMeters: number; target: "pickup" | "dropoff"; at: string; source: "google" | "osrm" | "estimate" | "stale" } | null;
+  /** route-eta-2026-12-01: the trip's booked Google road line (GET /admin/trips/{id} routePolyline), [lat, lng] points; absent when not sent. */
+  routeLine?: [number, number][] | null;
+  /** route-eta-2026-12-01: the road line of the leg the live ETA follows (legRoute, re-routes included); absent when not sent. */
+  legLine?: { target: "pickup" | "dropoff"; points: [number, number][] } | null;
   /** v0.18.7 (G5 Q1): the rider's first name and rating from accept to the end. */
   rider: { firstName: string; rating: number | null } | null;
   /** v0.18.7: the rules the trip is charged by. */

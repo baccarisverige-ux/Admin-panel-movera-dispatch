@@ -22,4 +22,7 @@ export const enC69GoogleRoadLines = {
   "Google Routes daily limit reached ({0} calls): prices and road lines are estimated until midnight Pacific time": "Google Routes daily limit reached ({0} calls): prices and road lines are estimated until midnight Pacific time",
   "Google road lines used their daily share ({0} calls): driver lines are estimated until midnight Pacific time": "Google road lines used their daily share ({0} calls): driver lines are estimated until midnight Pacific time",
   "Today {0}: {1} price calls, {2} road-line calls (all countries)": "Today {0}: {1} price calls, {2} road-line calls (all countries)",
+  // route-eta-2026-12-01 (owner "More Google calls"): the re-route allowance per trip.
+  "Extra re-routes per trip": "Extra re-routes per trip",
+  "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.": "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.",
 } as const;

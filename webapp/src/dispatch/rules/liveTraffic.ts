@@ -18,7 +18,13 @@ export const RECALL_RANGES: Readonly<Record<keyof Recall, [number, number]>> = L
  * including the quote): DispatchDocument.liveTraffic.roadLines { on, maxCallsPerTrip }. Not set: on follows
  * liveTraffic.on, maxCallsPerTrip 4. The admin may only lower the cap (1..4). The admin itself makes no Google call.
  */
-export type RoadLines = { on: boolean; maxCallsPerTrip: number };
+/** route-eta-2026-12-01 (owner 2026-12-01 "More Google calls"): re-routes per trip on top of maxCallsPerTrip (0..20, default 8). */
+export type RoadLines = { on: boolean; maxCallsPerTrip: number; reroutesPerTrip?: number };
+export const REROUTES_RANGE: readonly [number, number] = [0, 20];
+export const REROUTES_DEFAULT = 8;
+export const reroutesOf = (rl: RoadLines): number => rl.reroutesPerTrip ?? REROUTES_DEFAULT;
+export const clampReroutes = (v: number): number => Math.min(REROUTES_RANGE[1], Math.max(REROUTES_RANGE[0], Math.round(v)));
+const reroutesInRange = (v: unknown): number | undefined => (typeof v === "number" && Number.isInteger(v) && v >= REROUTES_RANGE[0] && v <= REROUTES_RANGE[1] ? v : undefined);
 export const ROAD_LINES_MAX_CALLS: readonly [number, number] = [1, 4];
 export const ROAD_LINES_DEFAULT_MAX_CALLS = 4;
 export type LiveTraffic = { on: boolean; roadLines?: RoadLines } & Recall;
@@ -50,6 +56,6 @@ export function liveTrafficFromDoc(doc: unknown): ZoneDispatch["liveTraffic"] {
   const lt = (doc as { liveTraffic?: Record<string, unknown> } | null)?.liveTraffic;
   if (typeof lt?.["on"] !== "boolean") return undefined;
   const rl = lt["roadLines"] as Record<string, unknown> | undefined;
-  const roadLines = rl && typeof rl === "object" ? { roadLines: { on: typeof rl["on"] === "boolean" ? (rl["on"] as boolean) : (lt["on"] as boolean), maxCallsPerTrip: callsInRange(rl["maxCallsPerTrip"]) } } : {};
+  const roadLines = rl && typeof rl === "object" ? { roadLines: { on: typeof rl["on"] === "boolean" ? (rl["on"] as boolean) : (lt["on"] as boolean), maxCallsPerTrip: callsInRange(rl["maxCallsPerTrip"]), ...(reroutesInRange(rl["reroutesPerTrip"]) !== undefined ? { reroutesPerTrip: reroutesInRange(rl["reroutesPerTrip"]) } : {}) } } : {};
   return { ...roadLines, on: lt["on"] as boolean, offRouteMeters: inRange("offRouteMeters", lt["offRouteMeters"]), offRouteSeconds: inRange("offRouteSeconds", lt["offRouteSeconds"]), behindMinutes: inRange("behindMinutes", lt["behindMinutes"]) };
 }

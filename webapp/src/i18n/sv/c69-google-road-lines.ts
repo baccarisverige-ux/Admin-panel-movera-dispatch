@@ -24,4 +24,7 @@ export const svC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   "Google Routes daily limit reached ({0} calls): prices and road lines are estimated until midnight Pacific time": "Google Routes dagliga gräns nådd ({0} anrop): priser och vägar uppskattas till midnatt Stillahavstid",
   "Google road lines used their daily share ({0} calls): driver lines are estimated until midnight Pacific time": "Vägarna från Google har använt sin dagliga andel ({0} anrop): förarens linjer uppskattas till midnatt Stillahavstid",
   "Today {0}: {1} price calls, {2} road-line calls (all countries)": "Idag {0}: {1} prisanrop, {2} väganrop (alla länder)",
+  // route-eta-2026-12-01 (owner "More Google calls"): the re-route allowance per trip.
+  "Extra re-routes per trip": "Extra omdirigeringar per resa",
+  "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.": "Omdirigeringar när föraren lämnar rutten eller kör åt fel håll, utöver anropen ovan. 0 till 20; 8 som standard.",
 };

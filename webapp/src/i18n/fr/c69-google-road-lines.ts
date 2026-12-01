@@ -24,4 +24,7 @@ export const frC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   "Google Routes daily limit reached ({0} calls): prices and road lines are estimated until midnight Pacific time": "Limite quotidienne Google Routes atteinte ({0} appels) : les prix et les tracés routiers sont estimés jusqu'à minuit, heure du Pacifique",
   "Google road lines used their daily share ({0} calls): driver lines are estimated until midnight Pacific time": "Les tracés routiers Google ont utilisé leur part du jour ({0} appels) : les tracés du chauffeur sont estimés jusqu'à minuit, heure du Pacifique",
   "Today {0}: {1} price calls, {2} road-line calls (all countries)": "Aujourd'hui {0} : {1} appels pour les prix, {2} appels pour les tracés routiers (tous les pays)",
+  // route-eta-2026-12-01 (owner "More Google calls"): the re-route allowance per trip.
+  "Extra re-routes per trip": "Recalculs en plus par course",
+  "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.": "Recalculs quand le chauffeur quitte l'itinéraire ou roule dans le mauvais sens, en plus des appels ci-dessus. 0 à 20 ; 8 par défaut.",
 };

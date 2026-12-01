@@ -7,7 +7,7 @@ import { cancelBlock, cancelledBy } from "../trips/present.ts";
 import { readFileSync } from "node:fs";
 import contract from "../../../contracts/contract.json" with { type: "json" };
 import { cancelReasonsDefault } from "../dispatch/offers.ts";
-import { bonusByKind, commissionBeforeBonus, driverBonusSettingLink, liveBonusLimits, approachOf, canWaiveFee, distanceDisplay, driverPointOf, ETA_EVERY_SECONDS, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, owedByCurrency, owedText, reasonLine, reasonWords, tripMoney, walletByCurrency, walletText } from "./tripLive.ts";
+import { bonusByKind, commissionBeforeBonus, driverBonusSettingLink, liveBonusLimits, approachOf, decodePolyline, canWaiveFee, distanceDisplay, driverPointOf, ETA_EVERY_SECONDS, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, owedByCurrency, owedText, reasonLine, reasonWords, tripMoney, walletByCurrency, walletText } from "./tripLive.ts";
 
 /**
  * Driver group 5 (contract v0.18.7): the admin shows the server's ETA and distance as the apps do, the cancel fee in
@@ -40,8 +40,12 @@ test("Q4: minutes are rounded up and never under 1; the line reads as the apps s
 
 test("adminLiveRow: the car's position gives the map its point and the dashed way to the pickup, to the drop-off once on board", () => {
   const facts = { driverLocation: { lat: 59.33, lng: 18.06, measuredAt: "2026-10-31T10:00:00Z" }, eta: { etaSeconds: 120, distanceMeters: 500, target: "pickup" as const, at: "2026-10-31T10:00:00Z", source: "osrm" as const }, pickup: { lat: 59.34, lng: 18.07 }, dropoff: { lat: 59.65, lng: 17.92 } };
-  assert.deepEqual(approachOf(facts), [[59.33, 18.06], [59.34, 18.07]]);
-  assert.deepEqual(approachOf({ ...facts, eta: { ...facts.eta, target: "dropoff" } }), [[59.33, 18.06], [59.65, 17.92]]);
+  // route-eta-2026-12-01 (owner 2026-12-01): never the straight car → target line; the server's road line of the leg only.
+  assert.deepEqual(approachOf(facts), []);
+  const road: [number, number][] = [[59.33, 18.06], [59.335, 18.062], [59.338, 18.068], [59.34, 18.07]];
+  assert.deepEqual(approachOf({ ...facts, legLine: { target: "pickup", points: road } }), road);
+  assert.deepEqual(approachOf({ ...facts, legLine: { target: "pickup", points: [road[0]!, road[3]!] } }), [], "a 2-point line is never drawn");
+  assert.deepEqual(approachOf({ ...facts, eta: { ...facts.eta, target: "dropoff" }, legLine: { target: "pickup", points: road } }), [], "the other leg's line is not drawn");
   assert.deepEqual(approachOf({ ...facts, driverLocation: null }), []);
   assert.deepEqual(driverPointOf(facts, "Anna"), [{ id: "driver", label: "Anna", at: [59.33, 18.06], tone: "driver" }]);
   assert.deepEqual(driverPointOf({ driverLocation: null }, "Anna"), []);
@@ -162,4 +166,8 @@ test("fix job 6 (owner Q4): the wallet shows one balance per currency, never a s
   assert.equal(walletText(balances, "SEK"), `${tripMoney(6500, "EUR")} · ${tripMoney(3000, "SEK")}`);
   assert.deepEqual(walletByCurrency({ walletMinor: 4000, currency: "SEK" }), [{ amountMinor: 4000, currency: "SEK" }]);
   assert.equal(walletText(walletByCurrency({ walletByCurrency: [], walletMinor: 0, currency: "EUR" }), "EUR"), tripMoney(0, "EUR"));
+});
+
+test("route-eta-2026-12-01: Google polylines decode to the road points", () => {
+  assert.deepEqual(decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@"), [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]);
 });

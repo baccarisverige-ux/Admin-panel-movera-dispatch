@@ -1,5 +1,5 @@
 import { liveLocationOf } from "./rules/liveLocation";
-import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, roadLinesOf } from "./rules/liveTraffic";
+import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, REROUTES_RANGE, reroutesOf, clampReroutes, roadLinesOf } from "./rules/liveTraffic";
 import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import type { ReactNode } from "react";
@@ -336,6 +336,11 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <Row info="dispatch.zone.liveTrafficCallsPerTrip" label={tr("Max Google calls per trip")}>
           <Num label={tr("Max Google calls per trip")} value={roadLinesOf(liveTrafficOf(zone, countryId)).maxCallsPerTrip} min={ROAD_LINES_MAX_CALLS[0]} max={ROAD_LINES_MAX_CALLS[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(n) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), maxCallsPerTrip: clampCallsPerTrip(n) } } })} />
         </Row>
+        {/* route-eta-2026-12-01 (owner 2026-12-01 "More Google calls"): the re-route allowance per trip (0..20, default 8). */}
+        <Row info="dispatch.zone.liveTrafficReroutes" label={tr("Extra re-routes per trip")}>
+          <Num label={tr("Extra re-routes per trip")} value={reroutesOf(roadLinesOf(liveTrafficOf(zone, countryId)))} min={REROUTES_RANGE[0]} max={REROUTES_RANGE[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(n) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), reroutesPerTrip: clampReroutes(n) } } })} />
+        </Row>
+        <small className="as-help" data-testid="dx-reroutes-note">{tr("Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.")}</small>
         <small className="as-help" data-testid="dx-road-lines-note">{tr("The price counts as 1 of these calls. 4 is the most; you can only lower it.")}</small>
         <small className="as-help" data-testid="dx-live-traffic-note">{tr("About 2 Google calls per trip: the price, then the drive to the pickup. If Google does not answer, trip times are estimated and admins get an alert.")}</small>
       </Card>
