@@ -136,6 +136,10 @@ test("an area bonus drawn on the map: a place with a distance and a circle", asy
 });
 
 test("switch a bonus off and on, change it, end it", async ({ page }) => {
+  // The seed bonuses carry fixed dates (Morning rush 2026-10-01 – 2026-12-31, Arlanda evening until 2026-11-30).
+  // Freeze the page clock on a day inside both windows so the list keeps a second bonus after Morning rush ends
+  // (from 2026-12-01 the list became empty and the <ul> disappeared, so the "not contain" check had no element).
+  await page.clock.setFixedTime(new Date("2026-11-16T10:00:00+01:00"));
   await session(page);
   await page.goto("/drivers?view=bonuses");
   const list = page.getByRole("list", { name: "Driver bonuses" });
@@ -157,7 +161,8 @@ test("switch a bonus off and on, change it, end it", async ({ page }) => {
 
   await list.getByRole("listitem").filter({ hasText: "Morning rush" }).getByRole("button", { name: "End bonus" }).click();
   await confirm(page);
-  await expect(list).not.toContainText("Morning rush");
+  await expect(list.getByRole("listitem").filter({ hasText: "Morning rush" })).toHaveCount(0);
+  await expect(list).toContainText("Arlanda evening");
   await page.getByRole("button", { name: "Ended", exact: true }).click();
   await expect(list).toContainText("Morning rush");
   await page.reload();
