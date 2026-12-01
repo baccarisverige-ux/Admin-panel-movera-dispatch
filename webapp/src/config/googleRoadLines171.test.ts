@@ -51,9 +51,9 @@ test("change history labels and i texts", () => {
   for (const key of ["dispatch.zone.liveTrafficRoadLines", "dispatch.zone.liveTrafficCallsPerTrip"]) assert.ok((DISPATCH_ZONE_INFO as Record<string, unknown>)[key], key);
 });
 
-test("budget defaults 2000 / 1400, road lines are the difference, schema max 100000", () => {
-  assert.deepEqual(GOOGLE_BUDGET_DEFAULTS, { dailyLimit: 2000, quotesPerDay: 1400 });
-  assert.equal(roadLinesPerDay(GOOGLE_BUDGET_DEFAULTS), 600);
+test("budget defaults 2000 / 1000 (route-eta-2026-12-01), road lines are the difference, schema max 100000", () => {
+  assert.deepEqual(GOOGLE_BUDGET_DEFAULTS, { dailyLimit: 2000, quotesPerDay: 1000 });
+  assert.equal(roadLinesPerDay(GOOGLE_BUDGET_DEFAULTS), 1000);
   assert.deepEqual(DAILY_LIMIT_RANGE, [100, 100000]);
   assert.equal(budgetIssue({ dailyLimit: 100000, quotesPerDay: 70000 }), null);
   assert.ok(budgetIssue({ dailyLimit: 100001, quotesPerDay: 0 }));

@@ -25,4 +25,7 @@ export const enC69GoogleRoadLines = {
   // route-eta-2026-12-01 (owner "More Google calls"): the re-route allowance per trip.
   "Extra re-routes per trip": "Extra re-routes per trip",
   "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.": "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.",
+  // route-eta-2026-12-01 (Fable review): the notes say the separate allowance and no straight line.
+  "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.": "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.",
+  "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.",
 } as const;

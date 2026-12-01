@@ -341,8 +341,8 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
           <Num label={tr("Extra re-routes per trip")} value={reroutesOf(roadLinesOf(liveTrafficOf(zone, countryId)))} min={REROUTES_RANGE[0]} max={REROUTES_RANGE[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(n) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), reroutesPerTrip: clampReroutes(n) } } })} />
         </Row>
         <small className="as-help" data-testid="dx-reroutes-note">{tr("Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.")}</small>
-        <small className="as-help" data-testid="dx-road-lines-note">{tr("The price counts as 1 of these calls. 4 is the most; you can only lower it.")}</small>
-        <small className="as-help" data-testid="dx-live-traffic-note">{tr("About 2 Google calls per trip: the price, then the drive to the pickup. If Google does not answer, trip times are estimated and admins get an alert.")}</small>
+        <small className="as-help" data-testid="dx-road-lines-note">{tr("The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.")}</small>
+        <small className="as-help" data-testid="dx-live-traffic-note">{tr("The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.")}</small>
       </Card>
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />

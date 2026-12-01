@@ -27,4 +27,7 @@ export const frC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   // route-eta-2026-12-01 (owner "More Google calls"): the re-route allowance per trip.
   "Extra re-routes per trip": "Recalculs en plus par course",
   "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.": "Recalculs quand le chauffeur quitte l'itinéraire ou roule dans le mauvais sens, en plus des appels ci-dessus. 0 à 20 ; 8 par défaut.",
+  // route-eta-2026-12-01 (Fable review): the notes say the separate allowance and no straight line.
+  "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.": "Le prix et le trajet jusqu'à la prise en charge comptent ici. 4 au maximum ; vous pouvez seulement baisser. Les recalculs utilisent le quota en plus ci-dessus.",
+  "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Le prix, le trajet jusqu'à la prise en charge, puis les recalculs autorisés ci-dessus. Si Google ne répond pas, aucun itinéraire n'est tracé (jamais une ligne droite) et les admins reçoivent une alerte.",
 };

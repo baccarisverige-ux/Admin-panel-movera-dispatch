@@ -180,3 +180,11 @@ test("route-eta-2026-12-01: the dashboard route is the server road line only, ne
   assert.equal(roadRouteOf({ id: "T1", liveTrip: { ...base, routeLine: [road[0]!, road[3]!] } } as never), null);
   assert.equal(roadRouteOf({ id: "T1", liveTrip: { ...base } } as never), null);
 });
+
+test("route-eta-2026-12-01: a newer ETA leg version than the read leg asks for a new read", async () => {
+  const { legOutOfDate } = await import("./tripLive.ts");
+  assert.equal(legOutOfDate({ etaLegVersion: 0 }), false);
+  assert.equal(legOutOfDate({ etaLegVersion: 5, legLine: { target: "pickup", points: [], version: 5 } }), false);
+  assert.equal(legOutOfDate({ etaLegVersion: 6, legLine: { target: "pickup", points: [], version: 5 } }), true);
+  assert.equal(legOutOfDate({ etaLegVersion: 6, legLine: null }), true);
+});

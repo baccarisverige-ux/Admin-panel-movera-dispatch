@@ -176,7 +176,9 @@ export type LiveTripFacts = {
   /** route-eta-2026-12-01: the trip's booked Google road line (GET /admin/trips/{id} routePolyline), [lat, lng] points; absent when not sent. */
   routeLine?: [number, number][] | null;
   /** route-eta-2026-12-01: the road line of the leg the live ETA follows (legRoute, re-routes included); absent when not sent. */
-  legLine?: { target: "pickup" | "dropoff"; points: [number, number][] } | null;
+  legLine?: { target: "pickup" | "dropoff"; points: [number, number][]; version?: number } | null;
+  /** route-eta-2026-12-01 (single source): the leg version the newest ETA follows (TripEta.legVersion; 0 = none). */
+  etaLegVersion?: number;
   /** v0.18.7 (G5 Q1): the rider's first name and rating from accept to the end. */
   rider: { firstName: string; rating: number | null } | null;
   /** v0.18.7: the rules the trip is charged by. */

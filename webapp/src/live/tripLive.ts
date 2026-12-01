@@ -268,3 +268,12 @@ export function commissionBeforeBonus(trip: BonusTrip): number {
   const keeps = trip.moveraKeepsNow && Number.isFinite(trip.moveraKeepsNow.amountMinor) ? trip.moveraKeepsNow.amountMinor : NaN;
   return keeps + (trip.driverBonus?.amountMinor ?? 0);
 }
+
+/**
+ * route-eta-2026-12-01 (single source): the newest ETA follows a leg version the page has not read (TripProjection.leg):
+ * the trip is read again so the map shows the server's new road line (a re-route).
+ */
+export function legOutOfDate(facts: Pick<Partial<LiveTripFacts>, "etaLegVersion" | "legLine"> | null | undefined): boolean {
+  const wanted = facts?.etaLegVersion ?? 0;
+  return wanted > 0 && wanted !== (facts?.legLine?.version ?? 0);
+}

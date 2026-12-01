@@ -90,7 +90,7 @@ import { isLiveData, liveTripOf } from "../live/realData";
 import { RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNames";
 import { INCIDENTS_OF_TRIP_LIST } from "../live/incidents";
 import { useOpenTrip } from "../live/useOpenTrip";
-import { approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, reasonLine, tripMoney } from "../live/tripLive";
+import { legOutOfDate, approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, reasonLine, tripMoney } from "../live/tripLive";
 
 type TimelineEvent = { at: string; text: string; tone: "status" | "good" | "muted" | "call" | "check" | "alert"; link?: { to: string; label: string } };
 
@@ -178,6 +178,11 @@ export function TripPage() {
   // v0.18.7 (G5): the trip's live facts follow the page's own read of GET /admin/trips/{tripId} (ETA every 30 s,
   // the car's position, the rider summary, the terms and the cancel fee); the list's copy is the fallback.
   const facts = dispatchOffers.data?.live ?? (trip ? liveTripOf(trip) : null);
+  // route-eta-2026-12-01: a new leg version (a server re-route) reads the trip again for its new road line.
+  const staleLeg = legOutOfDate(facts) ? facts?.etaLegVersion ?? 0 : 0;
+  useEffect(() => {
+    if (staleLeg > 0) void dispatchOffers.refetch();
+  }, [staleLeg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Launch fix 2026-11-20 (audit: /trips/trp_bogus stayed on "Loading trip."): the read by id saying "no such trip"
   // (or failing) shows "Trip not found"; the driver and car lists are only waited for when the trip is there.
