@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TracePersonSwitch } from "../errors/TracePersonSwitch";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, Search, Users } from "lucide-react";
 import { useMarketScope } from "../markets/useMarketScope";
@@ -159,6 +160,8 @@ function AdminsTable() {
           })}
         />
       </article>
+      {/* v0.18.193 (contract.json#diagnosticTrace.admin_panel): the admin panel's bug log per admin user. */}
+      {session.agents.map((agent) => <TracePersonSwitch key={`trace-${agent.id}`} actor="admin" subjectId={agent.id} />)}
     </>
   );
 }

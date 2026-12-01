@@ -95,6 +95,7 @@ import { enC69GoogleRoadLines } from "./en/c69-google-road-lines.ts";
 import { enC70PreferredAreas } from "./en/c70-preferred-areas.ts";
 import { enC73CarCatalogue } from "./en/c73-car-catalogue.ts";
 import { enC74SmsProviders } from "./en/c74-sms-providers.ts";
+import { enC76BugTraces } from "./en/c76-bug-traces.ts";
 import { enC77DeletedAccounts } from "./en/c77-deleted-accounts.ts";
 import { enC80SearchingSheet } from "./en/c80-searching-sheet.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
@@ -199,6 +200,7 @@ export const en = {
   ...enC70PreferredAreas,
   ...enC73CarCatalogue,
   ...enC74SmsProviders,
+  ...enC76BugTraces,
   ...enC77DeletedAccounts,
   ...enC75UpgradeWhileSearching,
   ...enC80SearchingSheet,

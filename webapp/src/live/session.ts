@@ -4,6 +4,7 @@
  * On a 401 the client refreshes once and retries; a failed refresh signs out. No React here: session.test.ts drives
  * it with a fake fetch.
  */
+import { adminTrace } from "../errors/adminTrace.ts";
 import { ApiError, apiFetch, type ApiRequestInit, type FetchLike, type FetchResponse } from "../api/httpClient.ts";
 import type { AdminMe, AdminSession } from "./types.ts";
 
@@ -145,8 +146,21 @@ export function createLiveClient(options: Options) {
     const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
     const sent = await freshToken();
     if (!sent) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
+    // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every call is traced (method, route template, status, ms).
+    const started = Date.now();
+    const traced = <T,>(p: Promise<T>): Promise<T> =>
+      p.then(
+        (r) => {
+          adminTrace.net(method, url, (r as { status?: number }).status ?? 200, Date.now() - started);
+          return r;
+        },
+        (e: unknown) => {
+          if (!(e instanceof ApiError && e.status === 401)) adminTrace.net(method, url, e instanceof ApiError ? e.status : "offline", Date.now() - started);
+          throw e;
+        },
+      );
     try {
-      return await apiFetch(base, url, withAuth(request, sent), fetchImpl);
+      return await traced(apiFetch(base, url, withAuth(request, sent), fetchImpl));
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
       // A 401 that comes back after another call already refreshed is retried with the new token, without a

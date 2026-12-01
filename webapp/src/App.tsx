@@ -1,7 +1,8 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { AssignPanelProvider } from "./dispatch/AssignPanelHost";
 import { IncidentAlarm } from "./live/IncidentAlarm";
 import { AdminLiveEvents } from "./live/AdminLiveEvents";
+import { adminTrace } from "./errors/adminTrace";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { can, canUseZone } from "./auth/permissions";
 import { SessionProvider, useSession } from "./auth/SessionContext";
@@ -174,6 +175,8 @@ function Authed() {
   const { agent } = useSession();
   const live = useLiveSessionMaybe();
   const location = useLocation();
+  // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every screen of the panel, as a route template.
+  useEffect(() => adminTrace.screen(location.pathname), [location.pathname]);
   if (!agent && live) {
     return (
       <ChunkBoundary>

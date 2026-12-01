@@ -96,6 +96,7 @@ import { frC69GoogleRoadLines } from "./fr/c69-google-road-lines.ts";
 import { frC70PreferredAreas } from "./fr/c70-preferred-areas.ts";
 import { frC73CarCatalogue } from "./fr/c73-car-catalogue.ts";
 import { frC74SmsProviders } from "./fr/c74-sms-providers.ts";
+import { frC76BugTraces } from "./fr/c76-bug-traces.ts";
 import { frC77DeletedAccounts } from "./fr/c77-deleted-accounts.ts";
 import { frC80SearchingSheet } from "./fr/c80-searching-sheet.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
@@ -200,6 +201,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC70PreferredAreas,
   ...frC73CarCatalogue,
   ...frC74SmsProviders,
+  ...frC76BugTraces,
   ...frC77DeletedAccounts,
   ...frC75UpgradeWhileSearching,
   ...frC80SearchingSheet,
