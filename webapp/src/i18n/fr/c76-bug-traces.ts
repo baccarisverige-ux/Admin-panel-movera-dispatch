@@ -1,0 +1,31 @@
+/** French dictionary, area c76-bug-traces (contract v0.18.193 contract.json#diagnosticTrace). Merged in ../fr.ts in this order. */
+import type { enC76BugTraces } from "../en/c76-bug-traces.ts";
+
+export const frC76BugTraces: Record<keyof typeof enC76BugTraces, string> = {
+  "Bug traces": "Traces de bugs",
+  "Bug traces on": "Traces de bugs activées",
+  "Trace this person": "Tracer cette personne",
+  "On until {0}": "Activé jusqu’à {0}",
+  "Keep traces (days)": "Conserver les traces (jours)",
+  "Send every N minutes": "Envoyer toutes les N minutes",
+  "On for (hours)": "Activée pendant (heures)",
+  "Suspicious": "Suspect",
+  "Admin switch": "Interrupteur admin",
+  "Person id": "Id de la personne",
+  "Every reason": "Toutes les raisons",
+  "Every area": "Toutes les zones",
+  "{0} traces": "{0} traces",
+  "Received": "Reçu",
+  "Fields": "Champs",
+  "Person": "Personne",
+  "The last events of the driver and rider apps (screens, buttons, online and radar, sounds, pushes, the ride steps, network calls), sent on an error, on something suspicious or while tracing is on for a person. No names, phone numbers, e-mails, free text or places.": "Les derniers événements des apps chauffeur et passager (écrans, boutons, en ligne et radar, sons, notifications, étapes de la course, appels réseau), envoyés lors d’une erreur, d’un événement suspect ou quand le traçage est activé pour une personne. Aucun nom, numéro de téléphone, e-mail, texte libre ni lieu.",
+  "Off: the apps send no bug trace at all.": "Désactivé : les apps n’envoient aucune trace de bugs.",
+  "Traces are kept at most 30 days.": "Les traces sont conservées 30 jours au maximum.",
+  "No bug traces here.": "Aucune trace de bugs ici.",
+  "Could not load the bug traces. It is tried again in 30 seconds.": "Impossible de charger les traces de bugs. Nouvel essai dans 30 secondes.",
+  "While on, this person's app sends its last events every few minutes and when it goes to the background. Nothing changes in the app.": "Quand c’est activé, l’app de cette personne envoie ses derniers événements toutes les quelques minutes et quand elle passe en arrière-plan. Rien ne change dans l’app.",
+  "Bug traces: global switch and settings": "Traces de bugs : interrupteur général et réglages",
+  "Bug traces: trace one person": "Traces de bugs : tracer une personne",
+  "Bug log": "Journal de bugs",
+  "Something went wrong in the panel.": "Un problème est survenu dans le panneau.",
+};

@@ -1,7 +1,8 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { AssignPanelProvider } from "./dispatch/AssignPanelHost";
 import { IncidentAlarm } from "./live/IncidentAlarm";
 import { AdminLiveEvents } from "./live/AdminLiveEvents";
+import { adminTrace } from "./errors/adminTrace";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { can, canUseZone } from "./auth/permissions";
 import { SessionProvider, useSession } from "./auth/SessionContext";
@@ -50,6 +51,7 @@ const PaymentsPage = lazyPage(() => import("./pages/PaymentsPage"), "PaymentsPag
 const PaymentPage = lazyPage(() => import("./pages/PaymentPage"), "PaymentPage");
 const PayoutsPage = lazyPage(() => import("./pages/PayoutsPage"), "PayoutsPage");
 const DriverIncomePage = lazyPage(() => import("./pages/DriverIncomePage"), "DriverIncomePage");
+const DeletedAccountsPage = lazyPage(() => import("./pages/DeletedAccountsPage"), "DeletedAccountsPage");
 const PricingPage = lazyPage(() => import("./pages/PricingPage"), "PricingPage");
 const RecordPage = lazyPage(() => import("./pages/RecordPage"), "RecordPage");
 const ReportsPage = lazyPage(() => import("./pages/ReportsPage"), "ReportsPage");
@@ -88,6 +90,7 @@ function Screen({ id }: { id: string }) {
   if (id === "payments") return <PaymentsPage />;
   if (id === "payouts") return <PayoutsPage />;
   if (id === "driver-income") return <DriverIncomePage />;
+  if (id === "deleted-accounts") return <DeletedAccountsPage />;
   if (id === "pricing") return <PricingPage />;
   if (id === "reservations") return <ReservationsPage />;
   if (id === "reports") return <ReportsPage />;
@@ -172,6 +175,8 @@ function Authed() {
   const { agent } = useSession();
   const live = useLiveSessionMaybe();
   const location = useLocation();
+  // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every screen of the panel, as a route template.
+  useEffect(() => adminTrace.screen(location.pathname), [location.pathname]);
   if (!agent && live) {
     return (
       <ChunkBoundary>
@@ -222,6 +227,7 @@ function Authed() {
         <Route path="payments/:id" element={<PaymentPage />} />
         <Route path="payouts" element={<Screen id="payouts" />} />
         <Route path="driver-income" element={<Screen id="driver-income" />} />
+        <Route path="deleted-accounts" element={<Screen id="deleted-accounts" />} />
         <Route path="payouts/:id" element={<RecordPage kind="payouts" label={tr("Payout")} list="/payouts" back={tr("Back to payouts")} />} />
         <Route path="zones" element={<Screen id="zones" />} />
         <Route path="zones/:zoneId" element={<ZoneDetailPage />} />

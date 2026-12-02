@@ -28,7 +28,7 @@ export const enC78Biometric = {
   "fingerprint": "fingerprint",
   "biometrics": "biometrics",
   "The phone can no longer sign in with Face ID. At its next sign-in the person types an SMS code and can turn Face ID on again.": "The phone can no longer sign in with Face ID. At its next sign-in the person types an SMS code and can turn Face ID on again.",
-  "The person stays signed in until the session ends. Your reason is kept in the audit and is not shown to them.": "The person stays signed in until the session ends. Your reason is kept in the audit and is not shown to them.",
+  "The person stays signed in until the session ends, but that phone cannot turn Face ID on again until an SMS sign-in. Your reason is kept in the audit and is not shown to them.": "The person stays signed in until the session ends, but that phone cannot turn Face ID on again until an SMS sign-in. Your reason is kept in the audit and is not shown to them.",
   "Revoke driver Face ID": "Revoke driver Face ID",
   "Revoke rider Face ID": "Revoke rider Face ID",
 };

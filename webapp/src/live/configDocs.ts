@@ -1,3 +1,4 @@
+import { upgradeOfferDefault, upgradePopupDefault } from "../dispatch/upgradeOffer.ts";
 /**
  * Contract v0.8.0 settings flow, admin side: the demo stores (Pricing's ZoneBook, Dispatch's ZoneDispatch, the app
  * documents' parts) as the server's config documents and back, and the calls that save and publish them
@@ -246,6 +247,10 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     waiting: zone.waiting.map((step) => ({ id: step.id, kind: step.kind, on: step.on, afterMin: step.afterMin, message: step.message, extraMin: step.extraMin ?? null })),
     // v0.18.6 (owner G4-E4): the rider raise limit; publishing it also writes the zone's rider app config (server).
     raisePrice: { maxFactor: zone.raisePrice.maxFactor },
+    // v0.18.186 (contract.json#upgradeWhileSearching.setting): the upgrade offer and its ladder.
+    upgradeOffer: structuredClone(zone.upgradeOffer ?? upgradeOfferDefault()),
+    // v0.18.191 (contract.json#cancelFreeAnyTime.popup): the floating card's seconds and sound.
+    upgradePopup: { ...(zone.upgradePopup ?? upgradePopupDefault()) },
   };
 }
 
@@ -253,7 +258,7 @@ export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./disp
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {
-  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports"], driver: ["booking", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
+  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet"], driver: ["booking", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
   settings: { rider: ["features", "appUpdate"], driver: ["features", "appUpdate"] },
   content: { rider: [], driver: ["texts", "notices"] },
 };
@@ -295,7 +300,7 @@ export function writePaths(document: Doc, built: Doc, paths: readonly string[]):
  * back on. (S10 admin rebase over V21: before, pickupSpots was still published after a failed read.)
  */
 export function dispatchOwnedFor(riderRead: boolean): OwnedParts {
-  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "driverProfile" && key !== "crashReports"), riderServerKeeps: ["booking.pickupSpots"] };
+  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "driverProfile" && key !== "crashReports"), riderServerKeeps: ["booking.pickupSpots"] };
 }
 
 /**

@@ -30,7 +30,7 @@ export const frC78Biometric: Record<keyof typeof enC78Biometric, string> = {
   "fingerprint": "empreinte digitale",
   "biometrics": "biométrie",
   "The phone can no longer sign in with Face ID. At its next sign-in the person types an SMS code and can turn Face ID on again.": "Le téléphone ne peut plus se connecter avec Face ID. À la prochaine connexion, la personne saisit un code SMS et peut réactiver Face ID.",
-  "The person stays signed in until the session ends. Your reason is kept in the audit and is not shown to them.": "La personne reste connectée jusqu'à la fin de la session. Votre raison est gardée dans le journal et ne lui est pas montrée.",
+  "The person stays signed in until the session ends, but that phone cannot turn Face ID on again until an SMS sign-in. Your reason is kept in the audit and is not shown to them.": "La personne reste connectée jusqu'à la fin de la session, mais ce téléphone ne peut pas réactiver Face ID avant une connexion par SMS. Votre raison est conservée dans le journal et ne lui est pas montrée.",
   "Revoke driver Face ID": "Révoquer le Face ID du chauffeur",
   "Revoke rider Face ID": "Révoquer le Face ID du passager",
 };

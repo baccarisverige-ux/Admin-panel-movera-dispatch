@@ -21,10 +21,10 @@ export function biometricLine(device: AdminBiometricDevice): string {
   return `${phone} · ${method}`;
 }
 
-/** What the confirm step says will happen (contract.json#biometricSignIn.adminRevoke + smsAskedWhen). */
+/** What the confirm step says will happen (contract.json#biometricSignIn.adminRevoke + smsAskedWhen + adminRevokeHolds, v0.18.195). */
 export function biometricRevokeDetails(): string[] {
   return [
     tr("The phone can no longer sign in with Face ID. At its next sign-in the person types an SMS code and can turn Face ID on again."),
-    tr("The person stays signed in until the session ends. Your reason is kept in the audit and is not shown to them."),
+    tr("The person stays signed in until the session ends, but that phone cannot turn Face ID on again until an SMS sign-in. Your reason is kept in the audit and is not shown to them."),
   ];
 }

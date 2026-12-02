@@ -122,6 +122,93 @@
     "share": false,
     "adjustPickupMeters": 30
   },
+  "searchingSheet": {
+    "autoAdvanceSeconds": 10,
+    "gameOn": true,
+    "popupImage": null,
+    "cards": [
+      {
+        "id": "safety",
+        "on": true,
+        "image": null,
+        "title": {
+          "sv": "Din trygghet",
+          "fr": "Votre sécurité",
+          "en": "Your safety"
+        },
+        "text": {
+          "sv": "Kolla registreringsnummer och förarens namn.",
+          "fr": "Vérifiez la plaque et le nom du chauffeur.",
+          "en": "Check the plate number and the driver's name."
+        },
+        "button": {
+          "sv": "Säkerhet",
+          "fr": "Sécurité",
+          "en": "Safety"
+        }
+      },
+      {
+        "id": "payment",
+        "on": true,
+        "image": null,
+        "title": {
+          "sv": "Betala i bilen",
+          "fr": "Payer à bord",
+          "en": "Pay in the car"
+        },
+        "text": {
+          "sv": "Kort, mobil eller kontant när resan är klar.",
+          "fr": "Carte, mobile ou espèces à la fin de la course.",
+          "en": "Card, phone or cash when the ride is over."
+        },
+        "button": {
+          "sv": "Så funkar det",
+          "fr": "Comment ça marche",
+          "en": "How it works"
+        }
+      },
+      {
+        "id": "places",
+        "on": true,
+        "image": null,
+        "title": {
+          "sv": "Spara dina platser",
+          "fr": "Enregistrez vos adresses",
+          "en": "Save your places"
+        },
+        "text": {
+          "sv": "Lägg till Hem och Jobb.",
+          "fr": "Ajoutez Domicile et Travail.",
+          "en": "Add Home and Work."
+        },
+        "button": {
+          "sv": "Sparade platser",
+          "fr": "Adresses enregistrées",
+          "en": "Saved places"
+        }
+      },
+      {
+        "id": "game",
+        "on": true,
+        "image": null,
+        "title": {
+          "sv": "Movera Park",
+          "fr": "Movera Park",
+          "en": "Movera Park"
+        },
+        "text": {
+          "sv": "Parkera bilen i den gröna rutan.",
+          "fr": "Garez la voiture dans la case verte.",
+          "en": "Park the car in the green spot."
+        },
+        "button": {
+          "sv": "Spela",
+          "fr": "Jouer",
+          "en": "Play"
+        }
+      }
+    ]
+  },
   "driverProfile": {
     "on": true,
     "reviews": false

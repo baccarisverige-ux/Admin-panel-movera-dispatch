@@ -1,6 +1,7 @@
 import { liveLocationOf } from "./rules/liveLocation";
 import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, roadLinesOf } from "./rules/liveTraffic";
 import { RideCheckCard } from "./RideCheckCard";
+import { SearchingSheetCard } from "./SearchingSheetCard";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -14,7 +15,7 @@ import { BonusAreaMap } from "../drivers/BonusAreaMap";
 import { Card, Check, Choice, Num, Row, Switch } from "./fields";
 import { ReservationSettings } from "./ReservationSettings";
 import { DestinationSettings } from "./DestinationSettings";
-import { CancelRateCard, OfferCardSettings, RaiseLimitCard } from "./OfferSettings";
+import { CancelRateCard, OfferCardSettings, RaiseLimitCard, UpgradeOfferCard } from "./OfferSettings";
 import { ExclusiveRules, RadarRules } from "./OfferSections";
 import { MovedCard, offersLink } from "./MovedCard";
 import { CONFIG_DEFAULTS, HEADING_RANGE } from "../config/zoneDefaults";
@@ -87,7 +88,7 @@ export function ZoneSettings(props: Props) {
   return <Alerts {...props} />;
 }
 
-function Modes({ zone, onChange, busy, disabled }: Props) {
+function Modes({ zone, onChange, busy, disabled, feeCategories }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
   const choose = zone.choose;
   return (
@@ -100,6 +101,7 @@ function Modes({ zone, onChange, busy, disabled }: Props) {
 
       <OfferCardSettings zone={zone} onChange={onChange} disabled={disabled} />
       <RaiseLimitCard zone={zone} onChange={onChange} disabled={disabled} />
+      <UpgradeOfferCard zone={zone} onChange={onChange} disabled={disabled} categories={feeCategories} />
 
       <Card title={tr("Which mode runs")} tone="green" icon={<Gauge size={18} />} help={tr("Let the system choose by how busy the zone is, or choose yourself.")}>
         <Row info="dispatch.zone.howToChoose" label={tr("How to choose")}>
@@ -551,6 +553,8 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
         <Row info="dispatch.zone.ridersSeeTheDriverProfile" label={tr("Riders see the driver profile")} help={tr("Off: the card opens only the simple driver page. Usual value: on.")} on={zone.driverProfile?.on ?? CONFIG_DEFAULTS.driverProfileOn} disabled={disabled} onToggle={(on) => onChange({ ...zone, driverProfile: { on, reviews: zone.driverProfile?.reviews ?? CONFIG_DEFAULTS.driverReviewsOn } })} />
         <Row info="dispatch.zone.writtenReviewsOnTheDriverProfile" label={tr("Written reviews on the driver profile")} help={tr("On: riders may write a short review after the trip; each one shows only after an admin approves it in Reviews › Driver reviews. Usual value: off until someone moderates.")} on={zone.driverProfile?.reviews ?? CONFIG_DEFAULTS.driverReviewsOn} disabled={disabled} onToggle={(reviews) => onChange({ ...zone, driverProfile: { on: zone.driverProfile?.on ?? CONFIG_DEFAULTS.driverProfileOn, reviews } })} />
       </Card>
+      {/* v0.18.192 (owner 2026-11-30 "Ok so now build"; contract.json#searchingSheet.setting): the rider document's searchingSheet. */}
+      <SearchingSheetCard zone={zone} onChange={onChange} disabled={disabled} />
     </div>
   );
 }

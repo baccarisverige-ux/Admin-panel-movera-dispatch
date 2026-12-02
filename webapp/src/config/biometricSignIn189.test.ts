@@ -84,3 +84,16 @@ test("the card is on both pages; the method line; every text in sv / fr / en", (
   }
   assert.equal((sv as Record<string, string>)["Face ID sign-in"], "Inloggning med Face ID");
 });
+
+// Revoke fix 1 (owner 2026-12-02; contract v0.18.195 biometricSignIn.adminRevokeHolds): the revoke confirmation tells the
+// admin that the revoked phone cannot turn Face ID on again until an SMS sign-in. Fail-before: it only said the person
+// stays signed in.
+test("revoke fix 1: the revoke confirmation says Face ID stays off until an SMS sign-in (sv, fr, en)", () => {
+  const C2 = JSON.parse(src("../../../contracts/contract.json")) as { biometricSignIn: { adminRevokeHolds: string } };
+  assert.match(C2.biometricSignIn.adminRevokeHolds, /403 biometric_revoked/);
+  const key = "The person stays signed in until the session ends, but that phone cannot turn Face ID on again until an SMS sign-in. Your reason is kept in the audit and is not shown to them.";
+  assert.ok(key in enC78Biometric, "en key");
+  assert.match(sv[key as keyof typeof sv] as string, /SMS/);
+  assert.match(fr[key as keyof typeof fr] as string, /SMS/);
+  assert.match(src("../live/biometricDevices.ts"), /cannot turn Face ID on again until an SMS sign-in/);
+});

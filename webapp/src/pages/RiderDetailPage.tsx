@@ -1,4 +1,5 @@
 import { belongsToRider } from "../riders/match";
+import { TracePersonSwitch } from "../errors/TracePersonSwitch";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
 import { Link, useParams, useSearchParams } from "react-router";
@@ -586,6 +587,7 @@ export function RiderDetailPage() {
           ]} format={(at) => dateTime.format(at)} />
         </TabPanel>
         {liveData ? <LiveRiderSavedPlaces riderId={rider.id} /> : null}
+        <TracePersonSwitch actor="rider" subjectId={rider.id} />
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import type { Agent } from "../auth/permissions";
 import { adminCan, agentFromAdmin, liveBaseUrl, signInErrorText } from "./format";
 import { createLiveClient, idleExpired, type LiveClient } from "./session";
 import type { AdminMe } from "./types";
+import { adminTrace, type TraceSwitchState } from "../errors/adminTrace";
 
 export type LiveSessionValue = {
   admin: AdminMe | null;
@@ -48,6 +49,21 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
     // The server's AdminMe decides, the language too (contract v0.16.1: PATCH /admin/auth/me saves it there).
     setAgentsState(state ? [agentFromAdmin(state.admin)] : []);
   }), [client]);
+
+  // v0.18.193 (contract.json#diagnosticTrace.admin_panel): the panel's bug log goes with the signed-in admin's token;
+  // the switch (global, admin panel, this admin) is read at sign-in and every 30 min. Signed out: nothing leaves the tab.
+  useEffect(() => {
+    if (!admin) {
+      adminTrace.sender = null;
+      return;
+    }
+    adminTrace.sender = (body) => client.fetch("/telemetry/traces", { method: "POST", body: JSON.stringify(body) });
+    const read = () => client.json<TraceSwitchState>("/telemetry/trace-switch").then((s) => adminTrace.applySwitch(s), () => undefined);
+    void read();
+    void adminTrace.flush();
+    const timer = window.setInterval(read, 30 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [admin, client]);
 
   useEffect(() => {
     signedOutBy.current = (reason) => {

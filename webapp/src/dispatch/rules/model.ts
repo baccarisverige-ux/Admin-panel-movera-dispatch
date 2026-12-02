@@ -1,3 +1,4 @@
+import type { UpgradeOffer, UpgradePopup } from "../upgradeOffer.ts";
 import { market, type MarketId } from "../../markets/markets.ts";
 import { PICKUP_MOVE_RANGE } from "../offerRules.ts";
 import { DEFAULT_FEE_CATEGORIES, RESERVATION_FREE_MAX_MIN, feeRow, type CancelFeeTable, type CancelFeeType, type FeeCategory } from "../cancelFees.ts";
@@ -465,6 +466,10 @@ export type ZoneDispatch = {
    * (DispatchDocument.raisePrice.maxFactor, contract range 1–3, default 2). The server copies it to the rider app.
    */
   raisePrice: { maxFactor: number };
+  /** v0.18.186 (contract.json#upgradeWhileSearching): DispatchDocument.upgradeOffer; missing on older books = the contract default. */
+  upgradeOffer?: UpgradeOffer;
+  /** v0.18.191 (contract.json#cancelFreeAnyTime.popup): DispatchDocument.upgradePopup; missing = the contract default. */
+  upgradePopup?: UpgradePopup;
   /** Q17: a trip hidden with × in the Live list can come back after this many minutes if it is still in Radar. */
   hiddenComesBackMin: number;
   /** Q18: while driving a rider only Exclusive offers come, at most `count` at a time. */
@@ -529,6 +534,12 @@ export type ZoneDispatch = {
    * saved before it still load (off, 30 m then).
    */
   liveLocation?: { share: boolean; adjustPickupMeters: number };
+  /**
+   * v0.18.192 (owner 2026-11-30 "Ok so now build"; contract.json#searchingSheet.setting): the rider searching sheet
+   * cards (on/off, order, texts sv/fr/en, images), auto-advance seconds, the game and the popup image. Dispatch › Safety.
+   * Sent as the rider document's searchingSheet. Optional so rules saved before it still load (the defaults then).
+   */
+  searchingSheet?: import("../searchingSheet.ts").SearchingSheet;
   /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.

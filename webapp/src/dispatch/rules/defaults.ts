@@ -1,8 +1,10 @@
+import { searchingSheetDefault } from "../searchingSheet.ts";
 import { MARKETS, zoneById, type MarketId, type MarketZone } from "../../markets/markets.ts";
 import contract from "../../../../contracts/contract.json" with { type: "json" };
 import { fromSek } from "../../pricing/zonePricing.ts";
 import { CONFIG_DEFAULTS, headingValue } from "../../config/zoneDefaults.ts";
 import { RAISE_MAX_FACTOR_DEFAULT } from "../offerRules.ts";
+import { upgradeOfferDefault } from "../upgradeOffer.ts";
 import { cancelFeeDefaults, completeCancelFees, legacyCancelFees } from "../cancelFees.ts";
 import { CANCEL_RATE_LIMIT_DEFAULT, cancelReasonsDefault, completeCancelReasons, completeExclusiveReasons, completeOfferCard, completePickupWait, exclusiveReasonsDefault, offerCardDefault, pickupWaitDefault } from "../offers.ts";
 import { completeDestinationMode, completeNextTrips, destinationModeDefault, nextTripsDefault } from "../tripRules.ts";
@@ -49,6 +51,7 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     offerCard: offerCardDefault(),
     exclusiveReasons: exclusiveReasonsDefault(),
     raisePrice: { maxFactor: RAISE_MAX_FACTOR_DEFAULT },
+    upgradeOffer: upgradeOfferDefault(),
     hiddenComesBackMin: 2,
     exclusiveWhileDriving: { on: true, count: 1 },
     // v0.18.33 (fix job 5, owner Q7, contract.json#configDefaults.dispatch.zone.bookedNext): on, 60 min.
@@ -107,6 +110,7 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     shareTrip: { on: CONFIG_DEFAULTS.shareTripOn },
     crashReports: { rider: CONFIG_DEFAULTS.crashReportsOn, driver: CONFIG_DEFAULTS.crashReportsOn },
     liveLocation: { share: CONFIG_DEFAULTS.liveLocationShare, adjustPickupMeters: CONFIG_DEFAULTS.adjustPickupMeters },
+    searchingSheet: searchingSheetDefault(),
     driverProfile: { on: CONFIG_DEFAULTS.driverProfileOn, reviews: CONFIG_DEFAULTS.driverReviewsOn },
     oneStream: { on: CONFIG_DEFAULTS.driverOneStream },
     oneStreamFallback: { ...CONFIG_DEFAULTS.driverOneStreamFallback },
