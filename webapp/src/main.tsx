@@ -5,7 +5,7 @@ import { App } from "./App";
 import { restoreDeepLink } from "./ui/deepLink";
 import { AdminErrorBoundary } from "./errors/AdminErrorBoundary";
 import { installAdminTrace } from "./errors/adminTrace";
-import { startAdminSentry, SENTRY_SWITCH_PATH } from "./errors/sentry";
+import { recheckAdminSentry, startAdminSentry, SENTRY_SWITCH_PATH } from "./errors/sentry";
 import { liveBaseUrl } from "./live/format";
 // C12 (audit A16 S4): Inter and Poppins from the app itself, no Google Fonts call (same files, weights, ranges).
 import "./styles/fonts/fonts.css";
@@ -37,9 +37,11 @@ installAdminTrace();
 
 // v0.18.196 (contract.json#sentry): the panel's own Sentry, next to the bug log, only with VITE_SENTRY_DSN set (CI secret
 // SENTRY_DSN) and the server switch for the admin panel on; @sentry/react loads on demand (own chunk). Never blocks the start.
-void startAdminSentry({
+const sentryDeps = {
   dsn: import.meta.env.VITE_SENTRY_DSN,
   release: `movera-admin@${import.meta.env.VITE_BUILD_SHA ?? "dev"}`,
+  // production only for the production build (pages.yml VITE_SENTRY_ENV); every other build is test.
+  environment: import.meta.env.VITE_SENTRY_ENV === "production" ? "production" : "test",
   readSwitch: async () => {
     const res = await fetch(`${liveBaseUrl(import.meta.env.VITE_ADMIN_API).replace(/\/$/, "")}/api/v1${SENTRY_SWITCH_PATH}`);
     if (!res.ok) return null;
@@ -47,6 +49,11 @@ void startAdminSentry({
     return body.on === true;
   },
   load: () => import("@sentry/react"),
+};
+void startAdminSentry(sentryDeps);
+// Off must be quick: the switch is read again whenever the tab becomes visible.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void recheckAdminSentry(sentryDeps);
 });
 
 createRoot(document.getElementById("root")!).render(

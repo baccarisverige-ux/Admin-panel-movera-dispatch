@@ -1,11 +1,12 @@
-import { scrubEvent, type ScrubbableEvent } from "./sentryScrub.ts";
+import { scrubCrumb, scrubEvent, type ScrubbableEvent } from "./sentryScrub.ts";
 
 /**
  * Contract v0.18.196 (contract.json#sentry; owner 2026-12-02 "Yes, add Sentry" (EU), "Owner + support role"): the admin
  * panel's own Sentry and the Crashes & errors › Sentry tab. The panel starts @sentry/react only when VITE_SENTRY_DSN is set
  * AND the server switch for the admin panel is on (GET /telemetry/sentry-switch?app=admin); the library is loaded on demand
- * (own chunk, the first load stays in its budget). Sentry gets user { id } and the tag role=admin only. The issues are read
- * through the server (GET /admin/sentry/{app}/issues…); the panel never calls Sentry's API.
+ * (own chunk, the first load stays in its budget). Sentry gets user { id } and the tag role=admin only; every event,
+ * transaction and breadcrumb goes through the scrubber, which also drops URL queries (search text). The switch is read
+ * again when the tab is visible again (off closes Sentry). The issues are read through the server (GET /admin/sentry/{app}/issues…); the panel never calls Sentry's API.
  */
 export type SentryApp = "rider" | "driver" | "admin";
 export const SENTRY_APPS: readonly SentryApp[] = ["rider", "driver", "admin"];
@@ -14,7 +15,10 @@ export const SENTRY_SWITCH_PATH = "/telemetry/sentry-switch?app=admin";
 export const sentryIssuesPath = (app: SentryApp, cursor?: string) => `/admin/sentry/${app}/issues${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`;
 export const sentryIssuePath = (app: SentryApp, issueId: string) => `/admin/sentry/${app}/issues/${encodeURIComponent(issueId)}`;
 
-export type SentrySettings = { configured: boolean; apps: Record<SentryApp, boolean> };
+export type SentrySettings = { configured: boolean; apps: Record<SentryApp, boolean>; keepDays: number };
+export const SENTRY_VIEWS_PATH = "/admin/sentry/views?limit=100";
+export type SentryView = { viewId: string; adminId: string; adminRole: string; app: SentryApp; issueId: string; persons: string[]; revealed: boolean; viewedAt: string };
+export type SentryViewPage = { items: SentryView[]; nextCursor: string | null };
 export type SentryIssue = { issueId: string; shortId?: string; title: string; culprit?: string; level?: string; status?: string; count: number; userCount: number; firstSeen?: string; lastSeen: string };
 export type SentryIssuePage = { items: SentryIssue[]; nextCursor: string | null };
 export type SentryPerson = { role: SentryApp; subjectId: string; label: string; firstName?: string; phone?: string };
@@ -25,27 +29,31 @@ export type SentryIssueDetail = { issue: SentryIssue; events: SentryEvent[] };
 export const personText = (p: SentryPerson) => [p.label, p.firstName, p.phone].filter(Boolean).join(" · ");
 
 /** The options of Sentry.init (contract.json#sentry.options): no default PII, traces 0.1, the scrubber as beforeSend. */
-export function sentryOptions(dsn: string, release: string) {
+export function sentryOptions(dsn: string, release: string, environment = "test") {
   return {
     dsn,
     release,
-    environment: "production",
+    environment,
     sendDefaultPii: false,
     tracesSampleRate: 0.1,
     initialScope: { tags: { role: "admin" } },
     beforeSend: (event: ScrubbableEvent) => scrubEvent(event),
-    beforeBreadcrumb: (crumb: { message?: string; data?: Record<string, unknown> }) => scrubEvent({ breadcrumbs: [crumb] }).breadcrumbs![0]!,
+    beforeSendTransaction: (event: ScrubbableEvent) => scrubEvent(event),
+    beforeBreadcrumb: (crumb: { message?: string; data?: Record<string, unknown> }) => scrubCrumb(crumb),
   };
 }
 
-type SentryLib = { init: (options: Record<string, unknown>) => unknown; setUser?: (user: { id: string } | null) => unknown };
+type SentryLib = { init: (options: Record<string, unknown>) => unknown; setUser?: (user: { id: string } | null) => unknown; close?: () => unknown };
 let lib: SentryLib | null = null;
+/** The signed-in admin's id, kept until the library is loaded (the panel signs in before Sentry finishes loading). */
+let adminId: string | null = null;
 
 /**
  * Starts Sentry when the DSN is set and the server switch is on. Off (no DSN, switch off, switch not answered) = the
  * library is never loaded and nothing is sent. True = started.
  */
-export async function startAdminSentry(deps: { dsn: string | undefined; release: string; readSwitch: () => Promise<boolean | null>; load: () => Promise<SentryLib> }): Promise<boolean> {
+export async function startAdminSentry(deps: { dsn: string | undefined; release: string; environment?: string; readSwitch: () => Promise<boolean | null>; load: () => Promise<SentryLib> }): Promise<boolean> {
+  if (lib) return true;
   const dsn = (deps.dsn ?? "").trim();
   if (!dsn) return false;
   let on: boolean | null;
@@ -57,8 +65,9 @@ export async function startAdminSentry(deps: { dsn: string | undefined; release:
   if (on !== true) return false;
   try {
     const sentry = await deps.load();
-    sentry.init(sentryOptions(dsn, deps.release) as unknown as Record<string, unknown>);
+    sentry.init(sentryOptions(dsn, deps.release, deps.environment) as unknown as Record<string, unknown>);
     lib = sentry;
+    if (adminId) sentry.setUser?.({ id: adminId });
     return true;
   } catch {
     return false;
@@ -66,6 +75,34 @@ export async function startAdminSentry(deps: { dsn: string | undefined; release:
 }
 
 /** The signed-in admin's internal id only (never the name or e-mail); null on sign-out. */
-export function setSentryAdmin(adminId: string | null): void {
-  lib?.setUser?.(adminId ? { id: adminId } : null);
+export function setSentryAdmin(id: string | null): void {
+  adminId = id;
+  lib?.setUser?.(id ? { id } : null);
+}
+
+/** When the tab is visible again: the switch is read again; off closes Sentry at once, on starts it if it was not. */
+export async function recheckAdminSentry(deps: Parameters<typeof startAdminSentry>[0]): Promise<boolean> {
+  if (!lib) return startAdminSentry(deps);
+  let on: boolean | null;
+  try {
+    on = await deps.readSwitch();
+  } catch {
+    on = null;
+  }
+  if (on === false) {
+    try {
+      await lib.close?.();
+    } catch {
+      // never fatal
+    }
+    lib = null;
+    return false;
+  }
+  return true;
+}
+
+/** Tests only. */
+export function resetAdminSentryForTest(): void {
+  lib = null;
+  adminId = null;
 }

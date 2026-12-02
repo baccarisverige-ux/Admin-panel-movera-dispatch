@@ -7,7 +7,8 @@ import { sv } from "../i18n/sv.ts";
 import { fr } from "../i18n/fr.ts";
 import { COMMANDS } from "../commands/registry.ts";
 import { scrubEvent, scrubText } from "./sentryScrub.ts";
-import { personText, sentryIssuePath, sentryIssuesPath, SENTRY_SETTINGS_PATH, sentryOptions, startAdminSentry } from "./sentry.ts";
+import { scrubExceptionValue, scrubValue } from "./sentryRules.ts";
+import { personText, recheckAdminSentry, resetAdminSentryForTest, sentryIssuePath, sentryIssuesPath, SENTRY_SETTINGS_PATH, sentryOptions, setSentryAdmin, startAdminSentry } from "./sentry.ts";
 
 /**
  * Contract v0.18.196 (contract.json#sentry; owner 2026-12-02 "Yes, add Sentry" (EU), "Owner + support role"): the admin
@@ -19,6 +20,10 @@ const sn = (contract as unknown as { sentry: { texts: Record<string, { en: strin
 for (const c of fixture.cases) {
   test(`scrub: ${c.in}`, () => assert.equal(scrubText(c.in), c.out));
 }
+test("scrub: deep values and exception values (fixture)", () => {
+  for (const v of fixture.values) assert.deepEqual(scrubValue(v.in), v.out);
+  for (const e of fixture.exceptions) assert.equal(scrubExceptionValue(e.type, e.value), e.out);
+});
 
 test("scrubEvent: user is { id } only, messages, exceptions, breadcrumbs and extras scrubbed", () => {
   const out = scrubEvent({
@@ -27,21 +32,23 @@ test("scrubEvent: user is { id } only, messages, exceptions, breadcrumbs and ext
     exception: { values: [{ type: "Error", value: "phone +46701234567" }] },
     breadcrumbs: [{ message: "name: Anna", data: { email: "a@b.se", n: 3 } }],
     extra: { first_name: "Anna", note: "+33612345678" },
-    request: { cookies: "x", headers: { a: "b" }, url: "https://x/admin/riders/rdr_1" },
+    request: { cookies: "x", headers: { a: "b" }, url: "https://x/admin/riders?q=Anna+Svensson", query_string: "q=Anna" },
+    spans: [{ description: "GET https://api.x/admin/riders?q=anna%40x.se" }],
   });
   assert.deepEqual(out.user, fixture.user.out);
   assert.equal(out.message, "mail [email]");
   assert.equal(out.exception?.values?.[0]?.value, "phone [phone]");
-  assert.equal(out.breadcrumbs?.[0]?.message, "name: [name]");
-  assert.deepEqual(out.breadcrumbs?.[0]?.data, { email: "[email]", n: 3 });
-  assert.deepEqual(out.extra, { first_name: "[name]", note: "[phone]" });
-  assert.equal(out.request?.cookies, undefined);
-  assert.equal(out.request?.headers, undefined);
+  assert.equal(out.breadcrumbs?.[0]?.message, "name: [redacted]");
+  assert.deepEqual(out.breadcrumbs?.[0]?.data, { email: "[redacted]", n: 3 });
+  assert.deepEqual(out.extra, { first_name: "[redacted]", note: "[phone]" });
+  assert.deepEqual(out.request, { url: "https://x/admin/riders" });
+  assert.equal(out.spans?.[0]?.description, "GET https://api.x/admin/riders");
 });
 
 test("off means no send: no DSN = the switch is not even read and Sentry is not loaded", async () => {
   let read = 0;
   let loaded = 0;
+  resetAdminSentryForTest();
   const started = await startAdminSentry({ dsn: "", release: "admin@1", readSwitch: async () => { read++; return true; }, load: async () => { loaded++; return { init: () => undefined }; } });
   assert.equal(started, false);
   assert.equal(read, 0);
@@ -58,8 +65,12 @@ test("off means no send: switch off (or not answered) = Sentry is never loaded o
 });
 
 test("on: Sentry.init with sendDefaultPii false, traces 0.1, the scrubber as beforeSend, the release", async () => {
+  resetAdminSentryForTest();
   let options: Record<string, unknown> | null = null;
-  const started = await startAdminSentry({ dsn: "https://k@o1.ingest.de.sentry.io/1", release: "admin@1.2.3", readSwitch: async () => true, load: async () => ({ init: (o: Record<string, unknown>) => { options = o; } }) });
+  const users: unknown[] = [];
+  setSentryAdmin("adm_42"); // signed in before the library loaded
+  const started = await startAdminSentry({ dsn: "https://k@o1.ingest.de.sentry.io/1", release: "admin@1.2.3", environment: "production", readSwitch: async () => true, load: async () => ({ init: (o: Record<string, unknown>) => { options = o; }, setUser: (u: unknown) => users.push(u) }) });
+  assert.deepEqual(users, [{ id: "adm_42" }]);
   assert.equal(started, true);
   assert.ok(options);
   const o = options as Record<string, unknown>;
@@ -67,6 +78,11 @@ test("on: Sentry.init with sendDefaultPii false, traces 0.1, the scrubber as bef
   assert.equal(o["tracesSampleRate"], 0.1);
   assert.equal(o["release"], "admin@1.2.3");
   assert.equal(o["dsn"], "https://k@o1.ingest.de.sentry.io/1");
+  assert.equal(o["environment"], "production");
+  assert.equal(sentryOptions("d", "r")["environment"], "test");
+  const tx = (o["beforeSendTransaction"] as (e: Record<string, unknown>) => Record<string, unknown>)({ transaction: "/riders?q=Anna", user: { id: "a", email: "x@y.se" } });
+  assert.equal(tx["transaction"], "/riders");
+  assert.deepEqual(tx["user"], { id: "a" });
   const before = o["beforeSend"] as (e: Record<string, unknown>) => Record<string, unknown>;
   assert.deepEqual(before({ user: { id: "adm_1", email: "x@y.se" } })["user"], { id: "adm_1" });
   assert.equal(sentryOptions("d", "r").sendDefaultPii, sn.options["sendDefaultPii"]);
@@ -89,4 +105,14 @@ test("the command and the sv/fr/en texts", () => {
     assert.equal(sv[t.en as keyof typeof sv], t.sv, t.en);
     assert.equal(fr[t.en as keyof typeof fr], t.fr, t.en);
   }
+});
+
+test("off is quick: a visible tab reads the switch again and off closes Sentry", async () => {
+  resetAdminSentryForTest();
+  let closed = 0;
+  const deps = (on: boolean) => ({ dsn: "https://k@o1.ingest.de.sentry.io/1", release: "r", readSwitch: async () => on, load: async () => ({ init: () => undefined, close: () => { closed++; } }) });
+  assert.equal(await startAdminSentry(deps(true)), true);
+  assert.equal(await recheckAdminSentry(deps(false)), false);
+  assert.equal(closed, 1);
+  assert.equal(await recheckAdminSentry(deps(true)), true);
 });

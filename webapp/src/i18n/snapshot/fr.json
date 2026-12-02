@@ -9834,8 +9834,12 @@
 ["No issues","Aucun problème"],
 ["Crashes, native crashes and app hangs that Sentry caught for this app, last seen first. Sentry gets only an internal user id and the role, never a name, phone, e-mail or address.","Plantages, plantages natifs et blocages que Sentry a détectés pour cette app, les plus récents d’abord. Sentry ne reçoit qu’un identifiant interne et le rôle, jamais un nom, un téléphone, un e-mail ou une adresse."],
 ["Name and phone are shown only to the owner and support; every view is logged.","Le nom et le téléphone ne sont montrés qu’au propriétaire et au support ; chaque consultation est enregistrée."],
-["Off: this app sends nothing to Sentry.","Désactivé : cette app n’envoie rien à Sentry."],
 ["Could not load Sentry. Try again.","Impossible de charger Sentry. Réessayez."],
 ["Latest events","Derniers événements"],
 ["Steps before","Étapes avant"],
-["Sentry: turn sending on or off per app","Sentry : activer ou désactiver l’envoi par app"]]
+["Sentry: turn sending on or off per app","Sentry : activer ou désactiver l’envoi par app"],
+["Issue","Problème"],
+["Name and phone shown","Nom et téléphone affichés"],
+["View log","Journal des consultations"],
+["Keep the view log (days)","Conserver le journal (jours)"],
+["Off: the app stops sending to Sentry the next time it starts or is opened again.","Désactivé : l’app arrête d’envoyer à Sentry au prochain démarrage ou retour dans l’app."]]

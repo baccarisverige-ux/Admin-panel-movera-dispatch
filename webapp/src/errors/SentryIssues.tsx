@@ -3,14 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
-import { personText, SENTRY_SETTINGS_PATH, sentryIssuePath, sentryIssuesPath, type SentryApp, type SentryIssueDetail, type SentryIssuePage, type SentrySettings } from "./sentry";
+import { personText, SENTRY_SETTINGS_PATH, SENTRY_VIEWS_PATH, sentryIssuePath, sentryIssuesPath, type SentryApp, type SentryIssueDetail, type SentryIssuePage, type SentrySettings, type SentryViewPage } from "./sentry";
 
 /**
  * Contract v0.18.196 (contract.json#sentry; owner 2026-12-02 "add sentry log and for each app and admin and details of each
  * detected prob", "Owner + support role"): Crashes & errors › Sentry for the tab's app. The per-app switch, the issues (count,
  * users, last seen) and the details of one issue (latest events, top frames, steps before, the person). Read through the
  * server only. The server decides what the person line shows: "Rider #1234" for every admin; the first name and phone only
- * for the owner (super) and support; every detail view is logged there. Demo build: "not configured".
+ * for the owner (super) and support (support: only in their zones); every list and detail read is logged there, and each
+ * open of the details is a new read (so a new log row). The switch and the view-log keep days need settings.publish; the
+ * view log (newest first) needs audit.read. Demo build: "not configured".
  */
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—");
 
@@ -18,10 +20,15 @@ export function SentryIssues({ app }: { app: SentryApp }) {
   const live = useLiveSessionMaybe();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
+  // Each open is a new read on the server (logged there): the open counter is part of the query key.
+  const [opened, setOpened] = useState(0);
+  const [showViews, setShowViews] = useState(false);
+  const canEdit = Boolean(live?.can("settings.publish"));
+  const canAudit = Boolean(live?.can("audit.read"));
   const [failed, setFailed] = useState(false);
   const settings = useQuery({
     queryKey: ["sentrySettings", live ? "live" : "demo"],
-    queryFn: async (): Promise<SentrySettings> => (live ? live.client.json<SentrySettings>(SENTRY_SETTINGS_PATH) : { configured: false, apps: { rider: true, driver: true, admin: true } }),
+    queryFn: async (): Promise<SentrySettings> => (live ? live.client.json<SentrySettings>(SENTRY_SETTINGS_PATH) : { configured: false, apps: { rider: false, driver: false, admin: false }, keepDays: 90 }),
   });
   const configured = settings.data?.configured === true;
   const issues = useQuery({
@@ -31,19 +38,25 @@ export function SentryIssues({ app }: { app: SentryApp }) {
     refetchInterval: 60_000,
   });
   const detail = useQuery({
-    queryKey: ["sentryIssue", app, open],
+    queryKey: ["sentryIssue", app, open, opened],
     enabled: Boolean(live) && configured && open !== null,
     queryFn: async (): Promise<SentryIssueDetail> => live!.client.json<SentryIssueDetail>(sentryIssuePath(app, open!)),
-    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const views = useQuery({
+    queryKey: ["sentryViews"],
+    enabled: Boolean(live) && canAudit && showViews,
+    queryFn: async (): Promise<SentryViewPage> => live!.client.json<SentryViewPage>(SENTRY_VIEWS_PATH),
+    gcTime: 0,
   });
   const save = useMutation({
-    mutationFn: async (on: boolean): Promise<SentrySettings> =>
-      live!.client.json<SentrySettings>(SENTRY_SETTINGS_PATH, { method: "PUT", body: JSON.stringify({ apps: { [app]: on } }), idempotencyKey: crypto.randomUUID() }),
+    mutationFn: async (patch: { apps?: Partial<Record<SentryApp, boolean>>; keepDays?: number }): Promise<SentrySettings> =>
+      live!.client.json<SentrySettings>(SENTRY_SETTINGS_PATH, { method: "PUT", body: JSON.stringify(patch), idempotencyKey: crypto.randomUUID() }),
     onMutate: () => setFailed(false),
     onError: () => setFailed(true),
     onSuccess: (next) => queryClient.setQueryData(["sentrySettings", live ? "live" : "demo"], next),
   });
-  const on = settings.data?.apps[app] ?? true;
+  const on = settings.data?.apps[app] ?? false;
   const items = issues.data?.items ?? [];
   return (
     <section className="panel sentry-panel" aria-label={tr("Sentry")} data-testid="sentry-issues">
@@ -55,11 +68,18 @@ export function SentryIssues({ app }: { app: SentryApp }) {
       </div>
       {settings.data ? (
         <label className="bt-switch">
-          <input type="checkbox" role="switch" data-command="admin.sentry.settings" checked={on} disabled={!live || save.isPending} onChange={(e) => save.mutate(e.target.checked)} />
+          <input type="checkbox" role="switch" data-command="admin.sentry.settings" checked={on} disabled={!live || !canEdit || save.isPending} onChange={(e) => save.mutate({ apps: { [app]: e.target.checked } })} />
           <strong>{tr("Send to Sentry")}</strong>
         </label>
       ) : null}
-      {settings.data && !on ? <small className="dx-warn">{tr("Off: this app sends nothing to Sentry.")}</small> : null}
+      {settings.data && !on ? <small className="dx-warn">{tr("Off: the app stops sending to Sentry the next time it starts or is opened again.")}</small> : null}
+      {settings.data ? (
+        <label className="bt-setting">
+          <span>{tr("Keep the view log (days)")}</span>
+          <input type="number" min={1} max={365} data-command="admin.sentry.settings" aria-label={tr("Keep the view log (days)")} disabled={!live || !canEdit} defaultValue={settings.data.keepDays} key={`keep-${settings.data.keepDays}`}
+            onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 365 && n !== settings.data?.keepDays) save.mutate({ keepDays: n }); }} />
+        </label>
+      ) : null}
       {failed ? <p role="alert" className="dx-warn">{tr("Could not save. Try again.")}</p> : null}
       {settings.isSuccess && !configured ? <p className="dx-calm" role="status">{tr("Sentry is not configured")}</p> : null}
       {issues.isError ? <p role="alert" className="dx-warn">{tr("Could not load Sentry. Try again.")}</p> : null}
@@ -77,7 +97,7 @@ export function SentryIssues({ app }: { app: SentryApp }) {
             {
               text: "",
               node: (
-                <button type="button" data-command="admin.errors.view" className="dash-btn small ghost" aria-expanded={open === i.issueId} onClick={() => setOpen(open === i.issueId ? null : i.issueId)}>
+                <button type="button" data-command="admin.errors.view" className="dash-btn small ghost" aria-expanded={open === i.issueId} onClick={() => { setOpened((n) => n + 1); setOpen(open === i.issueId ? null : i.issueId); }}>
                   {open === i.issueId ? tr("Hide details") : tr("Details")}
                 </button>
               ),
@@ -104,6 +124,19 @@ export function SentryIssues({ app }: { app: SentryApp }) {
               </li>
             ))}
           </ol>
+        </div>
+      ) : null}
+      {canAudit ? (
+        <div className="sentry-views">
+          <button type="button" data-command="admin.errors.view" className="dash-btn small ghost" aria-expanded={showViews} onClick={() => setShowViews(!showViews)}>{tr("View log")}</button>
+          {showViews && views.data ? (
+            <DataTable
+              head={[tr("Time"), tr("Admin"), tr("Role"), tr("App"), tr("Issue"), tr("Person"), tr("Name and phone shown")]}
+              rowIds={views.data.items.map((v) => v.viewId)}
+              rows={views.data.items.map((v) => [when(v.viewedAt), v.adminId, v.adminRole, v.app, v.issueId, v.persons.join(", "), v.revealed ? tr("Yes") : tr("No")])}
+            />
+          ) : null}
+          {showViews && views.isError ? <p role="alert" className="dx-warn">{tr("Could not load Sentry. Try again.")}</p> : null}
         </div>
       ) : null}
     </section>

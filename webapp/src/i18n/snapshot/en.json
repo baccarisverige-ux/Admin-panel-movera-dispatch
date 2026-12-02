@@ -9834,8 +9834,12 @@
 ["No issues","No issues"],
 ["Crashes, native crashes and app hangs that Sentry caught for this app, last seen first. Sentry gets only an internal user id and the role, never a name, phone, e-mail or address.","Crashes, native crashes and app hangs that Sentry caught for this app, last seen first. Sentry gets only an internal user id and the role, never a name, phone, e-mail or address."],
 ["Name and phone are shown only to the owner and support; every view is logged.","Name and phone are shown only to the owner and support; every view is logged."],
-["Off: this app sends nothing to Sentry.","Off: this app sends nothing to Sentry."],
 ["Could not load Sentry. Try again.","Could not load Sentry. Try again."],
 ["Latest events","Latest events"],
 ["Steps before","Steps before"],
-["Sentry: turn sending on or off per app","Sentry: turn sending on or off per app"]]
+["Sentry: turn sending on or off per app","Sentry: turn sending on or off per app"],
+["Issue","Issue"],
+["Name and phone shown","Name and phone shown"],
+["View log","View log"],
+["Keep the view log (days)","Keep the view log (days)"],
+["Off: the app stops sending to Sentry the next time it starts or is opened again.","Off: the app stops sending to Sentry the next time it starts or is opened again."]]
