@@ -105,7 +105,8 @@ export function liveDrivers(
       const route = withTrip ? tripRoute(zone.center, seed, zone.kind === "airport") : null;
       // Drivers advance along their route a little every tick and start over when they arrive.
       const progress = route ? (0.08 + (((seed >>> 11) % 60) / 100) + tick * (state === "pickup" ? 0.012 : 0.006)) % 0.92 : 0;
-      if (route) [lat, lng] = along(state === "pickup" ? route.approach : route.path, progress).point;
+      const on = route ? along(state === "pickup" ? route.approach : route.path, progress) : null;
+      if (on) [lat, lng] = on.point;
       const vehicle = vehicles.find((row) => row.driverId === driver.id);
       const trip = state === "trip" || state === "pickup" || state === "sos"
         ? trips.find((row) => row.driverId === driver.id && ACTIVE_TRIP.has(row.status)) ?? trips.find((row) => row.driverId === driver.id)

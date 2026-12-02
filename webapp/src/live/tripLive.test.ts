@@ -191,7 +191,8 @@ test("route-eta-2026-12-01: a newer ETA leg version than the read leg asks for a
 
 test("review round 3: along() never throws on an empty or one-point path", async () => {
   const { along } = await import("../dashboard/route.ts");
-  assert.deepEqual(along([], 0.5), { point: [0, 0], index: 0 });
+  // Fable round 4 (owner "Yes, OK" to reversing old tests): an empty path is null (was [0, 0]); callers skip it.
+  assert.equal(along([], 0.5), null);
   assert.deepEqual(along([[59.3, 18.0]], 0.5), { point: [59.3, 18.0], index: 0 });
 });
 
@@ -223,4 +224,31 @@ test("review round 3: the re-route cap input reads, clamps and defaults (0..20, 
   assert.equal(reroutesOf({ on: true, maxCallsPerTrip: 4 }), 8);
   assert.equal(liveTrafficFromDoc({ liveTraffic: { on: true, roadLines: { on: true, maxCallsPerTrip: 4, reroutesPerTrip: 0 } } })?.roadLines?.reroutesPerTrip, 0);
   assert.equal(liveTrafficFromDoc({ liveTraffic: { on: true, roadLines: { on: true, maxCallsPerTrip: 4, reroutesPerTrip: 99 } } })?.roadLines?.reroutesPerTrip, undefined);
+});
+
+test("round 4: the Safety ride-check car in live mode is where the driver is, never a route fraction", async () => {
+  const { rideCheckCarAt } = await import("../safety/rideCheckCar.ts");
+  const path: [number, number][] = [[59.3, 18.0], [59.31, 18.01], [59.32, 18.02], [59.33, 18.03]];
+  const driver: [number, number] = [59.25, 17.9];
+  for (const trigger of ["far", "crash", "route", "stop"]) {
+    assert.deepEqual(rideCheckCarAt({ live: true, path, trigger, driver, rider: [1, 1] }), driver, trigger);
+  }
+  assert.deepEqual(rideCheckCarAt({ live: true, path, trigger: "far", driver: null, rider: [59.2, 17.8] }), [59.2, 17.8]);
+  assert.notDeepEqual(rideCheckCarAt({ live: false, path, trigger: "far", driver, rider: [1, 1] }), driver, "demo keeps its story point");
+});
+
+test("round 4: dashboard card and trip page age the ETA the same way (stop at the 120 s stale limit)", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../dashboard/liveTrip.ts", import.meta.url), "utf8");
+  assert.ok(src.includes("etaMinutes(agedEtaSeconds(facts.eta, Date.now()))"));
+  assert.ok(!src.includes("Date.now() - Date.parse(facts.eta.at)"));
+});
+
+test("round 4: map callers skip an empty path (no [0, 0] car, no line)", async () => {
+  const fs = await import("node:fs");
+  const read = (f: string) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
+  const icons = read("../dashboard/mapIcons.ts");
+  assert.equal((icons.match(/along\(/g) ?? []).length, (icons.match(/if \(!at\) return/g) ?? []).length);
+  assert.ok(read("../dashboard/live.ts").includes("if (on) [lat, lng] = on.point;"));
+  const map = read("../dashboard/DriversMap.tsx");
+  assert.equal((map.match(/= along\(/g) ?? []).length, (map.match(/if \(at\) \{/g) ?? []).length);
 });

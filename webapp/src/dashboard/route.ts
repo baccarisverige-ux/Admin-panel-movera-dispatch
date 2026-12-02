@@ -43,9 +43,9 @@ export function tripRoute(center: LatLng, seed: number, airport: boolean): TripR
 }
 
 /** Point a fraction of the way along a path, and the index of the segment it sits on. */
-export function along(path: readonly LatLng[], fraction: number): { point: LatLng; index: number } {
-  // Review round 3: an empty or one-point path has no segment (never throw).
-  if (path.length === 0) return { point: [0, 0], index: 0 };
+export function along(path: readonly LatLng[], fraction: number): { point: LatLng; index: number } | null {
+  // Fable round 4: an empty path has no point at all (null; callers skip it), never [0, 0] in the sea off Africa.
+  if (path.length === 0) return null;
   if (path.length === 1) return { point: path[0]!, index: 0 };
   const clamped = Math.max(0, Math.min(1, fraction));
   const exact = clamped * (path.length - 1);

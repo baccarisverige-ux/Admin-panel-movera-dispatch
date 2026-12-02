@@ -1,5 +1,5 @@
 import { matchRider } from "../riders/match.ts";
-import { etaMinutes } from "../live/tripLive.ts";
+import { agedEtaSeconds, etaMinutes } from "../live/tripLive.ts";
 import type { DemoRecord } from "../api/seed.ts";
 import { statusLabel } from "../domain/labels.ts";
 import { CATEGORIES } from "../domain/contract.ts";
@@ -240,7 +240,8 @@ function serverTrip(driver: LiveDriver, records: { trips: readonly DemoRecord[];
     fare,
     // route-eta-2026-12-01 (owner: same ETA everywhere): the server's TripEta (the one both apps show), aged by its tick.
     distanceKm: facts.eta ? Math.round(facts.eta.distanceMeters / 100) / 10 : null,
-    etaMin: facts.eta ? etaMinutes(Math.max(0, facts.eta.etaSeconds - Math.max(0, (Date.now() - Date.parse(facts.eta.at)) / 1000))) : null,
+    // Fable round 4: aged exactly as the trip page (agedEtaSeconds: stops at the 120 s stale limit).
+    etaMin: facts.eta ? etaMinutes(agedEtaSeconds(facts.eta, Date.now())) : null,
     progressPct: null,
     startedAtMs,
     next: null,
