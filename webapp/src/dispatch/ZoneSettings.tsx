@@ -329,20 +329,20 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <Row info="dispatch.zone.liveTrafficBehind" label={tr("Ask Google again when the driver is late")}>
           <Num label={tr("Behind the planned arrival by more than")} value={liveTrafficOf(zone, countryId).behindMinutes} unit="min" min={RECALL_RANGES.behindMinutes[0]} max={RECALL_RANGES.behindMinutes[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(behindMinutes) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), behindMinutes: Math.round(behindMinutes) } })} />
         </Row>
-        {/* v0.18.171 (contract.json#googleRoadLines.setting; owner 2026-11-27 "Google on key screens"): road lines and the per-trip cap (1..4, the quote included). */}
+        {/* v0.18.171 (contract.json#googleRoadLines.setting): road lines. Fable round 6: maxCallsPerTrip is the SAFETY CEILING on all the trip's Google calls (10..50, default 20). */}
         <Row info="dispatch.zone.liveTrafficRoadLines" label={tr("Google road lines")}>
           <Switch label={tr("Google road lines")} on={roadLinesOf(liveTrafficOf(zone, countryId)).on} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(on) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), on } } })} />
         </Row>
-        <Row info="dispatch.zone.liveTrafficCallsPerTrip" label={tr("Max Google calls per trip")}>
-          <Num label={tr("Max Google calls per trip")} value={roadLinesOf(liveTrafficOf(zone, countryId)).maxCallsPerTrip} min={ROAD_LINES_MAX_CALLS[0]} max={ROAD_LINES_MAX_CALLS[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(n) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), maxCallsPerTrip: clampCallsPerTrip(n) } } })} />
+        <Row info="dispatch.zone.liveTrafficCallsPerTrip" label={tr("Max Google calls per trip (safety ceiling)")}>
+          <Num label={tr("Max Google calls per trip (safety ceiling)")} value={roadLinesOf(liveTrafficOf(zone, countryId)).maxCallsPerTrip} min={ROAD_LINES_MAX_CALLS[0]} max={ROAD_LINES_MAX_CALLS[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(n) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), maxCallsPerTrip: clampCallsPerTrip(n) } } })} />
         </Row>
         {/* route-eta-2026-12-01 (owner 2026-12-01 "More Google calls"): the re-route allowance per trip (0..20, default 8). */}
         <Row info="dispatch.zone.liveTrafficReroutes" label={tr("Extra re-routes per trip")}>
           <Num label={tr("Extra re-routes per trip")} value={reroutesOf(roadLinesOf(liveTrafficOf(zone, countryId)))} min={REROUTES_RANGE[0]} max={REROUTES_RANGE[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(n) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), roadLines: { ...roadLinesOf(liveTrafficOf(zone, countryId)), reroutesPerTrip: clampReroutes(n) } } })} />
         </Row>
-        <small className="as-help" data-testid="dx-reroutes-note">{tr("Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.")}</small>
-        <small className="as-help" data-testid="dx-road-lines-note">{tr("The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.")}</small>
-        <small className="as-help" data-testid="dx-live-traffic-note">{tr("The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.")}</small>
+        <small className="as-help" data-testid="dx-reroutes-note">{tr("Re-routes per trip when the driver leaves the route or drives the wrong way. The first route of each leg (also a new driver's) is always allowed. 0 to 20; 8 by default.")}</small>
+        <small className="as-help" data-testid="dx-road-lines-note">{tr("A safety ceiling on all of one trip's Google calls (the price, every first route, every re-route). It never stops a normal trip, only a runaway one. 10 to 50; 20 by default.")}</small>
+        <small className="as-help" data-testid="dx-live-traffic-note">{tr("The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.")}</small>
       </Card>
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />

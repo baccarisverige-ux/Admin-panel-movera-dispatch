@@ -35,4 +35,9 @@ export const frC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   // Review round 3: live dispatch shows km, never 24 km/h minutes.
   "Send an exclusive offer for {0} to {1}, {2} km away.": "Envoyer une offre exclusive pour {0} à {1}, à {2} km.",
   "{0} · {1} km{2}": "{0} · {1} km{2}",
+  // Fable round 6: maxCallsPerTrip is the trip's safety ceiling (10-50, default 20).
+  "Max Google calls per trip (safety ceiling)": "Appels Google max par course (plafond de sécurité)",
+  "Re-routes per trip when the driver leaves the route or drives the wrong way. The first route of each leg (also a new driver's) is always allowed. 0 to 20; 8 by default.": "Recalculs par course quand le chauffeur quitte l'itinéraire ou roule dans le mauvais sens. Le premier itinéraire de chaque étape (aussi celui d'un nouveau chauffeur) est toujours autorisé. 0 à 20 ; 8 par défaut.",
+  "A safety ceiling on all of one trip's Google calls (the price, every first route, every re-route). It never stops a normal trip, only a runaway one. 10 to 50; 20 by default.": "Un plafond de sécurité sur tous les appels Google d'une course (le prix, chaque premier itinéraire, chaque recalcul). Il n'arrête jamais une course normale, seulement une course qui s'emballe. 10 à 50 ; 20 par défaut.",
+  "The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Le prix, le premier itinéraire de chaque étape (toujours), puis les recalculs autorisés ci-dessus, le tout sous le plafond de sécurité et le budget du jour. Si Google ne répond pas, aucune ligne routière n'est tracée (jamais une ligne droite) et les admins reçoivent une alerte.",
 };

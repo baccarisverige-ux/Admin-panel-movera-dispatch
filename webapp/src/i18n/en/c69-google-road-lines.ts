@@ -33,4 +33,9 @@ export const enC69GoogleRoadLines = {
   // Review round 3: live dispatch shows km, never 24 km/h minutes.
   "Send an exclusive offer for {0} to {1}, {2} km away.": "Send an exclusive offer for {0} to {1}, {2} km away.",
   "{0} · {1} km{2}": "{0} · {1} km{2}",
+  // Fable round 6: maxCallsPerTrip is the trip's safety ceiling (10-50, default 20).
+  "Max Google calls per trip (safety ceiling)": "Max Google calls per trip (safety ceiling)",
+  "Re-routes per trip when the driver leaves the route or drives the wrong way. The first route of each leg (also a new driver's) is always allowed. 0 to 20; 8 by default.": "Re-routes per trip when the driver leaves the route or drives the wrong way. The first route of each leg (also a new driver's) is always allowed. 0 to 20; 8 by default.",
+  "A safety ceiling on all of one trip's Google calls (the price, every first route, every re-route). It never stops a normal trip, only a runaway one. 10 to 50; 20 by default.": "A safety ceiling on all of one trip's Google calls (the price, every first route, every re-route). It never stops a normal trip, only a runaway one. 10 to 50; 20 by default.",
+  "The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.",
 } as const;

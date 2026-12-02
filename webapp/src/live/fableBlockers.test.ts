@@ -23,6 +23,15 @@ const BLOCKERS: Array<[string, string, string]> = [
 
 for (const [blocker, file, title] of BLOCKERS) {
   test(blocker, () => {
-    assert.ok(readFileSync(new URL(file, import.meta.url), "utf8").includes(title), `${file} must keep: ${title}`);
+    const src = readFileSync(new URL(file, import.meta.url), "utf8");
+    const at = src.indexOf(title);
+    assert.ok(at > -1, `${file} must keep: ${title}`);
+    // Fable round 6: the named test runs (not .skip / .todo / { skip }) and asserts something.
+    const line = src.slice(src.lastIndexOf("\n", at) + 1, src.indexOf("\n", at));
+    assert.ok(!/\.(skip|todo|fixme)\(|\{\s*skip|test\.fail\(/.test(line), `${title}: not skipped`);
+    const rest = src.slice(at);
+    const next = rest.slice(1).search(/\n(test|  test|for \(const)[ (.]/);
+    const body = next === -1 ? rest : rest.slice(0, next + 1);
+    assert.ok(/\b(assert(\.\w+)?|expect(\.poll)?)\(/.test(body), `${title}: at least 1 assertion`);
   });
 }

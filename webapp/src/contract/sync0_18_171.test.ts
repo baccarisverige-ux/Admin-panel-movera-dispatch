@@ -17,7 +17,9 @@ test("the admin carries contract 0.18.171", () => {
 });
 
 test("0.18.171 googleRoadLines: setting, budget endpoint, budget alert", () => {
-  assert.match(C.googleRoadLines.setting, /maxCallsPerTrip 1\.\.4, default 4/);
+  // v0.18.194 Fable round 6: the 0.18.171 text is kept as settingBefore194; the new one is the safety ceiling.
+  assert.match(C.googleRoadLines.settingBefore194 ?? C.googleRoadLines.setting, /maxCallsPerTrip 1\.\.4, default 4/);
+  assert.match(C.googleRoadLines.setting, /10\.\.50, default 20/);
   assert.match(C.googleRoadLines.budgetSetting, /dailyLimit 100\.\.100000/);
   assert.match(C.googleRoadLines.budgetAlert, /system_health:google_routes_budget:<CC>/);
   assert.match(OPENAPI, /\/admin\/maps\/google-budget:/);
