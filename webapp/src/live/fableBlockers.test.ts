@@ -30,7 +30,7 @@ for (const [blocker, file, title] of BLOCKERS) {
     const line = src.slice(src.lastIndexOf("\n", at) + 1, src.indexOf("\n", at));
     assert.ok(!/\.(skip|todo|fixme)\(|\{\s*skip|test\.fail\(/.test(line), `${title}: not skipped`);
     const rest = src.slice(at);
-    const next = rest.slice(1).search(/\n(test|  test|for \(const)[ (.]/);
+    const next = rest.slice(1).search(/\n(test| {2}test|for \(const)[ (.]/);
     const body = next === -1 ? rest : rest.slice(0, next + 1);
     assert.ok(/\b(assert(\.\w+)?|expect(\.poll)?)\(/.test(body), `${title}: at least 1 assertion`);
   });
