@@ -31,7 +31,7 @@ S["AdminSentryIssueDetail"] = obj(OrderedDict([("issue", ref("AdminSentryIssue")
 for _p in ("/telemetry/sentry-switch", "/admin/sentry/settings", "/admin/sentry/{app}/issues", "/admin/sentry/{app}/issues/{issueId}"):
     assert _p not in PATHS, _p + " exists before v0.18.196"
 _o = op("get", "/telemetry/sentry-switch", "getSentrySwitch", "Is Sentry on for this app", ["rider", "driver", "admin"], "Telemetry",
-        params=[{"name": "app", "in": "query", "required": True, "schema": _SAPP}], ok=(200, "SentrySwitch"), desc=_V196 + _SN["init"] + " " + _SN["sent"] + " " + _SN["neverSent"])
+        params=[{"name": "app", "in": "query", "required": False, "schema": _SAPP, "description": "Before sign-in the app names itself; signed in, the caller's own app is used when it is left out; neither = { on: false }."}], ok=(200, "SentrySwitch"), desc=_V196 + _SN["init"] + " " + _SN["sent"] + " " + _SN["neverSent"])
 _o["security"] = [{}, {"bearerAuth": []}]
 _SA = {"name": "app", "in": "path", "required": True, "schema": _SAPP}
 _SI = {"name": "issueId", "in": "path", "required": True, "schema": s(pattern="^[0-9]{1,20}$")}
