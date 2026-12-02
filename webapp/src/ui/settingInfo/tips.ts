@@ -395,7 +395,15 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On or off.",
     "On.",
     "On for Sweden: driver Ali, signed in for months, opens the app after the update and sees the Face ID screen once.",
-    "Off: nobody is asked; Face ID is only turned on from Settings; On: each phone is asked at most twice in all.",
+    "Off: nobody is asked; Face ID is only turned on from Settings; On: each phone is asked at most twice in all, plus once more after Ask again after (days) for people who chose Ställ in senare.",
+  ),
+  "tips.biometricSignIn.askAgainDays": t(
+    "How many days after a rider or driver chose Ställ in senare (or Tillbaka) on the Face ID screen the app shows that screen ONE more time. After a second Ställ in senare it is never shown again. Använd inte Face ID is never asked again.",
+    `${STANDARD_ONLY} Rider and driver apps (iPhone and Android), on the first app open after the days have passed; only while the Face ID question screen is on.`,
+    "7 to 180 days, whole numbers.",
+    "30 days.",
+    "30: rider Sara taps Ställ in senare on 1 March; on 31 March, when she opens the app, the Face ID screen shows once more.",
+    "7: asked again a week later; 180: asked again after about six months.",
   ),
   "tips.biometricSignIn.invitePush": t(
     "One push notification, Logga in med Face ID, to riders and drivers of this country whose phone can use Face ID, who have not turned it on and did not say no. Tapping it opens the Face ID screen. Nothing is sent until you press Send now.",

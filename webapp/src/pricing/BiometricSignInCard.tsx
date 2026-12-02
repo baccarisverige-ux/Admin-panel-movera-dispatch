@@ -1,5 +1,5 @@
 import { ScanFace } from "lucide-react";
-import { BIOMETRIC_MAX_AGE, type BiometricSignIn } from "../config/biometricSignIn";
+import { BIOMETRIC_ASK_AGAIN, BIOMETRIC_MAX_AGE, type BiometricSignIn } from "../config/biometricSignIn";
 import { tr, trn } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
 import { NumberField } from "./NumberField";
@@ -44,6 +44,11 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
         <span aria-hidden="true"><i /></span>
         {tr("Face ID question screen")}
       </label>
+      {value.askScreen ? (
+        <div data-testid="biometric-ask-again-days">
+          <NumberField info="tips.biometricSignIn.askAgainDays" label={tr("Ask again after (days)")} value={value.askAgainDays} step={1} min={BIOMETRIC_ASK_AGAIN.min} max={BIOMETRIC_ASK_AGAIN.max} disabled={!editable} changed={value.askAgainDays !== saved.askAgainDays} onChange={(days) => onChange({ ...value, askAgainDays: Math.round(days) })} />
+        </div>
+      ) : null}
       <label className="mini-switch">
         <input type="checkbox" aria-label={tr("Face ID push to existing accounts")} data-testid="biometric-invite-push" checked={value.invitePush} disabled={!editable} onChange={(event) => onChange({ ...value, invitePush: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.invitePush" label={tr("Face ID push to existing accounts")} />
         <span aria-hidden="true"><i /></span>
