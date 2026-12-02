@@ -397,6 +397,14 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On for Sweden: driver Ali, signed in for months, opens the app after the update and sees the Face ID screen once.",
     "Off: nobody is asked; Face ID is only turned on from Settings; On: each phone is asked at most twice in all, plus once more after Ask again after (days) for people who chose Ställ in senare.",
   ),
+  "tips.biometricSignIn.autoScan": t(
+    "On: when a rider or driver must sign in again and the phone has Face ID on, Face ID (or the Android fingerprint / face prompt) starts by itself as soon as the sign-in screen shows, with no tap. Off: they tap Logga in med Face ID.",
+    `${STANDARD_ONLY} Rider and driver apps (iPhone and Android). A cancelled or failed scan stays on the screen and does not start again until the screen opens again. People still signed in see no scan.`,
+    "On or off.",
+    "On.",
+    "On for Sweden: driver Ali's session ended overnight; he opens the app, Face ID starts at once and he is in.",
+    "Off: one tap more at each sign-in; On: no tap.",
+  ),
   "tips.biometricSignIn.askAgainDays": t(
     "How many days after a rider or driver chose Ställ in senare (or Tillbaka) on the Face ID screen the app shows that screen ONE more time. After a second Ställ in senare it is never shown again. Använd inte Face ID is never asked again.",
     `${STANDARD_ONLY} Rider and driver apps (iPhone and Android), on the first app open after the days have passed; only while the Face ID question screen is on.`,
@@ -407,7 +415,7 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
   ),
   "tips.biometricSignIn.invitePush": t(
     "One push notification, Logga in med Face ID, to riders and drivers of this country whose phone can use Face ID, who have not turned it on and did not say no. Tapping it opens the Face ID screen. Nothing is sent until you press Send now.",
-    `${STANDARD_ONLY} Rider and driver apps with notifications allowed, never between 21:00 and 08:00 (the country's time). Each person gets it once, ever; every send is in the audit log.`,
+    `${STANDARD_ONLY} Rider and driver apps with notifications allowed, never between 21:00 and 08:00 (the country's time): those skipped then get it only when you press Send now again in the daytime. Each person gets it once, ever; every send is in the audit log.`,
     "On or off, then Send now.",
     "Off (until the Face ID job ships).",
     "On for Sweden, Send now at 10:00: rider Sara (iPhone, Face ID not on) gets Logga in med Face ID — Aktivera Face ID och logga in snabbare utan SMS-kod.",

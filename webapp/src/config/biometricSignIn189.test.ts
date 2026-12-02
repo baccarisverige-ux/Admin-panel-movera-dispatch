@@ -27,19 +27,19 @@ const C = JSON.parse(src("../../../contracts/contract.json")) as Bio;
 test("defaults and range are the contract's (on, no limit; 1-365)", () => {
   assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C.configDefaults.biometricSignIn);
   assert.deepEqual([BIOMETRIC_MAX_AGE.min, BIOMETRIC_MAX_AGE.max], C.biometricSignIn.maxAgeDaysRange);
-  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 });
-  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30 }), { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30 });
-  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 });
-  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400, askScreen: true, invitePush: false, askAgainDays: 30 }).length, 1);
-  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 }), []);
+  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
+  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }), { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
+  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }).length, 1);
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }), []);
 });
 
 test("save dialog lines and the document written (only when not the default, or already stored)", () => {
-  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 }, { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30 }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
+  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }, { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 } }, null)["biometricSignIn"], undefined);
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 });
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 } }, { biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 } })["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30 });
+  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } }, null)["biometricSignIn"], undefined);
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } }, { biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } })["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
   assert.ok((COUNTRY_RULES_PANEL_KEYS as readonly string[]).includes("biometricSignIn"));
   assert.ok((COUNTRY_WIDE_FIELDS as readonly string[]).includes("biometricSignIn") && (PRICING_FIELDS as readonly string[]).includes("biometricSignIn"));
   assert.match(src("../pricing/CountryExtrasPanel.tsx"), /<BiometricSignInCard /);
@@ -105,10 +105,10 @@ test("askScreen + invitePush: defaults, save lines, the document written, the ca
   assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C3.configDefaults.biometricSignIn);
   assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.askScreen, true);
   assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.invitePush, false);
-  assert.deepEqual(biometricSignInOf({ askScreen: false, invitePush: true }), { enabled: true, maxAgeDays: null, askScreen: false, invitePush: true, askAgainDays: 30 });
+  assert.deepEqual(biometricSignInOf({ askScreen: false, invitePush: true }), { enabled: true, maxAgeDays: null, askScreen: false, invitePush: true, askAgainDays: 30, autoScan: true });
   assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, askScreen: false, invitePush: true }), ["Face ID question screen: on → off", "Face ID push to existing accounts: off → on"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, invitePush: true } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: true, askAgainDays: 30 });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, invitePush: true } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: true, askAgainDays: 30, autoScan: true });
   const card = src("../pricing/BiometricSignInCard.tsx");
   assert.match(card, /biometric-ask-screen/);
   assert.match(card, /biometric-invite-push/);
@@ -138,9 +138,26 @@ test("askAgainDays: default 30, 7-180, save line, the document written, the card
   assert.equal(biometricSignInIssues("Sweden", { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 180 }).length, 0);
   assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 60 }), ["Ask again after: 30 days → 60 days"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 60 } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 60 });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 60 } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 60, autoScan: true });
   const card = src("../pricing/BiometricSignInCard.tsx");
   assert.match(card, /biometric-ask-again-days/);
   assert.match(card, /tips\.biometricSignIn\.askAgainDays/);
   assert.match(src("../ui/settingInfo/tips.ts"), /"tips\.biometricSignIn\.askAgainDays"/);
+});
+
+// Owner 2026-12-02 "Yes, automatic" (contract biometricSignIn.apps.autoScan): "Start Face ID automatically", default on.
+// Fable review 2026-12-02: the push texts say that Send now again reaches those skipped in quiet hours (no morning send).
+test("autoScan switch + the push texts", () => {
+  assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.autoScan, true);
+  assert.equal(biometricSignInOf({ autoScan: false }).autoScan, false);
+  assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, autoScan: false }), ["Start Face ID automatically: on → off"]);
+  const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
+  assert.equal((countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, autoScan: false } }, null)["biometricSignIn"] as { autoScan: boolean }).autoScan, false);
+  const card = src("../pricing/BiometricSignInCard.tsx");
+  assert.match(card, /biometric-auto-scan/);
+  assert.match(src("../ui/settingInfo/tips.ts"), /"tips\.biometricSignIn\.autoScan"/);
+  for (const file of ["../pricing/BiometricSignInCard.tsx", "../live/liveAdminApi.ts", "../ui/settingInfo/tips.ts"]) {
+    assert.doesNotMatch(src(file), /wait for the morning|at the next send/);
+  }
+  assert.match(src("../pricing/BiometricSignInCard.tsx"), /press Send now again/);
 });

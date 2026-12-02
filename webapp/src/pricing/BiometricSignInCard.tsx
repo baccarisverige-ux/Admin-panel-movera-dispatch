@@ -44,6 +44,11 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
         <span aria-hidden="true"><i /></span>
         {tr("Face ID question screen")}
       </label>
+      <label className="mini-switch">
+        <input type="checkbox" aria-label={tr("Start Face ID automatically")} data-testid="biometric-auto-scan" checked={value.autoScan} disabled={!editable} onChange={(event) => onChange({ ...value, autoScan: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.autoScan" label={tr("Start Face ID automatically")} />
+        <span aria-hidden="true"><i /></span>
+        {tr("Start Face ID automatically")}
+      </label>
       {value.askScreen ? (
         <div data-testid="biometric-ask-again-days">
           <NumberField info="tips.biometricSignIn.askAgainDays" label={tr("Ask again after (days)")} value={value.askAgainDays} step={1} min={BIOMETRIC_ASK_AGAIN.min} max={BIOMETRIC_ASK_AGAIN.max} disabled={!editable} changed={value.askAgainDays !== saved.askAgainDays} onChange={(days) => onChange({ ...value, askAgainDays: Math.round(days) })} />
@@ -62,7 +67,7 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
           confirmTarget={false}
           value={{ country }}
           summary={tr("Send the Face ID push now ({0})", [country])}
-          details={[tr("Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00; they get it at the next send.")]}
+          details={[tr("Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.")]}
           disabled={!saved.invitePush || !saved.enabled}
           title={saved.invitePush ? undefined : tr("Turn the Face ID push on and save first.")}
         >
