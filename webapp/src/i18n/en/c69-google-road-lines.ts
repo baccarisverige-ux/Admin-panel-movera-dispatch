@@ -30,4 +30,7 @@ export const enC69GoogleRoadLines = {
   "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.",
   // route-eta-2026-12-01 (review round 2): the nearest driver in km, never client minutes.
   "Nearest: {0} · {1} km": "Nearest: {0} · {1} km",
+  // Review round 3: live dispatch shows km, never 24 km/h minutes.
+  "Send an exclusive offer for {0} to {1}, {2} km away.": "Send an exclusive offer for {0} to {1}, {2} km away.",
+  "{0} · {1} km{2}": "{0} · {1} km{2}",
 } as const;

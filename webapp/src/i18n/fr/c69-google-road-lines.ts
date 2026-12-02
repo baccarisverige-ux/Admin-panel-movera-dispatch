@@ -32,4 +32,7 @@ export const frC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Le prix, le trajet jusqu'à la prise en charge, puis les recalculs autorisés ci-dessus. Si Google ne répond pas, aucun itinéraire n'est tracé (jamais une ligne droite) et les admins reçoivent une alerte.",
   // route-eta-2026-12-01 (review round 2): the nearest driver in km, never client minutes.
   "Nearest: {0} · {1} km": "Le plus proche : {0} · {1} km",
+  // Review round 3: live dispatch shows km, never 24 km/h minutes.
+  "Send an exclusive offer for {0} to {1}, {2} km away.": "Envoyer une offre exclusive pour {0} à {1}, à {2} km.",
+  "{0} · {1} km{2}": "{0} · {1} km{2}",
 };

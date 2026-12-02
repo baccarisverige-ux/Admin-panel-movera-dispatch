@@ -90,7 +90,7 @@ import { isLiveData, liveTripOf } from "../live/realData";
 import { RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNames";
 import { INCIDENTS_OF_TRIP_LIST } from "../live/incidents";
 import { useOpenTrip } from "../live/useOpenTrip";
-import { legOutOfDate, approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, reasonLine, tripMoney } from "../live/tripLive";
+import { agedEtaSeconds, legOutOfDate, approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, reasonLine, tripMoney } from "../live/tripLive";
 
 type TimelineEvent = { at: string; text: string; tone: "status" | "good" | "muted" | "call" | "check" | "alert"; link?: { to: string; label: string } };
 
@@ -333,7 +333,7 @@ export function TripPage() {
           ...(eta
             ? [
               { id: "km", label: eta.target === "dropoff" ? tr("To the drop-off, km") : tr("To the pickup, km"), value: Math.floor(eta.distanceMeters / 100) / 10, previous: null, format: "count" as const, info: tr("Road distance from the car right now, from the server (every 30 s).") },
-              { id: "min", label: eta.target === "dropoff" ? tr("Minutes to the drop-off") : tr("Minutes to the pickup"), value: etaMinutes(eta.etaSeconds), previous: null, format: "min" as const, info: tr("The same ETA the rider and driver apps show.") },
+              { id: "min", label: eta.target === "dropoff" ? tr("Minutes to the drop-off") : tr("Minutes to the pickup"), value: etaMinutes(agedEtaSeconds(eta, clock)), previous: null, format: "min" as const, info: tr("The same ETA the rider and driver apps show.") },
             ]
             : [
               { id: "km", label: tr("Distance, km"), value: route.km, previous: null, format: "count" as const, info: tr("Distance charged, in km.") },
@@ -436,7 +436,7 @@ export function TripPage() {
             <dl className="op-facts" data-testid="trip-route-facts">
               {eta ? (
                 <>
-                  <div><dt>{eta.target === "dropoff" ? tr("To the drop-off") : tr("To the pickup")}</dt><dd data-testid="trip-eta" className={etaStale ? "op-eta stale" : undefined}>{etaLine(eta, uiLocale())}{etaStale ? ` · ${tr("old position")}` : ""}{eta.source === "estimate" ? ` · ${tr("estimate")}` : ""}</dd></div>
+                  <div><dt>{eta.target === "dropoff" ? tr("To the drop-off") : tr("To the pickup")}</dt><dd data-testid="trip-eta" className={etaStale ? "op-eta stale" : undefined}>{etaLine({ ...eta, etaSeconds: agedEtaSeconds(eta, clock) }, uiLocale())}{etaStale ? ` · ${tr("old position")}` : ""}{eta.source === "estimate" ? ` · ${tr("estimate")}` : ""}</dd></div>
                   <div><dt>{tr("Distance")}</dt><dd>{formatDistance(eta.distanceMeters, uiLocale())}</dd></div>
                 </>
               ) : (

@@ -37,10 +37,17 @@ for (const lines of [true, false]) {
     if (lines) {
       await expect(map).toHaveAttribute("data-path-points", "10");
       await expect(map).toHaveAttribute("data-approach-points", "5");
+      // Review round 3: what the map LAYER holds (the GeoJSON source data), not only the props.
+      await expect(map).toHaveAttribute("data-drawn-path", "10");
+      await expect(map).toHaveAttribute("data-drawn-approach", "5");
     } else {
       await expect(map).toHaveAttribute("data-path-points", "0");
       await expect(map).toHaveAttribute("data-approach-points", "0");
+      await expect(map).toHaveAttribute("data-drawn-path", "0");
+      await expect(map).toHaveAttribute("data-drawn-approach", "0");
     }
+    // Review round 3: the server ETA is shown (5 min = 300 s, aged by at most a few seconds since the fake tick).
+    await expect(page.getByTestId("trip-eta")).toContainText("min");
     await page.waitForTimeout(1500);
     await shot(page, `admin-trip-map-${lines ? "road" : "no-straight-line"}-sv`);
   });

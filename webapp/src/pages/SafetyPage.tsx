@@ -1,4 +1,5 @@
 import { matchRider } from "../riders/match";
+import { useTripRoadRecord } from "../trips/useTripRoadRecord";
 import { isLiveData } from "../live/realData";
 import { RIDE_CHECK_ALERTS_LIST } from "../live/listNames";
 import { INCIDENT_BY_ID_LIST, OPEN_INCIDENTS_LIST } from "../live/incidents";
@@ -379,7 +380,9 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
   const clock = (iso: string) => shifted(iso, shift);
   const raisedBy: Person | "system" = (check ? alertBy(check)?.who : null) ?? item.raisedBy;
   const opened = check ? rideOps.opened[check.id] : undefined;
-  const route = check && trip ? routeOf(trip) : null;
+  // Review round 3: the road lines come from the trip read (list rows have none).
+  const roadTrip = useTripRoadRecord(trip);
+  const route = check && roadTrip ? routeOf(roadTrip) : null;
   const carAt = route?.path.length ? route.path[Math.round((route.path.length - 1) * (check?.trigger === "far" ? 0.94 : check?.trigger === "crash" ? 0.45 : 0.58))] : where.driver ?? where.rider;
   const carPoint = check?.trigger === "route" ? [carAt[0] + 0.006, carAt[1] + 0.009] as [number, number] : carAt;
 

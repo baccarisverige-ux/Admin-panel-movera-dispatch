@@ -9693,6 +9693,8 @@
 ["The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.","Le prix et le trajet jusqu'à la prise en charge comptent ici. 4 au maximum ; vous pouvez seulement baisser. Les recalculs utilisent le quota en plus ci-dessus."],
 ["The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.","Le prix, le trajet jusqu'à la prise en charge, puis les recalculs autorisés ci-dessus. Si Google ne répond pas, aucun itinéraire n'est tracé (jamais une ligne droite) et les admins reçoivent une alerte."],
 ["Nearest: {0} · {1} km","Le plus proche : {0} · {1} km"],
+["Send an exclusive offer for {0} to {1}, {2} km away.","Envoyer une offre exclusive pour {0} à {1}, à {2} km."],
+["{0} · {1} km{2}","{0} · {1} km{2}"],
 ["Favourite areas","Zones favorites"],
 ["Drivers pick these areas in the app. Booked rides in their areas are shown first; they never change who may see a ride.","Les chauffeurs choisissent ces zones dans l'application. Les courses programmées de leurs zones s'affichent en premier ; elles ne changent jamais qui peut voir une course."],
 ["Search areas","Rechercher des zones"],

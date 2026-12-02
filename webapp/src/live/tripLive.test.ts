@@ -188,3 +188,39 @@ test("route-eta-2026-12-01: a newer ETA leg version than the read leg asks for a
   assert.equal(legOutOfDate({ etaLegVersion: 6, legLine: { target: "pickup", points: [], version: 5 } }), true);
   assert.equal(legOutOfDate({ etaLegVersion: 6, legLine: null }), true);
 });
+
+test("review round 3: along() never throws on an empty or one-point path", async () => {
+  const { along } = await import("../dashboard/route.ts");
+  assert.deepEqual(along([], 0.5), { point: [0, 0], index: 0 });
+  assert.deepEqual(along([[59.3, 18.0]], 0.5), { point: [59.3, 18.0], index: 0 });
+});
+
+test("review round 3: the trip page ages the server ETA like the dashboard card", async () => {
+  const { agedEtaSeconds } = await import("./tripLive.ts");
+  const eta = { etaSeconds: 300, at: "2026-12-01T12:00:00Z" };
+  assert.equal(agedEtaSeconds(eta, Date.parse("2026-12-01T12:00:30Z")), 270);
+  assert.equal(agedEtaSeconds(eta, Date.parse("2026-12-01T12:10:00Z")), 300, "older than 2 min: shown as sent (stale)");
+});
+
+test("review round 3: map records take the road lines from the trip read", async () => {
+  const { withRoadRecord } = await import("../trips/roadRecord.ts");
+  const list = { id: "T1", liveTrip: { routeLine: null } } as never;
+  const read = { id: "T1", liveTrip: { routeLine: [[1, 1], [2, 2], [3, 3]] } } as never;
+  assert.deepEqual((withRoadRecord(list, read) as { liveTrip: { routeLine: unknown } }).liveTrip.routeLine, [[1, 1], [2, 2], [3, 3]]);
+  assert.equal(withRoadRecord(list, null), list);
+});
+
+test("review round 3: the re-route cap has its change-history label", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../dispatch/rules/changes.ts", import.meta.url), "utf8");
+  assert.ok(src.includes('"liveTraffic.roadLines.reroutesPerTrip": "Extra re-routes per trip"'));
+});
+
+test("review round 3: the re-route cap input reads, clamps and defaults (0..20, 8)", async () => {
+  const { clampReroutes, reroutesOf, liveTrafficFromDoc, REROUTES_DEFAULT } = await import("../dispatch/rules/liveTraffic.ts");
+  assert.equal(REROUTES_DEFAULT, 8);
+  assert.equal(clampReroutes(25), 20);
+  assert.equal(clampReroutes(-3), 0);
+  assert.equal(reroutesOf({ on: true, maxCallsPerTrip: 4 }), 8);
+  assert.equal(liveTrafficFromDoc({ liveTraffic: { on: true, roadLines: { on: true, maxCallsPerTrip: 4, reroutesPerTrip: 0 } } })?.roadLines?.reroutesPerTrip, 0);
+  assert.equal(liveTrafficFromDoc({ liveTraffic: { on: true, roadLines: { on: true, maxCallsPerTrip: 4, reroutesPerTrip: 99 } } })?.roadLines?.reroutesPerTrip, undefined);
+});

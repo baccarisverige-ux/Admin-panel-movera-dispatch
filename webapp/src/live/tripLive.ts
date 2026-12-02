@@ -277,3 +277,10 @@ export function legOutOfDate(facts: Pick<Partial<LiveTripFacts>, "etaLegVersion"
   const wanted = facts?.etaLegVersion ?? 0;
   return wanted > 0 && wanted !== (facts?.legLine?.version ?? 0);
 }
+
+/** Review round 3: the server ETA aged by the time since its tick (as the dashboard card and both apps show it). */
+export function agedEtaSeconds(eta: { etaSeconds: number; at: string }, nowMs: number): number {
+  const at = Date.parse(eta.at);
+  const age = Number.isFinite(at) ? Math.max(0, (nowMs - at) / 1000) : 0;
+  return Math.max(0, Math.round(eta.etaSeconds - (age <= 120 ? age : 0)));
+}
