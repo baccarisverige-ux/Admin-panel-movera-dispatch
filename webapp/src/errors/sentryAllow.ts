@@ -38,22 +38,46 @@ export const ALLOWED_MESSAGES: readonly string[] = [
 ];
 export const REMOVED = "[message removed]";
 const TYPE = /^[A-Za-z_$][\w$.<>]{0,80}$/;
-const FRAME = /^[A-Za-z0-9_$<>./\\:@ ()-]{1,200}$/;
-const TOKEN = /^[\w .()+,/-]{1,64}$/;
+/** A frame part: starts like an identifier or a path, no spaces (after "async " / "new " and "<anonymous closure>"), no @ or %. */
+const FRAME = /^[A-Za-z_$<./\\][\w$<>./\\:-]{0,199}$/;
 const CATEGORY = /^[a-z][a-z0-9_.-]{0,40}$/;
 const LEVELS = new Set(["fatal", "error", "warning", "log", "info", "debug"]);
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 const ROLES = new Set(["rider", "driver", "admin"]);
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** Context values by kind: names from fixed lists; versions start with a digit; models hold a digit; no spaces anywhere else. */
+const NAMES = new Set(["iOS", "iPadOS", "Android", "macOS", "Mac OS X", "Windows", "Linux", "Chrome OS", "Chrome", "Chrome Mobile", "Chrome Mobile iOS", "Firefox", "Safari", "Mobile Safari", "Edge", "Opera", "Samsung Internet", "Dart", "Flutter", "node"]);
+const FAMILIES = new Set(["iPhone", "iPad", "Android", "Mac", "Desktop", "Pixel", "Samsung", "Huawei", "Xiaomi", "OnePlus"]);
+const ARCHS = new Set(["arm64", "arm64e", "arm64-v8a", "armeabi-v7a", "armv7", "x86", "x86_64"]);
+const VERSION = /^\d{1,6}(?:\.\d{1,6}){1,3}(?:[+-][\w.]{1,20})?$|^\d{1,6}$/;
+const MODEL = /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9,_.-]{1,40}$/;
+const RELEASE = /^(?:movera-(?:rider|driver|admin)@)?(?:\d{1,6}(?:\.\d{1,6}){1,3}(?:[+-][\w.]{1,20})?|dev|(?=[0-9a-f]*[a-f])[0-9a-f]{7,40})$/;
 
 /** A message is kept only when it is exactly one of the safe fixed texts. */
 export const safeMessage = (m: unknown): string => (typeof m === "string" && ALLOWED_MESSAGES.includes(m.trim()) ? m.trim() : REMOVED);
 export const safeType = (t: unknown): string => (typeof t === "string" && TYPE.test(t) ? t : "Error");
-/** A short value that the second layer leaves unchanged; else dropped. */
-const safeToken = (v: unknown): string | undefined => (typeof v === "string" && TOKEN.test(v) && scrubText(v) === v ? v : undefined);
-const frameText = (v: unknown): string | undefined => {
+/** One context / release value by its kind; undefined = dropped. */
+export function safeToken(v: unknown, kind: "name" | "version" | "model" | "family" | "arch" | "release" = "release"): string | undefined {
   if (typeof v !== "string") return undefined;
-  const cut = v.split("?")[0]!.split("#")[0]!;
+  const ok =
+    kind === "name" ? NAMES.has(v)
+    : kind === "family" ? FAMILIES.has(v)
+    : kind === "arch" ? ARCHS.has(v)
+    : kind === "version" ? VERSION.test(v)
+    : kind === "model" ? MODEL.test(v)
+    : RELEASE.test(v);
+  return ok && scrubText(v) === v ? v : undefined;
+}
+/** "iOS 18.1" = name + version (both checked); used for the relay's os / device lines. */
+export function safeNameVersion(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  if (safeToken(v, "model") || safeToken(v, "name")) return v;
+  const i = v.lastIndexOf(" ");
+  return i > 0 && safeToken(v.slice(0, i), "name") && safeToken(v.slice(i + 1), "version") ? v : undefined;
+}
+export const frameText = (v: unknown): string | undefined => {
+  if (typeof v !== "string") return undefined;
+  const cut = v.split("?")[0]!.split("#")[0]!.replace(/<anonymous closure>/g, "<closure>").replace(/^(?:async|new) /, "");
   return FRAME.test(cut) ? cut : "[frame]";
 };
 
@@ -71,14 +95,16 @@ export function pathTemplate(raw: unknown): string | undefined {
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | undefined => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : undefined);
-const pick = (src: Obj | undefined, keys: readonly string[]): Obj | undefined => {
+type Kind = "name" | "version" | "model" | "family" | "arch";
+const pick = (src: Obj | undefined, keys: Record<string, Kind | "bool">): Obj | undefined => {
   if (!src) return undefined;
   const out: Obj = {};
-  for (const k of keys) {
+  for (const [k, kind] of Object.entries(keys)) {
     const v = src[k];
-    if (typeof v === "boolean") out[k] = v;
-    else {
-      const s = safeToken(v);
+    if (kind === "bool") {
+      if (typeof v === "boolean") out[k] = v;
+    } else {
+      const s = safeToken(v, kind);
       if (s !== undefined) out[k] = s;
     }
   }
@@ -132,9 +158,10 @@ function allowFrames(raw: unknown): Obj[] {
 /** The event Sentry receives, rebuilt from the allowlist (beforeSend). Returns a new object; nothing else is copied. */
 export function allowEvent(raw: Obj, role: string, userId?: string | null): Obj {
   const out: Obj = {};
-  for (const k of ["event_id", "timestamp", "platform", "level", "release", "dist", "environment", "sdk", "debug_meta", "type"]) {
+  for (const k of ["event_id", "timestamp", "platform", "level", "environment", "sdk", "debug_meta", "type"]) {
     if (raw[k] !== undefined) out[k] = raw[k];
   }
+  for (const k of ["release", "dist"]) if (safeToken(raw[k]) !== undefined) out[k] = raw[k];
   if (out["type"] === "transaction") return {};
   const values = obj(raw["exception"])?.["values"];
   if (Array.isArray(values)) {
@@ -158,11 +185,11 @@ export function allowEvent(raw: Obj, role: string, userId?: string | null): Obj 
   if (Array.isArray(raw["breadcrumbs"])) out["breadcrumbs"] = raw["breadcrumbs"].slice(-50).map(allowBreadcrumb).filter((c) => c !== null);
   const ctx = obj(raw["contexts"]);
   const contexts: Obj = {};
-  const os = pick(obj(ctx?.["os"]), ["name", "version", "build"]);
-  const browser = pick(obj(ctx?.["browser"]), ["name", "version"]);
-  const runtime = pick(obj(ctx?.["runtime"]), ["name", "version"]);
-  const device = pick(obj(ctx?.["device"]), ["model", "family", "simulator", "arch"]);
-  const app = pick(obj(ctx?.["app"]), ["app_version", "app_build", "in_foreground"]);
+  const os = pick(obj(ctx?.["os"]), { name: "name", version: "version", build: "model" });
+  const browser = pick(obj(ctx?.["browser"]), { name: "name", version: "version" });
+  const runtime = pick(obj(ctx?.["runtime"]), { name: "name", version: "version" });
+  const device = pick(obj(ctx?.["device"]), { model: "model", family: "family", simulator: "bool", arch: "arch" });
+  const app = pick(obj(ctx?.["app"]), { app_version: "version", app_build: "version", in_foreground: "bool" });
   for (const [k, v] of Object.entries({ os, browser, runtime, device, app })) if (v) contexts[k] = v;
   if (Object.keys(contexts).length) out["contexts"] = contexts;
   if (ROLES.has(role)) out["tags"] = { role };
