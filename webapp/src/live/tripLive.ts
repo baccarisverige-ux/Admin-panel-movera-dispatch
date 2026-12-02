@@ -282,5 +282,7 @@ export function legOutOfDate(facts: Pick<Partial<LiveTripFacts>, "etaLegVersion"
 export function agedEtaSeconds(eta: { etaSeconds: number; at: string }, nowMs: number): number {
   const at = Date.parse(eta.at);
   const age = Number.isFinite(at) ? Math.max(0, (nowMs - at) / 1000) : 0;
-  return Math.max(0, Math.round(eta.etaSeconds - (age <= 120 ? age : 0)));
+  // Fable round 5: past the 120 s stale limit the count-down stops there (the screen marks it stale); it never
+  // jumps back to the value as sent.
+  return Math.max(0, Math.round(eta.etaSeconds - Math.min(age, 120)));
 }

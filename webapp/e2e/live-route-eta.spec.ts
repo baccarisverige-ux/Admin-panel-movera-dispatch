@@ -65,3 +65,38 @@ test("Dispatch › Live traffic: Extra re-routes per trip (0..20, default 8)", a
   await page.evaluate(() => window.scrollBy(0, 40));
   await shot(page, "admin-live-traffic-reroutes-sv");
 });
+
+/**
+ * Fable round 5 (coordinator: an END-TO-END trip scenario before every hand-off): the same sequence as the server
+ * e2e on the trip page and the dashboard. After every step the trip map draws more than 2 road points (never 2,
+ * never empty) and the ETA shown is the server's number.
+ */
+test("e2e trip scenario: road lines and the server ETA after every step", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await fakeTripServer(page, { admin: { language: "sv", permissions: PERMS } });
+  await fakeSettings(page);
+  await signIn(page, "Kontrollpanel");
+  const fresh = () => new Date().toISOString();
+  const steps: Array<[string, Record<string, unknown>]> = [
+    ["accepted: pickup leg", { status: "driver_to_pickup", legRoute: { target: "pickup", polyline: LEG }, leg: { target: "pickup", polyline: LEG, version: 5 } }],
+    ["wrong-way re-route", { status: "driver_to_pickup", legRoute: { target: "pickup", polyline: LEG }, leg: { target: "pickup", polyline: LEG, version: 6 } }],
+    ["driver change", { status: "driver_to_pickup", driver: { ...(ACTIVE_TRIP as { driver?: object }).driver, driverId: "D-NEW" }, legRoute: { target: "pickup", polyline: LEG }, leg: { target: "pickup", polyline: LEG, version: 7 } }],
+    ["boarded: drop-off leg", { status: "in_trip", legRoute: { target: "dropoff", polyline: ROAD }, leg: { target: "dropoff", polyline: ROAD, version: 8 } }],
+    ["destination change", { status: "in_trip", dropoff: { address: "Ringvägen, Stockholm", lat: 59.31, lng: 18.08 }, legRoute: { target: "dropoff", polyline: ROAD }, leg: { target: "dropoff", polyline: ROAD, version: 9 } }],
+  ];
+  for (const [step, patch] of steps) {
+    const target = (patch.status === "in_trip" ? "dropoff" : "pickup") as "pickup" | "dropoff";
+    state.trips = state.trips.map((trip) => (trip.tripId === "T2002" ? ({ ...coming(true), ...patch, eta: { etaSeconds: 300, distanceMeters: 1900, target, at: fresh(), source: "google" } } as typeof trip) : trip));
+    await page.goto("/trips/T2002");
+    const map = page.getByTestId("trip-route").locator(".op-map");
+    await map.scrollIntoViewIfNeeded();
+    for (const attr of ["data-path-points", "data-drawn-path"]) {
+      const n = Number(await map.getAttribute(attr));
+      expect(n, `${step}: ${attr}`).toBeGreaterThan(2);
+    }
+    // The server number (300 s = 5 min), aged by at most a few seconds: never a local guess.
+    await expect(page.getByTestId("trip-eta"), step).toContainText("5 min");
+    // The dashboard card shows the same aged number (one function, agedEtaSeconds): its own step-by-step check is
+    // the unit scenario "e2e trip scenario (dashboard card)" in src/live/tripLive.test.ts.
+  }
+});

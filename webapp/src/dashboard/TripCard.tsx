@@ -25,7 +25,7 @@ export function TripCard({ trip, timeZone, routeShown, onToggleRoute, routeLink,
     <section className="trip-card" aria-label={tr("Current trip")}>
       <div className="trip-card-head">
         <span className={toPickup ? "trip-phase pickup" : "trip-phase onboard"}>{toPickup ? tr("Going to pickup {0}", [trip.rider]) : tr("Going to drop-off with {0}", [trip.rider])}</span>
-        <span className="trip-eta">{trip.etaMin === null ? <>{tr("ETA")}: —</> : trn("{0}{1} min to {2}", <Clock size={14} aria-hidden="true" />, trip.etaMin, toPickup ? tr("pickup") : tr("drop-off"))}</span>
+        <span className="trip-eta">{trip.etaMin === null ? <>{tr("ETA")}: —</> : trn("{0}{1} min to {2}", <Clock size={14} aria-hidden="true" />, trip.etaMin, toPickup ? tr("pickup") : tr("drop-off"))}{trip.etaStale ? ` · ${tr("old position")}` : ""}</span>
       </div>
       {trip.progressPct === null ? null : (
         <div className="trip-progress" role="progressbar" aria-label={toPickup ? tr("Way to pickup") : tr("Trip progress")} aria-valuenow={trip.progressPct} aria-valuemin={0} aria-valuemax={100}>
