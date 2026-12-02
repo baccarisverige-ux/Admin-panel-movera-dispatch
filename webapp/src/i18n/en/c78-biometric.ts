@@ -9,7 +9,7 @@ export const enC78Biometric = {
   "{0} Face ID: days without SMS must be empty (no limit) or a whole number from {1} to {2}.": "{0} Face ID: days without SMS must be empty (no limit) or a whole number from {1} to {2}.",
   "Face ID sign-in: {0} → {1}": "Face ID sign-in: {0} → {1}",
   "Days without SMS: {0} → {1}": "Days without SMS: {0} → {1}",
-  "Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared.": "Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared.",
+  "Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared. Signing a person out also turns Face ID off on their phones.": "Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared. Signing a person out also turns Face ID off on their phones.",
   "Face ID is not on for any phone.": "Face ID is not on for any phone.",
   "Face ID phones": "Face ID phones",
   "Turned on {0}": "Turned on {0}",

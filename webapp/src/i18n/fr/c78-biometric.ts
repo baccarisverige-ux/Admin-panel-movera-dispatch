@@ -11,7 +11,7 @@ export const frC78Biometric: Record<keyof typeof enC78Biometric, string> = {
   "{0} Face ID: days without SMS must be empty (no limit) or a whole number from {1} to {2}.": "{0} Face ID : les jours sans SMS doivent être vides (sans limite) ou un nombre entier de {1} à {2}.",
   "Face ID sign-in: {0} → {1}": "Connexion avec Face ID : {0} → {1}",
   "Days without SMS: {0} → {1}": "Jours sans SMS : {0} → {1}",
-  "Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared.": "Téléphones qui se connectent avec Face ID, Touch ID ou une empreinte, sans SMS. Révoquez-en un si un téléphone est perdu ou partagé.",
+  "Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared. Signing a person out also turns Face ID off on their phones.": "Téléphones qui se connectent avec Face ID, Touch ID ou une empreinte, sans SMS. Révoquez-en un si un téléphone est perdu ou partagé. Déconnecter une personne désactive aussi Face ID sur ses téléphones.",
   "Face ID is not on for any phone.": "Face ID n'est activé sur aucun téléphone.",
   "Face ID phones": "Téléphones avec Face ID",
   "Turned on {0}": "Activé {0}",

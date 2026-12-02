@@ -161,3 +161,12 @@ test("autoScan switch + the push texts", () => {
   }
   assert.match(src("../pricing/BiometricSignInCard.tsx"), /press Send now again/);
 });
+
+// Fable round 3 (item 38): the admin's Face ID texts say that an admin sign-out also ends Face ID on that phone, and
+// the question-screen info says Ställ in senare asks once more.
+test("round 3 texts", () => {
+  const card = src("../live/LiveBiometricDevices.tsx");
+  assert.match(card, /Signing a person out also turns Face ID off on their phones/);
+  assert.match(src("../ui/settingInfo/tips.ts"), /once more after Ask again after \(days\)/);
+  for (const lang of [en, fr, sv]) assert.ok(Object.keys(lang).length > 0);
+});

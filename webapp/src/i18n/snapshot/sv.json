@@ -9734,7 +9734,7 @@
 ["{0} Face ID: days without SMS must be empty (no limit) or a whole number from {1} to {2}.","{0} Face ID: dagar utan SMS måste vara tomt (ingen gräns) eller ett heltal från {1} till {2}."],
 ["Face ID sign-in: {0} → {1}","Inloggning med Face ID: {0} → {1}"],
 ["Days without SMS: {0} → {1}","Dagar utan SMS: {0} → {1}"],
-["Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared.","Telefoner som loggar in med Face ID, Touch ID eller fingeravtryck, utan SMS. Återkalla en om en telefon är borttappad eller delad."],
+["Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared. Signing a person out also turns Face ID off on their phones.","Telefoner som loggar in med Face ID, Touch ID eller fingeravtryck, utan SMS. Återkalla en om en telefon är borttappad eller delad. När en person loggas ut stängs Face ID också av på hens telefoner."],
 ["Face ID is not on for any phone.","Face ID är inte på för någon telefon."],
 ["Face ID phones","Telefoner med Face ID"],
 ["Turned on {0}","Påslagen {0}"],

@@ -28,7 +28,7 @@ export function LiveBiometricDevices({ kind, id }: { kind: "rider" | "driver"; i
   return (
     <section className="fd-box" data-testid={`${kind}-biometric-devices`}>
       <h3><ScanFace size={15} aria-hidden="true" /> {tr("Face ID sign-in")}</h3>
-      <p className="fine">{tr("Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared.")}</p>
+      <p className="fine">{tr("Phones that sign in with Face ID, Touch ID or a fingerprint, with no SMS. Revoke one if a phone is lost or shared. Signing a person out also turns Face ID off on their phones.")}</p>
       {!can(rights.read) ? <p className="op-help">{tr("Your role cannot see this.")}</p>
         : q.isLoading ? <p className="state-line">{tr("Loading.")}</p>
         : q.error ? (q.error instanceof ApiError && q.error.status === 403 ? <p className="op-help">{tr("Your role cannot see this.")}</p> : <ErrorLine error={q.error} onRetry={() => void q.refetch()} />)
