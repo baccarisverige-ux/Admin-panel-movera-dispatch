@@ -4,7 +4,7 @@ import { ACTIVE_TRIP, ADMIN, fakeSettings, fakeTripServer, signIn } from "./live
 /**
  * route-eta-2026-12-01 (owner 2026-12-01: "the route must ALWAYS be a real road route, never a straight line", "the ADMIN
  * panel too", "More Google calls"): the admin trip map draws the server's road lines (GET /admin/trips/{tripId}
- * routePolyline + legRoute) and never a straight line; Dispatch › Live traffic has "Extra re-routes per trip" (default 8).
+ * routePolyline + legRoute) and never a straight line; Dispatch › Live traffic has "Re-routes per trip" (default 8; was "Extra re-routes per trip").
  * Screenshots go to SHOTS when it is set (1440x900).
  */
 const SHOTS = process.env.SHOTS;
@@ -53,13 +53,13 @@ for (const lines of [true, false]) {
   });
 }
 
-test("Dispatch › Live traffic: Extra re-routes per trip (0..20, default 8)", async ({ page }) => {
+test("Dispatch › Live traffic: Re-routes per trip (0..20, default 8)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: { language: "sv", permissions: PERMS } });
   await fakeSettings(page);
   await signIn(page, "Kontrollpanel");
   await page.goto("/dispatch?zone=Z002&tab=rides");
-  const reroutes = page.getByLabel("Extra omdirigeringar per resa").first();
+  const reroutes = page.getByLabel("Omdirigeringar per resa").first();
   await expect(reroutes).toHaveValue("8");
   await page.getByTestId("dx-reroutes-note").evaluate((el) => el.scrollIntoView({ block: "end" }));
   await page.evaluate(() => window.scrollBy(0, 40));

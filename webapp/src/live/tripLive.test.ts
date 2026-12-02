@@ -216,7 +216,8 @@ test("review round 3: map records take the road lines from the trip read", async
 
 test("review round 3: the re-route cap has its change-history label", async () => {
   const src = (await import("node:fs")).readFileSync(new URL("../dispatch/rules/changes.ts", import.meta.url), "utf8");
-  assert.ok(src.includes('"liveTraffic.roadLines.reroutesPerTrip": "Extra re-routes per trip"'));
+  // Fable round 7: the label is "Re-routes per trip" (was "Extra re-routes per trip").
+  assert.ok(src.includes('"liveTraffic.roadLines.reroutesPerTrip": "Re-routes per trip"'));
 });
 
 test("review round 3: the re-route cap input reads, clamps and defaults (0..20, 8)", async () => {

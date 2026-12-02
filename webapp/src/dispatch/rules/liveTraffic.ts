@@ -35,9 +35,10 @@ export function roadLinesOf(lt: Pick<LiveTraffic, "on" | "roadLines">): RoadLine
   return lt.roadLines ?? { on: lt.on, maxCallsPerTrip: ROAD_LINES_DEFAULT_MAX_CALLS };
 }
 
+/** Fable round 7: a stored value outside 10..50 (an old 1-4 included) reads as the default ceiling 20. */
 const callsInRange = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= ROAD_LINES_MAX_CALLS[0] && v <= ROAD_LINES_MAX_CALLS[1] ? v : ROAD_LINES_DEFAULT_MAX_CALLS);
 
-/** Clamps an admin entry into 1..4 (4 is the maximum: it can never be raised). */
+/** Clamps an admin entry of the safety ceiling into 10..50. */
 export const clampCallsPerTrip = (v: number): number => Math.min(ROAD_LINES_MAX_CALLS[1], Math.max(ROAD_LINES_MAX_CALLS[0], Math.round(v)));
 
 export const liveTrafficDefault = (country: string | null | undefined): boolean => country != null && LIVE_TRAFFIC_DEFAULT_ON.includes(country);
