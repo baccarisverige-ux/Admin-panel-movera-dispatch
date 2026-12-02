@@ -55,6 +55,10 @@ void startAdminSentry(sentryDeps);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void recheckAdminSentry(sentryDeps);
 });
+// And every minute while the tab is visible.
+window.setInterval(() => {
+  if (document.visibilityState === "visible") void recheckAdminSentry(sentryDeps);
+}, 60_000);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

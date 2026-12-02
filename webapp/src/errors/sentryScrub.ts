@@ -23,6 +23,19 @@ export type ScrubbableEvent = {
   [k: string]: unknown;
 };
 
+/** The browser / OS / device / app name and version stay (UA family, not a person); everything else is scrubbed. */
+const KEEP_CONTEXT = new Set(["browser", "os", "device", "app", "runtime", "culture"]);
+function scrubContexts(contexts: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(contexts)) {
+    if (KEEP_CONTEXT.has(k) && v && typeof v === "object" && !Array.isArray(v)) {
+      const { name, version, ...rest } = v as Record<string, unknown>;
+      out[k] = { ...(scrubValue(rest, null, 1) as Record<string, unknown>), ...(typeof name === "string" ? { name } : {}), ...(typeof version === "string" ? { version } : {}) };
+    } else out[k] = scrubValue(v, k, 1);
+  }
+  return out;
+}
+
 export function scrubCrumb<T extends Crumb>(c: T): T {
   return { ...c, ...(typeof c.message === "string" ? { message: scrubText(c.message) } : {}), ...(c.data ? { data: scrubValue(c.data) as Record<string, unknown> } : {}) };
 }
@@ -37,7 +50,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   if (out.breadcrumbs) out.breadcrumbs = out.breadcrumbs.map(scrubCrumb);
   if (out.extra) out.extra = scrubValue(out.extra) as Record<string, unknown>;
   if (out.tags) out.tags = scrubValue(out.tags) as Record<string, unknown>;
-  if (out.contexts) out.contexts = scrubValue(out.contexts) as Record<string, unknown>;
+  if (out.contexts) out.contexts = scrubContexts(out.contexts);
   if (out.spans) out.spans = out.spans.map((s) => ({ ...s, ...(typeof s.description === "string" ? { description: scrubText(s.description) } : {}), ...(s.data ? { data: scrubValue(s.data) as Record<string, unknown> } : {}) }));
   if (out.request) out.request = typeof out.request.url === "string" ? { url: scrubText(out.request.url) } : {};
   return out as T;

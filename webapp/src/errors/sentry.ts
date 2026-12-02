@@ -12,7 +12,11 @@ export type SentryApp = "rider" | "driver" | "admin";
 export const SENTRY_APPS: readonly SentryApp[] = ["rider", "driver", "admin"];
 export const SENTRY_SETTINGS_PATH = "/admin/sentry/settings";
 export const SENTRY_SWITCH_PATH = "/telemetry/sentry-switch?app=admin";
-export const sentryIssuesPath = (app: SentryApp, cursor?: string) => `/admin/sentry/${app}/issues${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`;
+/** opened = an admin opened the list (logged on the server); the automatic refresh sends no view. */
+export const sentryIssuesPath = (app: SentryApp, cursor?: string, opened = false) => {
+  const q = new URLSearchParams({ ...(cursor ? { cursor } : {}), ...(opened ? { view: "open" } : {}) }).toString();
+  return `/admin/sentry/${app}/issues${q ? `?${q}` : ""}`;
+};
 export const sentryIssuePath = (app: SentryApp, issueId: string) => `/admin/sentry/${app}/issues/${encodeURIComponent(issueId)}`;
 
 export type SentrySettings = { configured: boolean; apps: Record<SentryApp, boolean>; keepDays: number };
@@ -35,6 +39,8 @@ export function sentryOptions(dsn: string, release: string, environment = "test"
     release,
     environment,
     sendDefaultPii: false,
+    // sendDefaultPii has no effect in @sentry/react 11: dataCollection is what turns the collection off.
+    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
     tracesSampleRate: 0.1,
     initialScope: { tags: { role: "admin" } },
     beforeSend: (event: ScrubbableEvent) => scrubEvent(event),

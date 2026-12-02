@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
@@ -31,10 +31,17 @@ export function SentryIssues({ app }: { app: SentryApp }) {
     queryFn: async (): Promise<SentrySettings> => (live ? live.client.json<SentrySettings>(SENTRY_SETTINGS_PATH) : { configured: false, apps: { rider: false, driver: false, admin: false }, keepDays: 90 }),
   });
   const configured = settings.data?.configured === true;
+  // The first read after the tab opens is the admin's open (logged); the 60 s refresh is not.
+  const firstRead = useRef(true);
   const issues = useQuery({
     queryKey: ["sentryIssues", app],
     enabled: Boolean(live) && configured,
-    queryFn: async (): Promise<SentryIssuePage> => live!.client.json<SentryIssuePage>(sentryIssuesPath(app)),
+    gcTime: 0,
+    queryFn: async (): Promise<SentryIssuePage> => {
+      const opened = firstRead.current;
+      firstRead.current = false;
+      return live!.client.json<SentryIssuePage>(sentryIssuesPath(app, undefined, opened));
+    },
     refetchInterval: 60_000,
   });
   const detail = useQuery({

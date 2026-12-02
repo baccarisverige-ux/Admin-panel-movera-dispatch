@@ -75,6 +75,8 @@ test("on: Sentry.init with sendDefaultPii false, traces 0.1, the scrubber as bef
   assert.ok(options);
   const o = options as Record<string, unknown>;
   assert.equal(o["sendDefaultPii"], false);
+  // sendDefaultPii is dead in @sentry/react 11: dataCollection turns the collection off.
+  assert.deepEqual(o["dataCollection"], { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false });
   assert.equal(o["tracesSampleRate"], 0.1);
   assert.equal(o["release"], "admin@1.2.3");
   assert.equal(o["dsn"], "https://k@o1.ingest.de.sentry.io/1");
@@ -92,6 +94,7 @@ test("paths and the person text (label for everyone, name and phone only when th
   assert.equal(SENTRY_SETTINGS_PATH, "/admin/sentry/settings");
   assert.equal(sentryIssuesPath("rider"), "/admin/sentry/rider/issues");
   assert.equal(sentryIssuesPath("driver", "0:100:0"), "/admin/sentry/driver/issues?cursor=0%3A100%3A0");
+  assert.equal(sentryIssuesPath("rider", undefined, true), "/admin/sentry/rider/issues?view=open");
   assert.equal(sentryIssuePath("admin", "4501"), "/admin/sentry/admin/issues/4501");
   assert.equal(personText({ role: "rider", subjectId: "rdr_1234", label: "Rider #1234" }), "Rider #1234");
   assert.equal(personText({ role: "rider", subjectId: "rdr_1234", label: "Rider #1234", firstName: "Anna", phone: "+46701112233" }), "Rider #1234 · Anna · +46701112233");
@@ -115,4 +118,9 @@ test("off is quick: a visible tab reads the switch again and off closes Sentry",
   assert.equal(await recheckAdminSentry(deps(false)), false);
   assert.equal(closed, 1);
   assert.equal(await recheckAdminSentry(deps(true)), true);
+});
+
+test("contexts: browser / OS name and version stay, other values are scrubbed", () => {
+  const out = scrubEvent({ contexts: { browser: { name: "Chrome", version: "131.0", type: "browser" }, os: { name: "macOS", version: "15.1" }, trip: { pickupAddress: "Storgatan 12", note: "a@b.se" } } });
+  assert.deepEqual(out.contexts, { browser: { type: "browser", name: "Chrome", version: "131.0" }, os: { name: "macOS", version: "15.1" }, trip: { pickupAddress: "[redacted]", note: "[email]" } });
 });
