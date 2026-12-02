@@ -9825,4 +9825,17 @@
 ["Searching sheet cards: auto-advance (s)","Cartes de l'écran de recherche : défilement automatique (s)"],
 ["Searching sheet cards: Movera Park game","Cartes de l'écran de recherche : jeu Movera Park"],
 ["Searching sheet cards: popup image","Cartes de l'écran de recherche : image de la fenêtre"],
-["Searching sheet cards could not be read from the server for this zone. Reload the page and try again.","Les cartes de l'écran de recherche n'ont pas pu être lues depuis le serveur pour cette zone. Rechargez la page et réessayez."]]
+["Searching sheet cards could not be read from the server for this zone. Reload the page and try again.","Les cartes de l'écran de recherche n'ont pas pu être lues depuis le serveur pour cette zone. Rechargez la page et réessayez."],
+["Sentry","Sentry"],
+["Sentry is not configured","Sentry n’est pas configuré"],
+["Send to Sentry","Envoyer à Sentry"],
+["Occurrences","Occurrences"],
+["Users","Utilisateurs"],
+["No issues","Aucun problème"],
+["Crashes, native crashes and app hangs that Sentry caught for this app, last seen first. Sentry gets only an internal user id and the role, never a name, phone, e-mail or address.","Plantages, plantages natifs et blocages que Sentry a détectés pour cette app, les plus récents d’abord. Sentry ne reçoit qu’un identifiant interne et le rôle, jamais un nom, un téléphone, un e-mail ou une adresse."],
+["Name and phone are shown only to the owner and support; every view is logged.","Le nom et le téléphone ne sont montrés qu’au propriétaire et au support ; chaque consultation est enregistrée."],
+["Off: this app sends nothing to Sentry.","Désactivé : cette app n’envoie rien à Sentry."],
+["Could not load Sentry. Try again.","Impossible de charger Sentry. Réessayez."],
+["Latest events","Derniers événements"],
+["Steps before","Étapes avant"],
+["Sentry: turn sending on or off per app","Sentry : activer ou désactiver l’envoi par app"]]

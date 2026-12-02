@@ -1,0 +1,71 @@
+import { scrubEvent, type ScrubbableEvent } from "./sentryScrub.ts";
+
+/**
+ * Contract v0.18.196 (contract.json#sentry; owner 2026-12-02 "Yes, add Sentry" (EU), "Owner + support role"): the admin
+ * panel's own Sentry and the Crashes & errors › Sentry tab. The panel starts @sentry/react only when VITE_SENTRY_DSN is set
+ * AND the server switch for the admin panel is on (GET /telemetry/sentry-switch?app=admin); the library is loaded on demand
+ * (own chunk, the first load stays in its budget). Sentry gets user { id } and the tag role=admin only. The issues are read
+ * through the server (GET /admin/sentry/{app}/issues…); the panel never calls Sentry's API.
+ */
+export type SentryApp = "rider" | "driver" | "admin";
+export const SENTRY_APPS: readonly SentryApp[] = ["rider", "driver", "admin"];
+export const SENTRY_SETTINGS_PATH = "/admin/sentry/settings";
+export const SENTRY_SWITCH_PATH = "/telemetry/sentry-switch?app=admin";
+export const sentryIssuesPath = (app: SentryApp, cursor?: string) => `/admin/sentry/${app}/issues${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`;
+export const sentryIssuePath = (app: SentryApp, issueId: string) => `/admin/sentry/${app}/issues/${encodeURIComponent(issueId)}`;
+
+export type SentrySettings = { configured: boolean; apps: Record<SentryApp, boolean> };
+export type SentryIssue = { issueId: string; shortId?: string; title: string; culprit?: string; level?: string; status?: string; count: number; userCount: number; firstSeen?: string; lastSeen: string };
+export type SentryIssuePage = { items: SentryIssue[]; nextCursor: string | null };
+export type SentryPerson = { role: SentryApp; subjectId: string; label: string; firstName?: string; phone?: string };
+export type SentryEvent = { eventId: string; at: string; message?: string; release?: string; platform?: string; os?: string; device?: string; frames: string[]; breadcrumbs: string[]; person?: SentryPerson };
+export type SentryIssueDetail = { issue: SentryIssue; events: SentryEvent[] };
+
+/** "Rider #1234" for every admin; the first name and phone only when the server sent them (roles super and support). */
+export const personText = (p: SentryPerson) => [p.label, p.firstName, p.phone].filter(Boolean).join(" · ");
+
+/** The options of Sentry.init (contract.json#sentry.options): no default PII, traces 0.1, the scrubber as beforeSend. */
+export function sentryOptions(dsn: string, release: string) {
+  return {
+    dsn,
+    release,
+    environment: "production",
+    sendDefaultPii: false,
+    tracesSampleRate: 0.1,
+    initialScope: { tags: { role: "admin" } },
+    beforeSend: (event: ScrubbableEvent) => scrubEvent(event),
+    beforeBreadcrumb: (crumb: { message?: string; data?: Record<string, unknown> }) => scrubEvent({ breadcrumbs: [crumb] }).breadcrumbs![0]!,
+  };
+}
+
+type SentryLib = { init: (options: Record<string, unknown>) => unknown; setUser?: (user: { id: string } | null) => unknown };
+let lib: SentryLib | null = null;
+
+/**
+ * Starts Sentry when the DSN is set and the server switch is on. Off (no DSN, switch off, switch not answered) = the
+ * library is never loaded and nothing is sent. True = started.
+ */
+export async function startAdminSentry(deps: { dsn: string | undefined; release: string; readSwitch: () => Promise<boolean | null>; load: () => Promise<SentryLib> }): Promise<boolean> {
+  const dsn = (deps.dsn ?? "").trim();
+  if (!dsn) return false;
+  let on: boolean | null;
+  try {
+    on = await deps.readSwitch();
+  } catch {
+    on = null;
+  }
+  if (on !== true) return false;
+  try {
+    const sentry = await deps.load();
+    sentry.init(sentryOptions(dsn, deps.release) as unknown as Record<string, unknown>);
+    lib = sentry;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The signed-in admin's internal id only (never the name or e-mail); null on sign-out. */
+export function setSentryAdmin(adminId: string | null): void {
+  lib?.setUser?.(adminId ? { id: adminId } : null);
+}

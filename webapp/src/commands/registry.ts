@@ -493,6 +493,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.errors.status", label: "Mark a crash fixed or open again", reason: false, permission: "overview.read" },
   { id: "admin.traces.settings", label: "Bug traces: global switch and settings", reason: false, permission: "settings.publish" },
   { id: "admin.traces.switch", label: "Bug traces: trace one person", reason: false, permission: "settings.publish" },
+  { id: "admin.sentry.settings", label: "Sentry: turn sending on or off per app", reason: false, permission: "settings.publish" },
   { id: "admin.risk.rules", label: "Save fraud rules", reason: true, permission: "safety.edit" },
   { id: "admin.risk.review", label: "Review a flagged person", reason: true, permission: "safety.edit" },
   { id: "admin.shift.view", label: "Handover view", reason: false, permission: "overview.read" },
