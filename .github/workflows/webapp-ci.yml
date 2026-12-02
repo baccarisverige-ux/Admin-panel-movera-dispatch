@@ -69,6 +69,10 @@ jobs:
       - name: File size ratchet (Rule 25)
         working-directory: .
         run: python3 tools/size_ratchet.py
+      # CI all-tests job (2026-12-02): the ratchet's own self-test (grow -> fail).
+      - name: File size ratchet self-test
+        working-directory: .
+        run: python3 tools/size_ratchet.py --self-test
       - run: npm ci
       - name: Typecheck
         run: npx tsc -b
@@ -174,12 +178,20 @@ jobs:
           test "$CHANGES" = success
           test "$SHARDS" = success || { test "$SHARDS" = skipped && test "$SKIP_OK" = true; }
 
-  e2e-live:
-    name: Playwright e2e (live, faked server)
+  # CI all-tests job (2026-12-02): `npm run e2e:live` (71 live-*.spec.ts files,
+  # one job close to its 20 min limit) runs in two parallel shards; the job
+  # named "Playwright e2e (live, faked server)" (the old check name) passes
+  # only when both shards passed.
+  e2e-live-shard:
+    name: Playwright e2e live (shard ${{ matrix.shard }}/2)
     needs: [changes]
     if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -200,15 +212,33 @@ jobs:
         run: npx playwright install --with-deps chromium || npx playwright install chromium
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium || echo "::warning::apt unreachable; using the runner image's libraries"
-      - run: npm run e2e:live
+      - run: npm run e2e:live -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-live-report
+          name: e2e-live-report-${{ matrix.shard }}
           path: |
             webapp/playwright-report
             webapp/test-results
           retention-days: 7
+
+  e2e-live:
+    name: Playwright e2e (live, faked server)
+    if: always()
+    needs: [changes, e2e-live-shard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both live shards passed
+        working-directory: .
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SHARDS: ${{ needs.e2e-live-shard.result }}
+          SKIP_OK: ${{ needs.changes.outputs.code != 'true' || github.event.pull_request.draft == true }}
+        run: |
+          echo "changes=$CHANGES shards=$SHARDS planned-skip=$SKIP_OK"
+          test "$CHANGES" = success
+          test "$SHARDS" = success || { test "$SHARDS" = skipped && test "$SKIP_OK" = true; }
 
   # Step 45 (2026-11-09, plan U5 prep): one job that is always there and green
   # only when every job of this workflow passed or was skipped on purpose, so a
