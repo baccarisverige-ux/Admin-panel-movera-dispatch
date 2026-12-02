@@ -23186,21 +23186,21 @@ paths:
       description: 'v0.18.195 (job 0.18.189, contract.json#biometricSignIn): Bearer of the person''s own active session (rider
         or driver). Body { deviceId, platform ios | android, kind face | fingerprint | iris | unknown }. 201 { deviceId, biometricToken,
         createdAt }. 403 forbidden reason biometric_disabled when the person''s country has it off. Fable review 2026-12-02
-        (S5): only within enrollWindowMinutes of the session''s fresh sign-in (an SMS sign-in or a biometric one); later:
-        403 forbidden reason biometric_enroll_stale (the app asks for the SMS code first). At most devicesMax active devices
-        per person: enrolling one more revokes the least recently used. Audited (biometric.enroll). The device is tied to
-        this session: lastSmsAt is the SMS sign-in that started the chain of sessions on this phone. 403 forbidden reason
-        biometric_revoked when Movera revoked one of the person''s phones (adminRevokeHolds) after this session began: an
-        SMS sign-in first. Revoke fix 1 (owner 2026-12-02): a phone that Movera revoked (Återkalla / Återkalla alla) may still
-        be signed in. It can never turn Face ID on again with that session: POST /auth/biometric/enroll from any session of
-        the person that began before the latest Movera revoke is 403 biometric_revoked. A new SMS sign-in (a new session)
-        lifts it. The revoked token itself is refused for good (401 biometric_revoked). After a successful SMS sign-in (not
-        after a biometric one), when the phone has biometrics enrolled, the platform is iOS or Android, Face ID is not already
-        on for this person on this phone and the country''s askScreen is on: the choice screen (choice). At most offersMax
-        times in all per phone (counted on the phone); "Använd inte Face ID" ends the offers. The settings switch can always
-        turn it on. Owner 2026-12-02: a person ALREADY signed in on this phone who was never asked (no offer shown on this
-        phone, Face ID off, biometrics enrolled, no SMS sign-in in this app run, askScreen on) gets the choice screen ONCE
-        on the next app open, and from the invitePush push. Never asked again on open after it.'
+        (S5): at most devicesMax active devices per person: enrolling one more revokes the least recently used. Audited (biometric.enroll).
+        The device is tied to this session: lastSmsAt is the SMS sign-in that started the chain of sessions on this phone.
+        403 forbidden reason biometric_revoked when Movera revoked one of the person''s phones (adminRevokeHolds) after this
+        session began: an SMS sign-in first. A time window after a fresh sign-in (review S5) is NOT applied: it would stop
+        the owner''s choice screen for people already signed in (askSignedIn, invitePush); owner decision pending. Revoke
+        fix 1 (owner 2026-12-02): a phone that Movera revoked (Återkalla / Återkalla alla) may still be signed in. It can
+        never turn Face ID on again with that session: POST /auth/biometric/enroll from any session of the person that began
+        before the latest Movera revoke is 403 biometric_revoked. A new SMS sign-in (a new session) lifts it. The revoked
+        token itself is refused for good (401 biometric_revoked). After a successful SMS sign-in (not after a biometric one),
+        when the phone has biometrics enrolled, the platform is iOS or Android, Face ID is not already on for this person
+        on this phone and the country''s askScreen is on: the choice screen (choice). At most offersMax times in all per phone
+        (counted on the phone); "Använd inte Face ID" ends the offers. The settings switch can always turn it on. Owner 2026-12-02:
+        a person ALREADY signed in on this phone who was never asked (no offer shown on this phone, Face ID off, biometrics
+        enrolled, no SMS sign-in in this app run, askScreen on) gets the choice screen ONCE on the next app open, and from
+        the invitePush push. Never asked again on open after it.'
       tags:
       - Auth
       x-actor:
@@ -23339,8 +23339,8 @@ paths:
         again outside quiet hours (nothing is sent by itself). Each person gets it in their own app language (languageOf),
         else the country''s. Admin: CountryRules.biometricSignIn.invitePush on/off per country (default off) and "Skicka nu"
         (POST /admin/biometric-invite/send { country }, permission settings.publish and the admin''s country scope (403 forbidden
-        reason out_of_scope for another country), 409 invite_push_off when off; answer { sent, quietHours, already }), audited
-        biometric.invite_push. Recorded per person (invite_sent_at), never repeated.'
+        reason zone_out_of_scope for another country), 409 invite_push_off when off; answer { sent, quietHours, already }),
+        audited biometric.invite_push. Recorded per person (invite_sent_at), never repeated.'
       tags:
       - Admin · Settings
       x-actor:
@@ -47399,12 +47399,11 @@ components:
       description: 'v0.18.195 (job 0.18.189, contract.json#biometricSignIn): Bearer of the person''s own active session (rider
         or driver). Body { deviceId, platform ios | android, kind face | fingerprint | iris | unknown }. 201 { deviceId, biometricToken,
         createdAt }. 403 forbidden reason biometric_disabled when the person''s country has it off. Fable review 2026-12-02
-        (S5): only within enrollWindowMinutes of the session''s fresh sign-in (an SMS sign-in or a biometric one); later:
-        403 forbidden reason biometric_enroll_stale (the app asks for the SMS code first). At most devicesMax active devices
-        per person: enrolling one more revokes the least recently used. Audited (biometric.enroll). The device is tied to
-        this session: lastSmsAt is the SMS sign-in that started the chain of sessions on this phone. 403 forbidden reason
-        biometric_revoked when Movera revoked one of the person''s phones (adminRevokeHolds) after this session began: an
-        SMS sign-in first.'
+        (S5): at most devicesMax active devices per person: enrolling one more revokes the least recently used. Audited (biometric.enroll).
+        The device is tied to this session: lastSmsAt is the SMS sign-in that started the chain of sessions on this phone.
+        403 forbidden reason biometric_revoked when Movera revoked one of the person''s phones (adminRevokeHolds) after this
+        session began: an SMS sign-in first. A time window after a fresh sign-in (review S5) is NOT applied: it would stop
+        the owner''s choice screen for people already signed in (askSignedIn, invitePush); owner decision pending.'
       required:
       - deviceId
       - platform
@@ -47616,8 +47615,8 @@ components:
         again outside quiet hours (nothing is sent by itself). Each person gets it in their own app language (languageOf),
         else the country''s. Admin: CountryRules.biometricSignIn.invitePush on/off per country (default off) and "Skicka nu"
         (POST /admin/biometric-invite/send { country }, permission settings.publish and the admin''s country scope (403 forbidden
-        reason out_of_scope for another country), 409 invite_push_off when off; answer { sent, quietHours, already }), audited
-        biometric.invite_push. Recorded per person (invite_sent_at), never repeated.'
+        reason zone_out_of_scope for another country), 409 invite_push_off when off; answer { sent, quietHours, already }),
+        audited biometric.invite_push. Recorded per person (invite_sent_at), never repeated.'
       required:
       - country
       properties:
@@ -47636,8 +47635,8 @@ components:
         again outside quiet hours (nothing is sent by itself). Each person gets it in their own app language (languageOf),
         else the country''s. Admin: CountryRules.biometricSignIn.invitePush on/off per country (default off) and "Skicka nu"
         (POST /admin/biometric-invite/send { country }, permission settings.publish and the admin''s country scope (403 forbidden
-        reason out_of_scope for another country), 409 invite_push_off when off; answer { sent, quietHours, already }), audited
-        biometric.invite_push. Recorded per person (invite_sent_at), never repeated.'
+        reason zone_out_of_scope for another country), 409 invite_push_off when off; answer { sent, quietHours, already }),
+        audited biometric.invite_push. Recorded per person (invite_sent_at), never repeated.'
       required:
       - sent
       - quietHours
