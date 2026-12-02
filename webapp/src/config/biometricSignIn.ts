@@ -6,18 +6,21 @@ import { tr } from "../i18n/core.ts";
  * COUNTRY STANDARD only. Never saved = on, no maximum age (configDefaults.biometricSignIn). Admin › Pricing ›
  * Tips & limits › card "Face ID sign-in". maxAgeDays null = no limit; 1-365 = days since the last SMS sign-in on a phone.
  */
-export type BiometricSignIn = { enabled: boolean; maxAgeDays: number | null };
-export const BIOMETRIC_SIGN_IN_DEFAULT: BiometricSignIn = { enabled: true, maxAgeDays: null };
+/** v0.18.195 (owner 2026-12-02): + askScreen (the Face ID choice screen, default on) and invitePush (the one-time push, default off). */
+export type BiometricSignIn = { enabled: boolean; maxAgeDays: number | null; askScreen: boolean; invitePush: boolean };
+export const BIOMETRIC_SIGN_IN_DEFAULT: BiometricSignIn = { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false };
 export const BIOMETRIC_MAX_AGE = { min: 1, max: 365 } as const;
 
 const ageOk = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= BIOMETRIC_MAX_AGE.min && value <= BIOMETRIC_MAX_AGE.max;
 
 /** The stored block; anything missing or wrong is the default (the server reads it the same way). */
 export function biometricSignInOf(raw: unknown): BiometricSignIn {
-  const value = (raw && typeof raw === "object" ? raw : {}) as { enabled?: unknown; maxAgeDays?: unknown };
+  const value = (raw && typeof raw === "object" ? raw : {}) as { enabled?: unknown; maxAgeDays?: unknown; askScreen?: unknown; invitePush?: unknown };
   return {
     enabled: typeof value.enabled === "boolean" ? value.enabled : BIOMETRIC_SIGN_IN_DEFAULT.enabled,
     maxAgeDays: ageOk(value.maxAgeDays) ? value.maxAgeDays : null,
+    askScreen: typeof value.askScreen === "boolean" ? value.askScreen : BIOMETRIC_SIGN_IN_DEFAULT.askScreen,
+    invitePush: typeof value.invitePush === "boolean" ? value.invitePush : BIOMETRIC_SIGN_IN_DEFAULT.invitePush,
   };
 }
 
@@ -33,5 +36,7 @@ export function biometricSignInLines(before: BiometricSignIn, after: BiometricSi
   const lines: string[] = [];
   if (before.enabled !== after.enabled) lines.push(tr("Face ID sign-in: {0} → {1}", [tr(before.enabled ? "on" : "off"), tr(after.enabled ? "on" : "off")]));
   if (before.maxAgeDays !== after.maxAgeDays) lines.push(tr("Days without SMS: {0} → {1}", [ageLabel(before.maxAgeDays), ageLabel(after.maxAgeDays)]));
+  if (before.askScreen !== after.askScreen) lines.push(tr("Face ID question screen: {0} → {1}", [tr(before.askScreen ? "on" : "off"), tr(after.askScreen ? "on" : "off")]));
+  if (before.invitePush !== after.invitePush) lines.push(tr("Face ID push to existing accounts: {0} → {1}", [tr(before.invitePush ? "on" : "off"), tr(after.invitePush ? "on" : "off")]));
   return lines;
 }

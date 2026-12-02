@@ -389,6 +389,22 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "30: a driver who signed in by SMS on 1 March and uses Face ID every day is asked for an SMS code once on 31 March.",
     "1: an SMS almost every day, Face ID saves little; no limit: never another SMS on that phone unless something changes (sign-out, a new face, an admin revokes it).",
   ),
+  "tips.biometricSignIn.askScreen": t(
+    "The full Face ID screen (Logga in med Face ID, Använd Face ID / Använd inte Face ID) after the first SMS sign-in on a phone, and once on the next app open for people already signed in who were never asked.",
+    `${STANDARD_ONLY} Rider and driver apps (iPhone and Android). The Settings switch Logga in med Face ID works either way.`,
+    "On or off.",
+    "On.",
+    "On for Sweden: driver Ali, signed in for months, opens the app after the update and sees the Face ID screen once.",
+    "Off: nobody is asked; Face ID is only turned on from Settings; On: each phone is asked at most twice in all.",
+  ),
+  "tips.biometricSignIn.invitePush": t(
+    "One push notification, Logga in med Face ID, to riders and drivers of this country whose phone can use Face ID, who have not turned it on and did not say no. Tapping it opens the Face ID screen. Nothing is sent until you press Send now.",
+    `${STANDARD_ONLY} Rider and driver apps with notifications allowed, never between 21:00 and 08:00 (the country's time). Each person gets it once, ever; every send is in the audit log.`,
+    "On or off, then Send now.",
+    "Off (until the Face ID job ships).",
+    "On for Sweden, Send now at 10:00: rider Sara (iPhone, Face ID not on) gets Logga in med Face ID — Aktivera Face ID och logga in snabbare utan SMS-kod.",
+    "Off: no push; On + Send now: one push per person, never repeated.",
+  ),
   "tips.smsSignIn.dailyCap": t(
     "The most sign-in SMS sent to this country's numbers in 24 hours. It protects against someone making the server send thousands of paid SMS. At the limit new sign-in codes stop and an alert opens; from 80 % an earlier alert warns.",
     `${STANDARD_ONLY} Rider and driver apps: at the limit they say We cannot send more SMS codes right now. Admins get the alert (System) when the System health alert is on for the country. Test numbers are never counted.`,

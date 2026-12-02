@@ -27,19 +27,19 @@ const C = JSON.parse(src("../../../contracts/contract.json")) as Bio;
 test("defaults and range are the contract's (on, no limit; 1-365)", () => {
   assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C.configDefaults.biometricSignIn);
   assert.deepEqual([BIOMETRIC_MAX_AGE.min, BIOMETRIC_MAX_AGE.max], C.biometricSignIn.maxAgeDaysRange);
-  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null });
-  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30 }), { enabled: false, maxAgeDays: 30 });
-  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null });
-  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400 }).length, 1);
-  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null }), []);
+  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false });
+  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false }), { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false });
+  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false });
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400, askScreen: true, invitePush: false }).length, 1);
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false }), []);
 });
 
 test("save dialog lines and the document written (only when not the default, or already stored)", () => {
-  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null }, { enabled: false, maxAgeDays: 30 }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
+  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null, askScreen: true, invitePush: false }, { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null } }, null)["biometricSignIn"], undefined);
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null });
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null } }, { biometricSignIn: { enabled: false, maxAgeDays: null } })["biometricSignIn"], { enabled: true, maxAgeDays: null });
+  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false } }, null)["biometricSignIn"], undefined);
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false } }, { biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false } })["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false });
   assert.ok((COUNTRY_RULES_PANEL_KEYS as readonly string[]).includes("biometricSignIn"));
   assert.ok((COUNTRY_WIDE_FIELDS as readonly string[]).includes("biometricSignIn") && (PRICING_FIELDS as readonly string[]).includes("biometricSignIn"));
   assert.match(src("../pricing/CountryExtrasPanel.tsx"), /<BiometricSignInCard /);
@@ -96,4 +96,33 @@ test("revoke fix 1: the revoke confirmation says Face ID stays off until an SMS 
   assert.match(sv[key as keyof typeof sv] as string, /SMS/);
   assert.match(fr[key as keyof typeof fr] as string, /SMS/);
   assert.match(src("../live/biometricDevices.ts"), /cannot turn Face ID on again until an SMS sign-in/);
+});
+
+// v0.18.195 (owner 2026-12-02; contract biometricSignIn.setting / invitePush): the Face ID question screen on/off and
+// the one-time push on/off per country with "Send now". Fail-before: neither setting existed, no command, no route.
+test("askScreen + invitePush: defaults, save lines, the document written, the card", () => {
+  const C3 = JSON.parse(src("../../../contracts/contract.json")) as { configDefaults: { biometricSignIn: Record<string, unknown> }; biometricSignIn: { routes: Record<string, string> } };
+  assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C3.configDefaults.biometricSignIn);
+  assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.askScreen, true);
+  assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.invitePush, false);
+  assert.deepEqual(biometricSignInOf({ askScreen: false, invitePush: true }), { enabled: true, maxAgeDays: null, askScreen: false, invitePush: true });
+  assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, askScreen: false, invitePush: true }), ["Face ID question screen: on → off", "Face ID push to existing accounts: off → on"]);
+  const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, invitePush: true } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: true });
+  const card = src("../pricing/BiometricSignInCard.tsx");
+  assert.match(card, /biometric-ask-screen/);
+  assert.match(card, /biometric-invite-push/);
+  assert.match(card, /admin\.settings\.biometricInviteSend/);
+  assert.equal(C3.biometricSignIn.routes["invitePushSend"], "POST /admin/biometric-invite/send");
+});
+
+test("Send now: a live command with settings.publish, posting { country }", async () => {
+  assert.ok(LIVE_COMMANDS.has("admin.settings.biometricInviteSend"));
+  assert.equal(commandById("admin.settings.biometricInviteSend")?.permission, "settings.publish");
+  const posts: Array<{ path: string; body: unknown }> = [];
+  const client = { baseUrl: "x", state: () => ({ accessToken: "a" }), admin: () => ({ adminId: "adm_1" }), subscribe: () => () => undefined, json: async () => ({}), post: async (path: string, body: unknown) => { posts.push({ path, body }); return { sent: 3, quietHours: 1, already: 2 }; }, put: async () => ({}), del: async () => ({}) } as unknown as LiveClient;
+  const api = createLiveAdminApi(client);
+  const result = await api.command({ before: "", after: "", action: "admin.settings.biometricInviteSend", targetId: "SE", reason: "", value: { country: "SE" } });
+  assert.deepEqual(posts, [{ path: "/admin/biometric-invite/send", body: { country: "SE" } }]);
+  assert.match(result.message, /3/);
 });

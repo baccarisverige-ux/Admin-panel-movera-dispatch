@@ -914,6 +914,13 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/biometric-devices/revoke`, { ...(one ? { deviceId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
       return done("Saved.");
     }
+    // v0.18.195 (contract.json#biometricSignIn.invitePush): "Send now" for one country (409 invite_push_off when off).
+    if (input.action === "admin.settings.biometricInviteSend") {
+      const { country } = (input.value ?? {}) as { country?: unknown };
+      if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", reason: "country_required", retryable: false });
+      const res = await client.post<{ sent: number; quietHours: number; already: number }>("/admin/biometric-invite/send", { country }).catch(explained);
+      return done(tr("Face ID push: {0} sent, {1} wait for the morning (quiet hours), {2} already sent or not wanted.", [res?.sent ?? 0, res?.quietHours ?? 0, res?.already ?? 0]));
+    }
     // v0.18.29 A2 (fix job 0) (owner G16 Q16-2): Warn → Pause → Ban with the admin's reason; level none clears it.
     if (input.action === "admin.rider.moderate") {
       const { level, pauseDays } = (input.value ?? {}) as { level?: string; pauseDays?: number };

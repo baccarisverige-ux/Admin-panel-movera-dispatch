@@ -362,7 +362,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
           </div>
           {/* v0.18.189 (contract.json#biometricSignIn): CountryRules.biometricSignIn, country standard only (a zone shows the country's, read-only). */}
           <div id="extras-biometric-sign-in" className="cx-anchor">
-            <BiometricSignInCard value={onStandard ? shown.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} saved={onStandard ? saved.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} canEdit={canEdit} onStandard={onStandard} onChange={(biometricSignIn) => edit({ biometricSignIn })} />
+            <BiometricSignInCard value={onStandard ? shown.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} saved={onStandard ? saved.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} canEdit={canEdit} onStandard={onStandard} country={country} onChange={(biometricSignIn) => edit({ biometricSignIn })} />
           </div>
           {/* v0.18.157 (contract.json#smsSignIn.otherCountries): Sweden Standard, super admins only. */}
           {isSuper && onStandard && country === SMS_OTHER_HOME ? (

@@ -148,7 +148,7 @@ const ENTRIES: Entry[] = [
     built: countryRulesOf("SE", "SEK", countryInput, null),
     // v0.18.184 (contract.json#smsProviders): providerOrder is written only when the admin picks a non-default order.
     // v0.18.189 (contract.json#biometricSignIn): written only when not the default (on, no limit) or already stored.
-    ownedWhenSet: ["smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays"],
+    ownedWhenSet: ["smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush"],
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
     kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes"],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
