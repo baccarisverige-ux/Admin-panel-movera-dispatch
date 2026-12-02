@@ -33,8 +33,13 @@ export type SentryIssueDetail = { issue: SentryIssue; events: SentryEvent[] };
 export const personText = (p: SentryPerson) => [p.label, p.firstName, p.phone].filter(Boolean).join(" · ");
 
 /** The options of Sentry.init (contract.json#sentry.options): no default PII, traces 0.1, the scrubber as beforeSend. */
-export function sentryOptions(dsn: string, release: string, environment = "test") {
+type Integration = { name: string };
+export function sentryOptions(dsn: string, release: string, environment = "test", lib?: { breadcrumbsIntegration?: (o: { dom: boolean }) => Integration }) {
   return {
+    // No DOM click / key breadcrumbs (they hold aria-label / title / alt text, e.g. a rider's name).
+    ...(lib?.breadcrumbsIntegration
+      ? { integrations: (defaults: Integration[]) => [...defaults.filter((i) => i.name !== "Breadcrumbs"), lib.breadcrumbsIntegration!({ dom: false })] }
+      : {}),
     dsn,
     release,
     environment,
@@ -49,7 +54,7 @@ export function sentryOptions(dsn: string, release: string, environment = "test"
   };
 }
 
-type SentryLib = { init: (options: Record<string, unknown>) => unknown; setUser?: (user: { id: string } | null) => unknown; close?: () => unknown };
+type SentryLib = { init: (options: Record<string, unknown>) => unknown; breadcrumbsIntegration?: (o: { dom: boolean }) => Integration; setUser?: (user: { id: string } | null) => unknown; close?: () => unknown };
 let lib: SentryLib | null = null;
 /** The signed-in admin's id, kept until the library is loaded (the panel signs in before Sentry finishes loading). */
 let adminId: string | null = null;
@@ -71,7 +76,7 @@ export async function startAdminSentry(deps: { dsn: string | undefined; release:
   if (on !== true) return false;
   try {
     const sentry = await deps.load();
-    sentry.init(sentryOptions(dsn, deps.release, deps.environment) as unknown as Record<string, unknown>);
+    sentry.init(sentryOptions(dsn, deps.release, deps.environment, sentry) as unknown as Record<string, unknown>);
     lib = sentry;
     if (adminId) sentry.setUser?.({ id: adminId });
     return true;

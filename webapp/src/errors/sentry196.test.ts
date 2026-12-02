@@ -8,6 +8,8 @@ import { fr } from "../i18n/fr.ts";
 import { COMMANDS } from "../commands/registry.ts";
 import { scrubEvent, scrubText } from "./sentryScrub.ts";
 import { scrubExceptionValue, scrubValue } from "./sentryRules.ts";
+import { scrubCrumb } from "./sentryScrub.ts";
+import { htmlTreeAsString } from "@sentry/browser-utils";
 import { personText, recheckAdminSentry, resetAdminSentryForTest, sentryIssuePath, sentryIssuesPath, SENTRY_SETTINGS_PATH, sentryOptions, setSentryAdmin, startAdminSentry } from "./sentry.ts";
 
 /**
@@ -123,4 +125,26 @@ test("off is quick: a visible tab reads the switch again and off closes Sentry",
 test("contexts: browser / OS name and version stay, other values are scrubbed", () => {
   const out = scrubEvent({ contexts: { browser: { name: "Chrome", version: "131.0", type: "browser" }, os: { name: "macOS", version: "15.1" }, trip: { pickupAddress: "Storgatan 12", note: "a@b.se" } } });
   assert.deepEqual(out.contexts, { browser: { type: "browser", name: "Chrome", version: "131.0" }, os: { name: "macOS", version: "15.1" }, trip: { pickupAddress: "[redacted]", note: "[email]" } });
+});
+
+test("B1: DOM breadcrumbs off, and a ui.click crumb from the real SDK serializer loses its attribute values", () => {
+  const o = sentryOptions("d", "r", "test", { breadcrumbsIntegration: (opt) => ({ name: "Breadcrumbs", opt }) as unknown as { name: string } });
+  const list = (o.integrations as (d: { name: string }[]) => { name: string; opt?: unknown }[])([{ name: "Breadcrumbs" }, { name: "Dedupe" }]);
+  assert.deepEqual(list.map((i) => i.name), ["Dedupe", "Breadcrumbs"]);
+  assert.deepEqual(list[1]!.opt, { dom: false });
+  const attrs: Record<string, string> = { "aria-label": "Call Anna Svensson", title: "Driver Bo Ek", type: "button" };
+  const el = { tagName: "BUTTON", id: "", className: "dash-btn", getAttribute: (k: string) => attrs[k] ?? null, parentNode: null };
+  const message = htmlTreeAsString(el as never);
+  assert.match(message, /Anna Svensson/);
+  const out = scrubCrumb({ category: "ui.click", message });
+  assert.equal(out.message, "button.dash-btn[aria-label][type][title]");
+});
+
+test("8 KB cap: [truncated], and hostile text scrubs fast", () => {
+  assert.equal(scrubText("a".repeat(9000)), `${"a".repeat(8192)}[truncated]`);
+  for (const s of ["a".repeat(8192), "0-".repeat(4096), "a: ".repeat(2730), "aaa.".repeat(2048)]) {
+    const t0 = performance.now();
+    scrubText(s);
+    assert.ok(performance.now() - t0 < 200);
+  }
 });

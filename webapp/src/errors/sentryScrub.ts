@@ -8,7 +8,11 @@ import { scrubExceptionValue, scrubText, scrubValue } from "./sentryRules.ts";
  */
 export { scrubText };
 
-type Crumb = { message?: string; data?: Record<string, unknown>; [k: string]: unknown };
+type Crumb = { category?: string; message?: string; data?: Record<string, unknown>; [k: string]: unknown };
+
+/** ui.* crumbs: every [attr="..."] value goes (aria-label, title, alt, name can hold a rider or driver name). */
+const ATTR = /\[([\w-]+)="[^"]*"\]/g;
+export const stripAttrValues = (s: string) => s.replace(ATTR, (_m, k: string) => `[${k}]`);
 export type ScrubbableEvent = {
   message?: string;
   transaction?: string;
@@ -37,7 +41,8 @@ function scrubContexts(contexts: Record<string, unknown>): Record<string, unknow
 }
 
 export function scrubCrumb<T extends Crumb>(c: T): T {
-  return { ...c, ...(typeof c.message === "string" ? { message: scrubText(c.message) } : {}), ...(c.data ? { data: scrubValue(c.data) as Record<string, unknown> } : {}) };
+  const msg = typeof c.message === "string" ? (c.category?.startsWith("ui.") ? stripAttrValues(c.message) : c.message) : undefined;
+  return { ...c, ...(msg !== undefined ? { message: scrubText(msg) } : {}), ...(c.data ? { data: scrubValue(c.data) as Record<string, unknown> } : {}) };
 }
 
 /** Returns a scrubbed copy (the event itself is kept, only personal data goes). */
