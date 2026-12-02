@@ -10,6 +10,8 @@ import { scrubEvent, scrubText } from "./sentryScrub.ts";
 import { scrubExceptionValue, scrubValue } from "./sentryRules.ts";
 import { scrubCrumb } from "./sentryScrub.ts";
 import { htmlTreeAsString } from "@sentry/browser-utils";
+import { BrowserClient, defaultStackParser, Scope } from "@sentry/browser";
+import adversarial from "../../../contracts/fixtures/sentry_adversarial.json" with { type: "json" };
 import { personText, recheckAdminSentry, resetAdminSentryForTest, sentryIssuePath, sentryIssuesPath, SENTRY_SETTINGS_PATH, sentryOptions, setSentryAdmin, startAdminSentry } from "./sentry.ts";
 
 /**
@@ -79,16 +81,15 @@ test("on: Sentry.init with sendDefaultPii false, traces 0.1, the scrubber as bef
   assert.equal(o["sendDefaultPii"], false);
   // sendDefaultPii is dead in @sentry/react 11: dataCollection turns the collection off.
   assert.deepEqual(o["dataCollection"], { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false });
-  assert.equal(o["tracesSampleRate"], 0.1);
+  assert.equal(o["tracesSampleRate"], 0);
+  assert.deepEqual(o["ignoreSpans"], [/.*/]);
   assert.equal(o["release"], "admin@1.2.3");
   assert.equal(o["dsn"], "https://k@o1.ingest.de.sentry.io/1");
   assert.equal(o["environment"], "production");
   assert.equal(sentryOptions("d", "r")["environment"], "test");
-  const tx = (o["beforeSendTransaction"] as (e: Record<string, unknown>) => Record<string, unknown>)({ transaction: "/riders?q=Anna", user: { id: "a", email: "x@y.se" } });
-  assert.equal(tx["transaction"], "/riders");
-  assert.deepEqual(tx["user"], { id: "a" });
+  assert.equal((o["beforeSendTransaction"] as (e: unknown) => unknown)({ transaction: "/riders?q=Anna" }), null);
   const before = o["beforeSend"] as (e: Record<string, unknown>) => Record<string, unknown>;
-  assert.deepEqual(before({ user: { id: "adm_1", email: "x@y.se" } })["user"], { id: "adm_1" });
+  assert.deepEqual(before({ user: { id: "adm_1", email: "x@y.se" } })["user"], { id: "adm_42" });
   assert.equal(sentryOptions("d", "r").sendDefaultPii, sn.options["sendDefaultPii"]);
 });
 
@@ -141,10 +142,49 @@ test("B1: DOM breadcrumbs off, and a ui.click crumb from the real SDK serializer
 });
 
 test("8 KB cap: [truncated], and hostile text scrubs fast", () => {
-  assert.equal(scrubText("a".repeat(9000)), `${"a".repeat(8192)}[truncated]`);
+  // Scrub first, then cut at a space (never inside an e-mail or a phone); no space = all of it goes.
+  assert.equal(scrubText("a".repeat(9000)), "[truncated]");
+  const cut = scrubText(`${"w ".repeat(4094)}anna@example.se`);
+  assert.ok(cut.endsWith("[truncated]") && !cut.includes("anna"));
+  const slashes = performance.now();
+  scrubText("/".repeat(65536) + "?q=Anna");
+  assert.ok(performance.now() - slashes < 50);
   for (const s of ["a".repeat(8192), "0-".repeat(4096), "a: ".repeat(2730), "aaa.".repeat(2048)]) {
     const t0 = performance.now();
     scrubText(s);
     assert.ok(performance.now() - t0 < 200);
   }
+});
+
+test("allowlist through the real SDK hooks: no adversarial text reaches the sent event", async () => {
+  resetAdminSentryForTest();
+  setSentryAdmin("adm_42");
+  const sent: unknown[] = [];
+  const o = sentryOptions("https://k@o1.ingest.de.sentry.io/1", "movera-admin@test", "test") as Record<string, unknown>;
+  const client = new BrowserClient({
+    ...(o as object),
+    integrations: [],
+    stackParser: defaultStackParser,
+    transport: () => ({ send: async (env: unknown) => { sent.push(env); return {}; }, flush: async () => true }),
+  } as never);
+  const scope = new Scope();
+  scope.setClient(client);
+  client.init();
+  for (const c of adversarial.cases) {
+    scope.addBreadcrumb({ category: "console", message: c.text, data: { arguments: [c.text], text: c.text } });
+    scope.addBreadcrumb({ category: "navigation", data: { from: c.text, to: "/riders/" + c.text } });
+    scope.addBreadcrumb({ category: "fetch", data: { method: "GET", url: "https://api.movera.se/riders/" + encodeURIComponent(c.text) + "?q=" + c.text, status_code: 500 } });
+    scope.setExtra("note", c.text);
+    scope.setTag("who", c.text);
+    scope.setContext("trip", { text: c.text });
+    scope.setUser({ id: "adm_42", email: "anna.svensson@example.se", username: c.text });
+    scope.captureException(new Error(c.text));
+    scope.captureMessage(c.text);
+  }
+  await client.flush(2000);
+  const wire = JSON.stringify(sent);
+  assert.ok(sent.length >= adversarial.cases.length * 2, `sent ${sent.length}`);
+  for (const c of adversarial.cases) for (const n of c.needles) assert.ok(!wire.includes(n) && !wire.includes(JSON.stringify(n).slice(1, -1)), `leaked: ${n}`);
+  assert.ok(wire.includes("[message removed]"));
+  assert.ok(wire.includes('"role":"admin"'));
 });

@@ -1,4 +1,4 @@
-import { scrubCrumb, scrubEvent, type ScrubbableEvent } from "./sentryScrub.ts";
+import { allowBreadcrumb, allowEvent } from "./sentryAllow.ts";
 
 /**
  * Contract v0.18.196 (contract.json#sentry; owner 2026-12-02 "Yes, add Sentry" (EU), "Owner + support role"): the admin
@@ -34,6 +34,8 @@ export const personText = (p: SentryPerson) => [p.label, p.firstName, p.phone].f
 
 /** The options of Sentry.init (contract.json#sentry.options): no default PII, traces 0.1, the scrubber as beforeSend. */
 type Integration = { name: string };
+/** The signed-in admin's id (set before or after the library loads); the only user field Sentry gets. */
+let adminId: string | null = null;
 export function sentryOptions(dsn: string, release: string, environment = "test", lib?: { breadcrumbsIntegration?: (o: { dom: boolean }) => Integration }) {
   return {
     // No DOM click / key breadcrumbs (they hold aria-label / title / alt text, e.g. a rider's name).
@@ -46,18 +48,19 @@ export function sentryOptions(dsn: string, release: string, environment = "test"
     sendDefaultPii: false,
     // sendDefaultPii has no effect in @sentry/react 11: dataCollection is what turns the collection off.
     dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
-    tracesSampleRate: 0.1,
+    // Tracing off (Fable round 4): no transactions, no spans; the hooks drop any that still come.
+    tracesSampleRate: 0,
+    ignoreSpans: [/.*/],
     initialScope: { tags: { role: "admin" } },
-    beforeSend: (event: ScrubbableEvent) => scrubEvent(event),
-    beforeSendTransaction: (event: ScrubbableEvent) => scrubEvent(event),
-    beforeBreadcrumb: (crumb: { message?: string; data?: Record<string, unknown> }) => scrubCrumb(crumb),
+    // Allowlist, deny by default (contract.json#sentry.allow): the event is rebuilt from the allowed fields only.
+    beforeSend: (event: Record<string, unknown>) => allowEvent(event, "admin", adminId),
+    beforeSendTransaction: () => null,
+    beforeBreadcrumb: (crumb: Record<string, unknown>) => allowBreadcrumb(crumb),
   };
 }
 
 type SentryLib = { init: (options: Record<string, unknown>) => unknown; breadcrumbsIntegration?: (o: { dom: boolean }) => Integration; setUser?: (user: { id: string } | null) => unknown; close?: () => unknown };
 let lib: SentryLib | null = null;
-/** The signed-in admin's id, kept until the library is loaded (the panel signs in before Sentry finishes loading). */
-let adminId: string | null = null;
 
 /**
  * Starts Sentry when the DSN is set and the server switch is on. Off (no DSN, switch off, switch not answered) = the
