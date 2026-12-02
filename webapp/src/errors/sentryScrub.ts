@@ -1,6 +1,9 @@
 import { scrubExceptionValue, scrubText, scrubValue } from "./sentryRules.ts";
 
 /**
+ * TEST-ONLY since round 5 (Fable design change): the panel sends through the allowlist (sentryAllow.ts); nothing in the
+ * app imports this file any more. It is kept for the scrub tests (Rule 21: not deleted).
+ *
  * Contract v0.18.196 (contract.json#sentry.neverSent, .scrub, fixtures/sentry_scrub.json; owner 2026-12-02): the admin
  * panel's beforeSend / beforeSendTransaction / beforeBreadcrumb. The rules (sentryRules.ts) are the same in the server and
  * both apps: risky keys -> [redacted], e-mails, URL queries (search text), coordinates, addresses and phones. The user
