@@ -29,3 +29,20 @@ export function busyLabelOf(raw: unknown): BusyLabel {
     text: { sv: okText(text["sv"]) ? text["sv"] : d.text.sv, fr: okText(text["fr"]) ? text["fr"] : d.text.fr, en: okText(text["en"]) ? text["en"] : d.text.en },
   };
 }
+
+/**
+ * Fable 2026-12-03: what the card shows while the admin edits. Like busyLabelOf, but a text the admin is typing (even
+ * empty) is kept as typed; the default comes back on blur (busyTextOnBlur) and on save (busyLabelOf in the documents).
+ */
+export function busyLabelDraft(raw: unknown): BusyLabel {
+  const own = isObj(raw) ? raw : {};
+  const text = isObj(own["text"]) ? own["text"] : {};
+  const d = busyLabelDefault();
+  const typed = (lang: keyof BusyLang) => (typeof text[lang] === "string" ? (text[lang] as string).slice(0, BUSY_TEXT_MAX) : d.text[lang]);
+  return { on: typeof own["on"] === "boolean" ? own["on"] : d.on, text: { sv: typed("sv"), fr: typed("fr"), en: typed("en") } };
+}
+
+/** On blur: an empty or too long text = the default of that language. */
+export function busyTextOnBlur(lang: keyof BusyLang, value: string): string {
+  return okText(value) ? value : busyLabelDefault().text[lang];
+}

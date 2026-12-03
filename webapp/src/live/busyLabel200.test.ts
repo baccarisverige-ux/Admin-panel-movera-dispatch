@@ -59,3 +59,15 @@ test("the card is on the Safety tab with the switch and three texts, translated"
   }
   assert.equal((sv as Record<string, string>)["Busy on Choose your ride"], "Upptagen på Välj resa");
 });
+
+test("editing: a cleared text stays empty while typing; the default comes back only on blur / save (Fable)", async () => {
+  const { busyLabelDraft, busyTextOnBlur } = await import("../dispatch/busyLabel.ts");
+  const draft = busyLabelDraft({ on: true, text: { sv: "", fr: "Occupé", en: "Busy" } });
+  assert.equal(draft.text.sv, "", "raw input kept while editing");
+  assert.equal(busyLabelDraft(undefined).text.sv, "Upptagen");
+  assert.equal(busyTextOnBlur("sv", ""), "Upptagen");
+  assert.equal(busyTextOnBlur("en", "  "), "Busy");
+  assert.equal(busyTextOnBlur("fr", "Complet"), "Complet");
+  assert.equal(busyLabelOf(draft).text.sv, "Upptagen", "save normalizes");
+  assert.ok(ZONE_UI.includes("busyLabelDraft(") && ZONE_UI.includes("onBlur"), "the card edits the raw draft and fixes on blur");
+});
