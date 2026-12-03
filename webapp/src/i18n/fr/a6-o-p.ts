@@ -51,6 +51,8 @@ export const frA6OP: Record<keyof typeof enA6OP, string> = {
   "Set offline without position": "Mettre hors ligne sans position",
   "A driver online whose phone sends no position for this long (not during a trip) is set offline by the server and told so. 0 = never.": "Un chauffeur en ligne dont le téléphone n'envoie aucune position pendant ce temps (hors course) est mis hors ligne par le serveur et en est informé. 0 = jamais.",
   "Set offline after minutes without position": "Mettre hors ligne après des minutes sans position",
+  "Stay online after an app restart (seconds)": "Rester en ligne après un redémarrage de l'app (secondes)",
+  "Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.": "Par défaut 120 secondes. Un chauffeur qui ferme l'app et la rouvre dans ce délai reste en ligne ; au-delà, il est mis hors ligne et en est informé. 0 = toujours hors ligne après un redémarrage. L'horloge du serveur décide.",
   "Default 5 minutes. The driver can go online again at once. Each automatic set offline is in the audit log.": "5 minutes par défaut. Le chauffeur peut se remettre en ligne tout de suite. Chaque mise hors ligne automatique figure dans le journal d'audit.",
   "Set offline without position: must be 0 to 120 minutes (0 = never).": "Mettre hors ligne sans position : doit être de 0 à 120 minutes (0 = jamais).",
   "Set offline automatically": "Mis hors ligne automatiquement",
