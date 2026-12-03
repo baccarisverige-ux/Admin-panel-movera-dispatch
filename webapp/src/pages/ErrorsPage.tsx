@@ -26,6 +26,8 @@ import {
 /** v0.18.193: the bug traces (own chunk). */
 const BugTraces = lazy(() => import("../errors/BugTraces").then((module) => ({ default: module.BugTraces })));
 const TraceSettingsCard = lazy(() => import("../errors/BugTraces").then((module) => ({ default: module.TraceSettingsCard })));
+/** v0.18.196 (contract.json#sentry): the tab's Sentry issues (own chunk). */
+const SentryIssues = lazy(() => import("../errors/SentryIssues").then((module) => ({ default: module.SentryIssues })));
 
 /** v0.18.193 (owner 2026-11-29 "clear separation for each app and admin panel"): the three top-level tabs. */
 type Tab = "rider" | "driver" | "admin";
@@ -194,6 +196,7 @@ export function ErrorsPage() {
       {tab === "admin" ? <BugTraces key="admin-crashes" app="admin" mode="crashes" /> : null}
       {traceOf ? <BugTraces key={`of-${traceOf}`} app={tab} mode="crash" errorId={traceOf} /> : null}
       <BugTraces key={`${tab}-other`} app={tab} mode="other" />
+      <SentryIssues key={`${tab}-sentry`} app={tab} />
     </Suspense>
     </>
   );

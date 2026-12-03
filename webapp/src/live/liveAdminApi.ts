@@ -23,6 +23,7 @@ export { zoneFilterOf, type ZoneFilter };
 import type { AdminApi, AuditQuery, CommandInput, CommandResult } from "../api/create.ts";
 import type { TripOffersView } from "../api/dispatchSim.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { biometricCommand } from "./biometricCommands.ts";
 import { radarRepeatOf, toolRefusal, type RadarZoneSend } from "./dispatchTools.ts";
 import { rememberSendTarget, sendTarget, setActiveRadarSend } from "../dispatch/radarSends.ts";
 import type { ApprovalRow, AuditRow, DemoRecord, LiveTripFacts, ZoneScope } from "../api/seed.ts";
@@ -913,6 +914,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/sessions/sign-out`, { ...(one ? { sessionId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
       return done("Saved.");
     }
+    // v0.18.195 Face ID: revoke a phone / Send now (live/biometricCommands.ts; Rule 25 split).
+    const biometric = await biometricCommand(client, input, { done, explained, notConnected: NOT_CONNECTED });
+    if (biometric) return biometric;
     // v0.18.29 A2 (fix job 0) (owner G16 Q16-2): Warn → Pause → Ban with the admin's reason; level none clears it.
     if (input.action === "admin.rider.moderate") {
       const { level, pauseDays } = (input.value ?? {}) as { level?: string; pauseDays?: number };

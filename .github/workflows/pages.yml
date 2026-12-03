@@ -45,6 +45,9 @@ jobs:
           VITE_BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
           VITE_ADMIN_API: ${{ vars.MOVERA_LIVE_API_URL }}
+          # v0.18.196 (contract.json#sentry.dsn): the admin panel's Sentry DSN from the secret SENTRY_DSN; empty = no Sentry.
+          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          VITE_SENTRY_ENV: test
         run: |
           case "$VITE_ADMIN_API" in https://*) ;; *) echo "::error::MOVERA_LIVE_API_URL must start with https://"; exit 1 ;; esac
           npm ci
@@ -85,6 +88,9 @@ jobs:
           VITE_BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
           VITE_ADMIN_API: ${{ vars.MOVERA_PROD_API_URL }}
+          # v0.18.196 (contract.json#sentry.dsn): the admin panel's Sentry DSN from the secret SENTRY_DSN; empty = no Sentry.
+          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          VITE_SENTRY_ENV: production
           LIVE_API: ${{ vars.MOVERA_LIVE_API_URL }}
         run: |
           case "$VITE_ADMIN_API" in https://*) ;; *) echo "::error::MOVERA_PROD_API_URL must start with https://"; exit 1 ;; esac
