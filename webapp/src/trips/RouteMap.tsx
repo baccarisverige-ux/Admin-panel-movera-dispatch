@@ -16,10 +16,11 @@ const NO_LINE: readonly LatLng[] = [];
 const STOP_COLOR = { pickup: "#1a9256", stop: "#eda100", dropoff: "#c63c3c" };
 const POINT_COLOR = { rider: "#6250d6", driver: "#2a78d6", alert: "#e34948" };
 
+// route-eta-2026-12-01: a planned line of two points is the straight estimate and is never drawn (the driven trace is real GPS).
 function geo(stops: readonly MapStop[], path: readonly LatLng[], approach: readonly LatLng[], points: readonly MapPoint[], driven: readonly LatLng[] = []) {
   const features: GeoJSON.Feature[] = [];
-  if (approach.length > 1) features.push({ type: "Feature", properties: { kind: "approach" }, geometry: { type: "LineString", coordinates: approach.map(([lat, lng]) => [lng, lat]) } });
-  if (path.length > 1) features.push({ type: "Feature", properties: { kind: "path" }, geometry: { type: "LineString", coordinates: path.map(([lat, lng]) => [lng, lat]) } });
+  if (approach.length > 2) features.push({ type: "Feature", properties: { kind: "approach" }, geometry: { type: "LineString", coordinates: approach.map(([lat, lng]) => [lng, lat]) } });
+  if (path.length > 2) features.push({ type: "Feature", properties: { kind: "path" }, geometry: { type: "LineString", coordinates: path.map(([lat, lng]) => [lng, lat]) } });
   // BQ-A08: the car's real driven line (GET /admin/trips/{tripId}/trace), drawn over the planned route.
   if (driven.length > 1) features.push({ type: "Feature", properties: { kind: "driven" }, geometry: { type: "LineString", coordinates: driven.map(([lat, lng]) => [lng, lat]) } });
   for (const stop of stops) features.push({ type: "Feature", properties: { kind: "stop", color: STOP_COLOR[stop.kind] }, geometry: { type: "Point", coordinates: [stop.at[1], stop.at[0]] } });
@@ -55,7 +56,12 @@ export function RouteMap({ stops, path, approach = [], points = [], driven = NO_
     // unreachable tile server kept this map empty. Same as DriversMap.
     map.on("style.load", () => {
       const now = latest.current;
-      map.addSource("trip", { type: "geojson", data: geo(now.stops, now.path, now.approach, now.points, now.driven) });
+      const first = geo(now.stops, now.path, now.approach, now.points, now.driven);
+      map.addSource("trip", { type: "geojson", data: first });
+      if (host.current) {
+        host.current.dataset.drawnPath = String(first.features.filter((f) => f.properties?.kind === "path").reduce((n, f) => n + (f.geometry.type === "LineString" ? f.geometry.coordinates.length : 0), 0));
+        host.current.dataset.drawnApproach = String(first.features.filter((f) => f.properties?.kind === "approach").reduce((n, f) => n + (f.geometry.type === "LineString" ? f.geometry.coordinates.length : 0), 0));
+      }
       map.addLayer({ id: "approach", type: "line", source: "trip", filter: ["==", ["get", "kind"], "approach"], paint: { "line-color": "#d9730d", "line-width": 3, "line-dasharray": [1.5, 1.5] } });
       map.addLayer({ id: "path-casing", type: "line", source: "trip", filter: ["==", ["get", "kind"], "path"], paint: { "line-color": "#fff", "line-width": 8 } });
       map.addLayer({ id: "path", type: "line", source: "trip", filter: ["==", ["get", "kind"], "path"], paint: { "line-color": "#2a78d6", "line-width": 4.5 } });
@@ -77,7 +83,16 @@ export function RouteMap({ stops, path, approach = [], points = [], driven = NO_
 
   useEffect(() => {
     const source = mapRef.current?.getSource("trip") as GeoJSONSource | undefined;
-    if (ready && source) source.setData(geo(stops, path, approach, points, driven));
+    if (ready && source) {
+      const data = geo(stops, path, approach, points, driven);
+      source.setData(data);
+      // Review round 3: what the map layer really holds (line points per kind), for checks and e2e.
+      const count = (kind: string) => data.features.filter((f) => f.properties?.kind === kind).reduce((n, f) => n + (f.geometry.type === "LineString" ? f.geometry.coordinates.length : 0), 0);
+      if (host.current) {
+        host.current.dataset.drawnPath = String(count("path"));
+        host.current.dataset.drawnApproach = String(count("approach"));
+      }
+    }
     // The trace comes after the map: fit once more when the driven line first shows, so all of it is in view.
     const map = mapRef.current;
     if (ready && map && driven.length > 1 && !fitted.current) {
@@ -89,5 +104,7 @@ export function RouteMap({ stops, path, approach = [], points = [], driven = NO_
   }, [ready, stops, path, approach, points, driven]);
 
   if (failed) return <p className="dx-map-hidden">{tr("The map needs WebGL, which this browser has turned off. The stops are listed below.")}</p>;
-  return <div ref={host} className="op-map" role="img" aria-label={label} />;
+  // route-eta-2026-12-01 (review round 2): how many points each line drew (0 = not drawn), for checks and e2e.
+  const drawn = (line: readonly LatLng[]) => (line.length > 2 ? line.length : 0);
+  return <div ref={host} className="op-map" role="img" aria-label={label} data-path-points={drawn(path)} data-approach-points={drawn(approach)} />;
 }

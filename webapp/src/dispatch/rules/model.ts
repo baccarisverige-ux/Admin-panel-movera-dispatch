@@ -438,7 +438,7 @@ export type ZoneDispatch = {
   liveTraffic?: {
     on: boolean; offRouteMeters: number; offRouteSeconds: number; behindMinutes: number;
     /** v0.18.171 (contract.json#googleRoadLines.setting): Google road lines on/off and at most 1..4 calls per trip, the quote included. Undefined = not set. */
-    roadLines?: { on: boolean; maxCallsPerTrip: number };
+    roadLines?: { on: boolean; maxCallsPerTrip: number; reroutesPerTrip?: number };
   };
   /** v0.18.39 §63 (boss 1 for the owner): a driver who let this many offers of a trip pass is not asked again in that search (1–5, default 2). */
   reaskLimit: number;

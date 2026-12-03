@@ -62,10 +62,44 @@ export function etaIsStale(eta: LiveEta, nowMs: number): boolean {
 }
 
 /** The driver's way on the map: from the car to the pickup (to the drop-off once the rider is on board). */
-export function approachOf(facts: Pick<LiveTripFacts, "driverLocation" | "eta" | "pickup" | "dropoff">): LatLng[] {
+export function approachOf(facts: Pick<LiveTripFacts, "driverLocation" | "eta" | "pickup" | "dropoff"> & Pick<Partial<LiveTripFacts>, "legLine">): LatLng[] {
+  // route-eta-2026-12-01 (owner 2026-12-01: "the route must ALWAYS be a real road route, never a straight line"): the
+  // server's road line of the leg under way (legRoute, the one the ETA follows, re-routes included), never the
+  // straight car → target line it drew before. No road line yet: nothing is drawn.
   if (!facts.driverLocation) return [];
-  const target = facts.eta?.target === "dropoff" ? facts.dropoff : facts.pickup;
-  return [[facts.driverLocation.lat, facts.driverLocation.lng], [target.lat, target.lng]];
+  const target = facts.eta?.target === "dropoff" ? "dropoff" : "pickup";
+  const leg = facts.legLine;
+  return leg && leg.target === target && isRoadLine(leg.points) ? leg.points : [];
+}
+
+/** route-eta-2026-12-01: a road line has more than two points; two points is the straight estimate, never drawn. */
+export function isRoadLine(points: readonly unknown[]): boolean {
+  return points.length > 2;
+}
+
+/** Google's encoded polyline (precision 5) as [lat, lng] points. */
+export function decodePolyline(encoded: string): [number, number][] {
+  const points: [number, number][] = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  while (index < encoded.length) {
+    for (const axis of [0, 1]) {
+      let result = 0;
+      let shift = 0;
+      let byte: number;
+      do {
+        byte = encoded.charCodeAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20 && index < encoded.length);
+      const delta = result & 1 ? ~(result >> 1) : result >> 1;
+      if (axis === 0) lat += delta;
+      else lng += delta;
+    }
+    points.push([lat / 1e5, lng / 1e5]);
+  }
+  return points;
 }
 
 /** The car as a point on the trip map, or none when the server sent no position. */
@@ -233,4 +267,22 @@ export function commissionBeforeBonus(trip: BonusTrip): number {
   // A29 round 2 (FU-A29-1): without the server's moveraKeepsNow → NaN ("Not connected yet"), never the stored commission or 0.
   const keeps = trip.moveraKeepsNow && Number.isFinite(trip.moveraKeepsNow.amountMinor) ? trip.moveraKeepsNow.amountMinor : NaN;
   return keeps + (trip.driverBonus?.amountMinor ?? 0);
+}
+
+/**
+ * route-eta-2026-12-01 (single source): the newest ETA follows a leg version the page has not read (TripProjection.leg):
+ * the trip is read again so the map shows the server's new road line (a re-route).
+ */
+export function legOutOfDate(facts: Pick<Partial<LiveTripFacts>, "etaLegVersion" | "legLine"> | null | undefined): boolean {
+  const wanted = facts?.etaLegVersion ?? 0;
+  return wanted > 0 && wanted !== (facts?.legLine?.version ?? 0);
+}
+
+/** Review round 3: the server ETA aged by the time since its tick (as the dashboard card and both apps show it). */
+export function agedEtaSeconds(eta: { etaSeconds: number; at: string }, nowMs: number): number {
+  const at = Date.parse(eta.at);
+  const age = Number.isFinite(at) ? Math.max(0, (nowMs - at) / 1000) : 0;
+  // Fable round 5: past the 120 s stale limit the count-down stops there (the screen marks it stale); it never
+  // jumps back to the value as sent.
+  return Math.max(0, Math.round(eta.etaSeconds - Math.min(age, 120)));
 }

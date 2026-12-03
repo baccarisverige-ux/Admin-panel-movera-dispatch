@@ -5,6 +5,7 @@ import type { LatLng } from "../dashboard/route.ts";
 import { market, marketOfZone, zoneById, type MarketId } from "../markets/markets.ts";
 import type { IncidentEvent, SafetyBook } from "./ops.ts";
 import { tr, trx } from "../i18n/core.ts";
+import { isLiveData } from "../live/realData.ts";
 
 /**
  * Incidents as cases: a level, time limits per level, where the people are, the linked trip
@@ -238,13 +239,15 @@ export function lateText(item: Case, settings: IncidentSettings, now: number): s
  * Where rider and driver are now. Live: the GPS the SOS phone sent and the car's latest position from the server.
  * Demo: positions near the zone, with how fresh they are.
  */
-export function positions(item: Case, now = Date.now()): { rider: LatLng; driver: LatLng | null; secondsAgo: number; live?: boolean } {
+export function positions(item: Case, now = Date.now(), live = isLiveData()): { rider: LatLng | null; driver: LatLng | null; secondsAgo: number; live?: boolean } {
   if (item.phoneAt || item.carAt) {
     const point = (p: CasePosition | null): LatLng | null => (p ? [p.lat, p.lng] : null);
     const times = [item.phoneAt?.at, item.carAt?.at].filter((at): at is string => Boolean(at)).map((at) => Date.parse(at));
     const latest = times.length ? Math.max(...times) : now;
     return { rider: point(item.phoneAt) ?? (point(item.carAt) as LatLng), driver: point(item.carAt), secondsAgo: Math.max(0, Math.round((now - latest) / 1000)), live: true };
   }
+  // Fable round 5: live data with no position from the server: position unknown (never a made-up zone-centre point).
+  if (live) return { rider: null, driver: null, secondsAgo: 0 };
   const center = zoneById(item.zoneId)?.center ?? market(item.country).center;
   const seed = hash(item.id);
   const dLat = ((seed % 200) - 100) / 20_000;

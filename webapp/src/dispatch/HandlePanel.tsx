@@ -121,12 +121,12 @@ function ExclusiveOfferButton({ ride, target, className, label, title, onDone, v
       value={target ? { driverId: target.driver.id, ...money.params } : undefined}
       disabled={!target || !canAssign(status) || Boolean(money.blocked)}
       title={why}
-      summary={target ? <>{trn("Send an exclusive offer for {0} to {1}, about {2} min away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.etaMin)}{sees ? ` ${seesSentence(money, ride.zoneId)}` : ""}</> : undefined}
+      summary={target ? <>{target.etaMin === null ? trn("Send an exclusive offer for {0} to {1}, {2} km away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.km) : trn("Send an exclusive offer for {0} to {1}, about {2} min away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.etaMin)}{sees ? ` ${seesSentence(money, ride.zoneId)}` : ""}</> : undefined}
       onDone={() => {
         if (!target) return;
         record(ride, "exclusive", target.driver.name);
         if (money.used) onSent?.();
-        onDone(`${ride.rider}'s ride offered to ${target.driver.name} (${driverCode(target.driver)}), about ${target.etaMin} min away.`);
+        onDone(`${ride.rider}'s ride offered to ${target.driver.name} (${driverCode(target.driver)}), ${target.etaMin === null ? `${target.km} km away` : `about ${target.etaMin} min away`}.`);
       }}
     >
       {label}{sees ? <small className="hq-sees"> · {sees}</small> : null}
@@ -146,7 +146,7 @@ export function QuickNearbyPick({ request, candidates, onDone, view, draft, onSe
         {/* info-skip: input of one action on one ride, not a setting */}<select aria-label={tr("Choose a driver for {0}", [request.rider])} value={pick?.driver.id ?? ""} onChange={(event) => setChosen(event.target.value)} disabled={candidates.length === 0}>
           {candidates.length === 0 ? <option value="">{tr("No free driver nearby")}</option> : null}
           {candidates.slice(0, 8).map((item) => (
-            <option key={item.driver.id} value={item.driver.id}>{trn("{0} · {1} km · {2} min{3}", item.driver.name, item.km, item.etaMin, item.categoryOk ? "" : tr(" · cannot drive {0}", [request.categoryLabel]))}</option>
+            <option key={item.driver.id} value={item.driver.id}>{item.etaMin === null ? trn("{0} · {1} km{2}", item.driver.name, item.km, item.categoryOk ? "" : tr(" · cannot drive {0}", [request.categoryLabel])) : trn("{0} · {1} km · {2} min{3}", item.driver.name, item.km, item.etaMin, item.categoryOk ? "" : tr(" · cannot drive {0}", [request.categoryLabel]))}</option>
           ))}
         </select>
       </label>

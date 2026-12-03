@@ -700,7 +700,10 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       const q = (url.searchParams.get("q") ?? "").toLowerCase();
       const riderId = url.searchParams.get("riderId");
       const flaggedOnly = url.searchParams.get("flagged") === "true";
-      const items = inZones(state.trips, (trip) => [String(trip.zoneId)]).filter((trip) => (!statuses.length || statuses.includes(String(trip.status))) && (!riderId || trip.riderId === riderId) && (!q || JSON.stringify(trip).toLowerCase().includes(q)) && (!flaggedOnly || (trip.adminFlag as { flagged?: boolean } | undefined)?.flagged === true));
+      // route-eta-2026-12-01 (review round 2): like the real server, list rows never carry the road lines (only GET
+      // /admin/trips/{tripId} does).
+      const listRow = (trip: (typeof state.trips)[number]) => { const { routePolyline: _r, legRoute: _l, leg: _g, ...row } = trip as Record<string, unknown>; return row as typeof trip; };
+      const items = inZones(state.trips.map(listRow), (trip) => [String(trip.zoneId)]).filter((trip) => (!statuses.length || statuses.includes(String(trip.status))) && (!riderId || trip.riderId === riderId) && (!q || JSON.stringify(trip).toLowerCase().includes(q)) && (!flaggedOnly || (trip.adminFlag as { flagged?: boolean } | undefined)?.flagged === true));
       if (state.pagedLists) return json(route, 200, counted(pageOf(items, url), items, url));
       const cursor = url.searchParams.get("cursor");
       if (!cursor && items.length > 2) return json(route, 200, counted({ items: items.slice(0, 2), nextCursor: "c2" }, items, url));

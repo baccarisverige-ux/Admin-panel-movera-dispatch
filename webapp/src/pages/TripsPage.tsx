@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTripRoadRecord } from "../trips/useTripRoadRecord";
 import { useCommandHidden } from "../live/useCommandHidden";
 import { LiveListBar } from "../live/LiveListBar";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -351,7 +352,9 @@ function liveStatusCell(trip: DemoRecord): string | { text: string; node: ReactN
 }
 
 function Peek({ trip, driverName, money, flagged, onClose }: { trip: DemoRecord; driverName: string; money: (minor: number) => string; flagged: boolean; onClose: () => void }) {
-  const route = useMemo(() => routeOf(trip), [trip]);
+  // Review round 3: the road lines come from the trip read (list rows have none).
+  const roadTrip = useTripRoadRecord(trip) ?? trip;
+  const route = useMemo(() => routeOf(roadTrip), [roadTrip]);
   return (
     <aside className="op-peek" aria-label={tr("Quick look at {0}", [trip.id])}>
       <header>

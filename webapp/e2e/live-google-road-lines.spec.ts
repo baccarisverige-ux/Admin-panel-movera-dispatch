@@ -30,15 +30,17 @@ async function fakeBudget(page: Page, refuse?: { status: number; reason: string 
   return { state, puts, googleCalls };
 }
 
-test("Live traffic card: Google road lines on/off and max Google calls per trip (1..4, default 4)", async ({ page }) => {
+// Fable round 6 (owner "Yes, OK" to reversing old tests): the row is the safety ceiling, 10..50, default 20 (was 1..4, 4).
+test("Live traffic card: Google road lines on/off and the safety ceiling (10..50, default 20)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: { language: "en", permissions: PERMS } });
   await fakeSettings(page);
   const budget = await fakeBudget(page);
   await signIn(page);
   await page.goto("/dispatch?zone=Z002&tab=rides");
-  const calls = page.getByLabel("Max Google calls per trip").first();
-  await expect(calls).toHaveValue("4");
+  const calls = page.getByLabel("Max Google calls per trip (safety ceiling)").first();
+  await expect(calls).toHaveValue("20");
+  await expect(page.getByTestId("dx-road-lines-note")).toContainText("10 to 50; 20 by default");
   await expect(page.getByRole("switch", { name: "Google road lines on" })).toBeVisible();
   await page.getByTestId("dx-road-lines-note").evaluate((el) => el.scrollIntoView({ block: "end" }));
   await page.evaluate(() => window.scrollBy(0, 40));

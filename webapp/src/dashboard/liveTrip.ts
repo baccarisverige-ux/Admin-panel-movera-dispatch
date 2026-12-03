@@ -1,4 +1,5 @@
 import { matchRider } from "../riders/match.ts";
+import { agedEtaSeconds, etaIsStale, etaMinutes } from "../live/tripLive.ts";
 import type { DemoRecord } from "../api/seed.ts";
 import { statusLabel } from "../domain/labels.ts";
 import { CATEGORIES } from "../domain/contract.ts";
@@ -58,6 +59,8 @@ export type LiveTrip = {
   distanceKm: number | null;
   /** Minutes to the pickup while heading there, otherwise to the drop-off. null: not sent by the server. */
   etaMin: number | null;
+  /** Fable round 5: the server ETA is older than 120 s (marked as on the trip page). */
+  etaStale?: boolean;
   progressPct: number | null;
   startedAtMs: number;
   next: NextPickup | null;
@@ -237,8 +240,11 @@ function serverTrip(driver: LiveDriver, records: { trips: readonly DemoRecord[];
     category,
     payment,
     fare,
-    distanceKm: null,
-    etaMin: null,
+    // route-eta-2026-12-01 (owner: same ETA everywhere): the server's TripEta (the one both apps show), aged by its tick.
+    distanceKm: facts.eta ? Math.round(facts.eta.distanceMeters / 100) / 10 : null,
+    // Fable round 4: aged exactly as the trip page (agedEtaSeconds: stops at the 120 s stale limit).
+    etaMin: facts.eta ? etaMinutes(agedEtaSeconds(facts.eta, Date.now())) : null,
+    etaStale: facts.eta ? etaIsStale(facts.eta, Date.now()) : false,
     progressPct: null,
     startedAtMs,
     next: null,
