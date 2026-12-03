@@ -9773,6 +9773,8 @@
 ["Ask again after (days)","Fråga igen efter (dagar)"],
 ["Ask again after: {0} → {1}","Fråga igen efter: {0} → {1}"],
 ["{0} Face ID: ask again after must be a whole number of days from {1} to {2}.","{0} Face ID: fråga igen efter måste vara ett helt antal dagar från {1} till {2}."],
+["Keep Face ID after logging out","Behåll Face ID efter utloggning"],
+["Keep Face ID after logging out: {0} → {1}","Behåll Face ID efter utloggning: {0} → {1}"],
 ["Start Face ID automatically","Starta Face ID automatiskt"],
 ["Start Face ID automatically: {0} → {1}","Starta Face ID automatiskt: {0} → {1}"],
 ["Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.","Skickas en gång till varje förare och resenär vars telefon kan använda Face ID och som inte har slagit på det eller sagt nej. Aldrig mellan 21:00 och 08:00: inget skickas av sig självt senare, så tryck på Skicka nu igen under dagen för att nå dem som hoppades över."],
