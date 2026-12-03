@@ -23,6 +23,7 @@ export { zoneFilterOf, type ZoneFilter };
 import type { AdminApi, AuditQuery, CommandInput, CommandResult } from "../api/create.ts";
 import type { TripOffersView } from "../api/dispatchSim.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { biometricCommand } from "./biometricCommands.ts";
 import { radarRepeatOf, toolRefusal, type RadarZoneSend } from "./dispatchTools.ts";
 import { rememberSendTarget, sendTarget, setActiveRadarSend } from "../dispatch/radarSends.ts";
 import type { ApprovalRow, AuditRow, DemoRecord, LiveTripFacts, ZoneScope } from "../api/seed.ts";
@@ -913,25 +914,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/sessions/sign-out`, { ...(one ? { sessionId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
       return done("Saved.");
     }
-    // v0.18.189 (contract.json#biometricSignIn.admin): revoke one Face ID phone ({ deviceId }) or every one ({ all: true })
-    // of a rider / driver, with the admin's reason (live/LiveBiometricDevices.tsx).
-    if (input.action === "admin.rider.biometricRevoke" || input.action === "admin.driver.biometricRevoke") {
-      const { deviceId, all } = (input.value ?? {}) as { deviceId?: unknown; all?: unknown };
-      const reason = (input.reason ?? "").trim();
-      if (!reason) throw new ApiError(400, tr("Write a reason."), { code: "invalid_request", reason: "reason_required", retryable: false });
-      const one = typeof deviceId === "string" && deviceId ? deviceId : undefined;
-      if (!one && all !== true) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", reason: "device_or_all", retryable: false });
-      const list = input.action === "admin.rider.biometricRevoke" ? "riders" : "drivers";
-      await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/biometric-devices/revoke`, { ...(one ? { deviceId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
-      return done("Saved.");
-    }
-    // v0.18.195 (contract.json#biometricSignIn.invitePush): "Send now" for one country (409 invite_push_off when off).
-    if (input.action === "admin.settings.biometricInviteSend") {
-      const { country } = (input.value ?? {}) as { country?: unknown };
-      if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", reason: "country_required", retryable: false });
-      const res = await client.post<{ sent: number; quietHours: number; already: number }>("/admin/biometric-invite/send", { country }).catch(explained);
-      return done(tr("Face ID push: {0} sent, {1} skipped for quiet hours (press Send now again in the daytime), {2} already sent or not wanted.", [res?.sent ?? 0, res?.quietHours ?? 0, res?.already ?? 0]));
-    }
+    // v0.18.195 Face ID: revoke a phone / Send now (live/biometricCommands.ts; Rule 25 split).
+    const biometric = await biometricCommand(client, input, { done, explained, notConnected: NOT_CONNECTED });
+    if (biometric) return biometric;
     // v0.18.29 A2 (fix job 0) (owner G16 Q16-2): Warn → Pause → Ban with the admin's reason; level none clears it.
     if (input.action === "admin.rider.moderate") {
       const { level, pauseDays } = (input.value ?? {}) as { level?: string; pauseDays?: number };
