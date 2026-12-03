@@ -4,6 +4,7 @@ import { Card, Choice, Num, Row, Switch } from "./fields";
 import { autoOfflineText } from "./offerRules";
 import type { OfferMode, StartMode, ZoneDispatch } from "./rules";
 import { tr, trn } from "../i18n";
+import { CONFIG_DEFAULTS } from "../config/zoneDefaults";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; zoneId: string };
 
@@ -125,6 +126,9 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
       <Card title={tr("Set offline without position")} tone="red" icon={<Power size={18} />} help={tr("A driver online whose phone sends no position for this long (not during a trip) is set offline by the server and told so. 0 = never.")}>
         <Row info="dispatch.offer.setOfflineAfterMinutesWithoutPosition" label={tr("Set offline after minutes without position")} help={tr("Default 5 minutes. The driver can go online again at once. Each automatic set offline is in the audit log.")}>
           <Num label={tr("Set offline after minutes without position")} value={zone.autoOffline.noFixMinutes} unit="min" min={0} max={120} disabled={disabled} onChange={(noFixMinutes) => set({ autoOffline: { ...zone.autoOffline, noFixMinutes: Math.round(noFixMinutes) } })} />
+        </Row>
+        <Row info="dispatch.offer.stayOnlineAfterAppRestart" label={tr("Stay online after an app restart (seconds)")} help={tr("Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.")}>
+          <Num label={tr("Stay online after an app restart (seconds)")} value={zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds} unit="s" min={0} max={600} disabled={disabled} onChange={(reopenGraceSeconds) => set({ autoOffline: { ...zone.autoOffline, reopenGraceSeconds: Math.round(reopenGraceSeconds) } })} />
         </Row>
       </Card>
     </>
