@@ -38,6 +38,7 @@ export const enC78Biometric = {
   "Start Face ID automatically: {0} → {1}": "Start Face ID automatically: {0} → {1}",
   "Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.": "Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.",
   "Face ID push: {0} sent, {1} skipped for quiet hours (press Send now again in the daytime), {2} already sent or not wanted.": "Face ID push: {0} sent, {1} skipped for quiet hours (press Send now again in the daytime), {2} already sent or not wanted.",
+  "Turn Face ID sign-in on and save first.": "Turn Face ID sign-in on and save first.",
   "Face ID question screen": "Face ID question screen",
   "Face ID push to existing accounts": "Face ID push to existing accounts",
   "Face ID question screen: {0} → {1}": "Face ID question screen: {0} → {1}",

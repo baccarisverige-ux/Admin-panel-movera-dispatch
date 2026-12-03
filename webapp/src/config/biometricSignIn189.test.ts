@@ -170,3 +170,10 @@ test("round 3 texts", () => {
   assert.match(src("../ui/settingInfo/tips.ts"), /once more after Ask again after \(days\)/);
   for (const lang of [en, fr, sv]) assert.ok(Object.keys(lang).length > 0);
 });
+
+// Fable round 4 (item 4): Send now is disabled while Face ID sign-in is off too, and its tooltip says why.
+test("Send now tooltip covers Face ID off", () => {
+  const card = src("../pricing/BiometricSignInCard.tsx");
+  assert.match(card, /Turn Face ID sign-in on and save first\./);
+  assert.match(card, /!saved\.enabled \? tr\("Turn Face ID sign-in on and save first\."\)/);
+});

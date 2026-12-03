@@ -40,6 +40,7 @@ export const svC78Biometric: Record<keyof typeof enC78Biometric, string> = {
   "Start Face ID automatically: {0} → {1}": "Starta Face ID automatiskt: {0} → {1}",
   "Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.": "Skickas en gång till varje förare och resenär vars telefon kan använda Face ID och som inte har slagit på det eller sagt nej. Aldrig mellan 21:00 och 08:00: inget skickas av sig självt senare, så tryck på Skicka nu igen under dagen för att nå dem som hoppades över.",
   "Face ID push: {0} sent, {1} skipped for quiet hours (press Send now again in the daytime), {2} already sent or not wanted.": "Face ID-push: {0} skickade, {1} hoppades över under nattetid (tryck på Skicka nu igen under dagen), {2} redan skickade eller inte önskade.",
+  "Turn Face ID sign-in on and save first.": "Slå på inloggning med Face ID och spara först.",
   "Face ID question screen": "Fråga om Face ID (skärm)",
   "Face ID push to existing accounts": "Face ID-push till befintliga konton",
   "Face ID question screen: {0} → {1}": "Fråga om Face ID (skärm): {0} → {1}",

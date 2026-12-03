@@ -69,7 +69,7 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
           summary={tr("Send the Face ID push now ({0})", [country])}
           details={[tr("Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.")]}
           disabled={!saved.invitePush || !saved.enabled}
-          title={saved.invitePush ? undefined : tr("Turn the Face ID push on and save first.")}
+          title={!saved.enabled ? tr("Turn Face ID sign-in on and save first.") : saved.invitePush ? undefined : tr("Turn the Face ID push on and save first.")}
         >
           {tr("Send now")}
         </CommandButton>
