@@ -22,6 +22,8 @@ test("LIVE_COMMANDS is exactly what the live adapter handles", () => {
     ...idsIn("./liveSettings.ts", /\n {4}command\(action, input\) \{/, /\n {4}\},\n {2}\};/),
     // MF-R3-2: the settings commands are routed in route(), and command() wraps it (start and end of every command).
     ...idsIn("./liveSettings.ts", /\n {2}function route\(/, /\n {2}\}\n\}/),
+    // v0.18.195 Face ID: the two commands moved to biometricCommands.ts (Rule 25 split of liveAdminApi.ts).
+    ...idsIn("./biometricCommands.ts", /export async function biometricCommand\(/, /\n {2}return undefined;\n\}/),
   ]);
   const listed = idsIn("./liveCommands.ts", /export const LIVE_COMMANDS/, /\]\);/);
   assert.deepEqual([...new Set(listed)].sort(), [...handled].sort());

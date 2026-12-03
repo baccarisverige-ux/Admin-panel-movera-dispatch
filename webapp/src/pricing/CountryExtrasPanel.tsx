@@ -39,6 +39,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { NumberField } from "./NumberField";
 import { SmsSignInCard } from "./SmsSignInCard";
+import { BiometricSignInCard } from "./BiometricSignInCard";
 import { SmsOtherCountriesCard } from "./SmsOtherCountriesCard";
 import { SMS_OTHER_HOME } from "../config/smsSignIn";
 import { useSession } from "../auth/SessionContext";
@@ -358,6 +359,10 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
           {/* v0.18.133 (contract.json#smsSignIn): CountryRules.smsSignIn, country standard only (a zone shows the country's, read-only). */}
           <div id="extras-sms-sign-in" className="cx-anchor">
             <SmsSignInCard value={onStandard ? shown.smsSignIn : countrySettingsOf(book, country).smsSignIn} saved={onStandard ? saved.smsSignIn : countrySettingsOf(book, country).smsSignIn} canEdit={canEdit} onStandard={onStandard} onChange={(smsSignIn) => edit({ smsSignIn })} />
+          </div>
+          {/* v0.18.189 (contract.json#biometricSignIn): CountryRules.biometricSignIn, country standard only (a zone shows the country's, read-only). */}
+          <div id="extras-biometric-sign-in" className="cx-anchor">
+            <BiometricSignInCard value={onStandard ? shown.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} saved={onStandard ? saved.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} canEdit={canEdit} onStandard={onStandard} country={country} onChange={(biometricSignIn) => edit({ biometricSignIn })} />
           </div>
           {/* v0.18.157 (contract.json#smsSignIn.otherCountries): Sweden Standard, super admins only. */}
           {isSuper && onStandard && country === SMS_OTHER_HOME ? (
