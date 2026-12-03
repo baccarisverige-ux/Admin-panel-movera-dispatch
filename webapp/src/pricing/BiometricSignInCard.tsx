@@ -49,6 +49,11 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
         <span aria-hidden="true"><i /></span>
         {tr("Start Face ID automatically")}
       </label>
+      <label className="mini-switch">
+        <input type="checkbox" aria-label={tr("Keep Face ID after logging out")} data-testid="biometric-keep-after-sign-out" checked={value.keepAfterSignOut} disabled={!editable} onChange={(event) => onChange({ ...value, keepAfterSignOut: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.keepAfterSignOut" label={tr("Keep Face ID after logging out")} />
+        <span aria-hidden="true"><i /></span>
+        {tr("Keep Face ID after logging out")}
+      </label>
       {value.askScreen ? (
         <div data-testid="biometric-ask-again-days">
           <NumberField info="tips.biometricSignIn.askAgainDays" label={tr("Ask again after (days)")} value={value.askAgainDays} step={1} min={BIOMETRIC_ASK_AGAIN.min} max={BIOMETRIC_ASK_AGAIN.max} disabled={!editable} changed={value.askAgainDays !== saved.askAgainDays} onChange={(days) => onChange({ ...value, askAgainDays: Math.round(days) })} />

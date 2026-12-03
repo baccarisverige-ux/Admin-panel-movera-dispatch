@@ -9771,6 +9771,8 @@
 ["Ask again after (days)","Ask again after (days)"],
 ["Ask again after: {0} → {1}","Ask again after: {0} → {1}"],
 ["{0} Face ID: ask again after must be a whole number of days from {1} to {2}.","{0} Face ID: ask again after must be a whole number of days from {1} to {2}."],
+["Keep Face ID after logging out","Keep Face ID after logging out"],
+["Keep Face ID after logging out: {0} → {1}","Keep Face ID after logging out: {0} → {1}"],
 ["Start Face ID automatically","Start Face ID automatically"],
 ["Start Face ID automatically: {0} → {1}","Start Face ID automatically: {0} → {1}"],
 ["Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.","Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped."],

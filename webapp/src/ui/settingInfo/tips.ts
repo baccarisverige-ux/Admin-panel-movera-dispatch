@@ -405,6 +405,14 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On for Sweden: driver Ali's session ended overnight; he opens the app, Face ID starts at once and he is in.",
     "Off: one tap more at each sign-in; On: no tap.",
   ),
+  "tips.biometricSignIn.keepAfterSignOut": t(
+    "On: when a rider or driver taps Logga ut, the phone keeps Face ID; the sign-in screen shows Logga in med Face ID again (as on open), with Annan metod for SMS. Off: Logga ut also turns Face ID off on that phone and the next sign-in needs an SMS code.",
+    `${STANDARD_ONLY} Rider and driver apps (iPhone and Android). Still turned off in every other case: the person's own Face ID switch, an admin revoke or sign-out, a new phone, a phone or e-mail change, a reused token.`,
+    "On or off.",
+    "On.",
+    "On for Sweden: driver Ali taps Logga ut at the end of his shift; next morning Face ID signs him in with no SMS.",
+    "Off: an SMS code after every Logga ut; On: Face ID after Logga ut.",
+  ),
   "tips.biometricSignIn.askAgainDays": t(
     "How many days after a rider or driver chose Ställ in senare (or Tillbaka) on the Face ID screen the app shows that screen ONE more time. After a second Ställ in senare it is never shown again. Använd inte Face ID is never asked again.",
     `${STANDARD_ONLY} Rider and driver apps (iPhone and Android), on the first app open after the days have passed; only while the Face ID question screen is on.`,
