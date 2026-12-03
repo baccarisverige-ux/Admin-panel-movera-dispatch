@@ -2,6 +2,7 @@ import { liveLocationOf } from "./rules/liveLocation";
 import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, REROUTES_RANGE, reroutesOf, clampReroutes, roadLinesOf } from "./rules/liveTraffic";
 import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
+import { BusyLabelCard } from "./BusyLabelCard";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -560,6 +561,8 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
       </Card>
       {/* v0.18.192 (owner 2026-11-30 "Ok so now build"; contract.json#searchingSheet.setting): the rider document's searchingSheet. */}
       <SearchingSheetCard zone={zone} onChange={onChange} disabled={disabled} />
+      {/* v0.18.200 (owner 2026-12-03 "Busy but still can book"; contract.json#busyCategory.admin): the rider document's busyLabel. */}
+      <BusyLabelCard zone={zone} onChange={onChange} disabled={disabled} />
     </div>
   );
 }

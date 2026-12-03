@@ -1,4 +1,5 @@
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
+import { busyLabelOf } from "../dispatch/busyLabel.ts";
 import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only
@@ -143,6 +144,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.liveLocation = liveLocationOf({ liveLocation: rider["liveLocation"] as ZoneDispatch["liveLocation"] });
     // v0.18.192 (contract.json#searchingSheet.setting): never saved or a bad value = the default, as the server.
     zone.searchingSheet = searchingSheetOf(rider["searchingSheet"]);
+    // v0.18.200 (contract.json#busyCategory.setting): never saved or a bad value = the default, as the server.
+    zone.busyLabel = busyLabelOf(rider["busyLabel"]);
     // v0.18.155 (contract.json#driverProfile.setting): never saved = the contract defaults (profile on, reviews off).
     const dp = rider["driverProfile"] as { on?: unknown; reviews?: unknown } | undefined;
     zone.driverProfile = { on: typeof dp?.on === "boolean" ? dp.on : true, reviews: typeof dp?.reviews === "boolean" ? dp.reviews : false };
