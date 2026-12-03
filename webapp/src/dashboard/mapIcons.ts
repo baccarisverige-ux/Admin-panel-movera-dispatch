@@ -108,6 +108,7 @@ export function headingOf(driver: Pick<LiveDriver, "state" | "route" | "progress
   const path = driver.state === "pickup" ? driver.route.approach : driver.state === "trip" ? driver.route.path : null;
   if (!path || path.length < 2) return 0;
   const at = along(path, driver.progress);
+  if (!at) return 0;
   const next = path[Math.min(path.length - 1, at.index + 1)];
   const from = path[at.index];
   if (from[0] === next[0] && from[1] === next[1]) return 0;
@@ -118,5 +119,6 @@ export function headingOf(driver: Pick<LiveDriver, "state" | "route" | "progress
 export function remainingPath(driver: Pick<LiveDriver, "state" | "route" | "progress">): [number, number][] | null {
   if (driver.state !== "trip" || !driver.route || driver.route.path.length < 2) return null;
   const at = along(driver.route.path, driver.progress);
+  if (!at) return null;
   return [at.point, ...driver.route.path.slice(at.index + 1)];
 }

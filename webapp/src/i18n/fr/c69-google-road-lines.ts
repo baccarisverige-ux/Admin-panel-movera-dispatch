@@ -24,4 +24,22 @@ export const frC69GoogleRoadLines: Record<keyof typeof enC69GoogleRoadLines, str
   "Google Routes daily limit reached ({0} calls): prices and road lines are estimated until midnight Pacific time": "Limite quotidienne Google Routes atteinte ({0} appels) : les prix et les tracés routiers sont estimés jusqu'à minuit, heure du Pacifique",
   "Google road lines used their daily share ({0} calls): driver lines are estimated until midnight Pacific time": "Les tracés routiers Google ont utilisé leur part du jour ({0} appels) : les tracés du chauffeur sont estimés jusqu'à minuit, heure du Pacifique",
   "Today {0}: {1} price calls, {2} road-line calls (all countries)": "Aujourd'hui {0} : {1} appels pour les prix, {2} appels pour les tracés routiers (tous les pays)",
+  // route-eta-2026-12-01 (owner "More Google calls"): the re-route allowance per trip.
+  "Extra re-routes per trip": "Recalculs en plus par course",
+  "Re-routes when the driver leaves the route or drives the wrong way, on top of the calls above. 0 to 20; 8 by default.": "Recalculs quand le chauffeur quitte l'itinéraire ou roule dans le mauvais sens, en plus des appels ci-dessus. 0 à 20 ; 8 par défaut.",
+  // route-eta-2026-12-01 (Fable review): the notes say the separate allowance and no straight line.
+  "The price and the drive to the pickup count here. 4 is the most; you can only lower it. Re-routes use the extra allowance above.": "Le prix et le trajet jusqu'à la prise en charge comptent ici. 4 au maximum ; vous pouvez seulement baisser. Les recalculs utilisent le quota en plus ci-dessus.",
+  "The price, the drive to the pickup, then the re-routes allowed above. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Le prix, le trajet jusqu'à la prise en charge, puis les recalculs autorisés ci-dessus. Si Google ne répond pas, aucun itinéraire n'est tracé (jamais une ligne droite) et les admins reçoivent une alerte.",
+  // route-eta-2026-12-01 (review round 2): the nearest driver in km, never client minutes.
+  "Nearest: {0} · {1} km": "Le plus proche : {0} · {1} km",
+  // Review round 3: live dispatch shows km, never 24 km/h minutes.
+  "Send an exclusive offer for {0} to {1}, {2} km away.": "Envoyer une offre exclusive pour {0} à {1}, à {2} km.",
+  "{0} · {1} km{2}": "{0} · {1} km{2}",
+  // Fable round 6: maxCallsPerTrip is the trip's safety ceiling (10-50, default 20).
+  "Max Google calls per trip (safety ceiling)": "Appels Google max par course (plafond de sécurité)",
+  "Re-routes per trip when the driver leaves the route or drives the wrong way. The first route of each leg (also a new driver's) is always allowed. 0 to 20; 8 by default.": "Recalculs par course quand le chauffeur quitte l'itinéraire ou roule dans le mauvais sens. Le premier itinéraire de chaque étape (aussi celui d'un nouveau chauffeur) est toujours autorisé. 0 à 20 ; 8 par défaut.",
+  "A safety ceiling on all of one trip's Google calls (the price, every first route, every re-route). It never stops a normal trip, only a runaway one. 10 to 50; 20 by default.": "Un plafond de sécurité sur tous les appels Google d'une course (le prix, chaque premier itinéraire, chaque recalcul). Il n'arrête jamais une course normale, seulement une course qui s'emballe. 10 à 50 ; 20 par défaut.",
+  "The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.": "Le prix, le premier itinéraire de chaque étape (toujours), puis les recalculs autorisés ci-dessus, le tout sous le plafond de sécurité et le budget du jour. Si Google ne répond pas, aucune ligne routière n'est tracée (jamais une ligne droite) et les admins reçoivent une alerte.",
+  // Fable round 7: the re-route row is "Re-routes per trip" (the old key stays for history).
+  "Re-routes per trip": "Recalculs par course",
 };
