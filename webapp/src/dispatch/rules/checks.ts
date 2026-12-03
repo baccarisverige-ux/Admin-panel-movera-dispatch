@@ -24,6 +24,9 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (zone.radar.on && !zone.radarApp.fullOn && !zone.radarApp.popupOn) issues.push("Radar in the driver app: switch on the full screen or the popup, or drivers cannot see Radar offers.");
   if (zone.radar.on && zone.radarApp.popupOn && zone.radarApp.popupSplitByDriving && (zone.radarApp.popupWhileDriving < 1 || zone.radarApp.popupWhileDriving > zone.radarApp.popup || !Number.isInteger(zone.radarApp.popupWhileDriving))) issues.push("Radar in the driver app: offer cards while driving must be 1 to the number shown while stopped.");
   if (!Number.isInteger(zone.autoOffline.noFixMinutes) || zone.autoOffline.noFixMinutes < 0 || zone.autoOffline.noFixMinutes > 120) issues.push("Set offline without position: must be 0 to 120 minutes (0 = never).");
+  // v0.18.198 (contract.json#reopenGrace): 0-600 seconds, whole seconds.
+  const reopen = zone.autoOffline.reopenGraceSeconds;
+  if (reopen !== undefined && (!Number.isInteger(reopen) || reopen < 0 || reopen > 600)) issues.push("Stay online after an app restart: must be 0 to 600 seconds (0 = always offline).");
   if (zone.autoOffline.on && (zone.autoOffline.after < 1 || zone.autoOffline.after > 99 || !Number.isInteger(zone.autoOffline.after))) issues.push("Go offline automatically: must be after 1 to 99 offers.");
   if (zone.exclusive.on && zone.exclusiveWhileDriving.on && (zone.exclusiveWhileDriving.count < 1 || zone.exclusiveWhileDriving.count > 5)) issues.push("Exclusive while driving: must be 1 to 5 offers at a time.");
   // v0.18.33 (fix job 5, owner Q7): DispatchDocument.bookedNext.withinMin, contract range 0–240.

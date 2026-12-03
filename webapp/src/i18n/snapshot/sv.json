@@ -2849,6 +2849,8 @@
 ["Set offline without position","Sätt offline utan position"],
 ["A driver online whose phone sends no position for this long (not during a trip) is set offline by the server and told so. 0 = never.","En förare som är online och vars telefon inte skickar någon position så här länge (inte under en resa) sätts offline av servern och får veta det. 0 = aldrig."],
 ["Set offline after minutes without position","Sätt offline efter minuter utan position"],
+["Stay online after an app restart (seconds)","Förbli online efter omstart av appen (sekunder)"],
+["Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.","Standard 120 sekunder. En förare som stänger appen och öppnar den igen inom den här tiden förblir online; senare sätts han offline och får veta det. 0 = alltid offline efter en omstart. Serverns klocka avgör."],
 ["Default 5 minutes. The driver can go online again at once. Each automatic set offline is in the audit log.","Standard 5 minuter. Föraren kan gå online igen direkt. Varje automatisk offline-sättning finns i granskningsloggen."],
 ["Set offline without position: must be 0 to 120 minutes (0 = never).","Sätt offline utan position: måste vara 0 till 120 minuter (0 = aldrig)."],
 ["Set offline automatically","Satt offline automatiskt"],

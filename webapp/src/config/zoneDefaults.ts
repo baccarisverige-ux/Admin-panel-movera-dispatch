@@ -62,6 +62,8 @@ export const CONFIG_DEFAULTS = {
   missedExclusiveBeforeOffline: 10,
   /** G3-R1 (v0.18.4): no position for this many minutes → the server sets the driver offline (0 = never). */
   noFixMinutesBeforeOffline: 5,
+  /** v0.18.198 (contract.json#reopenGrace, owner 2026-12-03 "Stay online if quick"): reopened within this many seconds = stays online (0-600, 0 = always offline after a restart). */
+  reopenGraceSeconds: 120,
   /** v0.18.8 (G6): Rider PIN before Start — off, 5 wrong tries, then 5 min lock. */
   pickupPin: { required: false, maxAttempts: 5, lockMinutes: 5 },
   /**

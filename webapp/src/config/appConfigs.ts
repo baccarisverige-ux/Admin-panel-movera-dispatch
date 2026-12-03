@@ -586,7 +586,7 @@ export function driverAppConfig(zoneId: string, state: AppConfigState) {
       assignAcceptSeconds: zone.reservation.assignAcceptSec,
       offerCard: { ...zone.offerCard },
       // v0.18.6 (owner G4-E7): no exclusiveReasons any more (deprecated and ignored, contract.json#driverOffers.whyYouRemoved).
-      autoOffline: { on: zone.autoOffline.on, missedExclusive: zone.autoOffline.after, noFixMinutes: zone.autoOffline.noFixMinutes, hiddenComesBackMin: zone.hiddenComesBackMin },
+      autoOffline: { on: zone.autoOffline.on, missedExclusive: zone.autoOffline.after, noFixMinutes: zone.autoOffline.noFixMinutes, reopenGraceSeconds: zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds, hiddenComesBackMin: zone.hiddenComesBackMin },
       radarApp: { ...zone.radarApp },
       exclusiveWhileDriving: { ...zone.exclusiveWhileDriving },
       // Radar zones drawn inside this zone and the rules that apply to them (Radar · Exclusive · Reservations). Additive keys.

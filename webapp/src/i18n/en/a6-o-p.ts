@@ -49,6 +49,8 @@ export const enA6OP = {
   "Set offline without position": "Set offline without position",
   "A driver online whose phone sends no position for this long (not during a trip) is set offline by the server and told so. 0 = never.": "A driver online whose phone sends no position for this long (not during a trip) is set offline by the server and told so. 0 = never.",
   "Set offline after minutes without position": "Set offline after minutes without position",
+  "Stay online after an app restart (seconds)": "Stay online after an app restart (seconds)",
+  "Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.": "Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.",
   "Default 5 minutes. The driver can go online again at once. Each automatic set offline is in the audit log.": "Default 5 minutes. The driver can go online again at once. Each automatic set offline is in the audit log.",
   "Set offline without position: must be 0 to 120 minutes (0 = never).": "Set offline without position: must be 0 to 120 minutes (0 = never).",
   "Set offline automatically": "Set offline automatically",
