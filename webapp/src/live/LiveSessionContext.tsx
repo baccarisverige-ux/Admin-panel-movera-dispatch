@@ -7,6 +7,7 @@ import { adminCan, agentFromAdmin, liveBaseUrl, signInErrorText } from "./format
 import { createLiveClient, idleExpired, type LiveClient } from "./session";
 import type { AdminMe } from "./types";
 import { adminTrace, type TraceSwitchState } from "../errors/adminTrace";
+import { setSentryAdmin } from "../errors/sentry";
 
 export type LiveSessionValue = {
   admin: AdminMe | null;
@@ -52,6 +53,9 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
 
   // v0.18.193 (contract.json#diagnosticTrace.admin_panel): the panel's bug log goes with the signed-in admin's token;
   // the switch (global, admin panel, this admin) is read at sign-in and every 30 min. Signed out: nothing leaves the tab.
+  // v0.18.196 (contract.json#sentry): Sentry gets the admin's internal id only (never the name or e-mail).
+  useEffect(() => setSentryAdmin(admin?.adminId ?? null), [admin]);
+
   useEffect(() => {
     if (!admin) {
       adminTrace.sender = null;

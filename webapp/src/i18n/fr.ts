@@ -100,6 +100,7 @@ import { frC78Biometric } from "./fr/c78-biometric.ts";
 import { frC76BugTraces } from "./fr/c76-bug-traces.ts";
 import { frC77DeletedAccounts } from "./fr/c77-deleted-accounts.ts";
 import { frC80SearchingSheet } from "./fr/c80-searching-sheet.ts";
+import { frC81Sentry } from "./fr/c81-sentry.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -207,4 +208,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC77DeletedAccounts,
   ...frC75UpgradeWhileSearching,
   ...frC80SearchingSheet,
+  ...frC81Sentry,
 };

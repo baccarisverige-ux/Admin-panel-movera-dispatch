@@ -99,6 +99,7 @@ import { enC78Biometric } from "./en/c78-biometric.ts";
 import { enC76BugTraces } from "./en/c76-bug-traces.ts";
 import { enC77DeletedAccounts } from "./en/c77-deleted-accounts.ts";
 import { enC80SearchingSheet } from "./en/c80-searching-sheet.ts";
+import { enC81Sentry } from "./en/c81-sentry.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
@@ -206,6 +207,7 @@ export const en = {
   ...enC77DeletedAccounts,
   ...enC75UpgradeWhileSearching,
   ...enC80SearchingSheet,
+  ...enC81Sentry,
 } as const;
 
 export type MessageKey = keyof typeof en;

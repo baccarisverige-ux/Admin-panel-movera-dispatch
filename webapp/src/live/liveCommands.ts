@@ -50,6 +50,7 @@ export const SCREEN_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   "admin.drivers.bonusDraw", "admin.drivers.bonusForm", "admin.drivers.view",
   "admin.errors.status", "admin.errors.view",
   "admin.traces.settings", "admin.traces.switch",
+  "admin.sentry.settings",
   "admin.inbox.view",
   "admin.incident.view",
   "admin.live.focus",
