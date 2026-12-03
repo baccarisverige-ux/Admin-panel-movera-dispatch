@@ -61,6 +61,7 @@ import { INCIDENTS_OF_RIDER_LIST } from "../live/incidents";
 import { LiveRiderSavedPlaces } from "../live/LiveProfileData";
 import { LiveRiderModeration } from "../live/LiveRiderModeration";
 import { LiveSessions } from "../live/LiveSessions";
+import { LiveBiometricDevices } from "../live/LiveBiometricDevices";
 import { LiveBlockedPairs } from "../live/LiveBlockedPairs";
 import { LiveWalletCredit } from "../live/LiveWalletCredit";
 import { LiveStripeFeePayments } from "../live/LiveStripeFeePayments";
@@ -542,6 +543,8 @@ export function RiderDetailPage() {
         <TabPanel id="account" activeId={tab}>
           <div className="rd-overview">
             {/* v0.18.149 (owner G12 Q6): on live the real sessions from the server, signed out one or all with a reason. */}
+            {/* v0.18.189 (contract.json#biometricSignIn.admin): the rider's Face ID phones, revoked one or all with a reason. */}
+            {liveData ? <LiveBiometricDevices kind="rider" id={rider.id} /> : null}
             {liveData ? <LiveSessions kind="rider" id={rider.id} /> : (
               <section className="fd-box">
                 <h3>{trn("{0} Sessions", <Smartphone size={16} aria-hidden="true" />)}</h3>

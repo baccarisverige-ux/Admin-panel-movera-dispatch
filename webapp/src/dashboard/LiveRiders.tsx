@@ -45,7 +45,7 @@ export function LiveRiders({ counts, requests, candidatesOf, onLocate, canAssign
                 </div>
                 <span className="fd-chip">{request.categoryLabel}</span>
                 <span className={request.waitingMin > 5 ? "request-wait long" : "request-wait"}>{trn("{0}{1} min", <Clock size={13} aria-hidden="true" />, request.waitingMin)}</span>
-                <span className="request-status">{request.status === "offered" ? tr("Offered to {0}", [request.offeredTo]) : nearest ? tr("Nearest: {0} · {1} min", [nearest.driver.name, nearest.etaMin]) : tr("No free driver nearby")}</span>
+                <span className="request-status">{request.status === "offered" ? tr("Offered to {0}", [request.offeredTo]) : nearest ? tr("Nearest: {0} · {1} km", [nearest.driver.name, nearest.km]) /* route-eta-2026-12-01 (review round 2): no 24 km/h client minutes */ : tr("No free driver nearby")}</span>
                 <button type="button" data-command="admin.live.focus" className="fd-icon-btn" aria-label={tr("Show {0} on the map", [request.rider])} title={tr("Show on the map")} onClick={() => onLocate(request.tripId)}><MapPin size={15} aria-hidden="true" /></button>
                 {canAssign ? <RiderRowActions request={request} candidates={candidates} onNotice={onAssigned} /> : null}
               </li>

@@ -1,3 +1,4 @@
+import { decodePolyline } from "./tripLive.ts";
 import { emptyReservationBook, type ReservationBook } from "../reservations/book.ts";
 /**
  * The demo pages against the Movera server: an AdminApi that the demo screens read and write unchanged. The
@@ -22,6 +23,7 @@ export { zoneFilterOf, type ZoneFilter };
 import type { AdminApi, AuditQuery, CommandInput, CommandResult } from "../api/create.ts";
 import type { TripOffersView } from "../api/dispatchSim.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { biometricCommand } from "./biometricCommands.ts";
 import { radarRepeatOf, toolRefusal, type RadarZoneSend } from "./dispatchTools.ts";
 import { rememberSendTarget, sendTarget, setActiveRadarSend } from "../dispatch/radarSends.ts";
 import type { ApprovalRow, AuditRow, DemoRecord, LiveTripFacts, ZoneScope } from "../api/seed.ts";
@@ -35,6 +37,10 @@ import { LIVE_CARD_LIST } from "../dashboard/liveCard.ts";
 import { ridersOnlineRecords } from "../dashboard/riders.ts";
 import { zoneSupplyRecords } from "../dashboard/insights.ts";
 import type { AdminRating, TripTrace, SupportTicket, Approval, AuditEntry, Driver, Fleet, LiveDriverList, LiveDriverRow, LiveMoney, NearbyDriver, Page, Payment, RefundPayout, RideCheckRow, Rider, Trip, TripOffer, Vehicle } from "./types.ts";
+
+/** route-eta-2026-12-01: GET /admin/trips/{id} road lines (contract 0.18.194; the copied Trip type predates them). */
+type Roads = { routePolyline?: string; legRoute?: { target: string; polyline: string }; leg?: { target: string; polyline: string; version: number } };
+const roads = (trip: Trip): Roads => trip as Trip & Roads;
 import { alertCall, bookFromServer, liveCountry, type AlertBookState } from "./liveAlerts.ts";
 import { ALERTS_KEY, normalizeAlertBook } from "../alerts/engine.ts";
 import { INCIDENT_OPS_KEY, emptyIncidentOps } from "../safety/cases.ts";
@@ -260,6 +266,12 @@ export function tripFacts(trip: Trip): LiveTripFacts {
     // v0.18.7 (driver group 5): the live row's position and ETA, the rider summary, the terms, the waiting amounts and the cancel.
     driverLocation: trip.driverLocation ? { lat: trip.driverLocation.lat, lng: trip.driverLocation.lng, measuredAt: trip.driverLocation.measuredAt } : null,
     eta: trip.eta && Number.isFinite(trip.eta.etaSeconds) && Number.isFinite(trip.eta.distanceMeters) ? { etaSeconds: trip.eta.etaSeconds, distanceMeters: trip.eta.distanceMeters, target: trip.eta.target === "dropoff" ? "dropoff" : "pickup", at: trip.eta.at, source: trip.eta.source === "google" ? "google" : trip.eta.source === "osrm" ? "osrm" : trip.eta.source === "stale" ? "stale" : "estimate" } : null,
+    // route-eta-2026-12-01 (owner "the ADMIN panel too"): the server's stored road lines, decoded; never a straight line.
+    routeLine: typeof roads(trip).routePolyline === "string" ? decodePolyline(roads(trip).routePolyline!) : null,
+    legLine: typeof roads(trip).leg?.polyline === "string"
+      ? { target: roads(trip).leg!.target === "dropoff" ? "dropoff" : "pickup", points: decodePolyline(roads(trip).leg!.polyline), version: roads(trip).leg!.version }
+      : typeof roads(trip).legRoute?.polyline === "string" ? { target: roads(trip).legRoute!.target === "dropoff" ? "dropoff" : "pickup", points: decodePolyline(roads(trip).legRoute!.polyline) } : null,
+    etaLegVersion: typeof (trip.eta as { legVersion?: unknown } | undefined)?.legVersion === "number" ? ((trip.eta as unknown as { legVersion: number }).legVersion) : 0,
     rider: trip.rider?.firstName ? { firstName: trip.rider.firstName, rating: typeof trip.rider.rating === "number" ? trip.rider.rating : null } : null,
     terms: trip.terms ? {
       currency: trip.terms.currency, freeWaitMin: trip.terms.freeWaitMin, waitPerMinMinor: trip.terms.waitPerMin?.amountMinor ?? 0, waitPerMinShownMinor: typeof trip.terms.waitPerMinShown?.amountMinor === "number" ? trip.terms.waitPerMinShown.amountMinor : null, noShowAfterMin: trip.terms.noShowAfterMin, noShowFeeMinor: trip.terms.noShowFee?.amountMinor ?? 0,
@@ -902,6 +914,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       await client.post(`/admin/${list}/${encodeURIComponent(input.targetId)}/sessions/sign-out`, { ...(one ? { sessionId: one } : { all: true }), reason: reason.slice(0, 500) }).catch(explained);
       return done("Saved.");
     }
+    // v0.18.195 Face ID: revoke a phone / Send now (live/biometricCommands.ts; Rule 25 split).
+    const biometric = await biometricCommand(client, input, { done, explained, notConnected: NOT_CONNECTED });
+    if (biometric) return biometric;
     // v0.18.29 A2 (fix job 0) (owner G16 Q16-2): Warn → Pause → Ban with the admin's reason; level none clears it.
     if (input.action === "admin.rider.moderate") {
       const { level, pauseDays } = (input.value ?? {}) as { level?: string; pauseDays?: number };

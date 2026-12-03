@@ -21,39 +21,40 @@ import { fr } from "../i18n/fr.ts";
  * 1,400 / 600; 2026-11-28 the admin changes the daily limit): Live traffic card rows and Settings › Google budget.
  * Rule 36: fails on main (none of this exists there).
  */
-test("road lines not set: follow live traffic, at most 4 calls; nothing extra published", () => {
-  assert.deepEqual(ROAD_LINES_MAX_CALLS, [1, 4]);
-  assert.deepEqual(roadLinesOf(liveTrafficOf(zoneDefault("Z001"), "SE")), { on: true, maxCallsPerTrip: 4 });
-  assert.deepEqual(roadLinesOf(liveTrafficOf(zoneDefault("TN-TC"), "TN")), { on: false, maxCallsPerTrip: 4 });
+// Fable round 6 (owner "Yes, OK" to reversing old tests): maxCallsPerTrip is the safety ceiling, 10..50, default 20 (was 1..4, 4).
+test("road lines not set: follow live traffic, safety ceiling 20; nothing extra published", () => {
+  assert.deepEqual(ROAD_LINES_MAX_CALLS, [10, 50]);
+  assert.deepEqual(roadLinesOf(liveTrafficOf(zoneDefault("Z001"), "SE")), { on: true, maxCallsPerTrip: 20 });
+  assert.deepEqual(roadLinesOf(liveTrafficOf(zoneDefault("TN-TC"), "TN")), { on: false, maxCallsPerTrip: 20 });
   assert.equal((dispatchDocumentOf(zoneDefault("Z001"), "Z001", null) as Doc)["liveTraffic"], undefined);
 });
 
-test("max calls per trip cannot go above 4 or below 1", () => {
-  assert.equal(clampCallsPerTrip(9), 4);
-  assert.equal(clampCallsPerTrip(0), 1);
-  assert.equal(clampCallsPerTrip(2), 2);
+test("the safety ceiling cannot go above 50 or below 10", () => {
+  assert.equal(clampCallsPerTrip(90), 50);
+  assert.equal(clampCallsPerTrip(0), 10);
+  assert.equal(clampCallsPerTrip(25), 25);
 });
 
-test("the admin's road lines are published and read back; out of range reads 4", () => {
-  const zone = { ...zoneDefault("Z001"), liveTraffic: { on: true, ...RECALL_DEFAULTS, roadLines: { on: false, maxCallsPerTrip: 2 } } };
+test("the admin's road lines are published and read back; out of range reads 20", () => {
+  const zone = { ...zoneDefault("Z001"), liveTraffic: { on: true, ...RECALL_DEFAULTS, roadLines: { on: false, maxCallsPerTrip: 30 } } };
   const doc = dispatchDocumentOf(zone, "Z001", null) as Doc;
-  assert.deepEqual((doc["liveTraffic"] as Doc)["roadLines"], { on: false, maxCallsPerTrip: 2 });
+  assert.deepEqual((doc["liveTraffic"] as Doc)["roadLines"], { on: false, maxCallsPerTrip: 30 });
   assert.deepEqual(rulesOfDispatch(doc, null, zoneDefault("Z001")).liveTraffic, zone.liveTraffic);
-  const bad = rulesOfDispatch({ ...doc, liveTraffic: { on: true, ...RECALL_DEFAULTS, roadLines: { maxCallsPerTrip: 5 } } }, null, zoneDefault("Z001")).liveTraffic;
-  assert.deepEqual(bad?.roadLines, { on: true, maxCallsPerTrip: 4 });
+  const bad = rulesOfDispatch({ ...doc, liveTraffic: { on: true, ...RECALL_DEFAULTS, roadLines: { maxCallsPerTrip: 4 } } }, null, zoneDefault("Z001")).liveTraffic;
+  assert.deepEqual(bad?.roadLines, { on: true, maxCallsPerTrip: 20 }, "an old 1-4 value reads the default 20");
 });
 
 test("change history labels and i texts", () => {
-  const before = { ...zoneDefault("Z001"), liveTraffic: { on: true, ...RECALL_DEFAULTS, roadLines: { on: true, maxCallsPerTrip: 4 } } };
-  const lines = changeLines(before, { ...before, liveTraffic: { ...before.liveTraffic, roadLines: { on: false, maxCallsPerTrip: 3 } } });
+  const before = { ...zoneDefault("Z001"), liveTraffic: { on: true, ...RECALL_DEFAULTS, roadLines: { on: true, maxCallsPerTrip: 20 } } };
+  const lines = changeLines(before, { ...before, liveTraffic: { ...before.liveTraffic, roadLines: { on: false, maxCallsPerTrip: 15 } } });
   assert.ok(lines.some((l) => l.startsWith("Google road lines:")), JSON.stringify(lines));
-  assert.ok(lines.some((l) => l.startsWith("Max Google calls per trip: 4 → 3")), JSON.stringify(lines));
+  assert.ok(lines.some((l) => l.startsWith("Max Google calls per trip (safety ceiling): 20 → 15")), JSON.stringify(lines));
   for (const key of ["dispatch.zone.liveTrafficRoadLines", "dispatch.zone.liveTrafficCallsPerTrip"]) assert.ok((DISPATCH_ZONE_INFO as Record<string, unknown>)[key], key);
 });
 
-test("budget defaults 2000 / 1400, road lines are the difference, schema max 100000", () => {
-  assert.deepEqual(GOOGLE_BUDGET_DEFAULTS, { dailyLimit: 2000, quotesPerDay: 1400 });
-  assert.equal(roadLinesPerDay(GOOGLE_BUDGET_DEFAULTS), 600);
+test("budget defaults 2000 / 1000 (route-eta-2026-12-01), road lines are the difference, schema max 100000", () => {
+  assert.deepEqual(GOOGLE_BUDGET_DEFAULTS, { dailyLimit: 2000, quotesPerDay: 1000 });
+  assert.equal(roadLinesPerDay(GOOGLE_BUDGET_DEFAULTS), 1000);
   assert.deepEqual(DAILY_LIMIT_RANGE, [100, 100000]);
   assert.equal(budgetIssue({ dailyLimit: 100000, quotesPerDay: 70000 }), null);
   assert.ok(budgetIssue({ dailyLimit: 100001, quotesPerDay: 0 }));

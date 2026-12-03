@@ -128,15 +128,20 @@ function routeGeo(driver: LiveDriver | null, trip: LiveTrip | null) {
   const features: ReturnType<typeof line>[] = [];
   if (driver?.route && trip) {
     const { route, progress } = driver;
+    // Fable round 4: an empty path has no point (along gives null): nothing is drawn for it.
     if (trip.phase === "to_pickup") {
       const at = along(route.approach, progress);
-      features.push(line("done", [...route.approach.slice(0, at.index + 1), at.point]));
-      features.push(line("approach", [at.point, ...route.approach.slice(at.index + 1)]));
+      if (at) {
+        features.push(line("done", [...route.approach.slice(0, at.index + 1), at.point]));
+        features.push(line("approach", [at.point, ...route.approach.slice(at.index + 1)]));
+      }
       features.push(line("upcoming", route.path));
     } else {
       const at = along(route.path, progress);
-      features.push(line("done", [...route.path.slice(0, at.index + 1), at.point]));
-      features.push(line("left", [at.point, ...route.path.slice(at.index + 1)]));
+      if (at) {
+        features.push(line("done", [...route.path.slice(0, at.index + 1), at.point]));
+        features.push(line("left", [at.point, ...route.path.slice(at.index + 1)]));
+      }
     }
     if (trip.next) features.push(line("next", [route.dropoff, trip.next.stop.at]));
   }

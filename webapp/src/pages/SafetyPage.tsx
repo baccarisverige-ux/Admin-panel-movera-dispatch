@@ -1,5 +1,7 @@
 import { matchRider } from "../riders/match";
+import { useTripRoadRecord } from "../trips/useTripRoadRecord";
 import { isLiveData } from "../live/realData";
+import { rideCheckCarAt } from "../safety/rideCheckCar";
 import { RIDE_CHECK_ALERTS_LIST } from "../live/listNames";
 import { INCIDENT_BY_ID_LIST, OPEN_INCIDENTS_LIST } from "../live/incidents";
 import { caseToRead, pickCase } from "../safety/caseLink";
@@ -379,9 +381,11 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
   const clock = (iso: string) => shifted(iso, shift);
   const raisedBy: Person | "system" = (check ? alertBy(check)?.who : null) ?? item.raisedBy;
   const opened = check ? rideOps.opened[check.id] : undefined;
-  const route = check && trip ? routeOf(trip) : null;
-  const carAt = route?.path.length ? route.path[Math.round((route.path.length - 1) * (check?.trigger === "far" ? 0.94 : check?.trigger === "crash" ? 0.45 : 0.58))] : where.driver ?? where.rider;
-  const carPoint = check?.trigger === "route" ? [carAt[0] + 0.006, carAt[1] + 0.009] as [number, number] : carAt;
+  // Review round 3: the road lines come from the trip read (list rows have none).
+  const roadTrip = useTripRoadRecord(trip);
+  const route = check && roadTrip ? routeOf(roadTrip) : null;
+  // Fable round 4: live data puts the car where the driver really is (rideCheckCarAt).
+  const carPoint = rideCheckCarAt({ live: isLiveData(), path: route?.path ?? null, trigger: check?.trigger, driver: where.driver, rider: where.rider });
 
   // Opening a ride check case acknowledges its alert, so the red banner goes for everyone.
   const acking = useRef({ busy: false, tries: 0 });
@@ -552,13 +556,13 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
           </MapPanel>
         ) : settings.liveMap && where.live ? (
           <MapPanel title={tr("Where they are")} note={<span className="op-help"><MapPin size={12} aria-hidden="true" /> {tr("Phone GPS sent with the SOS; car position from the server, {0} s ago.", [where.secondsAgo])}</span>}>
-            <RouteMap stops={[]} path={[]} points={[...(item.phoneAt ? [{ id: "phone", label: tr("SOS phone"), at: where.rider, tone: "alert" as const }] : []), ...(where.driver ? [{ id: "car", label: `${tr("Car")} · ${driver?.name ?? item.driverId ?? ""}`, at: where.driver, tone: item.kind === "car_lost" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
+            <RouteMap stops={[]} path={[]} points={[...(item.phoneAt && where.rider ? [{ id: "phone", label: tr("SOS phone"), at: where.rider, tone: "alert" as const }] : []), ...(where.driver ? [{ id: "car", label: `${tr("Car")} · ${driver?.name ?? item.driverId ?? ""}`, at: where.driver, tone: item.kind === "car_lost" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
           </MapPanel>
         ) : settings.liveMap && isLiveData() ? (
           <MapPanel title={tr("Where they are")} note={<span className="op-help"><MapPin size={12} aria-hidden="true" /> {tr("No position from the server for this case.")}</span>}>
             <NotConnected block />
           </MapPanel>
-        ) : settings.liveMap ? (
+        ) : settings.liveMap && where.rider ? (
           <MapPanel title={tr("Where they are now")} note={<span className={stale ? "op-late" : "op-help"}><MapPin size={12} aria-hidden="true" /> {stale ? tr("Location updated {0} s ago, older than {1} s: call to check.", [where.secondsAgo, policy.staleSeconds]) : tr("Location updated {0} s ago.", [where.secondsAgo])} {isLiveData() ? tr("Not connected yet") : tr("Demo location until the apps send it.")}</span>}>
             <RouteMap stops={[]} path={[]} points={[{ id: "rider", label: item.who, at: where.rider, tone: item.raisedBy === "rider" ? "alert" : "rider" }, ...(where.driver ? [{ id: "driver", label: driver?.name ?? tr("Driver"), at: where.driver, tone: item.raisedBy === "driver" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
           </MapPanel>

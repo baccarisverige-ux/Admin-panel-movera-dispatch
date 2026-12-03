@@ -65,7 +65,8 @@ function data(pickup: [number, number] | null, ranked: readonly Ranked[], steps:
   const features: GeoJSON.Feature[] = [];
   if (pickup) {
     steps.forEach((km, index) => features.push({ type: "Feature", properties: { kind: "ring", label: `${km} km`, step: index }, geometry: { type: "Polygon", coordinates: [circle(pickup, km)] } }));
-    ranked.slice(0, highlight).filter((row) => !row.out).forEach((row) => features.push({ type: "Feature", properties: { kind: "line" }, geometry: { type: "LineString", coordinates: [[row.driver.lng, row.driver.lat], [pickup[1], pickup[0]]] } }));
+    // route-eta-2026-12-01 (Fable review; owner hates straight lines): no straight driver-to-pickup spokes; the numbered
+    // pins and the distance rings show the order.
     features.push({ type: "Feature", properties: { kind: "pickup", label: tr("Pickup") }, geometry: { type: "Point", coordinates: [pickup[1], pickup[0]] } });
   }
   let place = 0;

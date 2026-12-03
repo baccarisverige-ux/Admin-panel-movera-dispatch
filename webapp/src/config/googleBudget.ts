@@ -14,7 +14,7 @@ export type GoogleBudgetInput = { dailyLimit: number; quotesPerDay: number };
 export type BudgetHttp = { json: <T>(path: string) => Promise<T>; put: <T>(path: string, body: unknown) => Promise<T> };
 
 export const GOOGLE_BUDGET_PATH = "/admin/maps/google-budget";
-export const GOOGLE_BUDGET_DEFAULTS: Readonly<GoogleBudgetInput> = { dailyLimit: 2000, quotesPerDay: 1400 };
+export const GOOGLE_BUDGET_DEFAULTS: Readonly<GoogleBudgetInput> = { dailyLimit: 2000, quotesPerDay: 1000 } /* route-eta-2026-12-01: 1,000 prices / 1,000 road lines */;
 /** openapi.yaml GoogleRoutesBudgetCommand: dailyLimit 100..100000, quotesPerDay 0..dailyLimit. */
 export const DAILY_LIMIT_RANGE: readonly [number, number] = [100, 100000];
 

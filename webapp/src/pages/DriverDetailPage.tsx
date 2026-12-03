@@ -7,6 +7,7 @@ import { INCIDENTS_OF_DRIVER_LIST } from "../live/incidents";
 import { LiveDriverPreferences } from "../live/LiveProfileData";
 import { LivePayoutHold } from "../live/LivePayoutHold";
 import { LiveSessions } from "../live/LiveSessions";
+import { LiveBiometricDevices } from "../live/LiveBiometricDevices";
 import { LiveDriverCountry } from "../live/LiveDriverCountry";
 import { LiveUnlockSignIn } from "../live/LiveUnlockSignIn";
 import { LiveBlockedPairs } from "../live/LiveBlockedPairs";
@@ -486,6 +487,8 @@ export function DriverDetailPage() {
             {liveData ? <LiveUnlockSignIn kind="driver" id={driver.id} phone={revealed?.phone ?? null} /> : null}
             {/* v0.18.149 (owner G12 Q6): the driver's signed-in phones, signed out one or all with a reason. */}
             {liveData ? <LiveSessions kind="driver" id={driver.id} /> : null}
+            {/* v0.18.189 (contract.json#biometricSignIn.admin): the driver's Face ID phones, revoked one or all with a reason. */}
+            {liveData ? <LiveBiometricDevices kind="driver" id={driver.id} /> : null}
             {liveData ? <LiveBlockedPairs person={{ driverId: driver.id }} /> : null}
             <section className="fd-box">
               <h3>{tr("This month")}</h3>

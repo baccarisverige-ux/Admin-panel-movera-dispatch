@@ -16,11 +16,18 @@ export const RECALL_RANGES: Readonly<Record<keyof Recall, [number, number]>> = L
 /**
  * v0.18.171 (contract.json#googleRoadLines.setting; owner 2026-11-27 "Google on key screens", cap 4 calls per trip
  * including the quote): DispatchDocument.liveTraffic.roadLines { on, maxCallsPerTrip }. Not set: on follows
- * liveTraffic.on, maxCallsPerTrip 4. The admin may only lower the cap (1..4). The admin itself makes no Google call.
+ * liveTraffic.on, maxCallsPerTrip 20 (Fable round 6: the safety ceiling, 10..50). The admin itself makes no Google call.
  */
-export type RoadLines = { on: boolean; maxCallsPerTrip: number };
-export const ROAD_LINES_MAX_CALLS: readonly [number, number] = [1, 4];
-export const ROAD_LINES_DEFAULT_MAX_CALLS = 4;
+/** route-eta-2026-12-01 (owner 2026-12-01 "More Google calls"): re-routes per trip (0..20, default 8), under the safety ceiling maxCallsPerTrip. */
+export type RoadLines = { on: boolean; maxCallsPerTrip: number; reroutesPerTrip?: number };
+export const REROUTES_RANGE: readonly [number, number] = [0, 20];
+export const REROUTES_DEFAULT = 8;
+export const reroutesOf = (rl: RoadLines): number => rl.reroutesPerTrip ?? REROUTES_DEFAULT;
+export const clampReroutes = (v: number): number => Math.min(REROUTES_RANGE[1], Math.max(REROUTES_RANGE[0], Math.round(v)));
+const reroutesInRange = (v: unknown): number | undefined => (typeof v === "number" && Number.isInteger(v) && v >= REROUTES_RANGE[0] && v <= REROUTES_RANGE[1] ? v : undefined);
+/** Fable round 6 (contract.json#googleRoadLines.setting): the trip's safety ceiling on all Google calls, 10..50, default 20. */
+export const ROAD_LINES_MAX_CALLS: readonly [number, number] = [10, 50];
+export const ROAD_LINES_DEFAULT_MAX_CALLS = 20;
 export type LiveTraffic = { on: boolean; roadLines?: RoadLines } & Recall;
 
 /** What the zone's road lines use now: its own value, else on = live traffic on, at most 4 calls. */
@@ -28,9 +35,10 @@ export function roadLinesOf(lt: Pick<LiveTraffic, "on" | "roadLines">): RoadLine
   return lt.roadLines ?? { on: lt.on, maxCallsPerTrip: ROAD_LINES_DEFAULT_MAX_CALLS };
 }
 
+/** Fable round 7: a stored value outside 10..50 (an old 1-4 included) reads as the default ceiling 20. */
 const callsInRange = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= ROAD_LINES_MAX_CALLS[0] && v <= ROAD_LINES_MAX_CALLS[1] ? v : ROAD_LINES_DEFAULT_MAX_CALLS);
 
-/** Clamps an admin entry into 1..4 (4 is the maximum: it can never be raised). */
+/** Clamps an admin entry of the safety ceiling into 10..50. */
 export const clampCallsPerTrip = (v: number): number => Math.min(ROAD_LINES_MAX_CALLS[1], Math.max(ROAD_LINES_MAX_CALLS[0], Math.round(v)));
 
 export const liveTrafficDefault = (country: string | null | undefined): boolean => country != null && LIVE_TRAFFIC_DEFAULT_ON.includes(country);
@@ -50,6 +58,6 @@ export function liveTrafficFromDoc(doc: unknown): ZoneDispatch["liveTraffic"] {
   const lt = (doc as { liveTraffic?: Record<string, unknown> } | null)?.liveTraffic;
   if (typeof lt?.["on"] !== "boolean") return undefined;
   const rl = lt["roadLines"] as Record<string, unknown> | undefined;
-  const roadLines = rl && typeof rl === "object" ? { roadLines: { on: typeof rl["on"] === "boolean" ? (rl["on"] as boolean) : (lt["on"] as boolean), maxCallsPerTrip: callsInRange(rl["maxCallsPerTrip"]) } } : {};
+  const roadLines = rl && typeof rl === "object" ? { roadLines: { on: typeof rl["on"] === "boolean" ? (rl["on"] as boolean) : (lt["on"] as boolean), maxCallsPerTrip: callsInRange(rl["maxCallsPerTrip"]), ...(reroutesInRange(rl["reroutesPerTrip"]) !== undefined ? { reroutesPerTrip: reroutesInRange(rl["reroutesPerTrip"]) } : {}) } } : {};
   return { ...roadLines, on: lt["on"] as boolean, offRouteMeters: inRange("offRouteMeters", lt["offRouteMeters"]), offRouteSeconds: inRange("offRouteSeconds", lt["offRouteSeconds"]), behindMinutes: inRange("behindMinutes", lt["behindMinutes"]) };
 }

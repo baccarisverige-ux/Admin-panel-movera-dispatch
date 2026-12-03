@@ -2,7 +2,7 @@ import type { DemoRecord } from "../api/seed.ts";
 import { isOnline } from "../api/presence.ts";
 import { zoneById } from "../markets/markets.ts";
 import { along, tripRoute, type TripRoute } from "./route.ts";
-import { isLiveData, liveDriverOf } from "../live/realData.ts";
+import { isLiveData, liveDriverOf, liveTripOf } from "../live/realData.ts";
 import { tr } from "../i18n/index.ts";
 
 export type LiveState = "free" | "pickup" | "trip" | "stale" | "sos";
@@ -105,7 +105,8 @@ export function liveDrivers(
       const route = withTrip ? tripRoute(zone.center, seed, zone.kind === "airport") : null;
       // Drivers advance along their route a little every tick and start over when they arrive.
       const progress = route ? (0.08 + (((seed >>> 11) % 60) / 100) + tick * (state === "pickup" ? 0.012 : 0.006)) % 0.92 : 0;
-      if (route) [lat, lng] = along(state === "pickup" ? route.approach : route.path, progress).point;
+      const on = route ? along(state === "pickup" ? route.approach : route.path, progress) : null;
+      if (on) [lat, lng] = on.point;
       const vehicle = vehicles.find((row) => row.driverId === driver.id);
       const trip = state === "trip" || state === "pickup" || state === "sos"
         ? trips.find((row) => row.driverId === driver.id && ACTIVE_TRIP.has(row.status)) ?? trips.find((row) => row.driverId === driver.id)
@@ -162,10 +163,22 @@ function serverDrivers(drivers: readonly DemoRecord[], vehicles: readonly DemoRe
       vehicle: vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() || null : null,
       plate: vehicle?.plate ?? null,
       tripId: live.activeTripId ?? trip?.id ?? null,
-      route: null,
+      // route-eta-2026-12-01 (owner "the ADMIN panel too"): the trip's server road lines when the trip read carried them
+      // (GET /admin/trips/{id}); never a straight line (no road line: no route).
+      route: roadRouteOf(trip),
       progress: 0,
       goingOffline: live.onlineStatus === "on_trip" && live.offlineAfterTrip === true,
       nextTripsOff: live.onlineStatus === "on_trip" && live.nextTripsOff === true,
     }];
   });
+}
+
+/** route-eta-2026-12-01: a dashboard route from the server's road lines only (more than 2 points), else null. */
+export function roadRouteOf(trip: DemoRecord | undefined): TripRoute | null {
+  const facts = trip ? liveTripOf(trip) : null;
+  const path = facts?.routeLine ?? [];
+  if (!facts || path.length <= 2) return null;
+  const leg = facts.legLine;
+  const approach = leg && leg.target === "pickup" && leg.points.length > 2 ? leg.points : [];
+  return { pickup: [facts.pickup.lat, facts.pickup.lng], dropoff: [facts.dropoff.lat, facts.dropoff.lng], path, approach };
 }

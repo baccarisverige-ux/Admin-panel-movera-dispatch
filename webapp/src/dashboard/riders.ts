@@ -26,7 +26,7 @@ export type RideRequest = {
 /** A ride whose driver accepted an admin offer a moment ago: still shown under the waiting riders, apart. */
 export type OnTheWay = RideRequest & { driverId: string; driverName: string; acceptedAt: string };
 
-export type Candidate = { driver: LiveDriver; km: number; etaMin: number; categoryOk: boolean };
+export type Candidate = { driver: LiveDriver; km: number; etaMin: number | null; categoryOk: boolean };
 
 export type RiderCounts = { online: number; onTrip: number; beingPickedUp: number; waiting: number; longWait: number };
 
@@ -135,7 +135,9 @@ export function candidatesFor(request: RideRequest, drivers: readonly LiveDriver
     .filter((driver) => driver.state === "free")
     .map((driver) => {
       const km = distanceKm([driver.lat, driver.lng], request.at);
-      return { driver, km: Math.round(km * 10) / 10, etaMin: Math.max(1, Math.round((km / 24) * 60)), categoryOk: categoriesOf(driver.id).includes(request.category) };
+      // Review round 3 (route-eta-2026-12-01): the live panel shows km only; minutes from 24 km/h client math exist only
+      // in the demo (no server ETA for a driver who has not accepted).
+      return { driver, km: Math.round(km * 10) / 10, etaMin: isLiveData() ? null : Math.max(1, Math.round((km / 24) * 60)), categoryOk: categoriesOf(driver.id).includes(request.category) };
     })
     .sort((a, b) => Number(b.categoryOk) - Number(a.categoryOk) || a.km - b.km);
 }
