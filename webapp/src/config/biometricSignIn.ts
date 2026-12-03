@@ -8,8 +8,8 @@ import { tr } from "../i18n/core.ts";
  */
 /** v0.18.195 (owner 2026-12-02): + askScreen (the Face ID choice screen, default on) and invitePush (the one-time push, default off). */
 /** Owner 2026-12-02 answer 3: + askAgainDays ("Ställ in senare" asks once more after these days; default 30, 7-180). */
-export type BiometricSignIn = { enabled: boolean; maxAgeDays: number | null; askScreen: boolean; invitePush: boolean; askAgainDays: number; autoScan: boolean };
-export const BIOMETRIC_SIGN_IN_DEFAULT: BiometricSignIn = { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true };
+export type BiometricSignIn = { enabled: boolean; maxAgeDays: number | null; askScreen: boolean; invitePush: boolean; askAgainDays: number; autoScan: boolean; keepAfterSignOut: boolean };
+export const BIOMETRIC_SIGN_IN_DEFAULT: BiometricSignIn = { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true };
 export const BIOMETRIC_MAX_AGE = { min: 1, max: 365 } as const;
 export const BIOMETRIC_ASK_AGAIN = { min: 7, max: 180 } as const;
 
@@ -19,7 +19,7 @@ const ageOk = (value: unknown): value is number => typeof value === "number" && 
 
 /** The stored block; anything missing or wrong is the default (the server reads it the same way). */
 export function biometricSignInOf(raw: unknown): BiometricSignIn {
-  const value = (raw && typeof raw === "object" ? raw : {}) as { enabled?: unknown; maxAgeDays?: unknown; askScreen?: unknown; invitePush?: unknown; askAgainDays?: unknown; autoScan?: unknown };
+  const value = (raw && typeof raw === "object" ? raw : {}) as { enabled?: unknown; maxAgeDays?: unknown; askScreen?: unknown; invitePush?: unknown; askAgainDays?: unknown; autoScan?: unknown; keepAfterSignOut?: unknown };
   return {
     enabled: typeof value.enabled === "boolean" ? value.enabled : BIOMETRIC_SIGN_IN_DEFAULT.enabled,
     maxAgeDays: ageOk(value.maxAgeDays) ? value.maxAgeDays : null,
@@ -28,6 +28,8 @@ export function biometricSignInOf(raw: unknown): BiometricSignIn {
     askAgainDays: askAgainOk(value.askAgainDays) ? value.askAgainDays : BIOMETRIC_SIGN_IN_DEFAULT.askAgainDays,
     // Owner 2026-12-02 "Yes, automatic": the scan starts by itself on the sign-in screen.
     autoScan: typeof value.autoScan === "boolean" ? value.autoScan : BIOMETRIC_SIGN_IN_DEFAULT.autoScan,
+    // v0.18.199 (owner 2026-12-03 "Keep Face ID after logout"): a plain sign-out keeps the phone's Face ID.
+    keepAfterSignOut: typeof value.keepAfterSignOut === "boolean" ? value.keepAfterSignOut : BIOMETRIC_SIGN_IN_DEFAULT.keepAfterSignOut,
   };
 }
 
@@ -49,5 +51,6 @@ export function biometricSignInLines(before: BiometricSignIn, after: BiometricSi
   if (before.invitePush !== after.invitePush) lines.push(tr("Face ID push to existing accounts: {0} → {1}", [tr(before.invitePush ? "on" : "off"), tr(after.invitePush ? "on" : "off")]));
   if (before.askAgainDays !== after.askAgainDays) lines.push(tr("Ask again after: {0} → {1}", [tr("{0} days", [before.askAgainDays]), tr("{0} days", [after.askAgainDays])]));
   if (before.autoScan !== after.autoScan) lines.push(tr("Start Face ID automatically: {0} → {1}", [tr(before.autoScan ? "on" : "off"), tr(after.autoScan ? "on" : "off")]));
+  if (before.keepAfterSignOut !== after.keepAfterSignOut) lines.push(tr("Keep Face ID after logging out: {0} → {1}", [tr(before.keepAfterSignOut ? "on" : "off"), tr(after.keepAfterSignOut ? "on" : "off")]));
   return lines;
 }

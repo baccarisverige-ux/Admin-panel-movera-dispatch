@@ -27,19 +27,19 @@ const C = JSON.parse(src("../../../contracts/contract.json")) as Bio;
 test("defaults and range are the contract's (on, no limit; 1-365)", () => {
   assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C.configDefaults.biometricSignIn);
   assert.deepEqual([BIOMETRIC_MAX_AGE.min, BIOMETRIC_MAX_AGE.max], C.biometricSignIn.maxAgeDaysRange);
-  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
-  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }), { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
-  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
-  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }).length, 1);
-  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }), []);
+  assert.deepEqual(biometricSignInOf(undefined), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
+  assert.deepEqual(biometricSignInOf({ enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true }), { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
+  assert.deepEqual(biometricSignInOf({ enabled: "no", maxAgeDays: 0 }), { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: 400, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true }).length, 1);
+  assert.deepEqual(biometricSignInIssues("Sweden", { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true }), []);
 });
 
 test("save dialog lines and the document written (only when not the default, or already stored)", () => {
-  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }, { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
+  assert.deepEqual(biometricSignInLines({ enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true }, { enabled: false, maxAgeDays: 30, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true }), ["Face ID sign-in: on → off", "Days without SMS: no limit → 30 days"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } }, null)["biometricSignIn"], undefined);
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } }, { biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true } })["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true });
+  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true } }, null)["biometricSignIn"], undefined);
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true } }, null)["biometricSignIn"], { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true } }, { biometricSignIn: { enabled: false, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true } })["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
   assert.ok((COUNTRY_RULES_PANEL_KEYS as readonly string[]).includes("biometricSignIn"));
   assert.ok((COUNTRY_WIDE_FIELDS as readonly string[]).includes("biometricSignIn") && (PRICING_FIELDS as readonly string[]).includes("biometricSignIn"));
   assert.match(src("../pricing/CountryExtrasPanel.tsx"), /<BiometricSignInCard /);
@@ -105,10 +105,10 @@ test("askScreen + invitePush: defaults, save lines, the document written, the ca
   assert.deepEqual(BIOMETRIC_SIGN_IN_DEFAULT, C3.configDefaults.biometricSignIn);
   assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.askScreen, true);
   assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.invitePush, false);
-  assert.deepEqual(biometricSignInOf({ askScreen: false, invitePush: true }), { enabled: true, maxAgeDays: null, askScreen: false, invitePush: true, askAgainDays: 30, autoScan: true });
+  assert.deepEqual(biometricSignInOf({ askScreen: false, invitePush: true }), { enabled: true, maxAgeDays: null, askScreen: false, invitePush: true, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
   assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, askScreen: false, invitePush: true }), ["Face ID question screen: on → off", "Face ID push to existing accounts: off → on"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, invitePush: true } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: true, askAgainDays: 30, autoScan: true });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, invitePush: true } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: true, askAgainDays: 30, autoScan: true, keepAfterSignOut: true });
   const card = src("../pricing/BiometricSignInCard.tsx");
   assert.match(card, /biometric-ask-screen/);
   assert.match(card, /biometric-invite-push/);
@@ -138,7 +138,7 @@ test("askAgainDays: default 30, 7-180, save line, the document written, the card
   assert.equal(biometricSignInIssues("Sweden", { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 180 }).length, 0);
   assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 60 }), ["Ask again after: 30 days → 60 days"]);
   const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 60 } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 60, autoScan: true });
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, askAgainDays: 60 } }, null)["biometricSignIn"], { enabled: true, maxAgeDays: null, askScreen: true, invitePush: false, askAgainDays: 60, autoScan: true, keepAfterSignOut: true });
   const card = src("../pricing/BiometricSignInCard.tsx");
   assert.match(card, /biometric-ask-again-days/);
   assert.match(card, /tips\.biometricSignIn\.askAgainDays/);
@@ -176,4 +176,24 @@ test("Send now tooltip covers Face ID off", () => {
   const card = src("../pricing/BiometricSignInCard.tsx");
   assert.match(card, /Turn Face ID sign-in on and save first\./);
   assert.match(card, /!saved\.enabled \? tr\("Turn Face ID sign-in on and save first\."\)/);
+});
+
+// v0.18.199 (owner 2026-12-03 "Keep Face ID after logout"; contract biometricSignIn.keepAfterSignOut): the switch
+// "Keep Face ID after logging out" in the Face ID card, default on, saved with the country rules (reason + audit).
+test("v0.18.199 keepAfterSignOut switch: default on, read, saved, texts sv / fr / en", () => {
+  assert.equal(BIOMETRIC_SIGN_IN_DEFAULT.keepAfterSignOut, true);
+  assert.equal(biometricSignInOf(undefined).keepAfterSignOut, true);
+  assert.equal(biometricSignInOf({ keepAfterSignOut: false }).keepAfterSignOut, false);
+  assert.equal(biometricSignInOf({ keepAfterSignOut: "no" }).keepAfterSignOut, true);
+  assert.deepEqual(biometricSignInLines(BIOMETRIC_SIGN_IN_DEFAULT, { ...BIOMETRIC_SIGN_IN_DEFAULT, keepAfterSignOut: false }), ["Keep Face ID after logging out: on → off"]);
+  const input = { tips: [], raiseSteps: [], driverBonus: { defaultLimit: 0, hardMax: 0 } };
+  assert.equal((countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT, keepAfterSignOut: false } }, null)["biometricSignIn"] as { keepAfterSignOut: boolean }).keepAfterSignOut, false);
+  assert.equal(countryRulesOf("SE", "SEK", { ...input, biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT } }, null)["biometricSignIn"], undefined);
+  assert.match(src("../pricing/BiometricSignInCard.tsx"), /data-testid="biometric-keep-after-sign-out"/);
+  assert.match(src("../ui/settingInfo/tips.ts"), /"tips\.biometricSignIn\.keepAfterSignOut"/);
+  const key = "Keep Face ID after logging out";
+  assert.equal(enC78Biometric[key], key);
+  assert.equal((sv as Record<string, string>)[key], "Behåll Face ID efter utloggning");
+  assert.equal((fr as Record<string, string>)[key], "Garder Face ID après la déconnexion");
+  assert.equal((en as Record<string, string>)[key], key);
 });

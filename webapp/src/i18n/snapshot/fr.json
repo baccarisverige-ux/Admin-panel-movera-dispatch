@@ -9773,6 +9773,8 @@
 ["Ask again after (days)","Redemander après (jours)"],
 ["Ask again after: {0} → {1}","Redemander après : {0} → {1}"],
 ["{0} Face ID: ask again after must be a whole number of days from {1} to {2}.","{0} Face ID : redemander après doit être un nombre entier de jours de {1} à {2}."],
+["Keep Face ID after logging out","Garder Face ID après la déconnexion"],
+["Keep Face ID after logging out: {0} → {1}","Garder Face ID après la déconnexion : {0} → {1}"],
 ["Start Face ID automatically","Lancer Face ID automatiquement"],
 ["Start Face ID automatically: {0} → {1}","Lancer Face ID automatiquement : {0} → {1}"],
 ["Sent once to each rider and driver whose phone can use Face ID and who has not turned it on or said no. Never between 21:00 and 08:00: nothing is sent by itself later, so press Send now again in the daytime to reach the people skipped.","Envoyée une fois à chaque passager et chauffeur dont le téléphone peut utiliser Face ID et qui ne l'a pas activé ni refusé. Jamais entre 21:00 et 08:00 : rien n'est envoyé ensuite tout seul, appuyez donc de nouveau sur Envoyer maintenant dans la journée pour toucher les personnes sautées."],
