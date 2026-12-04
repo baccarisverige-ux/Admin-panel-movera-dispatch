@@ -1,4 +1,5 @@
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
+import { busyLabelOf } from "../dispatch/busyLabel.ts";
 import { marketOfZone, type MarketId } from "../markets/markets.ts";
 import { liveLocationOf } from "../dispatch/rules/liveLocation.ts";
 import { raiseCap } from "../dispatch/rules.ts";
@@ -363,6 +364,8 @@ export function riderAppConfig(zoneId: string, state: AppConfigState) {
     liveLocation: liveLocationOf(base.zone),
     // v0.18.192 (contract.json#searchingSheet.setting): the searching sheet cards of the zone.
     searchingSheet: searchingSheetOf(base.zone.searchingSheet),
+    // v0.18.200 (contract.json#busyCategory.setting): the busy pill on Choose your ride.
+    busyLabel: busyLabelOf(base.zone.busyLabel),
     // v0.18.155 (contract.json#driverProfile.setting): the zone's Dispatch › Safety switches.
     driverProfile: { on: base.zone.driverProfile?.on ?? CONFIG_DEFAULTS.driverProfileOn, reviews: base.zone.driverProfile?.reviews ?? CONFIG_DEFAULTS.driverReviewsOn },
     crashReports: crashReportsOf(base.zone, "rider"),

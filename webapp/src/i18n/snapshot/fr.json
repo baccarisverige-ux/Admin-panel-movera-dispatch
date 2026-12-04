@@ -9905,4 +9905,13 @@
 ["Name and phone shown","Nom et téléphone affichés"],
 ["View log","Journal des consultations"],
 ["Keep the view log (days)","Conserver le journal (jours)"],
-["Off: the app stops sending to Sentry the next time it starts or is opened again.","Désactivé : l’app arrête d’envoyer à Sentry au prochain démarrage ou retour dans l’app."]]
+["Off: the app stops sending to Sentry the next time it starts or is opened again.","Désactivé : l’app arrête d’envoyer à Sentry au prochain démarrage ou retour dans l’app."],
+["Busy on Choose your ride","Occupé sur Choisir la course"],
+["A category with no free driver right now shows a small grey pill where the time was. The rider can still choose and book it.","Une catégorie sans chauffeur libre en ce moment affiche une petite pastille grise à la place de l'heure. Le passager peut quand même la choisir et la réserver."],
+["Show Busy on Choose your ride","Afficher Occupé sur Choisir la course"],
+["Off: no pill; the row looks as before.","Désactivé : pas de pastille ; la ligne reste comme avant."],
+["Busy text ({0})","Texte occupé ({0})"],
+["Busy text (Svenska)","Texte occupé (Svenska)"],
+["Busy text (Français)","Texte occupé (Français)"],
+["Busy text (English)","Texte occupé (English)"],
+["Busy on Choose your ride could not be read from the server for this zone. Reload the page and try again.","Occupé sur Choisir la course n'a pas pu être lu depuis le serveur pour cette zone. Rechargez la page et réessayez."]]

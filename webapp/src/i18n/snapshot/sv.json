@@ -9905,4 +9905,13 @@
 ["Name and phone shown","Namn och telefon visade"],
 ["View log","Visningslogg"],
 ["Keep the view log (days)","Spara visningsloggen (dagar)"],
-["Off: the app stops sending to Sentry the next time it starts or is opened again.","Av: appen slutar skicka till Sentry nästa gång den startar eller öppnas igen."]]
+["Off: the app stops sending to Sentry the next time it starts or is opened again.","Av: appen slutar skicka till Sentry nästa gång den startar eller öppnas igen."],
+["Busy on Choose your ride","Upptagen på Välj resa"],
+["A category with no free driver right now shows a small grey pill where the time was. The rider can still choose and book it.","En kategori utan ledig förare just nu visar en liten grå etikett där tiden stod. Resenären kan ändå välja och boka den."],
+["Show Busy on Choose your ride","Visa Upptagen på Välj resa"],
+["Off: no pill; the row looks as before.","Av: ingen etikett; raden ser ut som förut."],
+["Busy text ({0})","Text för upptagen ({0})"],
+["Busy text (Svenska)","Text för upptagen (Svenska)"],
+["Busy text (Français)","Text för upptagen (Français)"],
+["Busy text (English)","Text för upptagen (English)"],
+["Busy on Choose your ride could not be read from the server for this zone. Reload the page and try again.","Upptagen på Välj resa kunde inte läsas från servern för den här zonen. Ladda om sidan och försök igen."]]

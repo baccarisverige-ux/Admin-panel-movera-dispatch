@@ -541,6 +541,12 @@ export type ZoneDispatch = {
    */
   searchingSheet?: import("../searchingSheet.ts").SearchingSheet;
   /**
+   * v0.18.200 (owner 2026-12-03 "Busy but still can book"; contract.json#busyCategory.setting): the grey busy pill on
+   * the rider's Choose your ride (switch, text sv/fr/en). Dispatch › Safety. Sent as the rider document's busyLabel.
+   * Optional so rules saved before it still load (the defaults then).
+   */
+  busyLabel?: import("../busyLabel.ts").BusyLabel;
+  /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.
    */

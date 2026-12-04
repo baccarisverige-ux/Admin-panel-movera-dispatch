@@ -22,7 +22,7 @@ const ZONE = readFileSync(new URL("../dispatch/ZoneSettings.tsx", import.meta.ur
 const TRIP_PAGE = readFileSync(new URL("../pages/TripPage.tsx", import.meta.url), "utf8");
 
 test("the admin carries contract 0.18.186 and the owner's ladder defaults (Premium = add price)", () => {
-  assert.equal(C.version, "0.18.199");
+  assert.equal(C.version, "0.18.200");
   const d = upgradeOfferDefault();
   assert.deepEqual(d, { on: true, validitySeconds: 30, ladder: { economy: "priority", comfort: "premium", xl: "raise", child_seat: "raise", premium: "raise" } });
   assert.equal(upgradeStepOf(d, "electric"), "next");

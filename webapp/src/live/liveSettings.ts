@@ -1,4 +1,5 @@
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
+import { busyLabelOf } from "../dispatch/busyLabel.ts";
 /**
  * The demo's Pricing, Dispatch, Settings and Tips & limits against the Movera server (contract v0.8.0 settings flow).
  * Reading a slice loads the server's drafts of every zone and of each country's Standard into the demo store;
@@ -719,6 +720,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (JSON.stringify(liveLocationOf(next)) !== JSON.stringify(liveLocationOf(was))) throw new Error("Live location could not be read from the server for this zone. Reload the page and try again.");
       // v0.18.192: the same for the searching sheet cards (rider document).
       if (JSON.stringify(searchingSheetOf(next.searchingSheet)) !== JSON.stringify(searchingSheetOf(was.searchingSheet))) throw new Error("Searching sheet cards could not be read from the server for this zone. Reload the page and try again.");
+      // v0.18.200: the same for the busy pill setting (rider document).
+      if (JSON.stringify(busyLabelOf(next.busyLabel)) !== JSON.stringify(busyLabelOf(was.busyLabel))) throw new Error("Busy on Choose your ride could not be read from the server for this zone. Reload the page and try again.");
     }
     slices.set(DISPATCH_KEY, book);
     const state = stateWith({ dispatch: book });

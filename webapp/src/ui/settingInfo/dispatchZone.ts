@@ -378,6 +378,15 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Swedish: Din trygghet / Kolla registreringsnummer och förarens namn. / Säkerhet (and the other cards).", "Button sv: Säkerhet; fr: Sécurité; en: Safety.",
     "A long title is cut in the app; keep it short.",
   ),
+  // v0.18.200 (owner 2026-12-03 "Busy but still can book"; contract.json#busyCategory.admin): Dispatch › Safety "Busy on Choose your ride".
+  "dispatch.busyLabel.on": t("When a category has no free driver right now, the rider's Choose your ride shows a small grey pill with the busy text where the time was. The row stays selectable and bookable; the search runs as normal. Rides booked for later never show it.", ZONE_RIDER, "On or off.",
+    "On.", "On: Movera XL with no free driver shows 'Upptagen' instead of '18:22 · 1 min'.",
+    "Off: no pill; the time line stays empty as before.",
+  ),
+  "dispatch.busyLabel.text": t("The busy pill text in each app language. An empty text keeps the default text.", ZONE_RIDER, "1-24 characters.",
+    "Upptagen / Occupé / Busy.", "Swedish: Upptagen; French: Occupé; English: Busy.",
+    "Keep it to one short word: the pill is small.",
+  ),
   "dispatch.zone.adjustPickupBannerFrom": t(
     "On the searching screen and while the driver drives to the pickup (not once the driver has arrived), the rider app shows Adjust pickup when the rider's GPS is farther than this from the pickup. One tap moves the pickup there (while searching any distance; after accept only within the zone's pickup move limit).",
     ZONE_RIDER,

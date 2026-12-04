@@ -209,6 +209,14 @@
       }
     ]
   },
+  "busyLabel": {
+    "on": true,
+    "text": {
+      "sv": "Upptagen",
+      "fr": "Occupé",
+      "en": "Busy"
+    }
+  },
   "driverProfile": {
     "on": true,
     "reviews": false
