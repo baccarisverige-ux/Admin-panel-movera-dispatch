@@ -18,4 +18,12 @@ export const enC81Sentry = {
   "View log": "View log",
   "Keep the view log (days)": "Keep the view log (days)",
   "Off: the app stops sending to Sentry the next time it starts or is opened again.": "Off: the app stops sending to Sentry the next time it starts or is opened again.",
+  // v0.18.201 (contract.json#sentryTest.texts): the test event and "Send network errors".
+  "Send test event": "Send test event",
+  "Waiting for the test event…": "Waiting for the test event…",
+  "Test event arrived": "Test event arrived",
+  "No test event yet. The app must be open with Sentry on and its DSN set.": "No test event yet. The app must be open with Sentry on and its DSN set.",
+  "Turn Sentry on for the app first.": "Turn Sentry on for the app first.",
+  "Send network errors": "Send network errors",
+  "Sentry: send a test event (owner only)": "Sentry: send a test event (owner only)",
 };

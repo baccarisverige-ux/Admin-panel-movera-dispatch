@@ -4,8 +4,8 @@ import { AdminProviders } from "./api/AdminApiContext";
 import { App } from "./App";
 import { restoreDeepLink } from "./ui/deepLink";
 import { AdminErrorBoundary } from "./errors/AdminErrorBoundary";
-import { installAdminTrace } from "./errors/adminTrace";
-import { recheckAdminSentry, startAdminSentry, SENTRY_SWITCH_PATH } from "./errors/sentry";
+import { adminTrace, installAdminTrace } from "./errors/adminTrace";
+import { parseSwitchAnswer, recheckAdminSentry, reportAdminNetError, startAdminSentry, SENTRY_SWITCH_PATH } from "./errors/sentry";
 import { liveBaseUrl } from "./live/format";
 // C12 (audit A16 S4): Inter and Poppins from the app itself, no Google Fonts call (same files, weights, ranges).
 import "./styles/fonts/fonts.css";
@@ -45,11 +45,13 @@ const sentryDeps = {
   readSwitch: async () => {
     const res = await fetch(`${liveBaseUrl(import.meta.env.VITE_ADMIN_API).replace(/\/$/, "")}/api/v1${SENTRY_SWITCH_PATH}`);
     if (!res.ok) return null;
-    const body = (await res.json()) as { on?: unknown };
-    return body.on === true;
+    // v0.18.201 (contract.json#sentryTest.switch): { on, netErrors?, testId? }.
+    return parseSwitchAnswer(await res.json());
   },
   load: () => import("@sentry/react"),
 };
+// v0.18.201 (contract.json#sentryTest.netErrors): failed admin API calls, only while the switch says netErrors.
+adminTrace.netErrorHook = reportAdminNetError;
 void startAdminSentry(sentryDeps);
 // Off must be quick: the switch is read again whenever the tab becomes visible.
 document.addEventListener("visibilitychange", () => {
