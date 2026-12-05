@@ -244,6 +244,8 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     ...n2Parts(zone, base),
     // v0.18.163 (contract.json#liveTraffic.setting): only once the admin set it (else the country default on the server).
     ...(zone.liveTraffic ? { liveTraffic: { ...zone.liveTraffic } } : {}),
+    // v0.18.203 (contract.json#livePickupEta.setting): only once the admin set it (else off on the server).
+    ...(zone.livePickupEta ? { livePickupEta: { ...zone.livePickupEta } } : {}),
     waiting: zone.waiting.map((step) => ({ id: step.id, kind: step.kind, on: step.on, afterMin: step.afterMin, message: step.message, extraMin: step.extraMin ?? null })),
     // v0.18.6 (owner G4-E4): the rider raise limit; publishing it also writes the zone's rider app config (server).
     raisePrice: { maxFactor: zone.raisePrice.maxFactor },

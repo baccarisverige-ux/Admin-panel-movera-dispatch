@@ -6,6 +6,7 @@ import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
  * this part: dispatch/rules.ts needs it; the save / publish code stays in the lazily loaded live chunk).
  */
 import { liveTrafficFromDoc } from "../dispatch/rules/liveTraffic.ts";
+import { livePickupEtaFromDoc } from "../dispatch/rules/livePickupEta.ts";
 import { liveLocationOf } from "../dispatch/rules/liveLocation.ts";
 import { completeBookingWindow, completeEarlyEnd, RIDE_CHECK_LIMITS, rideCheckDefault, type ZoneDispatch } from "../dispatch/rules.ts";
 import { completeOfferCard } from "../dispatch/offers.ts";
@@ -54,6 +55,10 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     const traffic = liveTrafficFromDoc(doc);
     if (traffic) zone.liveTraffic = traffic;
     else delete zone.liveTraffic;
+    // v0.18.203 (contract.json#livePickupEta.setting): set in the document, else not set (off).
+    const liveEta = livePickupEtaFromDoc(doc);
+    if (liveEta) zone.livePickupEta = liveEta;
+    else delete zone.livePickupEta;
     const nd = raw.noDriverNearby;
     zone.noDriverNearby = {
       on: typeof nd?.on === "boolean" ? nd.on : zone.noDriverNearby.on,

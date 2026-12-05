@@ -139,7 +139,7 @@ const ENTRIES: Entry[] = [
   {
     schema: "DispatchDocument",
     built: dispatchDocumentOf(liveRules(emptyDispatchBook(), ZONE), ZONE, null),
-    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines"],
+    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds"],
     kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds"],
     save: merge,
   },
@@ -158,6 +158,8 @@ const ENTRIES: Entry[] = [
     built: riderAppConfig(ZONE, appState) as unknown as Doc,
     writers: RIDER_WRITERS,
     kept: [
+      // v0.18.203 (contract.json#livePickupEta.riderConfig): served by the server from the dispatch switch; a stored value is kept as is.
+      "features.livePickupEta",
       "currency", "timeZone", "country", "catalog", "catalog.categories", "tips", "raiseSteps", "promoCap", "pickupFee", "pickupFee.byCategory",
       "booking.reservationsOn", "cancelFees.driverSharePct", "cancelFees.earlyEnd", "waiting", "waiting.freeWaitMin", "waiting.perMin",
       "waiting.noShowAfterMin", "waiting.noShowFee", "waiting.byCategory", "waiting.cancelAfterArrivedIsNoShow", "waiting.farPickup",

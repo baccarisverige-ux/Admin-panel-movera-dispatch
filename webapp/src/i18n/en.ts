@@ -102,6 +102,7 @@ import { enC80SearchingSheet } from "./en/c80-searching-sheet.ts";
 import { enC81Sentry } from "./en/c81-sentry.ts";
 import { enC82BusyLabel } from "./en/c82-busy-label.ts";
 import { enC83MoveraMessages } from "./en/c83-movera-messages.ts";
+import { enC84LivePickupEta } from "./en/c84-live-pickup-eta.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
@@ -212,6 +213,7 @@ export const en = {
   ...enC81Sentry,
   ...enC82BusyLabel,
   ...enC83MoveraMessages,
+  ...enC84LivePickupEta,
 } as const;
 
 export type MessageKey = keyof typeof en;
