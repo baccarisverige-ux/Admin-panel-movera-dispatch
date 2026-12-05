@@ -9,6 +9,7 @@ import { tr, trx } from "../../i18n/core.ts";
 import { type OfferMode, type ReservationStep, RIDE_TYPES, PICKUP_MOVE_MAX_METERS, RESERVATION_STEP_LABEL, BOOKING_WINDOW_DEFAULT, BOOKING_LIMITS, MAX_TRIP_KM_LIMIT, BOOKING_LABELS, type ReservationRules, type ZoneDispatch, type CountryDispatch, type DriverGroup, arrivedDistanceIssues } from "./model.ts";
 import { raiseCap, countryOfZone, rideCheckIssues } from "./defaults.ts";
 import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
+import { livePickupEtaProblems } from "./livePickupEta.ts";
 
 /** Dispatch rules, part: Save checks and the reservation timeline (was rules.ts lines 957–1206). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Problems that stop a save. Empty means the rules are fine. */
@@ -36,6 +37,8 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (validRaiseFactor(zone.raisePrice.maxFactor) === null) issues.push("Rider raise limit: must be 1× to 3× the booked price.");
   // v0.18.186: the upgrade offer validity and ladder.
   if (zone.upgradeOffer) issues.push(...upgradeIssues(zone.upgradeOffer));
+  // v0.18.204 (contract.json#livePickupEta.setting): ranges and stale > poll (the server answers 400 invalid_document).
+  issues.push(...livePickupEtaProblems(zone).map((p) => p.message));
   issues.push(...exclusiveReasonIssues(zone.exclusiveReasons));
   issues.push(...pickupWaitIssues(zone.pickupWait, countryOfZone(zone.zoneId)));
   if (zone.exclusive.on && (zone.exclusive.drivers < 1 || zone.exclusive.drivers > 10)) issues.push("Exclusive: drivers to try must be 1 to 10.");

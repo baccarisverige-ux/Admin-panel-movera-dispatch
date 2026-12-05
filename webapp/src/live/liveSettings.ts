@@ -1,3 +1,4 @@
+import { LIVE_ETA_LABEL, livePickupEtaServerError } from "../dispatch/rules/livePickupEta.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
 /**
@@ -739,7 +740,14 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const built = dispatchDocumentOf(liveRules(book, id), id, current?.document ?? null);
       const document = current ? patchChanged(current.document, dispatchDocumentOf(liveRules(normalizeDispatchBook(prior), id), id, current.document), built) : built;
       // Checker #204: compared with what is LIVE, so a saved draft that already holds the change is still published.
-      await savePublishLive(http, "dispatch", id, current, document, current ? await liveDocumentOf(http, "dispatch", id) : null);
+      try {
+        await savePublishLive(http, "dispatch", id, current, document, current ? await liveDocumentOf(http, "dispatch", id) : null);
+      } catch (error) {
+        // v0.18.204 (Fable live ETA step 3): a 400 invalid_document about the live pickup time names its field.
+        const field = error instanceof Error ? livePickupEtaServerError(error.message) : null;
+        if (field) throw new Error(tr("Live pickup time — {0}: {1}", [trx(LIVE_ETA_LABEL[field.field]), field.message]), { cause: error });
+        throw error;
+      }
       drafts.delete(key("dispatch", id));
       const owned = dispatchOwnedFor(!riderUnread.has(id));
       await publishAppParts(id, owned, state, id, before);

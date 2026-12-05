@@ -444,6 +444,11 @@ export type ZoneDispatch = {
     /** v0.18.171 (contract.json#googleRoadLines.setting): Google road lines on/off and at most 1..4 calls per trip, the quote included. Undefined = not set. */
     roadLines?: { on: boolean; maxCallsPerTrip: number; reroutesPerTrip?: number };
   };
+  /**
+   * v0.18.204 (contract.json#livePickupEta.setting; Fable live ETA step 3): the live pickup time on the rider's Choose
+   * your ride (switch, poll, stale, fresh-fix seconds). Undefined = not set: off with the defaults (rules/livePickupEta.ts).
+   */
+  livePickupEta?: { on: boolean; pollAfterSeconds: number; staleAfterSeconds: number; freshFixSeconds: number };
   /** v0.18.39 §63 (boss 1 for the owner): a driver who let this many offers of a trip pass is not asked again in that search (1–5, default 2). */
   reaskLimit: number;
   /** v0.18.9: drivers of these zones also get offers from search step afterStep (0 = the last step). */
