@@ -73,3 +73,9 @@ export function closeCall(ticket: SupportTicket, text: string): { path: string; 
 export function showReopen(ticket: SupportTicket): boolean {
   return ticket.status === "resolved" || ticket.status === "closed";
 }
+
+/** Owner 2026-12-05: "Several drivers" and "All drivers" need drivers.broadcast; one driver needs only support.reply. */
+export const BROADCAST_PERMISSION = "drivers.broadcast";
+export function recipientModes(canBroadcast: boolean): Recipients[] {
+  return canBroadcast ? ["one", "several", "all"] : ["one"];
+}

@@ -23,4 +23,5 @@ export const frC83MoveraMessages: Record<keyof typeof enC83MoveraMessages, strin
   "Unread reply": "Réponse non lue",
   "Close ticket": "Fermer le ticket",
   "Ticket closed.": "Ticket fermé.",
+  "Message several or all drivers": "Écrire à plusieurs ou à tous les chauffeurs",
 };

@@ -21,4 +21,5 @@ export const enC83MoveraMessages = {
   "Unread reply": "Unread reply",
   "Close ticket": "Close ticket",
   "Ticket closed.": "Ticket closed.",
+  "Message several or all drivers": "Message several or all drivers",
 } as const;

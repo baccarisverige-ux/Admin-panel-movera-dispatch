@@ -2,14 +2,15 @@ import { useState } from "react";
 import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
-import { allConfirmed, countCall, moveraCall, parseDriverIds, recipientCount, sendIssue, type Recipients } from "./moveraMessages";
+import { BROADCAST_PERMISSION, allConfirmed, countCall, recipientModes, moveraCall, parseDriverIds, recipientCount, sendIssue, type Recipients } from "./moveraMessages";
 
 /**
  * v0.18.202 job 4 step 3 (contract.json#driverNoticeGroups.moveraSend; Fable 2026-12-05): Admin › Support "New message"
  * from Movera to one driver, several or all; a confirm step names how many get it, and All needs the count typed.
  */
 export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
-  const { client } = useLiveSession();
+  const { client, admin } = useLiveSession();
+  const modes = recipientModes(Boolean(admin?.permissions?.includes(BROADCAST_PERMISSION) || admin?.role === "super"));
   const [mode, setMode] = useState<Recipients>("one");
   const [idsText, setIdsText] = useState("");
   const [title, setTitle] = useState("");
@@ -62,9 +63,10 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
       <h3>{tr("Message from Movera to drivers")}</h3>
       <label className="field">{tr("Send to")}
         <select aria-label={tr("Send to")} value={mode} onChange={(event) => { setMode(event.target.value as Recipients); setConfirming(false); setTyped(""); setServerCount(null); }}>
-          <option value="one">{tr("One driver")}</option>
-          <option value="several">{tr("Several drivers")}</option>
-          <option value="all">{tr("All drivers")}</option>
+          {/* Owner 2026-12-05: Several / All only with drivers.broadcast. */}
+          {modes.includes("one") ? <option value="one">{tr("One driver")}</option> : null}
+          {modes.includes("several") ? <option value="several">{tr("Several drivers")}</option> : null}
+          {modes.includes("all") ? <option value="all">{tr("All drivers")}</option> : null}
         </select>
       </label>
       {mode !== "all" ? <label className="field">{tr("Driver ids")}<textarea aria-label={tr("Driver ids")} rows={mode === "one" ? 1 : 3} value={idsText} onChange={(event) => setIdsText(event.target.value)} /></label> : null}

@@ -23,4 +23,5 @@ export const svC83MoveraMessages: Record<keyof typeof enC83MoveraMessages, strin
   "Unread reply": "Oläst svar",
   "Close ticket": "Stäng ärendet",
   "Ticket closed.": "Ärendet stängt.",
+  "Message several or all drivers": "Skicka meddelande till flera eller alla förare",
 };

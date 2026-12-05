@@ -21,9 +21,9 @@ S["AdminDriverBulkMessageStatus"] = obj(OrderedDict([
     ("done", b()), ("sentBy", ref("Id")), ("sentAt", ref("Timestamp")),
 ]), ("sendId", "all", "queued", "sent", "skipped", "done", "sentBy", "sentAt"), _V202S + _MS["all"], addl=False)
 op("post", "/admin/drivers/messages", "adminBulkMessageDrivers", "Send a Movera message to several or all drivers", ["admin"], "Admin · Support",
-   body="AdminDriverBulkMessageCommand", ok=(202, "AdminDriverBulkMessageResult"), mutation=True, permission=_MS["permission"], desc=_V202S + _MS["bulk"] + " " + _MS["all"])
+   body="AdminDriverBulkMessageCommand", ok=(202, "AdminDriverBulkMessageResult"), mutation=True, permission=_MS["bulkPermission"], desc=_V202S + _MS["bulk"] + " " + _MS["all"])
 op("get", "/admin/drivers/messages/{sendId}", "adminBulkMessageStatus", "Progress of a bulk Movera message", ["admin"], "Admin · Support",
-   params=[{"name": "sendId", "in": "path", "required": True, "schema": ref("Id")}], ok=(200, "AdminDriverBulkMessageStatus"), permission=_MS["permission"], desc=_V202S + _MS["all"])
+   params=[{"name": "sendId", "in": "path", "required": True, "schema": ref("Id")}], ok=(200, "AdminDriverBulkMessageStatus"), permission=_MS["bulkPermission"], desc=_V202S + _MS["all"])
 PATHS["/admin/tickets/{ticketId}/reopen"]["post"]["description"] += " " + _V202S + _MS["reopen"]
 PATHS["/admin/tickets/{ticketId}/reply"]["post"]["description"] = (PATHS["/admin/tickets/{ticketId}/reply"]["post"].get("description", "") + " " + _V202S + _MS["reply"]).strip()
 PATHS["/support/tickets/{ticketId}"]["get"]["description"] = (PATHS["/support/tickets/{ticketId}"]["get"].get("description", "") + " " + _V202S + _MS["readOnOpen"] + " " + _MS["driverInbox"]).strip()
@@ -37,3 +37,10 @@ _bk = PATHS["/admin/drivers/messages"]["post"]
 _bk["responses"]["200"] = {"description": "dryRun: the count only", "headers": HDR_REQ, "content": {"application/json": {"schema": ref("AdminDriverBulkMessageCount")}}}
 op("post", "/admin/tickets/{ticketId}/close", "adminTicketClose", "Close a Movera ticket without a message", ["admin"], "Admin · Support",
    params=[pref("TicketId")], body="EmptyCommand", ok=(200, "SupportTicket"), mutation=True, permission=_MS["permission"], desc=_V202S + _MS["close"])
+# Step 4d (Fable 2026-12-05): X-Movera-Client on sign-in and token refresh.
+_CH = C["driverNoticeGroups"]["clientHeader"]
+PARAMS["MoveraClient"] = {"name": "X-Movera-Client", "in": "header", "required": False, "description": _V202S + _CH["note"] + " " + _CH["invalid"] + " " + _CH["web"],
+                          "schema": {"type": "string", "maxLength": _CH["maxLength"], "pattern": _CH["pattern"]}}
+for _p in ("/auth/otp/verify", "/auth/provider", "/auth/refresh"):
+    _ps = PATHS[_p]["post"]["parameters"]
+    _ps.insert(len(_ps) - 2, pref("MoveraClient"))

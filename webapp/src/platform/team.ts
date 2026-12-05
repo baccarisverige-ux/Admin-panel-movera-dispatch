@@ -36,6 +36,8 @@ export const PERMISSION_GROUPS: { label: string; items: { id: string; label: str
     { id: "riders.promotions", label: "Give rider promotions" },
     { id: "drivers.activate", label: "Activate drivers" },
     { id: "drivers.bonuses", label: "Make driver bonuses" },
+    // Owner 2026-12-05 (contract v0.18.202): a Movera message to several or all drivers.
+    { id: "drivers.broadcast", label: "Message several or all drivers" },
     { id: "documents.approve", label: "Approve papers" },
     { id: "vehicles.edit", label: "Change vehicles" },
     { id: "alerts.manage", label: "Manage alerts" },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allConfirmed, closeCall, countCall, isMoveraTicket, moveraCall, parseDriverIds, recipientCount, sendIssue, showReopen, ticketTags } from "./moveraMessages.ts";
+import { allConfirmed, closeCall, recipientModes, countCall, isMoveraTicket, moveraCall, parseDriverIds, recipientCount, sendIssue, showReopen, ticketTags } from "./moveraMessages.ts";
 import { inboxPath } from "./supportInbox.ts";
 import type { SupportTicket } from "./types.ts";
 
@@ -68,4 +68,10 @@ test("fix 4: Reopen only where the server takes it: a ticket that takes no repli
   assert.equal(showReopen({ ...base, origin: "movera", status: "pending" }), false);
   assert.equal(showReopen({ ...base, origin: "person", status: "open" }), false);
   assert.equal(showReopen({ ...base, origin: "person", status: "pending" }), false);
+});
+
+// Owner 2026-12-05: several / all need drivers.broadcast; one driver stays on support.reply.
+test("several and all show only with drivers.broadcast", () => {
+  assert.deepEqual(recipientModes(false), ["one"]);
+  assert.deepEqual(recipientModes(true), ["one", "several", "all"]);
 });
