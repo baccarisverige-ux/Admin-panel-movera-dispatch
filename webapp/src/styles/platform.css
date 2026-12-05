@@ -174,3 +174,15 @@
 .bt-area { font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
 .trace-person { margin-top: 12px; }
 @media (max-width: 720px) { .bt-events li { grid-template-columns: 1fr 1fr; } }
+
+/* Owner photo 2026-12-05 (tablet, French): the Sentry card's switches, help text, test button and "Keep the view log"
+   sat in one inline line and ran over each other. Each control is its own row now, and every row wraps its text. */
+.sentry-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sentry-panel > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.sentry-panel > .page-heading { margin-bottom: 0; }
+.sentry-panel > .bt-setting { align-self: flex-start; }
+.sentry-panel .page-heading > div { min-width: 0; }
+.sentry-panel .bt-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sentry-panel .bt-switch input { flex: none; }
+.sentry-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.sentry-test small { min-width: 0; overflow-wrap: anywhere; }
