@@ -158,7 +158,7 @@ const ENTRIES: Entry[] = [
     built: riderAppConfig(ZONE, appState) as unknown as Doc,
     writers: RIDER_WRITERS,
     kept: [
-      // v0.18.203 (contract.json#livePickupEta.riderConfig): served by the server from the dispatch switch; a stored value is kept as is.
+      // v0.18.204 (contract.json#livePickupEta.riderConfig): served by the server from the dispatch switch; a stored value is kept as is.
       "features.livePickupEta",
       "currency", "timeZone", "country", "catalog", "catalog.categories", "tips", "raiseSteps", "promoCap", "pickupFee", "pickupFee.byCategory",
       "booking.reservationsOn", "cancelFees.driverSharePct", "cancelFees.earlyEnd", "waiting", "waiting.freeWaitMin", "waiting.perMin",

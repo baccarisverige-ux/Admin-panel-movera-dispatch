@@ -743,7 +743,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       try {
         await savePublishLive(http, "dispatch", id, current, document, current ? await liveDocumentOf(http, "dispatch", id) : null);
       } catch (error) {
-        // v0.18.203 (Fable live ETA step 3): a 400 invalid_document about the live pickup time names its field.
+        // v0.18.204 (Fable live ETA step 3): a 400 invalid_document about the live pickup time names its field.
         const field = error instanceof Error ? livePickupEtaServerError(error.message) : null;
         if (field) throw new Error(tr("Live pickup time — {0}: {1}", [trx(LIVE_ETA_LABEL[field.field]), field.message]), { cause: error });
         throw error;

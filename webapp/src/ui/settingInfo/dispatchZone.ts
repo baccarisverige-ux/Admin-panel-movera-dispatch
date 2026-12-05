@@ -115,7 +115,7 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On in Sweden and France, off elsewhere.", "On: at 08:00 a ride that takes 26 min in traffic is priced and shown as 26 min, not 13.",
     "Off: rush-hour trips are shown shorter than they are and the per-minute price is lower; On: about 2 Google calls per trip (a small cost each).",
   ),
-  // v0.18.203 (contract.json#livePickupEta; Fable live ETA step 3): Dispatch › Rides "Live pickup time".
+  // v0.18.204 (contract.json#livePickupEta; Fable live ETA step 3): Dispatch › Rides "Live pickup time".
   "dispatch.zone.livePickupEta": t("Shows riders a live pickup time on Choose your ride, updated every few seconds from where free cars are right now. It uses distance and a fixed speed, like the price quote, not live traffic. A pulsing dot shows the time is live.", ZONE_RIDER, "On or off.",
     "Off.", "On: the tile says 4 min with a pulsing dot, and it moves to 3 min as the nearest free car comes closer.",
     "Off: the time from the price stays as it is (no pulse). On: a few small server reads per rider on that screen.",

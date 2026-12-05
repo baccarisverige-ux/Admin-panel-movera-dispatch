@@ -445,7 +445,7 @@ export type ZoneDispatch = {
     roadLines?: { on: boolean; maxCallsPerTrip: number; reroutesPerTrip?: number };
   };
   /**
-   * v0.18.203 (contract.json#livePickupEta.setting; Fable live ETA step 3): the live pickup time on the rider's Choose
+   * v0.18.204 (contract.json#livePickupEta.setting; Fable live ETA step 3): the live pickup time on the rider's Choose
    * your ride (switch, poll, stale, fresh-fix seconds). Undefined = not set: off with the defaults (rules/livePickupEta.ts).
    */
   livePickupEta?: { on: boolean; pollAfterSeconds: number; staleAfterSeconds: number; freshFixSeconds: number };

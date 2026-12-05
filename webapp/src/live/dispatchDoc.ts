@@ -55,7 +55,7 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     const traffic = liveTrafficFromDoc(doc);
     if (traffic) zone.liveTraffic = traffic;
     else delete zone.liveTraffic;
-    // v0.18.203 (contract.json#livePickupEta.setting): set in the document, else not set (off).
+    // v0.18.204 (contract.json#livePickupEta.setting): set in the document, else not set (off).
     const liveEta = livePickupEtaFromDoc(doc);
     if (liveEta) zone.livePickupEta = liveEta;
     else delete zone.livePickupEta;

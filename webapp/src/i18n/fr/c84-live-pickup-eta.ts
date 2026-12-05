@@ -1,4 +1,4 @@
-/** French dictionary, area c84-live-pickup-eta: Dispatch › Rides "Live pickup time" (contract v0.18.203 contract.json#livePickupEta; Fable live ETA step 3). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
+/** French dictionary, area c84-live-pickup-eta: Dispatch › Rides "Live pickup time" (contract v0.18.204 contract.json#livePickupEta; Fable live ETA step 3). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
 import type { enC84LivePickupEta } from "../en/c84-live-pickup-eta.ts";
 
 export const frC84LivePickupEta: Record<keyof typeof enC84LivePickupEta, string> = {

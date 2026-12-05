@@ -2,7 +2,7 @@ import contractJson from "../../../../contracts/contract.json" with { type: "jso
 import type { ZoneDispatch } from "./model.ts";
 
 /**
- * v0.18.203 (contract.json#livePickupEta.setting; Fable live ETA step 3): DispatchDocument.livePickupEta { on,
+ * v0.18.204 (contract.json#livePickupEta.setting; Fable live ETA step 3): DispatchDocument.livePickupEta { on,
  * pollAfterSeconds, staleAfterSeconds, freshFixSeconds } per zone or country Standard, Dispatch › Rides "Live pickup
  * time". Not set = off with the contract defaults; the panel publishes the field only once the admin changed it. The
  * same reading rule as the server (a missing or out-of-range value, or stale not above poll, reads as the defaults).

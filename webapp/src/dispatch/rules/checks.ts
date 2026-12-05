@@ -37,7 +37,7 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (validRaiseFactor(zone.raisePrice.maxFactor) === null) issues.push("Rider raise limit: must be 1× to 3× the booked price.");
   // v0.18.186: the upgrade offer validity and ladder.
   if (zone.upgradeOffer) issues.push(...upgradeIssues(zone.upgradeOffer));
-  // v0.18.203 (contract.json#livePickupEta.setting): ranges and stale > poll (the server answers 400 invalid_document).
+  // v0.18.204 (contract.json#livePickupEta.setting): ranges and stale > poll (the server answers 400 invalid_document).
   issues.push(...livePickupEtaProblems(zone).map((p) => p.message));
   issues.push(...exclusiveReasonIssues(zone.exclusiveReasons));
   issues.push(...pickupWaitIssues(zone.pickupWait, countryOfZone(zone.zoneId)));

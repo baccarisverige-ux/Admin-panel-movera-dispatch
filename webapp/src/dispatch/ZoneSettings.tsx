@@ -347,7 +347,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <small className="as-help" data-testid="dx-live-traffic-note">{tr("The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.")}</small>
       </Card>
 
-      {/* v0.18.203 (contract.json#livePickupEta.admin; Fable live ETA step 3): next to Live traffic. */}
+      {/* v0.18.204 (contract.json#livePickupEta.admin; Fable live ETA step 3): next to Live traffic. */}
       <LivePickupEtaCard zone={zone} onChange={onChange} disabled={disabled} />
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />

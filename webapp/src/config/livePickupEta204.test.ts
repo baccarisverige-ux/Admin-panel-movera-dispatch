@@ -10,7 +10,7 @@ import { sv } from "../i18n/sv.ts";
 import { fr } from "../i18n/fr.ts";
 
 /**
- * v0.18.203 (contract.json#livePickupEta; Fable live ETA step 3): Dispatch › Rides "Live pickup time", the zone's
+ * v0.18.204 (contract.json#livePickupEta; Fable live ETA step 3): Dispatch › Rides "Live pickup time", the zone's
  * DispatchDocument.livePickupEta { on, pollAfterSeconds, staleAfterSeconds, freshFixSeconds }. Rule 36: fails on main.
  */
 test("not set: off, 12 / 30 / 45 from the contract; nothing published until the admin sets it", () => {
