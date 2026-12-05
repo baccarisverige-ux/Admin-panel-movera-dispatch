@@ -9912,6 +9912,7 @@
 ["No test event yet. The app must be open with Sentry on and its DSN set.","Pas encore d’événement test. L’app doit être ouverte avec Sentry activé et son DSN défini."],
 ["Turn Sentry on for the app first.","Activez d’abord Sentry pour l’app."],
 ["Send network errors","Envoyer les erreurs réseau"],
+["Each open app may send up to 10 events an hour. During an outage this can use a lot of your Sentry quota. Turn it on to investigate a problem, then turn it off.","Chaque application ouverte peut envoyer jusqu'à 10 événements par heure. Pendant une panne, cela peut consommer une grande partie de votre quota Sentry. Activez-le pour examiner un problème, puis désactivez-le."],
 ["Sentry: send a test event (owner only)","Sentry : envoyer un événement test (propriétaire seulement)"],
 ["Busy on Choose your ride","Occupé sur Choisir la course"],
 ["A category with no free driver right now shows a small grey pill where the time was. The rider can still choose and book it.","Une catégorie sans chauffeur libre en ce moment affiche une petite pastille grise à la place de l'heure. Le passager peut quand même la choisir et la réserver."],
