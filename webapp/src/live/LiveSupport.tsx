@@ -11,6 +11,8 @@ import { zoneFilterOf } from "./zoneFilter";
 import { deskCall, settingsIssue } from "./supportDesk";
 import { adminLabel } from "./format";
 import { inboxPath, joinInboxPages, waitingSinceText } from "./supportInbox";
+import { MoveraComposer } from "./MoveraComposer";
+import { ticketTags } from "./moveraMessages";
 import { FOLLOW_UP_DAYS_DEFAULT, followUpText, isDeletionTicket, openSinceText } from "./deletedAccounts";
 
 /**
@@ -148,6 +150,9 @@ export function LiveSupport() {
   const [view, setView] = useState<"tickets" | "settings">("tickets");
   const [status, setStatus] = useState<"" | SupportTicket["status"]>("");
   const [assigned, setAssigned] = useState<"" | "me" | "none">("");
+  // v0.18.202 (moveraSend): Movera tickets filter and the "New message" panel.
+  const [origin, setOrigin] = useState<"" | "movera" | "person">("");
+  const [composing, setComposing] = useState(false);
   const [selected, setSelected] = useState("");
   const [text, setText] = useState("");
   const [after, setAfter] = useState<"pending" | "resolved" | "closed">("pending");
@@ -167,9 +172,9 @@ export function LiveSupport() {
   // BQ-A04 (v0.18.112, contract.json#supportDesk.inboxOrder; owner item 109): the server's order (the oldest waiting
   // ticket first), 50 at a time with "Load more"; the panel never sorts.
   const list = useInfiniteQuery({
-    queryKey: ["live", "tickets", status, assigned, zoneQuery],
+    queryKey: ["live", "tickets", status, assigned, origin, zoneQuery],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as Page<SupportTicket>) : readUncounted<Page<SupportTicket>>(client, inboxPath({ status, assigned, zoneQuery }, pageParam))),
+    queryFn: ({ pageParam }) => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as Page<SupportTicket>) : readUncounted<Page<SupportTicket>>(client, inboxPath({ status, assigned, zoneQuery, origin }, pageParam))),
     getNextPageParam: (last) => last.nextCursor,
   });
   const items = joinInboxPages(list.data?.pages ?? []);
@@ -214,11 +219,21 @@ export function LiveSupport() {
         <div className="op-inline">
           <button type="button" className={view === "tickets" ? "primary-btn" : "secondary-btn"} data-command="admin.ticket.view" onClick={() => setView("tickets")}>{tr("Tickets")}</button>
           <button type="button" className={view === "settings" ? "primary-btn" : "secondary-btn"} data-command="admin.ticket.view" onClick={() => setView("settings")}>{tr("Settings")}</button>
+          {view === "tickets" ? <button type="button" className={composing ? "primary-btn" : "secondary-btn"} data-command="admin.ticket.view" data-testid="movera-new" aria-pressed={composing} onClick={() => setComposing(!composing)}>{tr("New message")}</button> : null}
         </div>
       </header>
       {view === "settings" ? <LiveSupportSettings country={country} /> : (
         <>
+          {composing ? <MoveraComposer onSent={(done) => { setNotice(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
+          {notice && !current ? <p role="status">{notice}</p> : null}
           <div className="op-inline wrap">
+            <label className="field">{tr("Ticket origin")}
+              <select aria-label={tr("Ticket origin")} value={origin} onChange={(event) => setOrigin(event.target.value as typeof origin)}>
+                <option value="">{tr("All")}</option>
+                <option value="movera">{tr("From Movera")}</option>
+                <option value="person">{tr("From the person")}</option>
+              </select>
+            </label>
             <label className="field">{tr("Status")}
               <select aria-label={tr("Ticket status")} value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
                 <option value="">{tr("All")}</option>
@@ -247,6 +262,7 @@ export function LiveSupport() {
                         {item.assignedTo ? <> · {adminLabel(item.assignedTo.name)}</> : null}
                         {item.late?.reply || item.late?.solve || item.late?.followUp ? <> · <b className="danger-text">{tr("Late")}</b></> : null}
                         {waiting ? <> · <span data-testid="live-ticket-waiting">{waiting}</span></> : null}
+                        {ticketTags(item).map((tag) => <span key={tag}> · <b className={tag === "Unread reply" ? "danger-text" : undefined} data-testid="live-ticket-tag">{tr(tag as Parameters<typeof tr>[0])}</b></span>)}
                       </small>
                     </button>
                   </li>
@@ -307,6 +323,8 @@ export function LiveSupport() {
                       <>
                         <label className="field">{tr("Private note (not sent to the app)")}<input aria-label={tr("Private note")} value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} /></label>
                         <button type="button" className="primary-btn" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Mark solved")}</button>
+                        {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
+                        <button type="button" className="secondary-btn" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !text.trim()} title={!text.trim() ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => void run(async () => { await client.post(`/admin/tickets/${encodeURIComponent(current!.ticketId)}/reply`, { text: text.trim(), status: "closed" }); setText(""); }, tr("Ticket closed."))}>{tr("Close ticket")}</button>
                       </>
                     ) : (
                       <button type="button" className="secondary-btn" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button>

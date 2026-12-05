@@ -62,6 +62,7 @@ test("A04: LiveSupport pages with useInfiniteQuery + Load more, shows the waitin
   assert.match(page, /waitingSinceText\(item, when\)/);
   assert.ok(!/items\.sort\(|\.sort\(\(a, b\)/.test(page), "no sort in the panel");
   // Every reload after a command still refreshes the list (prefix of the query key).
-  assert.match(page, /queryKey: \["live", "tickets", status, assigned, zoneQuery\]/);
+  // v0.18.202: + origin (Movera tickets filter).
+  assert.match(page, /queryKey: \["live", "tickets", status, assigned, origin, zoneQuery\]/);
   assert.match(page, /invalidateQueries\(\{ queryKey: \["live", "tickets"\] \}\)/);
 });

@@ -390,7 +390,9 @@ export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "ride
   /** v0.18.15 support desk (contract.json#supportDesk.adminView). */
   assignedTo?: { adminId: string; name?: string }; solvedBy?: string; solvedAt?: string; incidentId?: string; feedback?: { text: string; at: string }; firstReplyAt?: string; firstReplyDueAt?: string; solveDueAt?: string; late?: { reply: boolean; solve: boolean; followUp?: boolean }; /** v0.18.188 (contract.json#deletionFollowUp.deadline): account_deletion tickets only. */ followUpDueAt?: string;
   /** v0.18.112 BQ-A04 (contract.json#supportDesk.inboxOrder.waitingSince): open + the first rider / driver message with no support answer after it. */
-  waitingSince?: string };
+  waitingSince?: string;
+  /** v0.18.202 (contract.json#driverNoticeGroups.moveraSend): movera = a message from Movera to a driver; unreadForAdmin = the person wrote last. */
+  origin?: "person" | "movera"; unreadForAdmin?: boolean };
 /** v0.18.15 GET|PUT /admin/support/settings (contract.json#supportDesk.settings). */
 export type SupportTopicSetting = { code: string; on: boolean; firstReplyMin: number; solveHours: number; assignTo?: string | undefined };
 /** v0.18.15 (owner "Yes"): a ready reply in one language. */
