@@ -139,7 +139,7 @@ const ENTRIES: Entry[] = [
   {
     schema: "DispatchDocument",
     built: dispatchDocumentOf(liveRules(emptyDispatchBook(), ZONE), ZONE, null),
-    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds"],
+    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
     kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds"],
     save: merge,
   },
@@ -160,6 +160,8 @@ const ENTRIES: Entry[] = [
     kept: [
       // v0.18.204 (contract.json#livePickupEta.riderConfig): served by the server from the dispatch switch; a stored value is kept as is.
       "features.livePickupEta",
+      // v0.18.205 (contract.json#guestBooking.flag): served by the server from the dispatch switch (default on).
+      "features.guestBooking",
       "currency", "timeZone", "country", "catalog", "catalog.categories", "tips", "raiseSteps", "promoCap", "pickupFee", "pickupFee.byCategory",
       "booking.reservationsOn", "cancelFees.driverSharePct", "cancelFees.earlyEnd", "waiting", "waiting.freeWaitMin", "waiting.perMin",
       "waiting.noShowAfterMin", "waiting.noShowFee", "waiting.byCategory", "waiting.cancelAfterArrivedIsNoShow", "waiting.farPickup",

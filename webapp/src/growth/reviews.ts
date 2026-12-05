@@ -121,13 +121,13 @@ export function rulesError(value: ReviewRules): string | null {
 }
 
 /** Live: the server's ratings (GET /admin/ratings) as reviews; the hidden flag is the server's. */
-export function liveReviewsOf(records: readonly DemoRecord[]): (Review & { hidden: boolean })[] {
+export function liveReviewsOf(records: readonly DemoRecord[]): (Review & { hidden: boolean; guestName?: string })[] {
   return records.flatMap((record) => {
     const r = record.liveRating;
     if (!r) return [];
     const country = marketOfZone(r.zoneId)?.id ?? "SE";
     const byName = (r.from === "rider" ? r.riderName : r.driverName) ?? "";
     const aboutName = (r.from === "rider" ? r.driverName : r.riderName) ?? "";
-    return [{ id: record.id, tripId: r.tripId, zone: r.zoneId, country, from: r.from, byName, aboutId: r.from === "rider" ? r.driverId : r.riderId, aboutName, stars: r.stars, tags: r.tags, text: r.comment ?? "", at: r.at, hidden: r.hidden }];
+    return [{ id: record.id, tripId: r.tripId, zone: r.zoneId, country, from: r.from, byName, aboutId: r.from === "rider" ? r.driverId : r.riderId, aboutName, ...(r.guestName ? { guestName: r.guestName } : {}), stars: r.stars, tags: r.tags, text: r.comment ?? "", at: r.at, hidden: r.hidden }];
   });
 }

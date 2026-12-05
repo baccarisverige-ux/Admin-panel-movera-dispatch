@@ -1,4 +1,5 @@
 import { useDirtyWarning } from "../ui/useDirtyWarning";
+import { guestLine } from "../dispatch/rules/guestBooking";
 import { isLiveData } from "../live/realData";
 import { LiveReviewQueue } from "../live/LiveReviewQueue";
 import { LiveDriverReviews } from "../live/LiveDriverReviews";
@@ -115,7 +116,7 @@ export function ReviewsPage() {
                   <li key={review.id} className={state.hidden ? "gr-review hidden" : "gr-review"}>
                     <div className="gr-review-head">
                       <Stars value={review.stars} />
-                      <span>{trn("{0} about {1} {2}", <b>{review.byName}</b>, <b>{review.aboutName}</b>, <small>{review.from === "rider" ? tr("rider → driver") : tr("driver → rider")}</small>)}</span>
+                      <span>{trn("{0} about {1} {2}", <b>{review.byName}</b>, <b>{review.aboutName}</b>, <small>{review.from === "rider" ? tr("rider → driver") : tr("driver → rider")}</small>)}{"guestName" in review && review.guestName ? <small className="dx-tag" data-testid="review-guest">{guestLine(review.guestName as string)}</small> : null}</span>
                       <span className={state.hidden ? "gr-state paused" : "gr-state active"}>{state.hidden ? (state.auto ? tr("Hidden by word list") : tr("Hidden")) : tr("Visible")}</span>
                     </div>
                     {review.text ? <p className="gr-review-text">{review.text}</p> : <p className="gr-help">{tr("No comment.")}</p>}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { guestLine, riderCellText, searchMatchText } from "../dispatch/rules/guestBooking";
 import { useTripRoadRecord } from "../trips/useTripRoadRecord";
 import { useCommandHidden } from "../live/useCommandHidden";
 import { LiveListBar } from "../live/LiveListBar";
@@ -284,7 +285,8 @@ export function TripsPage() {
           rows={filtered.map((trip) => [
             trip.id,
             // Q13: a waiting rider's name opens the assign panel.
-            canAssignTrip(trip.status) && canIntervene ? { text: trip.name, node: <RiderAssignName tripId={trip.id} rider={trip.name} /> } : trip.name,
+            // v0.18.205 (contract.json#guestBooking): "For <guest>" under the rider, and which name a search matched (plain text).
+            { text: riderCellText(trip.name, trip.guestName), node: <span className="guest-cell">{canAssignTrip(trip.status) && canIntervene ? <RiderAssignName tripId={trip.id} rider={trip.name} /> : trip.name}{trip.guestName ? <small className="guest-line" data-testid="trip-guest-line">{guestLine(trip.guestName)}</small> : null}{searchMatchText(trip.searchMatch) ? <small className="dx-tag" data-testid="trip-search-match">{searchMatchText(trip.searchMatch)}</small> : null}</span> },
             trip.driverId ? driverNames.get(trip.driverId) ?? tr("Driver") : tr("No driver yet"),
             liveStatusCell(trip),
             zoneById(trip.zoneId)?.name ?? trip.zoneId,

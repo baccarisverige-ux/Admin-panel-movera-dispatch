@@ -9961,4 +9961,11 @@
 ["Live pickup time — {0}: {1}","Live-hämtningstid — {0}: {1}"],
 ["Live pickup time: ask again every (s)","Live-hämtningstid: fråga igen var (s)"],
 ["Live pickup time: stop the pulse after (s)","Live-hämtningstid: sluta pulsera efter (s)"],
-["Live pickup time: newest car position at most (s)","Live-hämtningstid: bilens senaste position högst (s)"]]
+["Live pickup time: newest car position at most (s)","Live-hämtningstid: bilens senaste position högst (s)"],
+["Book for someone else","Boka åt någon annan"],
+["Lets riders book a ride for someone else and type that person's name. The driver sees the name after accepting; the booking, payment and receipt stay with the rider.","Låter resenärer boka en resa åt någon annan och skriva in personens namn. Föraren ser namnet efter att ha accepterat; bokningen, betalningen och kvittot stannar hos resenären."],
+["For {0}","För {0}"],
+["Guest ride","Gästresa"],
+["Matched the guest's name","Träff på gästens namn"],
+["Matched the rider's name","Träff på resenärens namn"],
+["Receipt shows: For {0}","Kvittot visar: För {0}"]]

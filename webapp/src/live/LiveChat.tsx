@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GUEST_RIDE } from "../dispatch/rules/guestBooking";
 import { Link } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, uiLocale } from "../i18n";
@@ -104,6 +105,7 @@ export function LiveChat() {
                 <li key={row.tripId} className={row.tripId === current?.tripId ? "selected" : undefined}>
                   <button type="button" className="link-action" data-command="admin.ticket.view" onClick={() => { setSelected(row.tripId); setError(null); }}>
                     <b>{chatRowLabel(row).title}</b>
+                    {row.guestRide ? <small className="dx-tag" data-testid="chat-guest-ride">{tr(GUEST_RIDE)}</small> : null}
                     <small title={row.tripId}>{tr("Trip {0}", [chatRowLabel(row).ref])} · {row.zoneId}</small>
                     <small><Status code={row.status} /> · {messageCountText(row.messageCount)} · {lastFromText(row)} · {when(row.lastMessageAt)}</small>
                   </button>

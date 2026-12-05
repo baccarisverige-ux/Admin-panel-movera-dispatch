@@ -24,6 +24,9 @@ export type DemoRecord = {
   id: string;
   name: string;
   phone: string;
+  /** v0.18.205 (contract.json#guestBooking): the guest a live trip was booked for, and which name a search matched. */
+  guestName?: string;
+  searchMatch?: "trip_id" | "phone" | "holder_name" | "guest_name";
   /** Live support tickets (A1 live fix): who opened it, so a driver's ticket alert sits with the drivers. */
   openedBy?: "rider" | "driver" | "admin";
   zoneId: string;
@@ -131,7 +134,7 @@ export type LiveRideCheck = {
   answerSeconds?: number;
 };
 
-export type LiveRatingFacts = { tripId: string; from: "rider" | "driver"; stars: number; tags: string[]; comment: string | null; at: string; riderId: string; riderName: string | null; driverId: string | null; driverName: string | null; zoneId: string; hidden: boolean; hiddenBy: string | null; hiddenAt: string | null; hideReason: string | null };
+export type LiveRatingFacts = { tripId: string; from: "rider" | "driver"; stars: number; tags: string[]; comment: string | null; at: string; riderId: string; riderName: string | null; guestName?: string | null; driverId: string | null; driverName: string | null; zoneId: string; hidden: boolean; hiddenBy: string | null; hiddenAt: string | null; hideReason: string | null };
 
 export type LivePlace = { address?: string; lat: number; lng: number };
 /** v0.18.108 (job C9b, contract.json#autoArrive.stops / #stopWaits.projection): one middle stop's visit as the server sends it. */
