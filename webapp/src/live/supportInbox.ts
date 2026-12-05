@@ -8,11 +8,12 @@ import type { Page, SupportTicket } from "./types.ts";
  */
 export const INBOX_PAGE = 50;
 
-export type InboxFilters = { status: string; assigned: string; zoneQuery: string };
+/** v0.18.202: origin = only Movera tickets (movera) or only the people's own (person). */
+export type InboxFilters = { status: string; assigned: string; zoneQuery: string; origin?: string };
 
 /** GET /admin/tickets for one page; `cursor` = the previous page's nextCursor, sent back unchanged. */
 export function inboxPath(filters: InboxFilters, cursor: string | null): string {
-  return `/admin/tickets?limit=${INBOX_PAGE}${filters.status ? `&status=${filters.status}` : ""}${filters.assigned ? `&assignedTo=${filters.assigned}` : ""}${filters.zoneQuery ? `&${filters.zoneQuery}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+  return `/admin/tickets?limit=${INBOX_PAGE}${filters.status ? `&status=${filters.status}` : ""}${filters.assigned ? `&assignedTo=${filters.assigned}` : ""}${filters.origin ? `&origin=${filters.origin}` : ""}${filters.zoneQuery ? `&${filters.zoneQuery}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
 }
 
 /** The loaded pages in the server's order; a ticket that moved between two reads shows once (its first place). */

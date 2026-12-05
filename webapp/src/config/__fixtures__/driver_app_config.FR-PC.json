@@ -916,6 +916,7 @@
     "noDriverStopAfterMin": 15,
     "maxOpenPerRider": 3,
     "preferredAreasMax": 10,
+    "noticeWithoutPreferredAreas": true,
     "raiseFare": true,
     "raiseMax": null
   },

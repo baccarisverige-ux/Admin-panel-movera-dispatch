@@ -102,6 +102,7 @@ import { svC77DeletedAccounts } from "./sv/c77-deleted-accounts.ts";
 import { svC80SearchingSheet } from "./sv/c80-searching-sheet.ts";
 import { svC81Sentry } from "./sv/c81-sentry.ts";
 import { svC82BusyLabel } from "./sv/c82-busy-label.ts";
+import { svC83MoveraMessages } from "./sv/c83-movera-messages.ts";
 import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -211,4 +212,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC80SearchingSheet,
   ...svC81Sentry,
   ...svC82BusyLabel,
+  ...svC83MoveraMessages,
 };
