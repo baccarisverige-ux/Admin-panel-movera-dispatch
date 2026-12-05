@@ -20,4 +20,12 @@ export const svC81Sentry: Record<keyof typeof enC81Sentry, string> = {
   "View log": "Visningslogg",
   "Keep the view log (days)": "Spara visningsloggen (dagar)",
   "Off: the app stops sending to Sentry the next time it starts or is opened again.": "Av: appen slutar skicka till Sentry nästa gång den startar eller öppnas igen.",
+  // v0.18.201 (contract.json#sentryTest.texts): the test event and "Send network errors".
+  "Send test event": "Skicka testhändelse",
+  "Waiting for the test event…": "Väntar på testhändelsen…",
+  "Test event arrived": "Testhändelsen kom fram",
+  "No test event yet. The app must be open with Sentry on and its DSN set.": "Ingen testhändelse ännu. Appen måste vara öppen med Sentry på och DSN satt.",
+  "Turn Sentry on for the app first.": "Slå på Sentry för appen först.",
+  "Send network errors": "Skicka nätverksfel",
+  "Sentry: send a test event (owner only)": "Sentry: skicka en testhändelse (bara ägaren)",
 };
