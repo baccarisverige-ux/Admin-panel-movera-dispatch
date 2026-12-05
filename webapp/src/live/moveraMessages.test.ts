@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allConfirmed, isMoveraTicket, moveraCall, parseDriverIds, recipientCount, sendIssue, ticketTags } from "./moveraMessages.ts";
+import { allConfirmed, closeCall, countCall, isMoveraTicket, moveraCall, parseDriverIds, recipientCount, sendIssue, showReopen, ticketTags } from "./moveraMessages.ts";
 import { inboxPath } from "./supportInbox.ts";
 import type { SupportTicket } from "./types.ts";
 
@@ -45,4 +45,27 @@ test("Movera tickets are marked; a driver's reply shows unread; the list filters
   assert.deepEqual(ticketTags({ ...base, origin: "person" }), []);
   assert.equal(inboxPath({ status: "", assigned: "", zoneQuery: "", origin: "movera" }, null), "/admin/tickets?limit=50&origin=movera");
   assert.equal(inboxPath({ status: "open", assigned: "", zoneQuery: "" }, null), "/admin/tickets?limit=50&status=open");
+});
+
+// Fable 2026-12-05 step 3 fixes.
+test("fix 2: the confirm count is the server's dry run of the same send", () => {
+  assert.deepEqual(countCall("all", [], "T", "B"), { path: "/admin/drivers/messages", body: { all: true, title: "T", body: "B", dryRun: true } });
+  assert.deepEqual(countCall("several", ["a", "b"], "T", "B"), { path: "/admin/drivers/messages", body: { driverIds: ["a", "b"], title: "T", body: "B", dryRun: true } });
+  assert.equal(countCall("one", ["a"], "T", "B"), null);
+});
+
+test("fix 3: a Movera ticket closes without text; a person ticket needs the answer", () => {
+  assert.deepEqual(closeCall({ ...base, origin: "movera" }, ""), { path: "/admin/tickets/tkt_1/close", body: {} });
+  assert.deepEqual(closeCall({ ...base, origin: "person" }, " Klart "), { path: "/admin/tickets/tkt_1/reply", body: { text: "Klart", status: "closed" } });
+  assert.equal(closeCall({ ...base, origin: "person" }, " "), null);
+  assert.equal(closeCall({ ...base, origin: "movera", status: "closed" }, ""), null);
+});
+
+test("fix 4: Reopen only where the server takes it: a ticket that takes no replies (solved or closed)", () => {
+  assert.equal(showReopen({ ...base, origin: "movera", status: "closed" }), true);
+  assert.equal(showReopen({ ...base, origin: "movera", status: "resolved" }), true);
+  assert.equal(showReopen({ ...base, origin: "movera", status: "open" }), false);
+  assert.equal(showReopen({ ...base, origin: "movera", status: "pending" }), false);
+  assert.equal(showReopen({ ...base, origin: "person", status: "open" }), false);
+  assert.equal(showReopen({ ...base, origin: "person", status: "pending" }), false);
 });

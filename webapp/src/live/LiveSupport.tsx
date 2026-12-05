@@ -12,7 +12,7 @@ import { deskCall, settingsIssue } from "./supportDesk";
 import { adminLabel } from "./format";
 import { inboxPath, joinInboxPages, waitingSinceText } from "./supportInbox";
 import { MoveraComposer } from "./MoveraComposer";
-import { ticketTags } from "./moveraMessages";
+import { closeCall, showReopen, ticketTags } from "./moveraMessages";
 import { FOLLOW_UP_DAYS_DEFAULT, followUpText, isDeletionTicket, openSinceText } from "./deletedAccounts";
 
 /**
@@ -324,10 +324,10 @@ export function LiveSupport() {
                         <label className="field">{tr("Private note (not sent to the app)")}<input aria-label={tr("Private note")} value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} /></label>
                         <button type="button" className="primary-btn" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Mark solved")}</button>
                         {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
-                        <button type="button" className="secondary-btn" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !text.trim()} title={!text.trim() ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => void run(async () => { await client.post(`/admin/tickets/${encodeURIComponent(current!.ticketId)}/reply`, { text: text.trim(), status: "closed" }); setText(""); }, tr("Ticket closed."))}>{tr("Close ticket")}</button>
+                        <button type="button" className="secondary-btn" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(async () => { await client.post(call.path, call.body); setText(""); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
                       </>
                     ) : (
-                      <button type="button" className="secondary-btn" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button>
+                      showReopen(ticket) ? <button type="button" className="secondary-btn" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button> : null
                     )}
                     {ticket.tripId && !ticket.incidentId ? <button type="button" className="danger-btn" data-command="admin.ticket.case" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("case", { reason: reason.trim() }, tr("Safety case opened. The safety team sees it in Incidents."))}>{tr("Open a safety case")}</button> : null}
                   </div>

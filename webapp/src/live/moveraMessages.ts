@@ -53,3 +53,23 @@ export function isMoveraTicket(ticket: SupportTicket): boolean {
 export function ticketTags(ticket: SupportTicket): string[] {
   return [...(isMoveraTicket(ticket) ? ["From Movera"] : []), ...(ticket.unreadForAdmin ? ["Unread reply"] : [])];
 }
+
+/** Fix 2 (Fable 2026-12-05): the confirm step's count = the server's dry run of the same send (one driver: 1, no call). */
+export function countCall(mode: Recipients, ids: readonly string[], title: string, body: string): { path: string; body: Record<string, unknown> } | null {
+  if (mode === "one") return null;
+  const call = moveraCall(mode, ids, title, body);
+  return { path: call.path, body: { ...call.body, dryRun: true } };
+}
+
+/** Fix 3: a Movera ticket closes without text (POST /admin/tickets/{id}/close: no notice); a person ticket by an answer. */
+export function closeCall(ticket: SupportTicket, text: string): { path: string; body: Record<string, unknown> } | null {
+  if (ticket.status === "closed") return null;
+  const id = encodeURIComponent(ticket.ticketId);
+  if (isMoveraTicket(ticket)) return { path: `/admin/tickets/${id}/close`, body: {} };
+  return text.trim() ? { path: `/admin/tickets/${id}/reply`, body: { text: text.trim(), status: "closed" } } : null;
+}
+
+/** Fix 4: Reopen shows only where the server takes it: a ticket that takes no replies (solved or closed). */
+export function showReopen(ticket: SupportTicket): boolean {
+  return ticket.status === "resolved" || ticket.status === "closed";
+}
