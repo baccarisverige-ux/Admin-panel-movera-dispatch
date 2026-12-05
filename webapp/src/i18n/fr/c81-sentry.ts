@@ -27,5 +27,7 @@ export const frC81Sentry: Record<keyof typeof enC81Sentry, string> = {
   "No test event yet. The app must be open with Sentry on and its DSN set.": "Pas encore d’événement test. L’app doit être ouverte avec Sentry activé et son DSN défini.",
   "Turn Sentry on for the app first.": "Activez d’abord Sentry pour l’app.",
   "Send network errors": "Envoyer les erreurs réseau",
+  // v0.18.204 (contract.json#sentryTest.texts.adminSentryNetErrorsHelp): under "Send network errors" (super only).
+  "Each open app may send up to 10 events an hour. During an outage this can use a lot of your Sentry quota. Turn it on to investigate a problem, then turn it off.": "Chaque application ouverte peut envoyer jusqu'à 10 événements par heure. Pendant une panne, cela peut consommer une grande partie de votre quota Sentry. Activez-le pour examiner un problème, puis désactivez-le.",
   "Sentry: send a test event (owner only)": "Sentry : envoyer un événement test (propriétaire seulement)",
 };

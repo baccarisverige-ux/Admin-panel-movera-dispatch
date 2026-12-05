@@ -25,5 +25,7 @@ export const enC81Sentry = {
   "No test event yet. The app must be open with Sentry on and its DSN set.": "No test event yet. The app must be open with Sentry on and its DSN set.",
   "Turn Sentry on for the app first.": "Turn Sentry on for the app first.",
   "Send network errors": "Send network errors",
+  // v0.18.204 (contract.json#sentryTest.texts.adminSentryNetErrorsHelp): under "Send network errors" (super only).
+  "Each open app may send up to 10 events an hour. During an outage this can use a lot of your Sentry quota. Turn it on to investigate a problem, then turn it off.": "Each open app may send up to 10 events an hour. During an outage this can use a lot of your Sentry quota. Turn it on to investigate a problem, then turn it off.",
   "Sentry: send a test event (owner only)": "Sentry: send a test event (owner only)",
 };
