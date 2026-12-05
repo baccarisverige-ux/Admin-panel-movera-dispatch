@@ -6,7 +6,7 @@ import { sv } from "../i18n/sv.ts";
 import { fr } from "../i18n/fr.ts";
 
 /**
- * Contract v0.18.204 (contract.json#sentryTest.netErrors.permission + texts.adminSentryNetErrorsHelp; owner 2026-12-05, Fable
+ * Contract v0.18.203 (contract.json#sentryTest.netErrors.permission + texts.adminSentryNetErrorsHelp; owner 2026-12-05, Fable
  * post-merge review of v0.18.201): "Send network errors" is changed by the owner (super) only, and a help text under it warns
  * about the Sentry quota. Rule 36: fails before — the switch was usable with settings.publish and had no help text.
  */

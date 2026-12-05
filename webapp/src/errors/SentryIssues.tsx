@@ -13,7 +13,7 @@ import { personText, sendAdminSentryTest, SENTRY_SETTINGS_PATH, SENTRY_VIEWS_PAT
  * server only. The server decides what the person line shows: "Rider #1234" for every admin; the first name and phone only
  * for the owner (super) and support (support: only in their zones); every list and detail read is logged there, and each
  * open of the details is a new read (so a new log row). The switch and the view-log keep days need settings.publish ("Send network
- * errors": super only, v0.18.204); the
+ * errors": super only, v0.18.203); the
  * view log (newest first) needs audit.read. Demo build: "not configured".
  */
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—");
@@ -102,7 +102,7 @@ export function SentryIssues({ app }: { app: SentryApp }) {
       ) : null}
       {settings.data ? (
         <label className="bt-switch">
-          {/* v0.18.204 (owner 2026-12-05; contract.json#sentryTest.netErrors.permission): super only; the server answers 403 super_only otherwise. */}
+          {/* v0.18.203 (owner 2026-12-05; contract.json#sentryTest.netErrors.permission): super only; the server answers 403 super_only otherwise. */}
           <input type="checkbox" role="switch" data-command="admin.sentry.settings" checked={netOn} disabled={!live || !isSuper || save.isPending} onChange={(e) => save.mutate({ netErrors: { [app]: e.target.checked } })} />
           <strong>{tr("Send network errors")}</strong>
         </label>
