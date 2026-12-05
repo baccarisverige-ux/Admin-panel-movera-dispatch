@@ -24,4 +24,6 @@ export const frC83MoveraMessages: Record<keyof typeof enC83MoveraMessages, strin
   "Close ticket": "Fermer le ticket",
   "Ticket closed.": "Ticket fermé.",
   "Message several or all drivers": "Écrire à plusieurs ou à tous les chauffeurs",
+  "Notify drivers with no favourite areas": "Prévenir les chauffeurs sans zones favorites",
+  "Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.": "Les avis de courses programmées vont aux chauffeurs dont les zones favorites contiennent la prise en charge. Activé : les chauffeurs sans zone favorite les reçoivent aussi. Désactivé : ils n’en reçoivent pas, mais voient toujours les courses dans Courses programmées.",
 };

@@ -20,4 +20,12 @@ export const frC81Sentry: Record<keyof typeof enC81Sentry, string> = {
   "View log": "Journal des consultations",
   "Keep the view log (days)": "Conserver le journal (jours)",
   "Off: the app stops sending to Sentry the next time it starts or is opened again.": "Désactivé : l’app arrête d’envoyer à Sentry au prochain démarrage ou retour dans l’app.",
+  // v0.18.201 (contract.json#sentryTest.texts): the test event and "Send network errors".
+  "Send test event": "Envoyer un événement test",
+  "Waiting for the test event…": "En attente de l’événement test…",
+  "Test event arrived": "L’événement test est arrivé",
+  "No test event yet. The app must be open with Sentry on and its DSN set.": "Pas encore d’événement test. L’app doit être ouverte avec Sentry activé et son DSN défini.",
+  "Turn Sentry on for the app first.": "Activez d’abord Sentry pour l’app.",
+  "Send network errors": "Envoyer les erreurs réseau",
+  "Sentry: send a test event (owner only)": "Sentry : envoyer un événement test (propriétaire seulement)",
 };

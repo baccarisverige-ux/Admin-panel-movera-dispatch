@@ -24,4 +24,6 @@ export const svC83MoveraMessages: Record<keyof typeof enC83MoveraMessages, strin
   "Close ticket": "Stäng ärendet",
   "Ticket closed.": "Ärendet stängt.",
   "Message several or all drivers": "Skicka meddelande till flera eller alla förare",
+  "Notify drivers with no favourite areas": "Avisera förare utan favoritområden",
+  "Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.": "Aviseringar om bokade resor går till förare vars favoritområden innehåller upphämtningen. På: förare utan favoritområden får dem också. Av: de får inga, men ser ändå resorna i Bokade resor.",
 };

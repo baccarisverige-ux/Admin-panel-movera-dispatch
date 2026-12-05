@@ -111,6 +111,8 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
         <Row info="dispatch.res.reservationNotice" label={tr("Reservation notice")} help={tr("Example: booked at 07:00 for 10:00 → the 20 nearest drivers who see it get a notice at 07:00.")} on={bw.noticeOn} disabled={off} onToggle={(noticeOn) => setBooking({ noticeOn })}>
           <Num label={tr("Drivers who get the notice")} before="up to" value={bw.noticeMaxDrivers} unit="drivers" min={1} max={500} disabled={off || !bw.noticeOn} onChange={(noticeMaxDrivers) => setBooking({ noticeMaxDrivers })} />
         </Row>
+        {/* v0.18.202 (Fable 2026-12-05): drivers with no favourite areas: notice on (default, as before) or off (owner's answer). */}
+        <Row info="dispatch.res.noticeWithoutPreferredAreas" label={tr("Notify drivers with no favourite areas")} help={tr("Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.")} on={bw.noticeWithoutPreferredAreas} disabled={off || !bw.noticeOn} onToggle={(noticeWithoutPreferredAreas) => setBooking({ noticeWithoutPreferredAreas })} />
       </Card>
 
       <Card title={tr("3 · Home popup")} tone="orange" icon={<Bell size={18} />} help={tr("If nobody took it from Booked rides, it can also pop up on Home.")} off={!resv.on}>

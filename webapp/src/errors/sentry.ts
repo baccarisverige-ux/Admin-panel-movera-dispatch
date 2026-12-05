@@ -19,7 +19,26 @@ export const sentryIssuesPath = (app: SentryApp, cursor?: string, opened = false
 };
 export const sentryIssuePath = (app: SentryApp, issueId: string) => `/admin/sentry/${app}/issues/${encodeURIComponent(issueId)}`;
 
-export type SentrySettings = { configured: boolean; apps: Record<SentryApp, boolean>; keepDays: number };
+/** v0.18.201 (contract.json#sentryTest): one-shot test request per app (valid 10 minutes). */
+export type SentryTest = { app: SentryApp; testId: string; requestedAt: string; expiresAt: string };
+export type SentrySettings = { configured: boolean; apps: Record<SentryApp, boolean>; keepDays: number; netErrors?: Record<SentryApp, boolean>; tests?: Partial<Record<SentryApp, SentryTest>> };
+/** v0.18.201: POST, role super only; 409 sentry_switch_off while the app is off. */
+export const sentryTestPath = (app: SentryApp) => `/admin/sentry/${app}/test`;
+/** v0.18.201 (contract.json#sentryTest.testMessage / netErrors.kinds): the only texts these events carry (allow.messages). */
+export const SENTRY_TEST_MESSAGE = "Movera Sentry test";
+export const SENTRY_NET_ERROR_MESSAGES = { timeout: "Network error: timeout", connection: "Network error: connection", tls: "Network error: tls", server: "Network error: server", other: "Network error: other" } as const;
+export type SentryNetErrorKind = keyof typeof SENTRY_NET_ERROR_MESSAGES;
+/** The switch answer { on, netErrors?, testId? }; netErrors and testId only count while on. */
+export type SentrySwitchAnswer = { on: boolean; netErrors: boolean; testId: string | null };
+export function parseSwitchAnswer(body: unknown): SentrySwitchAnswer | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as { on?: unknown; netErrors?: unknown; testId?: unknown };
+  const on = b.on === true;
+  return { on, netErrors: on && b.netErrors === true, testId: on && typeof b.testId === "string" && /^[0-9a-f]{16}$/.test(b.testId) ? b.testId : null };
+}
+/** Arrived = an issue titled exactly the test text, seen at or after the request. */
+export const testArrived = (items: readonly SentryIssue[], requestedAt: string): SentryIssue | undefined =>
+  items.find((i) => i.title === SENTRY_TEST_MESSAGE && Date.parse(i.lastSeen) >= Date.parse(requestedAt));
 export const SENTRY_VIEWS_PATH = "/admin/sentry/views?limit=100";
 export type SentryView = { viewId: string; adminId: string; adminRole: string; app: SentryApp; issueId: string; persons: string[]; revealed: boolean; viewedAt: string };
 export type SentryViewPage = { items: SentryView[]; nextCursor: string | null };
@@ -59,29 +78,88 @@ export function sentryOptions(dsn: string, release: string, environment = "test"
   };
 }
 
-type SentryLib = { init: (options: Record<string, unknown>) => unknown; breadcrumbsIntegration?: (o: { dom: boolean }) => Integration; setUser?: (user: { id: string } | null) => unknown; close?: () => unknown };
+type SentryLib = {
+  init: (options: Record<string, unknown>) => unknown; breadcrumbsIntegration?: (o: { dom: boolean }) => Integration; setUser?: (user: { id: string } | null) => unknown; close?: () => unknown;
+  captureMessage?: (message: string, level?: "info" | "warning") => unknown; addBreadcrumb?: (crumb: Record<string, unknown>) => unknown;
+};
 let lib: SentryLib | null = null;
+/** v0.18.201: the test ids already sent in this tab (never the same test twice) and the switch's netErrors. */
+const sentTests = new Set<string>();
+let netErrorsOn = false;
+const netLast = new Map<SentryNetErrorKind, number>();
+let netSent: number[] = [];
+let clockMs: () => number = () => Date.now();
+
+/** v0.18.201: one "Movera Sentry test" event per new testId, only while the panel's Sentry is started. True = sent now. */
+export function sendAdminSentryTest(testId: string | null): boolean {
+  if (!lib || !testId || sentTests.has(testId)) return false;
+  sentTests.add(testId);
+  try {
+    lib.captureMessage?.(SENTRY_TEST_MESSAGE, "info");
+  } catch {
+    // never fatal
+  }
+  return true;
+}
+
+/** contract.json#sentryTest.netErrors.kindRule for the panel: HTTP 5xx = server, no answer = connection; else nothing. */
+export const netErrorKind = (status: number | "offline"): SentryNetErrorKind | null => (status === "offline" ? "connection" : status >= 500 && status <= 599 ? "server" : null);
+
+/**
+ * v0.18.201 (contract.json#sentryTest.netErrors): a handled network error of an admin API call, only while Sentry is
+ * started and the switch said netErrors; at most 1 per kind per 5 minutes and 10 per hour (dropped, not queued). Sends one
+ * http breadcrumb (method, status, the path without query; the allowlist makes it a route template) and the fixed text.
+ */
+export function reportAdminNetError(method: string, url: string, status: number | "offline"): boolean {
+  if (!lib || !netErrorsOn) return false;
+  const kind = netErrorKind(status);
+  if (!kind) return false;
+  const now = clockMs();
+  const last = netLast.get(kind);
+  if (last !== undefined && now - last < 5 * 60_000) return false;
+  netSent = netSent.filter((t) => now - t < 3_600_000);
+  if (netSent.length >= 10) return false;
+  netLast.set(kind, now);
+  netSent.push(now);
+  try {
+    lib.addBreadcrumb?.({ category: "http", type: "http", data: { method: method.toUpperCase(), url: url.split("?")[0]!.split("#")[0], ...(typeof status === "number" ? { status_code: status } : {}) } });
+    lib.captureMessage?.(SENTRY_NET_ERROR_MESSAGES[kind], "warning");
+  } catch {
+    // never fatal
+  }
+  return true;
+}
+
+/** After every switch answer while started: the netErrors flag and the one-shot test. */
+function applyAnswer(answer: SentrySwitchAnswer | null): void {
+  if (!answer) return;
+  netErrorsOn = Boolean(lib) && answer.netErrors;
+  if (lib) sendAdminSentryTest(answer.testId);
+}
+const asAnswer = (v: SentrySwitchAnswer | boolean | null): SentrySwitchAnswer | null => (v === null ? null : typeof v === "boolean" ? { on: v, netErrors: false, testId: null } : v);
 
 /**
  * Starts Sentry when the DSN is set and the server switch is on. Off (no DSN, switch off, switch not answered) = the
  * library is never loaded and nothing is sent. True = started.
  */
-export async function startAdminSentry(deps: { dsn: string | undefined; release: string; environment?: string; readSwitch: () => Promise<boolean | null>; load: () => Promise<SentryLib> }): Promise<boolean> {
+export async function startAdminSentry(deps: { dsn: string | undefined; release: string; environment?: string; readSwitch: () => Promise<SentrySwitchAnswer | boolean | null>; load: () => Promise<SentryLib> }): Promise<boolean> {
   if (lib) return true;
-  const dsn = (deps.dsn ?? "").trim();
+  // v0.18.201 (contract.json#sentryTest.dsnCheck): spaces and line breaks around the DSN are trimmed.
+  const dsn = (deps.dsn ?? "").replace(/\s+/g, "");
   if (!dsn) return false;
-  let on: boolean | null;
+  let answer: SentrySwitchAnswer | null;
   try {
-    on = await deps.readSwitch();
+    answer = asAnswer(await deps.readSwitch());
   } catch {
-    on = null;
+    answer = null;
   }
-  if (on !== true) return false;
+  if (answer?.on !== true) return false;
   try {
     const sentry = await deps.load();
     sentry.init(sentryOptions(dsn, deps.release, deps.environment, sentry) as unknown as Record<string, unknown>);
     lib = sentry;
     if (adminId) sentry.setUser?.({ id: adminId });
+    applyAnswer(answer);
     return true;
   } catch {
     return false;
@@ -97,13 +175,14 @@ export function setSentryAdmin(id: string | null): void {
 /** When the tab is visible again: the switch is read again; off closes Sentry at once, on starts it if it was not. */
 export async function recheckAdminSentry(deps: Parameters<typeof startAdminSentry>[0]): Promise<boolean> {
   if (!lib) return startAdminSentry(deps);
-  let on: boolean | null;
+  let answer: SentrySwitchAnswer | null;
   try {
-    on = await deps.readSwitch();
+    answer = asAnswer(await deps.readSwitch());
   } catch {
-    on = null;
+    answer = null;
   }
-  if (on === false) {
+  if (answer?.on === false) {
+    netErrorsOn = false;
     try {
       await lib.close?.();
     } catch {
@@ -112,11 +191,17 @@ export async function recheckAdminSentry(deps: Parameters<typeof startAdminSentr
     lib = null;
     return false;
   }
+  applyAnswer(answer);
   return true;
 }
 
 /** Tests only. */
-export function resetAdminSentryForTest(): void {
+export function resetAdminSentryForTest(clock?: () => number): void {
   lib = null;
   adminId = null;
+  sentTests.clear();
+  netErrorsOn = false;
+  netLast.clear();
+  netSent = [];
+  clockMs = clock ?? (() => Date.now());
 }

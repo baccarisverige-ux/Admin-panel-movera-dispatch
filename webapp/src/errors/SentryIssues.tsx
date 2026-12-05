@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
-import { personText, SENTRY_SETTINGS_PATH, SENTRY_VIEWS_PATH, sentryIssuePath, sentryIssuesPath, type SentryApp, type SentryIssueDetail, type SentryIssuePage, type SentrySettings, type SentryViewPage } from "./sentry";
+import { ApiError } from "../api/httpClient";
+import { personText, sendAdminSentryTest, SENTRY_SETTINGS_PATH, SENTRY_VIEWS_PATH, sentryIssuePath, sentryIssuesPath, sentryTestPath, testArrived, type SentryApp, type SentryIssueDetail, type SentryIssuePage, type SentrySettings, type SentryTest, type SentryViewPage } from "./sentry";
 
 /**
  * Contract v0.18.196 (contract.json#sentry; owner 2026-12-02 "add sentry log and for each app and admin and details of each
@@ -26,6 +27,10 @@ export function SentryIssues({ app }: { app: SentryApp }) {
   const canEdit = Boolean(live?.can("settings.publish"));
   const canAudit = Boolean(live?.can("audit.read"));
   const [failed, setFailed] = useState(false);
+  // v0.18.201 (contract.json#sentryTest; owner 2026-12-04): the owner's one-shot test event for this app.
+  const isSuper = live?.admin?.role === "super";
+  const [test, setTest] = useState<SentryTest | null>(null);
+  const [testError, setTestError] = useState<"off" | "failed" | null>(null);
   const settings = useQuery({
     queryKey: ["sentrySettings", live ? "live" : "demo"],
     queryFn: async (): Promise<SentrySettings> => (live ? live.client.json<SentrySettings>(SENTRY_SETTINGS_PATH) : { configured: false, apps: { rider: false, driver: false, admin: false }, keepDays: 90 }),
@@ -42,7 +47,8 @@ export function SentryIssues({ app }: { app: SentryApp }) {
       firstRead.current = false;
       return live!.client.json<SentryIssuePage>(sentryIssuesPath(app, undefined, opened));
     },
-    refetchInterval: 60_000,
+    // While a test waits for its event: every 15 s (at most 10 minutes); else every minute.
+    refetchInterval: () => (test && Date.now() < Date.parse(test.expiresAt) ? 15_000 : 60_000),
   });
   const detail = useQuery({
     queryKey: ["sentryIssue", app, open, opened],
@@ -57,14 +63,28 @@ export function SentryIssues({ app }: { app: SentryApp }) {
     gcTime: 0,
   });
   const save = useMutation({
-    mutationFn: async (patch: { apps?: Partial<Record<SentryApp, boolean>>; keepDays?: number }): Promise<SentrySettings> =>
+    mutationFn: async (patch: { apps?: Partial<Record<SentryApp, boolean>>; keepDays?: number; netErrors?: Partial<Record<SentryApp, boolean>> }): Promise<SentrySettings> =>
       live!.client.json<SentrySettings>(SENTRY_SETTINGS_PATH, { method: "PUT", body: JSON.stringify(patch), idempotencyKey: crypto.randomUUID() }),
     onMutate: () => setFailed(false),
     onError: () => setFailed(true),
     onSuccess: (next) => queryClient.setQueryData(["sentrySettings", live ? "live" : "demo"], next),
   });
+  const sendTest = useMutation({
+    mutationFn: async (): Promise<SentryTest> => live!.client.json<SentryTest>(sentryTestPath(app), { method: "POST", idempotencyKey: crypto.randomUUID() }),
+    onMutate: () => setTestError(null),
+    onError: (e) => setTestError(e instanceof ApiError && e.reason === "sentry_switch_off" ? "off" : "failed"),
+    onSuccess: (t) => {
+      setTest(t);
+      // The panel's own test goes at once from this tab (when its Sentry is started); its next switch check skips it.
+      if (app === "admin") sendAdminSentryTest(t.testId);
+      void issues.refetch();
+    },
+  });
   const on = settings.data?.apps[app] ?? false;
+  const netOn = settings.data?.netErrors?.[app] ?? false;
   const items = issues.data?.items ?? [];
+  const arrived = test ? testArrived(items, test.requestedAt) : undefined;
+  const testExpired = test !== null && !arrived && Date.now() >= Date.parse(test.expiresAt);
   return (
     <section className="panel sentry-panel" aria-label={tr("Sentry")} data-testid="sentry-issues">
       <div className="page-heading">
@@ -78,6 +98,22 @@ export function SentryIssues({ app }: { app: SentryApp }) {
           <input type="checkbox" role="switch" data-command="admin.sentry.settings" checked={on} disabled={!live || !canEdit || save.isPending} onChange={(e) => save.mutate({ apps: { [app]: e.target.checked } })} />
           <strong>{tr("Send to Sentry")}</strong>
         </label>
+      ) : null}
+      {settings.data ? (
+        <label className="bt-switch">
+          <input type="checkbox" role="switch" data-command="admin.sentry.settings" checked={netOn} disabled={!live || !canEdit || save.isPending} onChange={(e) => save.mutate({ netErrors: { [app]: e.target.checked } })} />
+          <strong>{tr("Send network errors")}</strong>
+        </label>
+      ) : null}
+      {settings.data && isSuper ? (
+        <div className="sentry-test" data-testid="sentry-test">
+          <button type="button" className="dash-btn small" data-command="admin.sentry.test" disabled={!live || sendTest.isPending} onClick={() => sendTest.mutate()}>{tr("Send test event")}</button>
+          {testError === "off" ? <small role="alert" className="dx-warn">{tr("Turn Sentry on for the app first.")}</small> : null}
+          {testError === "failed" ? <small role="alert" className="dx-warn">{tr("Could not save. Try again.")}</small> : null}
+          {test && arrived ? <small role="status" className="dx-ok">{tr("Test event arrived")} · {when(arrived.lastSeen)}</small> : null}
+          {test && !arrived && !testExpired ? <small role="status" className="dx-calm">{tr("Waiting for the test event…")}</small> : null}
+          {testExpired ? <small role="status" className="dx-warn">{tr("No test event yet. The app must be open with Sentry on and its DSN set.")}</small> : null}
+        </div>
       ) : null}
       {settings.data && !on ? <small className="dx-warn">{tr("Off: the app stops sending to Sentry the next time it starts or is opened again.")}</small> : null}
       {settings.data ? (

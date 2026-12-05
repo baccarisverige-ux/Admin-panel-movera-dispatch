@@ -22,4 +22,6 @@ export const enC83MoveraMessages = {
   "Close ticket": "Close ticket",
   "Ticket closed.": "Ticket closed.",
   "Message several or all drivers": "Message several or all drivers",
+  "Notify drivers with no favourite areas": "Notify drivers with no favourite areas",
+  "Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.": "Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.",
 } as const;

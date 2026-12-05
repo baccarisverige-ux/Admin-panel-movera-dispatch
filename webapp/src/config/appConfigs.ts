@@ -556,6 +556,8 @@ export function reservationBookingParts(resv: ZoneDispatch["reservation"], count
     maxOpenPerRider: b.maxOpenPerRider,
     // v0.18.172 (contract.json#preferredAreas.maxPerDriver): PUT /driver/preferred-areas over it is 400 too_many_areas.
     preferredAreasMax: b.preferredAreasMax,
+    // v0.18.202 (Fable 2026-12-05): drivers with no favourite areas get the booked-ride notice (default true).
+    noticeWithoutPreferredAreas: b.noticeWithoutPreferredAreas,
     // Owner C (v0.18.19): the booked-ride raise is saved on the server; the live-ride bonus limit applies too.
     raiseFare: resv.raiseFare,
     // The country's highest (500 kr in Sweden) = no cap of its own: null, the live-ride limit only (contract default).

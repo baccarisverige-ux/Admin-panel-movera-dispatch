@@ -9906,6 +9906,13 @@
 ["View log","View log"],
 ["Keep the view log (days)","Keep the view log (days)"],
 ["Off: the app stops sending to Sentry the next time it starts or is opened again.","Off: the app stops sending to Sentry the next time it starts or is opened again."],
+["Send test event","Send test event"],
+["Waiting for the test event…","Waiting for the test event…"],
+["Test event arrived","Test event arrived"],
+["No test event yet. The app must be open with Sentry on and its DSN set.","No test event yet. The app must be open with Sentry on and its DSN set."],
+["Turn Sentry on for the app first.","Turn Sentry on for the app first."],
+["Send network errors","Send network errors"],
+["Sentry: send a test event (owner only)","Sentry: send a test event (owner only)"],
 ["Busy on Choose your ride","Busy on Choose your ride"],
 ["A category with no free driver right now shows a small grey pill where the time was. The rider can still choose and book it.","A category with no free driver right now shows a small grey pill where the time was. The rider can still choose and book it."],
 ["Show Busy on Choose your ride","Show Busy on Choose your ride"],
@@ -9936,4 +9943,6 @@
 ["Unread reply","Unread reply"],
 ["Close ticket","Close ticket"],
 ["Ticket closed.","Ticket closed."],
-["Message several or all drivers","Message several or all drivers"]]
+["Message several or all drivers","Message several or all drivers"],
+["Notify drivers with no favourite areas","Notify drivers with no favourite areas"],
+["Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.","Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides."]]

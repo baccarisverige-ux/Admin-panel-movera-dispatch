@@ -9906,6 +9906,13 @@
 ["View log","Visningslogg"],
 ["Keep the view log (days)","Spara visningsloggen (dagar)"],
 ["Off: the app stops sending to Sentry the next time it starts or is opened again.","Av: appen slutar skicka till Sentry nästa gång den startar eller öppnas igen."],
+["Send test event","Skicka testhändelse"],
+["Waiting for the test event…","Väntar på testhändelsen…"],
+["Test event arrived","Testhändelsen kom fram"],
+["No test event yet. The app must be open with Sentry on and its DSN set.","Ingen testhändelse ännu. Appen måste vara öppen med Sentry på och DSN satt."],
+["Turn Sentry on for the app first.","Slå på Sentry för appen först."],
+["Send network errors","Skicka nätverksfel"],
+["Sentry: send a test event (owner only)","Sentry: skicka en testhändelse (bara ägaren)"],
 ["Busy on Choose your ride","Upptagen på Välj resa"],
 ["A category with no free driver right now shows a small grey pill where the time was. The rider can still choose and book it.","En kategori utan ledig förare just nu visar en liten grå etikett där tiden stod. Resenären kan ändå välja och boka den."],
 ["Show Busy on Choose your ride","Visa Upptagen på Välj resa"],
@@ -9936,4 +9943,6 @@
 ["Unread reply","Oläst svar"],
 ["Close ticket","Stäng ärendet"],
 ["Ticket closed.","Ärendet stängt."],
-["Message several or all drivers","Skicka meddelande till flera eller alla förare"]]
+["Message several or all drivers","Skicka meddelande till flera eller alla förare"],
+["Notify drivers with no favourite areas","Avisera förare utan favoritområden"],
+["Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.","Aviseringar om bokade resor går till förare vars favoritområden innehåller upphämtningen. På: förare utan favoritområden får dem också. Av: de får inga, men ser ändå resorna i Bokade resor."]]

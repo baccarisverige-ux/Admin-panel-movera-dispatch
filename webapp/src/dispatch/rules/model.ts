@@ -243,12 +243,15 @@ export type BookingWindow = {
   maxOpenPerRider: number;
   /** v0.18.172 (contract.json#preferredAreas.maxPerDriver): favourite areas one driver may keep (default 10, 1-30). */
   preferredAreasMax: number;
+  /** v0.18.202 (contract.json#driverNoticeGroups.preferredAreaNotice.setting; Fable 2026-12-05): drivers with no favourite
+   * areas get the booked-ride notice (default true, the old behaviour; false = the owner's "no areas, no notice"). */
+  noticeWithoutPreferredAreas: boolean;
 };
 
-export const BOOKING_WINDOW_DEFAULT: BookingWindow = { minAheadMin: 15, maxAheadDays: 90, soonBeforeMin: 30, noticeOn: true, noticeMaxDrivers: 20, noDriverAlertMin: 10, riderReminderMin: 60, freeChangeBeforeMin: 60, maxTripKm: null, changeAnswerMin: 15, listAtTimeKm: 5, listAtTimeMin: 30, arriveEarlyMin: 10, takeBackLateMin: 5, takeBackKeepIfDriveMin: 10, takeBackUntilMinBeforePickup: 15, notHeadingNotice: true, notHeadingNoticeEveryMin: 1, noDriverStopAfterMin: 15, maxOpenPerRider: 3, preferredAreasMax: 10 };
+export const BOOKING_WINDOW_DEFAULT: BookingWindow = { minAheadMin: 15, maxAheadDays: 90, soonBeforeMin: 30, noticeOn: true, noticeMaxDrivers: 20, noDriverAlertMin: 10, riderReminderMin: 60, freeChangeBeforeMin: 60, maxTripKm: null, changeAnswerMin: 15, listAtTimeKm: 5, listAtTimeMin: 30, arriveEarlyMin: 10, takeBackLateMin: 5, takeBackKeepIfDriveMin: 10, takeBackUntilMinBeforePickup: 15, notHeadingNotice: true, notHeadingNoticeEveryMin: 1, noDriverStopAfterMin: 15, maxOpenPerRider: 3, preferredAreasMax: 10, noticeWithoutPreferredAreas: true };
 
 /** Limits for each booking window number (contract.json#bookLater, gen_openapi DriverReservations). */
-export const BOOKING_LIMITS: Record<Exclude<keyof BookingWindow, "noticeOn" | "maxTripKm" | "notHeadingNotice">, { min: number; max: number }> = {
+export const BOOKING_LIMITS: Record<Exclude<keyof BookingWindow, "noticeOn" | "maxTripKm" | "notHeadingNotice" | "noticeWithoutPreferredAreas">, { min: number; max: number }> = {
   minAheadMin: { min: 5, max: 240 }, maxAheadDays: { min: 1, max: 365 }, soonBeforeMin: { min: 0, max: 240 }, noticeMaxDrivers: { min: 1, max: 500 },
   noDriverAlertMin: { min: 1, max: 120 }, riderReminderMin: { min: 0, max: 1440 }, freeChangeBeforeMin: { min: 0, max: 1440 },
   changeAnswerMin: { min: 1, max: 120 }, listAtTimeKm: { min: 0.5, max: 50 }, listAtTimeMin: { min: 5, max: 240 },
@@ -276,6 +279,7 @@ export function completeBookingWindow(raw: unknown): BookingWindow {
   const next = { ...BOOKING_WINDOW_DEFAULT };
   if (typeof own["noticeOn"] === "boolean") next.noticeOn = own["noticeOn"];
   if (typeof own["notHeadingNotice"] === "boolean") next.notHeadingNotice = own["notHeadingNotice"];
+  if (typeof own["noticeWithoutPreferredAreas"] === "boolean") next.noticeWithoutPreferredAreas = own["noticeWithoutPreferredAreas"];
   // BL-Q5: null (or a missing value) = no limit.
   const km = own["maxTripKm"];
   next.maxTripKm = typeof km === "number" && Number.isFinite(km) && km >= MAX_TRIP_KM_LIMIT.min && km <= MAX_TRIP_KM_LIMIT.max ? km : null;

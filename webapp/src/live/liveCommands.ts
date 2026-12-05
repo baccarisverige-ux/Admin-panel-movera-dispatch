@@ -51,6 +51,7 @@ export const SCREEN_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   "admin.errors.status", "admin.errors.view",
   "admin.traces.settings", "admin.traces.switch",
   "admin.sentry.settings",
+  "admin.sentry.test",
   "admin.inbox.view",
   "admin.incident.view",
   "admin.live.focus",

@@ -76,6 +76,8 @@ export class AdminTrace {
   switchState: TraceSwitchState = { enabled: true, on: false, until: null, everyMinutes: 10 };
   /** Sends one body (the live session's POST /telemetry/traces); null = demo or signed out: nothing leaves the tab. */
   sender: ((body: Record<string, unknown>) => Promise<unknown>) | null = null;
+  /** v0.18.201 (contract.json#sentryTest.netErrors): called for every failed call; null = nothing. */
+  netErrorHook: ((method: string, url: string, status: number | "offline") => void) | null = null;
   /** Bodies not sent yet (the outbox), kept in localStorage and sent again later. */
   outbox: Record<string, unknown>[] = [];
 
@@ -130,6 +132,14 @@ export class AdminTrace {
   net(method: string, url: string, status: number | "offline", ms: number): void {
     if (/\/telemetry\//.test(url)) return;
     const failed = status === "offline" || status >= 400;
+    // v0.18.201 (contract.json#sentryTest.netErrors): the panel's Sentry network-error reporter, when set.
+    if (failed) {
+      try {
+        this.netErrorHook?.(method, url, status);
+      } catch {
+        // the bug log never fails because of Sentry
+      }
+    }
     this.record("net", failed ? "error" : "call", { method: method.toUpperCase(), route: url, ms, ...(status === "offline" ? { result: "offline" } : { status }) });
     if (failed && method.toUpperCase() !== "GET" && status !== 401) {
       this.record("error", "api_error", { method: method.toUpperCase(), route: url, ...(status === "offline" ? { result: "offline" } : { status }) });
