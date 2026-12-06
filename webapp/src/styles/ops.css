@@ -435,3 +435,6 @@
 /* v0.18.39 §63: Trips row "No driver in reach" — the status dot plus a small icon (tooltip), never wider than the status. */
 .op-nd-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .op-nd-mark { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: #fdecec; color: #b42318; flex: none; }
+/* v0.18.205 (contract.json#guestBooking): "For <guest>" under the rider in the ride list. */
+.guest-cell { display: grid; gap: 2px; min-width: 0; }
+.guest-cell .guest-line { color: var(--dash-ink-2); font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }

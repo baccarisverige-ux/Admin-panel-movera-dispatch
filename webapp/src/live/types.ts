@@ -232,6 +232,10 @@ export type TripCancellation = { actor: string; reasonCode: string; at: string; 
 /** contract TripProjection as GET /admin/trips and GET /admin/trips/{tripId} send it (the fields the panel reads). */
 export type Trip = {
   tripId: string;
+  /** v0.18.205 (contract.json#guestBooking): the guest the rider booked for; absent = for the rider himself. */
+  guestName?: string;
+  /** v0.18.205 (contract.json#guestBooking.search): with q only, which part matched. */
+  searchMatch?: "trip_id" | "phone" | "holder_name" | "guest_name";
   status: string;
   version: number;
   kind: "live" | "scheduled";
@@ -382,7 +386,7 @@ export type Approval = { approvalId: string; action: string; targetType: string;
 export type NearbyDriver = { driverId: string; firstName: string; onlineStatus: string; moving?: boolean; location: { lat: number; lng: number; measuredAt: string }; distanceMeters: number; pickupEtaSeconds: number; zoneId?: string; categoryIds: string[]; openOfferId?: string };
 
 /** GET /admin/ratings (AdminRating, contract v0.9.0). */
-export type AdminRating = { tripId: string; from: "rider" | "driver"; stars: number; tags: string[]; comment?: string; at: string; riderId: string; riderName?: string; driverId?: string; driverName?: string; zoneId: string; hidden: boolean; hiddenBy?: string; hiddenAt?: string; hideReason?: string };
+export type AdminRating = { tripId: string; from: "rider" | "driver"; stars: number; tags: string[]; comment?: string; at: string; riderId: string; riderName?: string; /** v0.18.205 */ guestName?: string; driverId?: string; driverName?: string; zoneId: string; hidden: boolean; hiddenBy?: string; hiddenAt?: string; hideReason?: string };
 
 /** GET /admin/tickets (SupportTicket, contract v0.9.0). */
 export type TicketMessage = { messageId: string; from: "rider" | "driver" | "support"; text: string; at: string; adminName?: string };

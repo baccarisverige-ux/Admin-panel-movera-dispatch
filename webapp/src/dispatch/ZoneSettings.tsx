@@ -4,6 +4,7 @@ import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
 import { LivePickupEtaCard } from "./LivePickupEtaCard";
+import { GuestBookingCard } from "./GuestBookingCard";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -349,6 +350,9 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
 
       {/* v0.18.204 (contract.json#livePickupEta.admin; Fable live ETA step 3): next to Live traffic. */}
       <LivePickupEtaCard zone={zone} onChange={onChange} disabled={disabled} />
+
+      {/* v0.18.205 (contract.json#guestBooking.admin; Fable guest booking admin step): "Book for someone else", default on. */}
+      <GuestBookingCard zone={zone} onChange={onChange} disabled={disabled} />
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />
 

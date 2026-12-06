@@ -21,6 +21,8 @@ import { lostDriverRow, moveraCommissionRow } from "./moneyRows";
 type M = { amountMinor: number; currency: string };
 type MoneyTrip = {
   tripId: string;
+  /** v0.18.205 (contract.json#guestBooking.receipt): the receipt shows the guest beside the rider. */
+  guestName?: string;
   version: number;
   status: string;
   paymentStatus?: string;
@@ -165,6 +167,7 @@ function Money({ tripId }: { tripId: string }) {
 
       <div className="op-action grey">
         <h4><Receipt size={15} aria-hidden="true" /> {tr("Resend receipt")}</h4>
+        {trip.data?.guestName ? <small className="op-help" data-testid="receipt-guest">{tr("Receipt shows: For {0}", [trip.data.guestName])}</small> : null}
         <div className="op-inline wrap">
           <input aria-label={tr("Reason for resending")} value={receiptWhy} placeholder={tr("Why?")} onChange={(e) => setReceiptWhy(e.target.value)} disabled={!ended} />
           <button type="button" className="dash-btn small ghost" data-command="admin.trip.receipt" disabled={busy || !ended || !receiptWhy.trim()} title={!ended ? tr("The trip is not finished.") : undefined}

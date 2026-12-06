@@ -1,4 +1,5 @@
 import { NotConnected } from "../live/NotConnected";
+import { guestLine } from "../dispatch/rules/guestBooking";
 import { LiveTripChat } from "../live/LiveTripChat";
 import { LiveBlockPair } from "../live/LiveBlockedPairs";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
@@ -360,6 +361,8 @@ export function TripPage() {
             <div className="op-person rider">
               <small>{tr("Rider")}</small>
               <Link to={`/riders/${riderId}`}><b>{riderName}</b></Link>
+              {/* v0.18.205 (contract.json#guestBooking): the guest beside the account holder (plain text). */}
+              {trip.guestName ? <span className="dx-tag" data-testid="trip-guest">{guestLine(trip.guestName)}</span> : null}
               {/* v0.18.7 (G5 Q1): the rider's first name and rating as the driver sees them, from accept to the end. */}
               {facts?.rider?.rating != null ? <span className="dx-tag" data-testid="trip-rider-rating">{trn("{0} {1} rider rating", <Star size={11} aria-hidden="true" />, facts.rider.rating.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}</span> : null}
               {canAssignTrip(trip.status) && can(role, "trips.intervene") ? <NearbyButton tripId={trip.id} rider={trip.name} className="dash-btn small" /> : null}

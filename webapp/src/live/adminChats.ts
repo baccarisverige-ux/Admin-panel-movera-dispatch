@@ -15,6 +15,8 @@ export type AdminChatRow = {
   status: string;
   riderFirstName?: string | null;
   driverFirstName?: string | null;
+  /** v0.18.205 (contract.json#guestBooking.adminChatsRatings): a guest ride (the name is not in the list). */
+  guestRide?: boolean;
   messageCount: number;
   lastMessageAt: string;
   lastFrom: ChatFrom;
@@ -37,6 +39,7 @@ export function chatRowOf(raw: AdminChatRow): AdminChatRow {
     status: raw.status,
     riderFirstName: raw.riderFirstName ?? null,
     driverFirstName: raw.driverFirstName ?? null,
+    ...(raw.guestRide === true ? { guestRide: true } : {}),
     messageCount: raw.messageCount,
     lastMessageAt: raw.lastMessageAt,
     lastFrom: raw.lastFrom,

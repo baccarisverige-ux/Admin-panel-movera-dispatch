@@ -312,6 +312,9 @@ export function tripRecord(trip: Trip, rider?: Rider): DemoRecord {
     createdAt: trip.createdAt,
     tripId: trip.riderId,
     riderId: trip.riderId,
+    // v0.18.205 (contract.json#guestBooking): the guest beside the rider, and which name a search matched.
+    ...(trip.guestName ? { guestName: trip.guestName } : {}),
+    ...(trip.searchMatch ? { searchMatch: trip.searchMatch } : {}),
     ...(trip.acceptedAt ? { acceptedAt: trip.acceptedAt } : {}),
     ...(trip.scheduledAt ? { pickupAt: trip.scheduledAt } : {}),
     ...(paymentKind(trip.paymentStatus) ? { kind: paymentKind(trip.paymentStatus) } : {}),
@@ -393,7 +396,7 @@ export function ratingRecord(rating: AdminRating): DemoRecord {
     live: true,
     liveRating: {
       tripId: rating.tripId, from: rating.from, stars: rating.stars, tags: rating.tags, comment: rating.comment ?? null, at: rating.at,
-      riderId: rating.riderId, riderName: rating.riderName ?? null, driverId: rating.driverId ?? null, driverName: rating.driverName ?? null, zoneId: rating.zoneId,
+      riderId: rating.riderId, riderName: rating.riderName ?? null, guestName: rating.guestName ?? null, driverId: rating.driverId ?? null, driverName: rating.driverName ?? null, zoneId: rating.zoneId,
       hidden: rating.hidden, hiddenBy: rating.hiddenBy ?? null, hiddenAt: rating.hiddenAt ?? null, hideReason: rating.hideReason ?? null,
     },
   };

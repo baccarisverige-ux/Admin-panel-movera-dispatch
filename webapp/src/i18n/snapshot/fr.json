@@ -9961,4 +9961,11 @@
 ["Live pickup time — {0}: {1}","Heure de prise en charge en direct — {0} : {1}"],
 ["Live pickup time: ask again every (s)","Heure de prise en charge en direct : redemander toutes les (s)"],
 ["Live pickup time: stop the pulse after (s)","Heure de prise en charge en direct : arrêter la pulsation après (s)"],
-["Live pickup time: newest car position at most (s)","Heure de prise en charge en direct : position de la voiture au plus (s)"]]
+["Live pickup time: newest car position at most (s)","Heure de prise en charge en direct : position de la voiture au plus (s)"],
+["Book for someone else","Réserver pour quelqu'un d'autre"],
+["Lets riders book a ride for someone else and type that person's name. The driver sees the name after accepting; the booking, payment and receipt stay with the rider.","Permet aux passagers de réserver une course pour quelqu'un d'autre et de saisir son nom. Le chauffeur voit le nom après avoir accepté ; la réservation, le paiement et le reçu restent au passager."],
+["For {0}","Pour {0}"],
+["Guest ride","Course invité"],
+["Matched the guest's name","Correspond au nom de l'invité"],
+["Matched the rider's name","Correspond au nom du passager"],
+["Receipt shows: For {0}","Le reçu indique : Pour {0}"]]
