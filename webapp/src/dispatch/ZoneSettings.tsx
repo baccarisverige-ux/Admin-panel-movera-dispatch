@@ -1,3 +1,4 @@
+import { TabBarAllZones } from "./TabBarAllZones";
 import { liveLocationOf } from "./rules/liveLocation";
 import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, REROUTES_RANGE, reroutesOf, clampReroutes, roadLinesOf } from "./rules/liveTraffic";
 import { RideCheckCard } from "./RideCheckCard";
@@ -561,6 +562,7 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
       <Card title={tr("iPhone tab bar")} tone="green" icon={<Shield size={18} />} help={tr("The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.")}>
         <Row info="dispatch.zone.nativeIosTabBar" label={tr("Native iOS tab bar (iOS 26)")} help={tr("Off = all riders get the classic bar at their next app start.")} on={zone.tabBar?.nativeIos ?? CONFIG_DEFAULTS.tabBarNativeIosOn} disabled={disabled} onToggle={(nativeIos) => onChange({ ...zone, tabBar: { nativeIos } })} />
         <p className="op-help" data-testid="tab-bar-zone-only">{tr("This zone only. Other zones keep their own value.")}</p>
+        <TabBarAllZones disabled={disabled} />
       </Card>
       {/* v0.18.144 (owner 2026-11-20; contract.json#liveLocation.setting; default off until the load test passes): the rider document's liveLocation. */}
       <Card title={tr("Live location")} tone="green" icon={<MapPin size={18} />} help={tr("During a ride the rider and the driver can each turn on Share my location, so they see each other on the map until pickup. Positions are passed on live and never saved. Off by default until the load test passes.")}>

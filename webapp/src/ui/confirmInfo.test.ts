@@ -30,6 +30,7 @@ const textOf = (path: string) => all.find((file) => file.path === path)?.text ??
 const CONFIRM_DIALOGS = [
   "ui/CommandButton.tsx", // every CommandButton whose command asks for a reason (the registry's `reason: true`)
   "ui/kit.tsx", // ConfirmDialog (demo screens)
+  "dispatch/TabBarAllZones.tsx", // v0.18.207 Native iOS tab bar: Turn off / Turn on in all zones (owner 2026-12-07 "On all zone")
   "live/ui.tsx", // DecisionDialog: every live decision (documents, company review, fleet, legal texts)
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
