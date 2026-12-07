@@ -47,9 +47,11 @@ test("publish: the rider document carries tabBar; read back from it; the change 
 });
 
 test("the switch is on the Safety tab with the owner's label and help, translated", () => {
-  for (const key of ["iPhone tab bar", "Native iOS tab bar (iOS 26)", "Off = all riders get the classic bar at their next app start."]) {
+  for (const key of ["iPhone tab bar", "Native iOS tab bar (iOS 26)", "Off = all riders get the classic bar at their next app start.", "This zone only. Other zones keep their own value."]) {
     assert.ok(ZONE_TAB.includes(`tr("${key}")`), key);
     assert.ok(key in en && key in sv && key in fr, `${key} translated`);
   }
   assert.ok(ZONE_TAB.includes('info="dispatch.zone.nativeIosTabBar"'));
+  const DOC = readFileSync(new URL("./dispatchDoc.ts", import.meta.url), "utf8");
+  assert.ok(DOC.includes("nativeIos ?? CONFIG_DEFAULTS.tabBarNativeIosOn"), "the read default comes from the contract");
 });

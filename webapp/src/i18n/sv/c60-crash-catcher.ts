@@ -37,4 +37,5 @@ export const svC60CrashCatcher: Record<keyof typeof enC60CrashCatcher, string> =
   "The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.": "Fältet längst ned i passagerarappen på iPhone med iOS 26 eller senare. En fjärrbrytare: ingen ny appversion behövs.",
   "Native iOS tab bar (iOS 26)": "Apples eget flikfält (iOS 26)",
   "Off = all riders get the classic bar at their next app start.": "Av = alla passagerare får det klassiska fältet nästa gång de startar appen.",
+  "This zone only. Other zones keep their own value.": "Bara den här zonen. Andra zoner behåller sitt eget värde.",
 };

@@ -35,4 +35,5 @@ export const enC60CrashCatcher = {
   "The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.": "The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.",
   "Native iOS tab bar (iOS 26)": "Native iOS tab bar (iOS 26)",
   "Off = all riders get the classic bar at their next app start.": "Off = all riders get the classic bar at their next app start.",
+  "This zone only. Other zones keep their own value.": "This zone only. Other zones keep their own value.",
 } as const;
