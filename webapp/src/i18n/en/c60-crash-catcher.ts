@@ -31,4 +31,8 @@ export const enC60CrashCatcher = {
   "Last events before the crash": "Last events before the crash",
   "No events kept.": "No events kept.",
   "Stack": "Stack",
+  "iPhone tab bar": "iPhone tab bar",
+  "The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.": "The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.",
+  "Native iOS tab bar (iOS 26)": "Native iOS tab bar (iOS 26)",
+  "Off = all riders get the classic bar at their next app start.": "Off = all riders get the classic bar at their next app start.",
 } as const;

@@ -145,6 +145,7 @@ function defaultSample(): [id: string, value: number | boolean | string][] {
     ["dispatch.zone.ridersCanShareALiveTripLink", CONFIG_DEFAULTS.shareTripOn],
     ["dispatch.zone.riderAppSendsCrashReports", CONFIG_DEFAULTS.crashReportsOn],
     ["dispatch.zone.driverAppSendsCrashReports", CONFIG_DEFAULTS.crashReportsOn],
+    ["dispatch.zone.nativeIosTabBar", CONFIG_DEFAULTS.tabBarNativeIosOn],
     ["dispatch.zone.ridersAndDriversCanShareLiveLocation", CONFIG_DEFAULTS.liveLocationShare],
     ["dispatch.zone.adjustPickupBannerFrom", CONFIG_DEFAULTS.adjustPickupMeters],
     ["pricing.price.base", movera.base],

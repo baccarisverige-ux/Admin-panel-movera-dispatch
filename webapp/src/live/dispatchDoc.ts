@@ -138,6 +138,9 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     const before = zone.crashReports ?? { rider: true, driver: true };
     zone.crashReports = { rider: read(rider, before.rider), driver: read(driver, before.driver) };
   }
+  // v0.18.207 (contract.json#tabBarSwitch.setting): the native iOS tab bar switch as the server serves it (missing = on);
+  // a rider document not read keeps the rules' own value.
+  if (rider) zone.tabBar = { nativeIos: ((rider["tabBar"] as { nativeIos?: unknown } | undefined)?.nativeIos ?? true) === true };
   // One rider document read serves both rider switches below; no rider document (not read, or the read failed) keeps the
   // rules' own values.
   if (rider) {

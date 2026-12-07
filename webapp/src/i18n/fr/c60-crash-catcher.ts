@@ -33,4 +33,8 @@ export const frC60CrashCatcher: Record<keyof typeof enC60CrashCatcher, string> =
   "Last events before the crash": "Derniers événements avant le plantage",
   "No events kept.": "Aucun événement conservé.",
   "Stack": "Pile d’appels",
+  "iPhone tab bar": "Barre d’onglets iPhone",
+  "The bar at the bottom of the rider app on iPhones with iOS 26 or later. A remote off-switch: no new app build is needed.": "La barre en bas de l’appli passager sur les iPhone sous iOS 26 ou plus récent. Un interrupteur à distance : aucune nouvelle version de l’appli n’est nécessaire.",
+  "Native iOS tab bar (iOS 26)": "Barre d’onglets iOS native (iOS 26)",
+  "Off = all riders get the classic bar at their next app start.": "Désactivé = tous les passagers ont la barre classique au prochain démarrage de l’appli.",
 };

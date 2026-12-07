@@ -262,7 +262,7 @@ export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./disp
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {
-  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel"], driver: ["booking", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
+  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "tabBar", "searchingSheet", "busyLabel"], driver: ["booking", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
   settings: { rider: ["features", "appUpdate"], driver: ["features", "appUpdate"] },
   content: { rider: [], driver: ["texts", "notices"] },
 };
@@ -304,7 +304,7 @@ export function writePaths(document: Doc, built: Doc, paths: readonly string[]):
  * back on. (S10 admin rebase over V21: before, pickupSpots was still published after a failed read.)
  */
 export function dispatchOwnedFor(riderRead: boolean): OwnedParts {
-  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "driverProfile" && key !== "crashReports"), riderServerKeeps: ["booking.pickupSpots"] };
+  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "driverProfile" && key !== "crashReports" && key !== "tabBar"), riderServerKeeps: ["booking.pickupSpots"] };
 }
 
 /**

@@ -110,6 +110,7 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     pickupSpots: { on: CONFIG_DEFAULTS.pickupSpotsOn },
     shareTrip: { on: CONFIG_DEFAULTS.shareTripOn },
     crashReports: { rider: CONFIG_DEFAULTS.crashReportsOn, driver: CONFIG_DEFAULTS.crashReportsOn },
+    tabBar: { nativeIos: CONFIG_DEFAULTS.tabBarNativeIosOn },
     liveLocation: { share: CONFIG_DEFAULTS.liveLocationShare, adjustPickupMeters: CONFIG_DEFAULTS.adjustPickupMeters },
     searchingSheet: searchingSheetDefault(),
     busyLabel: busyLabelDefault(),

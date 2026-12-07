@@ -367,6 +367,14 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On: a driver's app that froze for 7 s shows up in Crashes & errors as a freeze.",
     "Off: the driver app sends no crash report in this zone; On: every crash is sent.",
   ),
+  "dispatch.zone.nativeIosTabBar": t(
+    "Whether the rider app on an iPhone with iOS 26 or later uses Apple's own tab bar (the glass bar) at the bottom. Off is the remote off-switch: the rider app goes back to its classic bar. The app reads it and applies it at its next start, never during use.",
+    ZONE_RIDER,
+    "On or off.",
+    "On.",
+    "Off: a rider who opens the app again after a full close sees the classic bar; a rider who keeps the app open keeps the bar until the next start.",
+    "Off = all riders get the classic bar at their next app start; On: iPhones with iOS 26 or later use Apple's bar. Older iPhones and Android always use the classic bar.",
+  ),
   "dispatch.zone.ridersAndDriversCanShareLiveLocation": t(
     "From accept until pickup the rider and the driver can each turn on (opt in) Share my location in their app; the other side then sees their live dot on the map, sent every 8 s while the ride screen is open. Positions are passed on live and never saved; sharing stops at pickup, ride end or cancel.",
     ZONE_RIDER,
