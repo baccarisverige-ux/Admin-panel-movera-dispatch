@@ -8,7 +8,7 @@ import { readDraft, savePublish, unpublishedKeys, type ConfigHttp, type Doc } fr
  * scope; the publish note carries the admin's reason, so each version in History is the audit line). No new endpoint.
  * A zone that follows its country standard is not given its own document: it gets the value through the standard.
  * A zone or country standard whose rider document has other unpublished changes is NOT published (someone else's draft must not go live
- * with it); it is named as a failure.
+ * with it); it is named as a failure. A scope with nothing published yet is a failure too ("never published: publish it first").
  */
 export type AllZonesResult = { changed: string[]; unchanged: string[]; followsStandard: string[]; failed: { id: string; why: string }[] };
 
@@ -55,12 +55,17 @@ export async function setTabBarAllZones(http: ConfigHttp, nativeIos: boolean, re
         result.failed.push({ id, why: "could not read the live rider document" });
         continue;
       }
-      const pending = live ? unpublishedKeys(draft.document, live).filter((key) => key !== "tabBar") : [];
+      if (live === null) {
+        // Fable review: nothing ever published for this scope, so the whole draft would go live with the switch.
+        result.failed.push({ id, why: "never published: publish it first" });
+        continue;
+      }
+      const pending = unpublishedKeys(draft.document, live).filter((key) => key !== "tabBar");
       if (pending.length) {
         result.failed.push({ id, why: `has unpublished changes (${pending.join(", ")}); publish or discard them first` });
         continue;
       }
-      if (live && valueOf(live) === nativeIos && valueOf(draft.document) === nativeIos) {
+      if (valueOf(live) === nativeIos && valueOf(draft.document) === nativeIos) {
         result.unchanged.push(id);
         continue;
       }

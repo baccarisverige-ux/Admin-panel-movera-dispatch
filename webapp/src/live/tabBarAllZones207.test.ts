@@ -46,7 +46,7 @@ test("every country standard and every zone are in the scope list, standards fir
 
 test("turn off: writes standards and own zones, skips standard followers, names failures, note carries the reason", async () => {
   const { http, published } = fake({
-    "standard-SE": { draft: { version: 2, liveVersion: 1, document: doc(true) } },
+    "standard-SE": { draft: { version: 2, liveVersion: 1, document: doc(true) }, live: doc(true) },
     "standard-FR": { draft: null },
     "standard-TN": { draft: { version: 4, liveVersion: 3, document: doc(true, { busyLabel: { on: false } }) }, live: doc(true) },
     Z1: { draft: { version: 3, liveVersion: 2, document: doc(true) }, live: doc(true) },
@@ -99,4 +99,25 @@ test("a stale Dispatch page never sends tabBar back on a normal publish (only th
   const sent = patchChanged(server, before, after, OWNED.dispatch.rider);
   assert.deepEqual(sent["tabBar"], { nativeIos: false }, "tabBar stays the server's");
   assert.deepEqual(sent["busyLabel"], { on: false }, "the admin's own change is written");
+});
+
+test("a scope with a draft but nothing ever published is a failure, not published (Fable review)", async () => {
+  const { http, published } = fake({
+    "standard-SE": { draft: { version: 1, liveVersion: 0, document: doc(true, { busyLabel: { on: false } }) }, live: null },
+    Z1: { draft: { version: 1, liveVersion: 0, document: doc(true) } },
+  });
+  const r = await setTabBarAllZones(http, false, "x", ["standard-SE", "Z1"]);
+  assert.deepEqual(r.changed, []);
+  assert.deepEqual(r.failed, [
+    { id: "standard-SE", why: "never published: publish it first" },
+    { id: "Z1", why: "never published: publish it first" },
+  ]);
+  assert.equal(published.length, 0);
+});
+
+test("the contract sentence matches the screen: a Reload button, no automatic reload (Fable review)", () => {
+  const c = readFileSync(new URL("../../../contracts/contract.json", import.meta.url), "utf8");
+  assert.ok(c.includes("the Dispatch page offers a Reload button"));
+  assert.ok(!c.includes("the Dispatch page reloads its documents"));
+  assert.ok(c.includes("never published, publish it first"));
 });
