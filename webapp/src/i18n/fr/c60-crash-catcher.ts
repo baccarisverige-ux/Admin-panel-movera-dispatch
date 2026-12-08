@@ -47,4 +47,10 @@ export const frC60CrashCatcher: Record<keyof typeof enC60CrashCatcher, string> =
   "Every rider in every zone gets the classic bar at their next app start.": "Tous les passagers de toutes les zones ont la barre classique au prochain démarrage de l’appli.",
   "Writes every country standard and every zone with its own settings. Zones with other unpublished changes are skipped and named.": "Écrit le standard de chaque pays et chaque zone ayant ses propres réglages. Les zones avec d’autres changements non publiés sont ignorées et nommées.",
   "Please wait": "Veuillez patienter",
+  "Not changed, still OFF:": "Non modifiées, toujours DÉSACTIVÉ :",
+  "Not changed, still ON:": "Non modifiées, toujours ACTIVÉ :",
+  "Follow their country standard:": "Suivent le standard de leur pays :",
+  "Reload the page before you publish other Dispatch changes.": "Rechargez la page avant de publier d’autres changements Dispatch.",
+  "Reload the page": "Recharger la page",
+  "Standard": "Standard",
 };

@@ -45,4 +45,10 @@ export const enC60CrashCatcher = {
   "Every rider in every zone gets the classic bar at their next app start.": "Every rider in every zone gets the classic bar at their next app start.",
   "Writes every country standard and every zone with its own settings. Zones with other unpublished changes are skipped and named.": "Writes every country standard and every zone with its own settings. Zones with other unpublished changes are skipped and named.",
   "Please wait": "Please wait",
+  "Not changed, still OFF:": "Not changed, still OFF:",
+  "Not changed, still ON:": "Not changed, still ON:",
+  "Follow their country standard:": "Follow their country standard:",
+  "Reload the page before you publish other Dispatch changes.": "Reload the page before you publish other Dispatch changes.",
+  "Reload the page": "Reload the page",
+  "Standard": "Standard",
 } as const;

@@ -47,4 +47,10 @@ export const svC60CrashCatcher: Record<keyof typeof enC60CrashCatcher, string> =
   "Every rider in every zone gets the classic bar at their next app start.": "Alla passagerare i alla zoner får det klassiska fältet nästa gång appen startar.",
   "Writes every country standard and every zone with its own settings. Zones with other unpublished changes are skipped and named.": "Skriver varje lands standard och varje zon med egna inställningar. Zoner med andra opublicerade ändringar hoppas över och visas med namn.",
   "Please wait": "Vänta",
+  "Not changed, still OFF:": "Inte ändrade, fortfarande AV:",
+  "Not changed, still ON:": "Inte ändrade, fortfarande PÅ:",
+  "Follow their country standard:": "Följer sitt lands standard:",
+  "Reload the page before you publish other Dispatch changes.": "Ladda om sidan innan du publicerar andra Dispatch-ändringar.",
+  "Reload the page": "Ladda om sidan",
+  "Standard": "Standard",
 };
