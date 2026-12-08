@@ -540,6 +540,12 @@ export type ZoneDispatch = {
    */
   crashReports?: { rider: boolean; driver: boolean };
   /**
+   * v0.18.207 (owner 2026-12-07 "Add switch", APPLEBAR; contract.json#tabBarSwitch.setting): whether the rider app may use
+   * the native iOS 26 tab bar in this zone; off = the classic bar at the next app start. Dispatch › Safety. Sent as
+   * RiderAppConfig.tabBar { nativeIos }. Optional so rules saved before it still load (on then).
+   */
+  tabBar?: { nativeIos: boolean };
+  /**
    * v0.18.144 (owner 2026-11-20; contract.json#liveLocation.setting): two-way live location (default off) and the rider
    * app's adjust-pickup banner distance. Dispatch › Safety. Sent as the rider document's liveLocation. Optional so rules
    * saved before it still load (off, 30 m then).

@@ -208,6 +208,12 @@ export function crashReportsOf(zone: ZoneDispatch, app: "rider" | "driver"): { o
   return { on: typeof own === "boolean" ? own : CONFIG_DEFAULTS.crashReportsOn };
 }
 
+/** v0.18.207 (contract.json#tabBarSwitch.setting): whether the rider app may use the native iOS 26 tab bar in the zone (missing = on). */
+export function tabBarOf(zone: ZoneDispatch): { nativeIos: boolean } {
+  const own = zone.tabBar?.nativeIos;
+  return { nativeIos: typeof own === "boolean" ? own : CONFIG_DEFAULTS.tabBarNativeIosOn };
+}
+
 /** Q39/Q40: max stops and the pickup move limit after accept, from the zone's live Dispatch rules. */
 function booking(base: Common) {
   return { maxStops: base.zone.stops.on ? base.zone.stops.max : 0, maxPickupMoveMeters: base.zone.pickupMove.maxMeters, samePointWarnMeters: samePointWarnMeters(base.zone) };
@@ -369,6 +375,8 @@ export function riderAppConfig(zoneId: string, state: AppConfigState) {
     // v0.18.155 (contract.json#driverProfile.setting): the zone's Dispatch › Safety switches.
     driverProfile: { on: base.zone.driverProfile?.on ?? CONFIG_DEFAULTS.driverProfileOn, reviews: base.zone.driverProfile?.reviews ?? CONFIG_DEFAULTS.driverReviewsOn },
     crashReports: crashReportsOf(base.zone, "rider"),
+    // v0.18.207 (contract.json#tabBarSwitch.setting): the native iOS tab bar switch (APPLEBAR off-switch).
+    tabBar: tabBarOf(base.zone),
     paymentMethods: paymentMethods(base, state, zoneId),
     // v0.18.33 (fix job 5, owner Q6): Settings › Payment methods "Use wallet first" (default on); the rider's per-ride switch starts on.
     wallet: { usedFirst: base.settings.walletFirst !== false },

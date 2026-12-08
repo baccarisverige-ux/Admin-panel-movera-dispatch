@@ -224,6 +224,9 @@
   "crashReports": {
     "on": true
   },
+  "tabBar": {
+    "nativeIos": true
+  },
   "paymentMethods": [
     "cash",
     "card",

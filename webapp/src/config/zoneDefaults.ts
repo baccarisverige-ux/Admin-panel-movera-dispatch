@@ -40,6 +40,8 @@ export const CONFIG_DEFAULTS = {
   shareTripOn: true,
   /** v0.18.158 (owner 2026-11-24 "Add to admin all kind of crash"): the apps send crash reports (contract configDefaults.crashReportsOn). */
   crashReportsOn: true,
+  /** v0.18.207 (owner 2026-12-07 "Add switch", APPLEBAR): the rider app may use the native iOS 26 tab bar (contract configDefaults.tabBarNativeIosOn). */
+  tabBarNativeIosOn: true,
   /** v0.18.144 (owner 2026-11-20; supervisor: OFF until the load test passes): two-way live location (contract configDefaults.liveLocationShare). */
   liveLocationShare: false,
   /** v0.18.144: the rider app's adjust-pickup banner shows when the rider is farther than this from the pickup (contract configDefaults.adjustPickupMeters). */
