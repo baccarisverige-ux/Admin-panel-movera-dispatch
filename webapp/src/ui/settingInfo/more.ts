@@ -474,4 +474,13 @@ export const MORE_INFO_2: Readonly<Record<string, SettingInfoText>> = {
     "The official name.", "Söder instead of Södermalm.",
     "Empty: back to the official name.",
   ),
+  // Job 1 A-3 (contract 0.18.208 contract.json#categoryBadge): Riders › Promotions › Badges & look.
+  "pricing.category.badge": t("A small word (badge) on the ride the rider has selected on Choose a ride, per ride: on/off, a ready word or own words in sv, en and fr, Always shown, and any colour. Text turns black or white by itself.", "Riders › Promotions › Badges & look, saved per ride at once; riders see it in the rider app only while Show badges in the rider app is on.", "Words 1 to 24 characters in each language; colour #RRGGBB.",
+    "Movera: RECOMMENDED, always shown, #2563EB; Priority: FASTER, not always shown, #2563EB; other rides off.", "Movera XL on, own words EXTRA ROOM / EXTRA PLATS / PLUS DE PLACE, yellow #EAB308 with black text.",
+    "Off: that ride shows no badge. Always shown: the badge sits on the frame edge for as long as the ride is selected; otherwise it shows before the description for 1.6 s and closes to the left.",
+  ),
+  "pricing.category.badge.serve": t("Whether the rider app gets the badges set here. Off: the app keeps its built-in RECOMMENDED / FASTER words exactly as today.", "Riders › Promotions › Badges & look, every country, at once after Confirm; riders see it in the rider app.", "On or off.",
+    "Off.", "Turned on after the owner has checked the badges on a phone.",
+    "Off: built-in words only. On: each ride's badge as set in the table (a ride switched off shows nothing).",
+  ),
 };

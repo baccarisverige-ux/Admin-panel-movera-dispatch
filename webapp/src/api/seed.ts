@@ -268,6 +268,8 @@ export type LiveRiderFacts = {
   walletByCurrency?: { amountMinor: number; currency: string }[];
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own "PIN on all my rides" (null from an older server). */
   pinAlways?: boolean | null;
+  /** v0.18.208 (job 1 section J, R7): the rider's saved ride profile, read-only here; missing = personal. */
+  rideProfile?: "personal" | "business" | null;
 };
 
 /** A trip row: a DemoRecord whose status is a contract TripStatus. */
