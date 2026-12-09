@@ -1,0 +1,28 @@
+{
+  "contract": "0.18.212",
+  "status": "DRAFT fixture: the contract PR (part 2260, migration 0165) is not merged yet. Admin reads these fields when the server sends them.",
+  "rule": "Every new row starts switched off in every zone (active=false). Keys never change (Rule 21): Booster seat is the existing child_seat key, Pet is the existing pet key.",
+  "categories": [
+    { "id": "wheelchair", "label": "Wheelchair", "line": { "sv": "Bil med ramp eller lift", "fr": "Voiture avec rampe ou élévateur", "en": "Car with ramp or lift" }, "seats": 3, "builtIn": true, "sort": 100, "isNew": true, "requires": ["wheelchair_access"] },
+    { "id": "child_seat", "label": "Booster seat", "line": { "sv": "Bil med bälteskudde för barn", "fr": "Voiture avec rehausseur pour enfant", "en": "Car with a child booster seat" }, "seats": 4, "builtIn": true, "sort": 110, "isNew": true, "requires": ["booster_seat"] },
+    { "id": "pet", "label": "Pet", "line": { "sv": "Ta med ditt husdjur", "fr": "Votre animal voyage avec vous", "en": "Rider can bring a pet" }, "seats": 4, "builtIn": true, "sort": 120, "isNew": true, "requires": ["pets_ok"] },
+    { "id": "premium_electric", "label": "Premium Electric", "line": { "sv": "Premium, helt eldriven bil", "fr": "Premium, voiture 100 % électrique", "en": "Premium fully electric car" }, "seats": 4, "builtIn": true, "sort": 130, "isNew": true, "requires": ["fully_electric"] },
+    { "id": "women_for_women", "label": "Women for women", "line": { "sv": "Kvinnliga resenärer med kvinnliga förare", "fr": "Passagères avec conductrices", "en": "Women riders matched with women drivers" }, "seats": 4, "builtIn": true, "sort": 140, "isNew": true, "requires": [] },
+    { "id": "courier", "label": "Courier", "line": { "sv": "Paket, ingen passagerare", "fr": "Colis, sans passager", "en": "Parcels, no passenger" }, "seats": 2, "builtIn": true, "sort": 150, "isNew": true, "requires": [] },
+    { "id": "transport", "label": "Transport", "line": { "sv": "Högtak-skåpbil för gods", "fr": "Fourgon surélevé pour marchandises", "en": "High-roof van for goods" }, "seats": 2, "builtIn": true, "sort": 160, "isNew": true, "requires": [] }
+  ],
+  "countries": {
+    "SE": {
+      "wheelchair": { "minCarYear": 2015, "seats": 3, "name": { "sv": "Rullstol", "en": "Wheelchair", "fr": "Fauteuil roulant" } },
+      "premium_electric": { "minCarYear": 2021, "seats": 4, "name": { "sv": "Premium El", "en": "Premium Electric", "fr": "Premium Électrique" } },
+      "courier": { "minCarYear": 2015, "seats": 2, "name": { "sv": "Bud", "en": "Courier", "fr": "Coursier" } }
+    }
+  },
+  "vehicleFeatures": [
+    { "id": "wheelchair_access", "label": "Ramp or lift for a wheelchair", "categories": ["wheelchair"] },
+    { "id": "booster_seat", "label": "Booster seat for children", "categories": ["child_seat"] },
+    { "id": "pets_ok", "label": "Pets accepted", "categories": ["pet"] },
+    { "id": "fully_electric", "label": "Fully electric car", "categories": ["premium_electric"] }
+  ],
+  "vehicleExample": { "vehicleId": "veh_demo_1", "features": { "wheelchair_access": "in_review", "booster_seat": "approved", "pets_ok": "rejected" } }
+}
