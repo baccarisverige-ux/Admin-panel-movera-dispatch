@@ -1,0 +1,40 @@
+{
+  "_source": "movera-server draft PR #379 (head c9b1570, contract 0.18.213 draft): src/promotions/routes.ts VoucherSchema (POST /admin/vouchers body) and src/promotions/vouchers.ts VoucherRow (the 201 answer, RETURNING * of migrations/0166_promotions.sql vouchers). bigint columns come back as strings, dates as ISO strings.",
+  "createBody": {
+    "code": "WELCOME-50",
+    "country": "SE",
+    "currency": "SEK",
+    "timeZone": "Europe/Stockholm",
+    "amountMinor": 5000,
+    "maxUsesTotal": 200,
+    "budgetMinor": 1000000,
+    "startsLocal": "2026-12-10T00:00",
+    "endsLocal": "2027-01-31T23:59"
+  },
+  "createAnswer": {
+    "voucher_id": "vch_01JF0000000000000000000001",
+    "code": "WELCOME-50",
+    "country": "SE",
+    "currency": "SEK",
+    "amount_minor": "5000",
+    "max_uses_total": 200,
+    "budget_minor": "1000000",
+    "time_zone": "Europe/Stockholm",
+    "starts_local": "2026-12-10T00:00",
+    "ends_local": "2027-01-31T23:59",
+    "starts_at": "2026-12-09T23:00:00.000Z",
+    "ends_at": "2027-01-31T22:59:00.000Z",
+    "status": "running",
+    "uses": 12,
+    "paid_minor": "60000",
+    "version": 1,
+    "created_by": "adm_1",
+    "created_at": "2026-12-09T20:00:00.000Z"
+  },
+  "refusals": {
+    "voucher_code_invalid": 400,
+    "fraud_limits_required": 400,
+    "limits_invalid": 400,
+    "voucher_code_taken": 409
+  }
+}
