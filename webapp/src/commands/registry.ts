@@ -94,6 +94,12 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.bonusCampaignPause", label: "Pause a bonus campaign", reason: false, permission: "drivers.bonuses" },
   { id: "admin.server.bonusCampaignResume", label: "Resume a bonus campaign", reason: false, permission: "drivers.bonuses" },
   { id: "admin.server.bonusCampaignEnd", label: "End a bonus campaign", reason: false, permission: "drivers.bonuses" },
+  // v0.18.210 (contract.json#riderGroups; Lane C job 1): Riders › Promotions › Groups, the server's rider groups (/admin/rider-groups).
+  { id: "admin.server.riderGroupCreate", label: "Create a rider group", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupEdit", label: "Change a rider group's name, rules or max riders", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupArchive", label: "Archive a rider group", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupRecount", label: "Recount a rider group now", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupSettings", label: "Turn the nightly rider-group recount on or off", reason: false, permission: "riders.promotions" },
   { id: "admin.server.bonusCampaignOpen", label: "Open a bonus campaign", reason: false, permission: "drivers.read" },
   { id: "admin.audit.refund50", label: "Refund 50 kr", reason: true, permission: "payments.refund" },
   // The id is kept for older audit rows; the demo amount is above the default 500 kr second-admin limit.
