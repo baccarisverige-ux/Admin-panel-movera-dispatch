@@ -1,3 +1,4 @@
+import { reviewFeature, type FeatureStatus, type VehicleFeatureId } from "../pricing/newCategories.ts";
 import type { SettingsBook } from "../drivers/onboardingSettings.ts";
 import type { DemoRecord } from "../api/seed.ts";
 import type { DocStatus, Vehicle } from "../drivers/gate.ts";
@@ -27,7 +28,7 @@ export function fuelLabel(id: string): string {
   return trx(FUELS.find((fuel) => fuel.id === id)?.label ?? id);
 }
 
-export const CATEGORY_LABELS: Record<CategoryId, string> = { economy: "Movera", comfort: "Comfort", premium: "Premium", priority: "Priority", xl: "Movera XL", electric: "Electric", pet: "Pet" };
+export const CATEGORY_LABELS: Record<CategoryId, string> = { economy: "Movera", comfort: "Comfort", premium: "Premium", priority: "Priority", xl: "Movera XL", electric: "Electric", pet: "Pet", child_seat: "Booster seat", wheelchair: "Wheelchair", premium_electric: "Premium Electric", women_for_women: "Women for women", courier: "Courier", transport: "Transport" };
 
 export type CatRule = { category: CategoryId; on: boolean; minYear: number; minSeats: number; fuels: Fuel[] };
 /** v0.18.164 (vehicleRules.maxAge): maxAgeYears rolling, hybridElectricExempt; missing = no age rule. */
@@ -43,7 +44,8 @@ export const PHOTO_SIDES: { id: PhotoSide; label: string }[] = [
 export type PhotoState = "waiting" | "approved" | "rejected";
 export type Photo = { status: PhotoState; by: string; at: string; note: string };
 
-export type VehicleRules = { draftRev: number; countries: Record<MarketId, CountryRules>; photos: Record<string, Partial<Record<PhotoSide, Photo>>> };
+/** features (0.18.212 DRAFT): per vehicle the reviewed features (ramp or lift, booster seat, pets, fully electric), like documents. */
+export type VehicleRules = { draftRev: number; countries: Record<MarketId, CountryRules>; photos: Record<string, Partial<Record<PhotoSide, Photo>>>; features?: Record<string, Partial<Record<string, string>>> };
 
 const ALL_FUELS: Fuel[] = ["petrol", "diesel", "hybrid", "electric"];
 
@@ -78,7 +80,7 @@ export function normalizeVehicleRules(value: unknown): VehicleRules {
     const saved = raw.countries?.[item.id];
     if (saved) countries[item.id] = { ...base.countries[item.id], ...saved, categories: base.countries[item.id].categories.map((rule) => ({ ...rule, ...(saved.categories?.find((row) => row.category === rule.category) ?? {}) })) };
   }
-  return { draftRev: typeof raw.draftRev === "number" ? raw.draftRev : 1, countries, photos: raw.photos && typeof raw.photos === "object" ? raw.photos : {} };
+  return { draftRev: typeof raw.draftRev === "number" ? raw.draftRev : 1, countries, photos: raw.photos && typeof raw.photos === "object" ? raw.photos : {}, ...(raw.features && typeof raw.features === "object" ? { features: raw.features } : {}) };
 }
 
 export type CarFacts = { year: number; seats: number; fuel: Fuel; category: CategoryId };
@@ -165,6 +167,12 @@ export function photosOf(rules: VehicleRules, vehicleId: string): Record<PhotoSi
 
 export function setPhoto(rules: VehicleRules, vehicleId: string, side: PhotoSide, status: PhotoState, by: string, at: string, note: string): VehicleRules {
   return { ...rules, draftRev: rules.draftRev + 1, photos: { ...rules.photos, [vehicleId]: { ...rules.photos[vehicleId], [side]: { status, by, at, note } } } };
+}
+
+/** 0.18.212: an admin approves or rejects one vehicle feature; only approved features let the car drive those categories. */
+export function setFeature(rules: VehicleRules, vehicleId: string, feature: VehicleFeatureId, status: FeatureStatus): VehicleRules {
+  const current = { features: rules.features?.[vehicleId] ?? {} };
+  return { ...rules, draftRev: rules.draftRev + 1, features: { ...rules.features, [vehicleId]: reviewFeature(current, feature, status).features ?? {} } };
 }
 
 export type Check = { label: string; ok: boolean; detail: string };

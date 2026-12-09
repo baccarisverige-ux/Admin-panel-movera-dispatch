@@ -9,6 +9,7 @@ import { currentLanguage, tr, trx, type MessageKey } from "../i18n";
 import type { MarketId } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
 import { Modal } from "../ui/Modal";
+import { useCatalogCategories } from "../pricing/useCatalog";
 import { CATEGORY_LABELS, FUELS, rulesImpact, type CarFacts, type CountryRules } from "../vehicles/rules";
 import {
   LIMITS,
@@ -33,6 +34,7 @@ import {
   settingsProblem,
   stagePublish,
   typeInfo,
+  withCatalogRows,
   type Guide,
   type LocalText,
   type Scope,
@@ -85,6 +87,9 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
   const language = currentLanguage();
   const closed = !OPEN[country];
 
+  // 0.18.212 (section G): one row per catalog category; new ones start off.
+  const catalog = useCatalogCategories();
+  const rows = withCatalogRows(current.vehicles.categories, catalog.map((category) => category.id), current.vehicles.categories.find((rule) => rule.category === "economy")?.minYear ?? 2015);
   const asRules = (doc: SettingsDoc) => ({ ...doc.vehicles, categories: doc.vehicles.categories }) as unknown as CountryRules;
   const impact = part === "vehicles" ? rulesImpact(cars, asRules(saved), asRules(current)) : [];
 
@@ -211,9 +216,10 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
               {current.vehicles.maxAgeYears !== undefined ? <Row label={tr("Hybrid and electric cars are exempt from the age limit")} help={tr("The oldest year of each category still applies to them.")} on={current.vehicles.hybridElectricExempt === true} onToggle={(on) => patch({ vehicles: { ...current.vehicles, hybridElectricExempt: on } })} /> : null}
             </Card>
             <Card title={tr("Which car fits which category")} icon={<CarFront size={18} />} tone="blue" help={tr("The driver app offers only the categories a car fits, and the server refuses the others.")}>
-              {current.vehicles.categories.map((rule) => {
-                const label = trx(CATEGORY_LABELS[rule.category as keyof typeof CATEGORY_LABELS] ?? rule.category);
-                const patchRule = (next: Partial<typeof rule>) => patch({ vehicles: { ...current.vehicles, categories: current.vehicles.categories.map((item) => (item.category === rule.category ? { ...item, ...next } : item)) } });
+              {rows.map((rule) => {
+                const label = trx(CATEGORY_LABELS[rule.category as keyof typeof CATEGORY_LABELS] ?? catalog.find((category) => category.id === rule.category)?.label ?? rule.category);
+                // 0.18.212: a catalog row the document has no rule for yet is added on its first change.
+                const patchRule = (next: Partial<typeof rule>) => patch({ vehicles: { ...current.vehicles, categories: current.vehicles.categories.some((item) => item.category === rule.category) ? current.vehicles.categories.map((item) => (item.category === rule.category ? { ...item, ...next } : item)) : [...current.vehicles.categories, { ...rule, ...next }] } });
                 return (
                   <Row key={rule.category} label={label} help={(() => { const count = liveFitCounts ? { after: liveFitCounts[rule.category] ?? 0, before: liveFitCounts[rule.category] ?? 0 } : impact.find((item) => item.category === rule.category); return tr("{0} cars fit{1}.", [count?.after ?? 0, count && count.after !== count.before ? tr(" (now {0})", [count.before]) : ""]); })()} on={rule.on} onToggle={(on) => patchRule({ on })}>
                     <Num label={tr("{0} oldest year", [label])} before="From" value={rule.minYear} min={LIMITS.minYear[0]} max={LIMITS.minYear[1]} onChange={(value) => patchRule({ minYear: value })} />

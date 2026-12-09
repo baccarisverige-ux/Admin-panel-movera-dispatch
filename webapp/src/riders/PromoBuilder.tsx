@@ -12,7 +12,7 @@ import { RealAppPreview } from "../ui/RealAppPreview";
 import { tr, trn, trx, trSentences } from "../i18n";
 import { DateInput } from "../ui/DateInput";
 
-const CATEGORIES = ["economy", "comfort", "premium", "priority", "xl", "electric", "pet", "child_seat"];
+import { useCatalogCategories } from "../pricing/useCatalog";
 const QUICK: { id: SegmentId; label: string }[] = [
   { id: "new", get label() { return tr("New riders"); } },
   { id: "top", get label() { return tr("Top riders"); } },
@@ -62,6 +62,8 @@ export function PromoBuilder({ country, care, agentId, canEdit, rows, preselecte
   const [from, setFrom] = useState(isoDay(0));
   const [to, setTo] = useState(isoDay(30));
   const [categories, setCategories] = useState<string[]>([]);
+  // 0.18.212: the ride types come from the categories catalog (new rows appear by themselves).
+  const catalog = useCatalogCategories();
   const [zones, setZones] = useState<string[]>([]);
   const [budget, setBudget] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(single ? rows.map((row) => row.rider.id) : preselected));
@@ -146,9 +148,9 @@ export function PromoBuilder({ country, care, agentId, canEdit, rows, preselecte
         </fieldset>
         <fieldset className="rd-chips">
           <legend>{trn("Categories {0}", <small>{tr("(none = all)")}</small>)}</legend>
-          {CATEGORIES.map((id) => (
+          {catalog.map(({ id, label }) => (
             <label key={id} className={categories.includes(id) ? "check-chip on" : "check-chip"}>
-              <input type="checkbox" checked={categories.includes(id)} onChange={() => setCategories(toggle(categories, id))} />{categoryName(id)}
+              <input type="checkbox" checked={categories.includes(id)} onChange={() => setCategories(toggle(categories, id))} />{categoryName(id) === id ? trx(label) : categoryName(id)}
             </label>
           ))}
         </fieldset>

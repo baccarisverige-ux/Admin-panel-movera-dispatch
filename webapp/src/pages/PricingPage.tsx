@@ -461,7 +461,7 @@ export function PricingPage() {
           }}
         />
       ) : null}
-      {catsOpen ? <CategoryManager store={store} usageOf={usageOf} agentId={agent?.id ?? null} canEdit={canPublish} locale={market.locale} onClose={() => setCatsOpen(false)} onNotice={setNotice} /> : null}
+      {catsOpen ? <CategoryManager store={store} usageOf={usageOf} agentId={agent?.id ?? null} canEdit={canPublish} locale={market.locale} country={country} onClose={() => setCatsOpen(false)} onNotice={setNotice} /> : null}
     </div>
     </FieldErrorScope>
   );

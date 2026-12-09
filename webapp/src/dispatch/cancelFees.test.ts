@@ -78,7 +78,7 @@ test("checks: % 0–100, fixed 0–1000, min not over max, free minutes in range
 test("every car type Pricing lists: a car type without a row copies Economy until it gets its own", () => {
   const zone = zoneDefault("Z001");
   const categories = [...DEFAULT_FEE_CATEGORIES, { id: "van", label: "Van" }];
-  assert.equal(DEFAULT_FEE_CATEGORIES.length, 8, "Pricing's built-in car types, Priority, Electric, Pet and Child Seat too");
+  assert.equal(DEFAULT_FEE_CATEGORIES.length, 13, "Pricing's built-in car types, Priority, Electric, Pet, Booster seat and the 0.18.212 new rows too");
   assert.deepEqual(feeRow(zone.reservation.riderFees, "van"), zone.reservation.riderFees.economy);
   assert.equal(riderCancelFee(zone, "live", "pet", 300), 35, "a car type without a row pays Economy's fee");
   assert.equal(riderCancelFee({ ...zone, riderCancel: { ...zone.riderCancel, fees: { ...zone.riderCancel.fees, van: { freeMin: 2, type: "percent", value: 20, min: null, max: null } } } }, "live", "van", 300), 60);

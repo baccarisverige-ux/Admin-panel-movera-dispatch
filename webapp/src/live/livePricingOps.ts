@@ -9,13 +9,15 @@
  *    or of a country's Standard (country).
  * Pure over a ConfigHttp, so node --test covers them.
  */
+import type { CountryCategory, VehicleFeatureId } from "../pricing/newCategories.ts";
 import type { CategoryDef, ManualSurge, PricingStore, Revision, ZoneLive } from "../pricing/zonePricing.ts";
 import { zoneBook } from "../pricing/zonePricing.ts";
 import { isStandardZone, zoneById } from "../markets/markets.ts";
 import { bookOfPricing, scopeOf, type ConfigHttp, type Doc } from "./configDocs.ts";
 
 type Lines = { sv: string; fr: string; en: string };
-export type ServerCategory = { id: string; label: string; line: Lines; seats: number; builtIn: boolean; sort: number; archivedAt?: string; archivedBy?: string; archiveReason?: string };
+/** 0.18.212 (DRAFT, fixtures/newCategories0_18_212.json): isNew, requires and per-country settings are optional; an older server sends none. */
+export type ServerCategory = { id: string; label: string; line: Lines; seats: number; builtIn: boolean; sort: number; archivedAt?: string; archivedBy?: string; archiveReason?: string; isNew?: boolean; requires?: string[]; countries?: Partial<Record<string, CountryCategory>> };
 type Schedule = { scheduleId: string; zoneId: string; startAt: string; endAt: string; cap: number; points: Array<{ atMin: number; multiplier: number }>; status: string; version: number; createdBy?: string };
 type HistoryEntry = { zoneId: string; version: number; publishedAt: string; publishedBy?: string; note?: string; action: "publish" | "restore"; restoredFrom?: number; document: Doc };
 
@@ -29,6 +31,9 @@ export function categoriesOf(list: readonly ServerCategory[]): CategoryDef[] {
     seats: item.seats,
     builtIn: item.builtIn,
     archived: item.archivedAt ? { at: item.archivedAt, by: item.archivedBy ?? "", reason: item.archiveReason ?? "" } : null,
+    ...(item.isNew ? { isNew: true } : {}),
+    ...(Array.isArray(item.requires) ? { requires: item.requires.filter((id): id is VehicleFeatureId => typeof id === "string") } : {}),
+    ...(item.countries && typeof item.countries === "object" ? { countries: structuredClone(item.countries) as CategoryDef["countries"] } : {}),
   }));
 }
 
@@ -127,7 +132,7 @@ export function catalogChanges(before: readonly CategoryDef[], after: readonly C
     if (!old) out.push({ kind: "create", category });
     else if (!old.archived && category.archived) out.push({ kind: "archive", category });
     else if (old.archived && !category.archived) out.push({ kind: "restore", category });
-    else if (old.label !== category.label || old.seats !== category.seats || JSON.stringify(linesOf(old)) !== JSON.stringify(linesOf(category))) out.push({ kind: "edit", category });
+    else if (old.label !== category.label || old.seats !== category.seats || JSON.stringify(linesOf(old)) !== JSON.stringify(linesOf(category)) || JSON.stringify(old.countries ?? {}) !== JSON.stringify(category.countries ?? {})) out.push({ kind: "edit", category });
   }
   return out;
 }
@@ -136,7 +141,8 @@ export function catalogChanges(before: readonly CategoryDef[], after: readonly C
 export async function sendCatalog(http: ConfigHttp, changes: ReturnType<typeof catalogChanges>): Promise<void> {
   for (const { kind, category } of changes) {
     const id = encodeURIComponent(category.id);
-    const body = { label: category.label, line: linesOf(category), seats: category.seats };
+    // 0.18.212: the per-country settings go only when the admin has set some (an older server never sees the field).
+    const body = { label: category.label, line: linesOf(category), seats: category.seats, ...(category.countries && Object.keys(category.countries).length ? { countries: category.countries } : {}) };
     if (kind === "create") await http.post("/admin/categories", { ...body, id: category.id });
     else if (kind === "edit") await http.put(`/admin/categories/${id}`, body);
     else if (kind === "archive") await http.post(`/admin/categories/${id}/archive`, { reason: category.archived?.reason || "Deleted in Pricing" });

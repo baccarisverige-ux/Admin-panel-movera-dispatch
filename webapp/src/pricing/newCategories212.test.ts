@@ -8,6 +8,7 @@ import fixture from "./fixtures/newCategories0_18_212.json" with { type: "json" 
 import { BUILT_IN_CATEGORIES, defaultCategoryPrice, defaultZoneBook, emptyPricingStore, activeCategories } from "./zonePricing.ts";
 import {
   NEW_CATEGORY_IDS,
+  NEW_KEYS,
   VEHICLE_FEATURES,
   countrySettings,
   setCountrySettings,
@@ -36,11 +37,13 @@ test("new_rows_listed: the 7 new rows exist in the demo catalog, in the mockup o
   assert.equal(isNewCategory(BUILT_IN_CATEGORIES.find((category) => category.id === "economy")!), false);
 });
 
-test("new_rows_start_off: every new row is switched off in every zone; old rows stay on", () => {
-  for (const id of ORDER) assert.equal(defaultCategoryPrice(id, "SE").enabled, false, id);
-  assert.equal(defaultCategoryPrice("economy", "SE").enabled, true);
+test("new_rows_start_off: every new key is switched off in every zone; old keys (Pet, Booster seat = child_seat) keep their switch", () => {
+  const fresh = ["wheelchair", "premium_electric", "women_for_women", "courier", "transport"];
+  assert.deepEqual([...NEW_KEYS], fresh);
+  for (const id of fresh) assert.equal(defaultCategoryPrice(id, "SE").enabled, false, id);
+  for (const id of ["economy", "pet", "child_seat"]) assert.equal(defaultCategoryPrice(id, "SE").enabled, true, id);
   const book = defaultZoneBook("Z001");
-  for (const id of ORDER) assert.equal(book.prices[id]?.enabled, false, `${id} off in Z001`);
+  for (const id of fresh) assert.equal(book.prices[id]?.enabled, false, `${id} off in Z001`);
 });
 
 test("no_locks: Women for women and Courier have a normal switch (no legal gate field anywhere)", () => {

@@ -91,7 +91,8 @@ export type QuickAction = {
   label: string;
 };
 
-export type FareCategoryId = "economy" | "comfort" | "premium" | "xl";
+/** Any key of the categories catalog (0.18.212); the demo seed below prices four of them, others use Economy's rates. */
+export type FareCategoryId = string;
 
 export type FareRates = readonly [
   pickup: number,
@@ -147,7 +148,7 @@ export function calculateFare(
 ): number {
   const distance = Math.max(0, distanceKm);
   const duration = Math.max(0, durationMin);
-  const rates = FARE_RATES[category];
+  const rates = FARE_RATES[category] ?? FARE_RATES.economy!;
   return Math.max(rates[3], rates[0] + distance * rates[1] + duration * rates[2]);
 }
 

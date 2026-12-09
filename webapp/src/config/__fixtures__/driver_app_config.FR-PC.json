@@ -98,13 +98,13 @@
       },
       {
         "id": "child_seat",
-        "label": "Child Seat",
+        "label": "Booster seat",
         "seats": 4,
         "sort": 8,
         "line": {
-          "sv": "Bil med babystol eller barnstol",
-          "fr": "Voiture avec siège bébé ou enfant",
-          "en": "Car with a baby or child seat"
+          "sv": "Bil med bälteskudde för barn",
+          "fr": "Voiture avec rehausseur pour enfant",
+          "en": "Car with a child booster seat"
         }
       }
     ]

@@ -160,7 +160,7 @@ assert(surgeAlerts([{ book: zoneBook(store, "Z001"), live: zoneLive(store, "Z001
 // Demand model and timeline are stable.
 assert(JSON.stringify(zoneDemand("Z001", Date.parse(AT))) === JSON.stringify(zoneDemand("Z001", Date.parse(AT))), "demand is deterministic");
 assert(surgeTimeline(zoneBook(surged.store, "Z003"), surged.store.surgeLog, Date.parse(AT)).some((item) => item.title.startsWith("Manual surge ×1.8")), "timeline has the manual surge");
-assert(normalizeStore({ version: 1 }).draftRev === 1 && normalizeStore(null).categories.length === 8, "older data falls back safely");
+assert(normalizeStore({ version: 1 }).draftRev === 1 && normalizeStore(null).categories.length === 13, "older data falls back safely");
 assert(defaultZoneBook("Z001").fees.tollsPassThrough, "Sweden adds congestion tax by default");
 console.log("zone pricing ok");
 

@@ -448,6 +448,8 @@
 .cat-info { display: grid; gap: 2px; min-width: 0; }
 .cat-info small { font-size: 12px; color: var(--muted); }
 .cat-usage { font-size: 11px; font-weight: 600; color: var(--dash-ink-2); }
+.cat-new-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .04em; color: #1d4ed8; background: #dbeafe; vertical-align: middle; }
+.cat-country { display: block; color: var(--dash-ink-2); }
 .cat-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .cat-actions.end { justify-content: flex-end; }
 .cat-form { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.4fr 80px; gap: 8px; align-items: center; }

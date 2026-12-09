@@ -451,6 +451,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.dispatch.appConfig", label: "Download a zone's rider or driver app config", reason: false, permission: "trips.read" },
   { id: "admin.vehicle.view", label: "Vehicles view", reason: false, permission: "drivers.read" },
   { id: "admin.vehicle.photo", label: "Review a vehicle photo", reason: false, permission: "vehicles.edit" },
+  { id: "admin.vehicle.feature", label: "Review a vehicle feature", reason: false, permission: "vehicles.edit" },
   { id: "admin.vehicle.rules", label: "Save vehicle rules", reason: true, permission: "vehicles.edit" },
   // v0.18.178 (contract.json#carCatalogue.admin, c73): Fleet › Vehicle rules › Car catalogue.
   { id: "admin.vehicle.catalogueAdd", label: "Add make", reason: false, permission: "vehicles.edit" },
@@ -717,7 +718,7 @@ export const SLICE_WRITERS: Readonly<Record<string, readonly string[]>> = {
   taxRules: ["admin.tax.rules"],
   teamOps: ["admin.team.*"],
   tripOps: ["admin.trip.*"],
-  vehicleRules: ["admin.vehicle.photo", "admin.vehicle.rules"],
+  vehicleRules: ["admin.vehicle.photo", "admin.vehicle.feature", "admin.vehicle.rules"],
   zonePricing: ["admin.pricing.*"],
 };
 
