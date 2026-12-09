@@ -18,6 +18,8 @@ import {
 } from "./zonePricing";
 import { currentLanguage, tr, trn, uiLocale, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
+import { market, type MarketId } from "../markets/markets";
+import { CAR_YEAR_LIMITS, SEAT_LIMITS, countrySettings, isNewCategory, setCountrySettings, validateCountrySettings, type CountryCategory } from "./newCategories";
 
 type Props = {
   store: PricingStore;
@@ -25,6 +27,8 @@ type Props = {
   agentId: string | null;
   canEdit: boolean;
   locale: string;
+  /** 0.18.212: the country chosen at the top; the country settings below are this country's own. */
+  country: MarketId;
   onClose: () => void;
   onNotice: (message: string) => void;
 };
@@ -62,7 +66,39 @@ function LineFields({ form, setForm, prefix }: { form: Form; setForm: (form: For
 }
 
 /** Add, rename or delete categories. Delete is a safe archive, blocked while anything uses it. */
-export function CategoryManager({ store, usageOf, agentId, canEdit, onClose, onNotice }: Props) {
+/**
+ * 0.18.212 (NEW CATEGORIES): one category's settings in the country chosen at the top: oldest car year, seats and the
+ * name in Swedish, English and French. Other countries keep their own values.
+ */
+function CountryFields({ store, categoryId, label, country, value, canEdit, onDone }: { store: PricingStore; categoryId: string; label: string; country: MarketId; value: CountryCategory; canEdit: boolean; onDone: () => void }) {
+  const [form, setForm] = useState<CountryCategory>(value);
+  const error = validateCountrySettings(form);
+  const next = setCountrySettings(store, categoryId, country, form);
+  const countryName = trx(market(country).name);
+  return (
+    <div className="cat-form" role="group" aria-label={tr("{0} settings in {1}", [trx(label), countryName])}>
+      <small className="fine">{tr("Saved for {0}. Pick another country at the top to change its own settings.", [countryName])}</small>
+      <label className="cat-line"><span>{tr("Oldest car year")}</span><input aria-label={tr("{0} oldest car year", [trx(label)])} type="number" min={CAR_YEAR_LIMITS[0]} max={CAR_YEAR_LIMITS[1]} value={form.minCarYear} onChange={(event) => setForm({ ...form, minCarYear: Number(event.target.value) })} /><SettingInfo id="pricing.category.countryYear" /></label>
+      <label className="cat-line"><span>{tr("Seats")}</span><input aria-label={tr("{0} seats in {1}", [trx(label), countryName])} type="number" min={SEAT_LIMITS[0]} max={SEAT_LIMITS[1]} value={form.seats} onChange={(event) => setForm({ ...form, seats: Number(event.target.value) })} /><SettingInfo id="pricing.category.countrySeats" /></label>
+      <div className="cat-lines">
+        {(["sv", "en", "fr"] as const).map((code) => (
+          <label key={code} className="cat-line">
+            <span>{code.toUpperCase()}</span>
+            <input aria-label={tr("{0} name · {1}", [trx(label), code.toUpperCase()])} maxLength={24} value={form.name[code]} onChange={(event) => setForm({ ...form, name: { ...form.name, [code]: event.target.value } })} /><SettingInfo id="pricing.category.countryName" />
+          </label>
+        ))}
+      </div>
+      {error ? <small className="form-error">{trx(error)}</small> : null}
+      <div className="cat-actions">
+        <CommandButton command="admin.pricing.editCategory" className="dash-btn small" targetId={categoryId} confirmTarget={false} scope="all" before={`${country} ${value.minCarYear}/${value.seats}`} after={`${country} ${form.minCarYear}/${form.seats}`} expectedSliceRev={store.draftRev} sliceKey={SLICE_KEY} value={next.store} disabled={!canEdit || Boolean(error)} onDone={onDone}>{tr("Save")}</CommandButton>
+        <button data-command="admin.pricing.cancelCategory" type="button" className="dash-btn small ghost" onClick={onDone}>{tr("Cancel")}</button>
+      </div>
+    </div>
+  );
+}
+
+export function CategoryManager({ store, usageOf, agentId, canEdit, country, onClose, onNotice }: Props) {
+  const [countryEditing, setCountryEditing] = useState<string | null>(null);
   const root = useDialogFocus(true, onClose);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -113,16 +149,19 @@ export function CategoryManager({ store, usageOf, agentId, canEdit, onClose, onN
                 ) : (
                   <>
                     <div className="cat-info">
-                      <strong>{trx(category.label)}</strong>
+                      <strong>{trx(category.label)}{isNewCategory(category) ? <span className="cat-new-badge" data-testid={`new-badge-${category.id}`}> {tr("NEW")}</span> : null}</strong>
+                      <small className="cat-country" data-testid={`country-settings-${category.id}`}>{(() => { const own = countrySettings(category, country); return tr("{0}: {1} · from {2} · {3} seats", [trx(market(country).name), own.name[language as "sv" | "en" | "fr"] ?? own.name.en, own.minCarYear, own.seats]); })()}</small>
                       <small>{trn("{0} · {1} seats", category.lines ? categoryLine(category, language) : trx(category.line), category.seats)}</small>
                       <span className="cat-usage">{blocks.length ? blocks.join(" · ") : tr("Not used right now")}</span>
                     </div>
                     <div className="cat-actions">
+                      <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" aria-label={tr("{0} settings in {1}", [trx(category.label), trx(market(country).name)])} disabled={!canEdit} onClick={() => { setCountryEditing(countryEditing === category.id ? null : category.id); setEditing(null); setDeleting(null); }}>{tr("Country settings")}</button>
                       <button data-command="admin.pricing.edit" type="button" className="icon-ghost" aria-label={tr("Edit {0}", [trx(category.label)])} disabled={!canEdit} onClick={() => { setEditing(category.id); setDeleting(null); setAdding(false); setForm({ label: category.label, line: category.line, lines: category.lines ?? { sv: category.line, fr: category.line, en: category.line }, seats: category.seats }); }}><Pencil size={15} aria-hidden="true" /></button>
                       <button data-command="admin.pricing.edit" type="button" className="icon-ghost danger" aria-label={tr("Delete {0}", [trx(category.label)])} disabled={!canEdit} onClick={() => setDeleting(isDeleting ? null : category.id)}><Archive size={15} aria-hidden="true" /></button>
                     </div>
                   </>
                 )}
+                {countryEditing === category.id && !isEditing ? <CountryFields key={`${category.id}:${country}`} store={store} categoryId={category.id} label={category.label} country={country} value={countrySettings(category, country)} canEdit={canEdit} onDone={() => setCountryEditing(null)} /> : null}
                 {isDeleting ? (
                   <div className="delete-check" role="region" aria-label={tr("Delete {0}", [trx(category.label)])}>
                     <ShieldAlert size={18} aria-hidden="true" />

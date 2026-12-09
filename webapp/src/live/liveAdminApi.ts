@@ -157,7 +157,6 @@ const ALERT_TRIP_MAX_AGE_MS = FALLBACK_POLL_MS;
 /** No-answer checks older than this belong to trips long over (the map shows checks of trips going on now). */
 const OPEN_CHECK_WINDOW_MS = 6 * 3_600_000;
 
-const RIDE_CATEGORIES: string[] = ["economy", "comfort", "premium", "priority", "xl", "electric", "pet"];
 const VEHICLE_STATUS: Record<string, string> = { approved: "eligible", pending: "pending", rejected: "ineligible", blocked: "on_hold" };
 
 /**
@@ -184,7 +183,8 @@ export function vehicleRecord(vehicle: Vehicle, drivers: ReadonlyMap<string, Dri
     ...(vehicle.makeId === null ? { liveMakeTyped: true as const } : {}),
     liveVehicleMissing: vehicleMissing(vehicle, country),
     ...(vehicle.fuel ? { fuel: vehicle.fuel } : {}),
-    ...(RIDE_CATEGORIES.includes(vehicle.categoryIds?.[0] ?? "") ? { category: vehicle.categoryIds[0] as NonNullable<DemoRecord["category"]> } : {}),
+    // 0.18.212: any catalog key (new categories included), never a fixed list.
+    ...(vehicle.categoryIds?.[0] ? { category: vehicle.categoryIds[0] } : {}),
     liveRuleProblems: [...(vehicle.ruleProblems ?? [])],
     liveCategoryIds: [...(vehicle.categoryIds ?? [])],
     liveVehicleStatus: vehicle.status,

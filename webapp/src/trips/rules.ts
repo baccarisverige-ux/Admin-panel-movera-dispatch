@@ -30,7 +30,8 @@ export const REFUND_TRIP_OK: readonly TripStatus[] = TERMINAL_STATUSES.filter((s
 export type Trip = {
   id: string;
   status: TripStatus;
-  category: "economy" | "comfort" | "premium" | "priority" | "xl" | "electric" | "pet";
+  /** Any key of the categories catalog (0.18.212). */
+  category: string;
   fareOre: number;
   ruleVersion: string;
   driverId: string | null;

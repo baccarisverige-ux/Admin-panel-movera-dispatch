@@ -42,7 +42,8 @@ export type DemoRecord = {
   year?: number;
   seats?: number;
   fuel?: "petrol" | "diesel" | "electric" | "hybrid";
-  category?: "economy" | "comfort" | "premium" | "priority" | "xl" | "electric" | "pet";
+  /** Any key of the categories catalog (0.18.212). */
+  category?: string;
   make?: string;
   model?: string;
   waitingMin?: number;

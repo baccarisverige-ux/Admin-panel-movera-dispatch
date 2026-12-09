@@ -2,6 +2,7 @@ import { MARKETS, formatMoney as formatMarketMoney, market, marketOfZone, zoneBy
 import { completePickupPay, convertPickupPay, defaultPickupPay, diffPickupPay, riderPickupFee, validatePickupPay, type PickupPay } from "./pickupPay.ts";
 import { defaultFreeWaitMin } from "../config/zoneDefaults.ts";
 import { cleanPoints, curveIssue, curvePeak, type CurvePoint, type SurgeCurve } from "./surgeCurve.ts";
+import { NEW_KEYS, newCategoryDefs, type CountryCategory, type VehicleFeatureId } from "./newCategories.ts";
 import { appFeeHalfUp, baseMinorOf, convertSteps, resultLines, sameSteps, splitRidePart, STEPS_CONTRACT, validateSteps, type CommissionStep } from "./commissionSteps.ts";
 
 /**
@@ -20,6 +21,12 @@ export type CategoryDef = {
   seats: number;
   builtIn: boolean;
   archived: { at: string; by: string; reason: string } | null;
+  /** Contract 0.18.212 (DRAFT): one of the 7 new rows; the admin shows a NEW badge. */
+  isNew?: boolean;
+  /** Contract 0.18.212: vehicle features a car needs, approved by an admin (wheelchair: ramp or lift). */
+  requires?: VehicleFeatureId[];
+  /** Contract 0.18.212: per country (top selector) the oldest car year, seats and name in sv / en / fr. */
+  countries?: Partial<Record<MarketId, CountryCategory>>;
 };
 
 export type CategoryLines = { sv: string; fr: string; en: string };
@@ -185,8 +192,11 @@ export const BUILT_IN_CATEGORIES: CategoryDef[] = [
   { id: "priority", label: "Priority", line: "Faster pickup", lines: { sv: "Snabbare upphämtning", fr: "Prise en charge plus rapide", en: "Faster pickup" }, seats: 4, builtIn: true, archived: null },
   { id: "xl", label: "Movera XL", line: "Up to 6 seats", lines: { sv: "Upp till 6 platser", fr: "Jusqu’à 6 places", en: "Up to 6 seats" }, seats: 6, builtIn: true, archived: null },
   { id: "electric", label: "Electric", line: "Fully electric car", lines: { sv: "Helt eldriven bil", fr: "Véhicule 100 % électrique", en: "Fully electric car" }, seats: 4, builtIn: true, archived: null },
-  { id: "pet", label: "Pet", line: "Your pet rides with you", lines: { sv: "Ditt husdjur åker med dig", fr: "Votre animal voyage avec vous", en: "Your pet rides with you" }, seats: 4, builtIn: true, archived: null },
-  { id: "child_seat", label: "Child Seat", line: "Car with a baby or child seat", lines: { sv: "Bil med babystol eller barnstol", fr: "Voiture avec siège bébé ou enfant", en: "Car with a baby or child seat" }, seats: 4, builtIn: true, archived: null },
+  // NEW CATEGORIES (0.18.212 DRAFT): the 7 rows in the mockup order. Pet and Booster seat keep their keys (pet, child_seat;
+  // Rule 21): Pet keeps its line, child_seat is now labelled "Booster seat".
+  // Old keys keep their place in the list (pet, then child_seat); the new keys follow in the mockup order.
+  ...["pet", "child_seat"].map((id) => newCategoryDefs().find((category) => category.id === id)!).map((category) => (category.id === "pet" ? { ...category, line: "Your pet rides with you", lines: { sv: "Ditt husdjur åker med dig", fr: "Votre animal voyage avec vous", en: "Your pet rides with you" } } : category)),
+  ...newCategoryDefs().filter((category) => category.id !== "pet" && category.id !== "child_seat"),
 ];
 
 /** The sub-line in an app language: the admin's own text, else the demo's English line. */
@@ -331,7 +341,7 @@ const WAIT_PER_MIN_SEK = 12.26;
 const WAIT_PER_MIN_PREMIUM_SEK = 16.9;
 const NO_SHOW_FEE_SEK = 65;
 
-const CATEGORY_LIFT: Record<string, number> = { economy: 1, comfort: 1.25, premium: 1.8, priority: 1.35, xl: 1.5, electric: 1.1, pet: 1.15, child_seat: 1.2 };
+const CATEGORY_LIFT: Record<string, number> = { economy: 1, comfort: 1.25, premium: 1.8, priority: 1.35, xl: 1.5, electric: 1.1, pet: 1.15, child_seat: 1.2, wheelchair: 1, premium_electric: 2, women_for_women: 1, courier: 1.2, transport: 2.4 };
 
 const MONEY_FIELDS: PriceField[] = ["base", "perKm", "perMin", "waitPerMin", "stopWaitPerMin", "noShowFee", "extraStopFee", "childSeatFee", "minimum", "maximum"];
 
@@ -346,7 +356,9 @@ export function rowApplies(field: PriceField, categoryId: string): boolean {
 export function defaultCategoryPrice(categoryId: string, id: MarketId, airport = false): CategoryPrice {
   const lift = CATEGORY_LIFT[categoryId] ?? 1;
   const { factor, step } = CURRENCY[id];
-  const price = { enabled: categoryId in CATEGORY_LIFT, ...SEK_BASE } as CategoryPrice;
+  // 0.18.212: every new key starts switched off; the admin turns it on per zone with the normal switch. Pet and
+  // Booster seat (child_seat) are older keys and keep their switches as they are.
+  const price = { enabled: categoryId in CATEGORY_LIFT && !(NEW_KEYS as readonly string[]).includes(categoryId), ...SEK_BASE } as CategoryPrice;
   for (const field of MONEY_FIELDS) {
     // Owner 2026-10-27: one seat fee (15 kr), only on Child Seat; no other car type has one.
     const lifted = field === "childSeatFee" ? (categoryId === SEAT_CATEGORY ? SEK_BASE[field] * 0.5 : 0) : SEK_BASE[field] * lift;

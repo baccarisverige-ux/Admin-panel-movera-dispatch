@@ -58,6 +58,7 @@ import { liveIssues } from "../zones/liveIssues";
 import { LiveOpenClose, LiveZoneFields } from "./LiveZoneActions";
 import { LiveQueueArea } from "../live/LiveQueueArea";
 import { DateInput } from "../ui/DateInput";
+import { useCatalogCategories } from "../pricing/useCatalog";
 import ZoneAreasPanel from "../zones/ZoneAreasPanel";
 
 type TabId = "shape" | "settings" | "prices" | "dispatch" | "pickups" | "airport" | "hours" | "between" | "preview" | "history";
@@ -174,6 +175,8 @@ export function ZoneDetailPage() {
   const ui = useZoneUi();
   const liveSession = useLiveSessionMaybe();
   const isLive = Boolean(liveSession);
+  // 0.18.212: the zone's category chips list every catalog category (the Settings tab is the demo's own).
+  const catalog = useCatalogCategories(!isLive);
   const serverZones = useLiveZoneList();
   const zonesFailure = useLiveZonesFailure();
   const server = serverZones?.find((item) => item.zoneId === zoneId);
@@ -342,7 +345,7 @@ export function ZoneDetailPage() {
               <Toggle label={tr("Cash allowed")} checked={zone.cash} disabled={!canEdit} onChange={(cash) => save({ cash })} />
               <Toggle label={tr("PIN at pickup")} hint={tr("Rider tells the driver a code")} checked={zone.pinRequired} disabled={!canEdit} onChange={(pinRequired) => save({ pinRequired })} />
             </div>
-            <Chips legend={tr("Ride categories")} all={RIDE_CATEGORIES} labels={CATEGORY_LABEL} value={zone.categories} disabled={!canEdit} onChange={(categories) => save({ categories })} />
+            <Chips legend={tr("Ride categories")} all={[...new Set([...RIDE_CATEGORIES, ...catalog.map((category) => category.id)])]} labels={{ ...Object.fromEntries(catalog.map((category) => [category.id, category.label])), ...CATEGORY_LABEL }} value={zone.categories} disabled={!canEdit} onChange={(categories) => save({ categories })} />
             <Chips legend={tr("Ride options")} all={RIDE_OPTIONS} labels={OPTION_LABEL} value={zone.options} disabled={!canEdit} onChange={(options) => save({ options })} />
             <Chips legend={tr("Payment methods")} all={ZONE_PAYMENT_METHODS} labels={PAYMENT_LABEL} value={zone.paymentMethods} disabled={!canEdit} onChange={(paymentMethods) => save({ paymentMethods })} />
             <div className="zd-fields">

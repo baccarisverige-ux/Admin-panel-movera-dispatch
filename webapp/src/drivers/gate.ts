@@ -1,3 +1,4 @@
+import { missingFeatures, requiredFeatures } from "../pricing/newCategories.ts";
 export const DRIVER_DOCUMENTS = [
   "terms",
   "virtual_session",
@@ -20,7 +21,10 @@ export type Vehicle = {
   year: number;
   seats: number;
   fuel: "petrol" | "diesel" | "electric" | "hybrid";
-  category: "economy" | "comfort" | "premium" | "priority" | "xl" | "electric" | "pet";
+  /** Any key of the categories catalog (0.18.212: new rows appear without a code change). */
+  category: string;
+  /** 0.18.212: vehicle features, reviewed like documents (only "approved" counts). */
+  features?: Partial<Record<string, string>>;
 };
 
 export type Driver = {
@@ -73,6 +77,10 @@ export function vehicleBlock(vehicle: Vehicle): string | null {
   if (vehicle.category === "electric" && vehicle.fuel !== "electric") return "Electric category requires an electric vehicle.";
   if (vehicle.category === "xl" && vehicle.seats < 6) return "Movera XL requires at least 6 seats.";
   if (vehicle.year < 2015) return "Vehicle is older than the minimum year.";
+  // 0.18.212 (Fable I.2/I.3): a category that needs a feature takes only cars with that feature approved, never a fallback.
+  const missing = missingFeatures({ requires: requiredFeatures(vehicle.category) }, vehicle);
+  if (missing.includes("wheelchair_access")) return "Wheelchair needs an approved ramp or lift.";
+  if (missing.length) return `Needs an approved vehicle feature: ${missing.join(", ")}.`;
   return null;
 }
 

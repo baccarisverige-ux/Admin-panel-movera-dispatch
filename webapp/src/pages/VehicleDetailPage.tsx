@@ -23,7 +23,8 @@ import { HealthPill } from "../fleet/ui";
 import { formatMoney } from "../markets/markets";
 import { EXPIRY_WARNING_DAYS } from "../fleet/documents";
 import { CarNoCountryError, carHasNoCountry } from "../vehicles/CarNoCountryError";
-import { CATEGORY_LABELS, PHOTO_SIDES, fuelLabel, VEHICLE_RULES_KEY, carDocs, carCountryOf, carEarnings, checks, effectiveVehicleRules, emptyVehicleRules, fits, liveCarDocs, photosOf, setPhoto, shouldHold, type VehicleRules } from "../vehicles/rules";
+import { CATEGORY_LABELS, PHOTO_SIDES, fuelLabel, VEHICLE_RULES_KEY, carDocs, carCountryOf, carEarnings, checks, effectiveVehicleRules, emptyVehicleRules, fits, liveCarDocs, photosOf, setFeature, setPhoto, shouldHold, type VehicleRules } from "../vehicles/rules";
+import { VEHICLE_FEATURES, featureStatus } from "../pricing/newCategories";
 import { CommandButton } from "../ui/CommandButton";
 import { tr, trn, trSentences, trx } from "../i18n";
 import { categoryName } from "../riders/profile";
@@ -260,6 +261,31 @@ export function VehicleDetailPage() {
             })}
           </div>
           <p className="vh-help">{tr("The reason for a rejection is the private fleet note below, or \"Upload a clearer photo\".")}</p>
+        </section>
+      )}
+
+      {/* 0.18.212 (NEW CATEGORIES, DRAFT): vehicle features, approved like documents. Only an approved feature lets the
+          car drive Wheelchair, Booster seat, Pet or Premium Electric. Live waits for the contract (server part 2260). */}
+      {isLiveData() ? null : (
+        <section className="vh-section" aria-label={tr("Vehicle features")} data-testid="vehicle-features">
+          <h3>{tr("Vehicle features")}</h3>
+          <div className="vh-photos">
+            {VEHICLE_FEATURES.map((feature) => {
+              const status = featureStatus({ features: rules.features?.[record.id] ?? {} }, feature.id);
+              const label = trx(feature.label);
+              return (
+                <div key={feature.id} className={`vh-photo ${status === "approved" ? "approved" : status === "rejected" ? "rejected" : "waiting"}`}>
+                  <b>{label}</b>
+                  <small>{status === "approved" ? tr("Approved") : status === "rejected" ? tr("Rejected") : status === "in_review" ? tr("Waiting review") : tr("Not declared")}</small>
+                  <span className="vh-photo-actions">
+                    <CommandButton command="admin.vehicle.feature" className="dash-btn small ghost" targetId={record.id} scope={record.zoneId} confirmTarget={false} before={status} after="approved" sliceKey={VEHICLE_RULES_KEY} value={setFeature(rules, record.id, feature.id, "approved")} expectedSliceRev={rules.draftRev} disabled={!canEdit || status === "approved"} aria-label={tr("Approve {0}", [label])} onDone={() => setNotice(tr("{0} approved.", [label]))}>{tr("Approve")}</CommandButton>
+                    <CommandButton command="admin.vehicle.feature" className="dash-btn small danger-ghost" targetId={record.id} scope={record.zoneId} confirmTarget={false} before={status} after="rejected" sliceKey={VEHICLE_RULES_KEY} value={setFeature(rules, record.id, feature.id, "rejected")} expectedSliceRev={rules.draftRev} disabled={!canEdit || status === "rejected"} aria-label={tr("Reject {0}", [label])} onDone={() => setNotice(tr("{0} rejected.", [label]))}>{tr("Reject")}</CommandButton>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="vh-help">{tr("A feature counts only once approved: a car without an approved ramp or lift never gets Wheelchair rides.")}</p>
         </section>
       )}
 

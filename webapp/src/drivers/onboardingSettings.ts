@@ -117,6 +117,19 @@ const STEPS = (): SettingsDoc["steps"] => [
   { id: "ready", on: true, days: 2 },
 ];
 
+/**
+ * 0.18.212 (NEW CATEGORIES, section G): "Which car fits" shows one row per catalog category. A category the country's
+ * document has no rule for yet gets a row switched off (all fuels, 4 seats, the country's base year), old rows unchanged.
+ */
+export function withCatalogRows(rules: readonly CategoryRule[], categoryIds: readonly string[], baseYear: number): CategoryRule[] {
+  const out = rules.map((rule) => ({ ...rule, fuels: [...rule.fuels] }));
+  for (const id of categoryIds) {
+    if (out.some((rule) => rule.category === id)) continue;
+    out.push({ category: id, on: false, minYear: baseYear + (id === "premium_electric" ? 6 : 0), minSeats: id === "courier" || id === "transport" ? 2 : id === "wheelchair" ? 3 : 4, fuels: id === "premium_electric" ? ["electric"] : [...ALL] });
+  }
+  return out;
+}
+
 /** contract.json#driverOnboarding.settings.defaults (src/drivers/onboardingSettings.test.ts checks they are equal). */
 export function contractDefaults(): Record<MarketId, Omit<SettingsDoc, "version" | "country" | "publishedAt">> {
   const common = (base: number) => ({ steps: STEPS(), signUpReminders: { on: true, everyDays: 2, stuckAfterDays: 10 }, expiry: { warnDays: [30, 7, 1], blockAtExpiry: true }, vehicles: { categories: categories(base), warnDays: 30, autoHold: true, photosNeeded: true }, customTypes: [], texts: {}, guides: {}, validMonths: {}, emailVerifiedForApproval: false, fleetNeedsCarForApproval: true });
