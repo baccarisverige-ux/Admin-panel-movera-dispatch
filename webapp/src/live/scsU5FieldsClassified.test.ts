@@ -150,7 +150,9 @@ const ENTRIES: Entry[] = [
     // v0.18.189 (contract.json#biometricSignIn): written only when not the default (on, no limit) or already stored.
     ownedWhenSet: ["smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush", "biometricSignIn.askAgainDays", "biometricSignIn.autoScan", "biometricSignIn.keepAfterSignOut"],
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
-    kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes"],
+    kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes",
+      // v0.18.209 (contract.json#moveraCredit.switch): written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx).
+      "moveraCredit", "moveraCredit.enabled"],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
   },
   {

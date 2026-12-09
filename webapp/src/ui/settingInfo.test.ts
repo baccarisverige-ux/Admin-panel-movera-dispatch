@@ -40,7 +40,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Content": ["pages/ContentPage.tsx", "content/DriverTexts.tsx", "content/LegalEditor.tsx"],
   "Onboarding": ["pages/OnboardingPage.tsx", "drivers/OnboardingSettingsEditor.tsx"],
   "Drivers › Bonuses": ["drivers/BonusBuilder.tsx", "drivers/BonusQuickPopup.tsx", "drivers/BonusAreaMap.tsx", "live/LiveBonusCampaigns.tsx"],
-  "Payouts settings": ["live/LivePayoutSettings.tsx", "payments/PayoutParts.tsx", "pages/PayoutsPage.tsx"],
+  "Payouts settings": ["live/LivePayoutSettings.tsx", "live/LiveMoveraCredit.tsx", "payments/PayoutParts.tsx", "pages/PayoutsPage.tsx"],
   "Safety, alerts and support settings": ["pages/SafetyPage.tsx", "alerts/SettingsView.tsx", "support/SupportSettings.tsx"],
   "Zones › Favourite areas": ["zones/ZoneAreasPanel.tsx"],
 };

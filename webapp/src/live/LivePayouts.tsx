@@ -11,6 +11,8 @@ import { NotConnected } from "./NotConnected";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { LivePayoutSettings } from "./LivePayoutSettings";
+import { LiveMoveraCredit } from "./LiveMoveraCredit";
+import { LiveCreditLedger } from "./LiveCreditLedger";
 import { CommandButton } from "../ui/CommandButton";
 import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
@@ -129,6 +131,8 @@ export function LivePayouts() {
       {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
 
       <LivePayoutSettings country={scope.market.id} countryName={scope.market.name} />
+      {/* v0.18.209 (contract.json#moveraCredit.switch): one switch, for the country picked at the top (default OFF). */}
+      <LiveMoveraCredit country={scope.market.id} countryName={scope.market.name} />
 
       {waitingRuns.length ? (
         <section className="panel fn-panel" aria-label={tr("Runs waiting for approval")} data-testid="live-payout-runs">
@@ -191,6 +195,9 @@ export function LivePayouts() {
           <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval"} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void run(() => client.post(`/admin/payouts/${encodeURIComponent(selected.payoutId)}/paid`, {}), tr("Payout marked as paid."))}>{tr("Mark as paid")}</button>
         </article>
       ) : null}
+
+      {/* v0.18.209 (contract.json#moveraCredit.views): the picked payout's trips and week, credit beside cash. */}
+      {selected ? <LiveCreditLedger payout={selected} /> : null}
 
       <section className="panel fn-panel" aria-label={tr("Create payout")} data-testid="live-payout-create">
         <h3>{tr("Create payout")}</h3>

@@ -45,6 +45,8 @@ export function LiveMoneyReport({ window, timeZone, zoneIds }: { window: PeriodW
           { id: "tips", label: "Tips", value: t.tips, previous: null, format: "money", info: "Tips riders gave drivers. All of it goes to the driver." },
           { id: "refunds", label: "Refunds", value: t.refunds, previous: null, format: "money", info: "Money given back to riders, counted on the day of the trip.", goodDown: true },
           { id: "net", label: "Net revenue", value: t.net, previous: null, format: "money", info: "Same as Movera earnings: refunds are already taken off." },
+          // v0.18.209 (contract.json#moveraCredit.kpi): what Movera credited drivers for its discounts on pay-in-car rides.
+          { id: "promotion", label: "Promotion cost (Movera pays)", value: t.promotionCost, previous: null, format: "money", info: "Discounts Movera paid on pay-in-car rides: credited to the driver, who earns as if the rider paid the full price. Already taken off Movera earnings.", goodDown: true },
         ];
         return (
           <section key={group.currency} className="rp-currency" aria-label={group.currency} data-testid={`live-money-${group.currency}`}>
@@ -60,6 +62,7 @@ export function LiveMoneyReport({ window, timeZone, zoneIds }: { window: PeriodW
                   { id: "tips", label: "Tips", value: (row) => row.tips, show: (row) => money(row.tips), numeric: true },
                   { id: "refunds", label: "Refunds", value: (row) => row.refunds, show: (row) => money(row.refunds), numeric: true },
                   { id: "net", label: "Net revenue", value: (row) => row.net, show: (row) => money(row.net), numeric: true },
+                  { id: "promotion", label: "Promotion cost (Movera pays)", value: (row) => row.promotionCost, show: (row) => money(row.promotionCost), numeric: true },
                   { id: "trips", label: "Rides", value: (row) => row.trips, show: (row) => (Number.isFinite(row.trips) ? row.trips : tr("Not connected yet")), numeric: true },
                 ]} />
               </Panel>

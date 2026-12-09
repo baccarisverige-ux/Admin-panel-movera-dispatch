@@ -475,8 +475,11 @@ export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "c
  * sosContactsSms, smsSignIn) are in COUNTRY_RULES_PANEL_KEYS and only sent on the Standard by the caller.
  * v0.18.134 accountDeletion ("on the country standard ...; a zone's own value is ignored") is written by Riders ›
  * Account deletion requests only (live/accountDeletion.ts) and kept here like the payout keys.
+ *
+ * v0.18.209 moveraCredit (contract.json#moveraCredit.switch: "CountryRules.moveraCredit.enabled of the country standard; a
+ * zone's own value is ignored") is written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx), kept here.
  */
-export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries"] as const;
+export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit"] as const;
 /** v0.18.136 stripeFees (in the contract copy since the launch re-sync to 0.18.154): Standard-only too, never in a zone's own rules. */
 export const COUNTRY_RULES_DRAFT_STANDARD_ONLY = ["riderFeeStripe"] as const;
 

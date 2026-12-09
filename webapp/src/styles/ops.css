@@ -438,3 +438,9 @@
 /* v0.18.205 (contract.json#guestBooking): "For <guest>" under the rider in the ride list. */
 .guest-cell { display: grid; gap: 2px; min-width: 0; }
 .guest-cell .guest-line { color: var(--dash-ink-2); font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+/* v0.18.209 (contract.json#moveraCredit): Payouts › Movera discount credit switch and the Earnings ledger (mockup lane-b-admin-ledger). */
+.panel label.mc-switch, .mc-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
+.panel label.mc-switch input[type="checkbox"], .mc-switch input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
+.mc-note { display: inline-block; margin: 10px 0 0; padding: 8px 14px; border-radius: 999px; background: #e7f6ee; color: #146c43; font-size: 13px; }
+[data-testid="live-credit-ledger"] .plus { color: #146c43; font-weight: 600; }
+[data-testid="live-credit-ledger"] .mc-reversed { color: var(--dash-ink-2); }

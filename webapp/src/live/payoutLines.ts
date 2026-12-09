@@ -1,7 +1,8 @@
 /**
  * The words of the payout lines (contract.json#payouts.lines, PayoutLine.code), moved out of LivePayouts.tsx so a test
  * can read them. S5 J9 (v0.18.84 debtModel.driverOwes.paidMovera): paid_to_movera = money the driver paid Movera
- * another way ("Driver paid Movera"), contract texts.paidMoveraLabel. An unknown code shows as it is.
+ * another way ("Driver paid Movera"), contract texts.paidMoveraLabel. v0.18.209 movera_credit = Movera's credit for its
+ * discount (contract.json#moveraCredit.texts.line). An unknown code shows as it is.
  */
 import { tr } from "../i18n/index.ts";
 
@@ -14,6 +15,8 @@ export const PAYOUT_LINE_LABEL: Record<string, string> = {
   cash_collected: "Cash collected",
   fees: "Cancel and no-show fees",
   paid_to_movera: "Paid to Movera",
+  // v0.18.209 (contract.json#moveraCredit.texts.line): Movera's credit for its discount on a pay-in-car trip.
+  movera_credit: "Credit from Movera (discount)",
 };
 
 export function payoutLineLabel(code: string): string {
