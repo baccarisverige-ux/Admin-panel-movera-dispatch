@@ -53,6 +53,10 @@ import { ListCount } from "../live/ListCount";
 
 // v0.18.134 (contract.json#accountDeletion): Riders › Account deletion requests (riders and drivers), live builds only.
 const LiveDeletionRequests = lazy(() => import("../live/LiveDeletionRequests").then((module) => ({ default: module.LiveDeletionRequests })));
+// Rider wallet (contract 0.18.214 draft): the country's wallet switch (top country selector, default OFF) and vouchers
+// (credited to the wallet; server shape movera-server draft PR #379), live builds only.
+const LiveWalletSetting = lazy(() => import("../live/LiveWalletSetting").then((module) => ({ default: module.LiveWalletSetting })));
+const LiveVouchers = lazy(() => import("../live/LiveVouchers").then((module) => ({ default: module.LiveVouchers })));
 
 type View = "riders" | "promotions" | "insights";
 
@@ -183,6 +187,7 @@ export function RidersPage() {
       {view === "riders" ? (
         <>
           {isLiveData() ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><LiveDeletionRequests /></Suspense> : null}
+          {isLiveData() ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><LiveWalletSetting country={place.id} countryName={place.name} /><LiveVouchers place={place} /></Suspense> : null}
           <section className="rd-segments" aria-label={tr("Rider categories")}>
             {SEGMENTS.map((item) => (
               <button data-command="admin.table.filter" key={item.id} type="button" className={`rd-seg tone-${TONE[item.id]}${segment === item.id ? " active" : ""}`} aria-pressed={segment === item.id} title={trx(item.hint)} onClick={() => go({ seg: item.id })}>
