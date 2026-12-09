@@ -64,6 +64,7 @@ import { LiveSessions } from "../live/LiveSessions";
 import { LiveBiometricDevices } from "../live/LiveBiometricDevices";
 import { LiveBlockedPairs } from "../live/LiveBlockedPairs";
 import { LiveWalletCredit } from "../live/LiveWalletCredit";
+import { LiveRiderWallet } from "../live/LiveRiderWallet";
 import { LiveStripeFeePayments } from "../live/LiveStripeFeePayments";
 import { LiveUnlockSignIn } from "../live/LiveUnlockSignIn";
 import { LiveMessagePerson } from "../live/LiveMessagePerson";
@@ -378,6 +379,8 @@ export function RiderDetailPage() {
         <TabPanel id="wallet" activeId={tab}>
           <div className="rd-money">
             {liveData ? <LiveStripeFeePayments riderId={rider.id} /> : null}
+            {/* Rider wallet (contract 0.18.214 draft): balance per currency + history; Add money below stays as it was. */}
+            {liveData ? <LiveRiderWallet riderId={rider.id} walletByCurrency={liveRiderOf(rider)?.walletByCurrency} walletMinor={liveRiderOf(rider)?.walletMinor ?? null} currency={liveRiderOf(rider)?.currency ?? null} /> : null}
             {liveData ? <LiveWalletCredit riderId={rider.id} version={rider.version} walletMinor={liveRiderOf(rider)?.walletMinor ?? null} currency={liveRiderOf(rider)?.currency ?? null} /> : (
             <section className="fd-box rd-wallet">
               <h3>{trn("{0} Movera wallet", <Wallet size={16} aria-hidden="true" />)}</h3>
