@@ -23,6 +23,7 @@ import { normalizeRideCheckSettings, type RideCheckSettings } from "../safety/ri
 import { seedZones } from "../zones/releases.ts";
 import { APP_LANGUAGES, CONFIG_DEFAULTS, countryDefaults, ZONE_PAYMENT_METHODS, zonePaymentMethodOf, type ZonePaymentMethod } from "./zoneDefaults.ts";
 import { countrySettingsOf, normalizeCountrySettingsBook, type AmountOption, type CountrySettingsBook } from "./countrySettings.ts";
+import { silentPart } from "../dispatch/silent.ts";
 
 /**
  * The two per-zone config documents of contracts/CONTRACT.md §6, RiderAppConfig and DriverAppConfig, built from the
@@ -591,7 +592,7 @@ export function driverAppConfig(zoneId: string, state: AppConfigState) {
       assignAcceptSeconds: zone.reservation.assignAcceptSec,
       offerCard: { ...zone.offerCard },
       // v0.18.6 (owner G4-E7): no exclusiveReasons any more (deprecated and ignored, contract.json#driverOffers.whyYouRemoved).
-      autoOffline: { on: zone.autoOffline.on, missedExclusive: zone.autoOffline.after, noFixMinutes: zone.autoOffline.noFixMinutes, reopenGraceSeconds: zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds, hiddenComesBackMin: zone.hiddenComesBackMin },
+      autoOffline: { on: zone.autoOffline.on, missedExclusive: zone.autoOffline.after, noFixMinutes: zone.autoOffline.noFixMinutes, reopenGraceSeconds: zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds, ...silentPart(zone.autoOffline), hiddenComesBackMin: zone.hiddenComesBackMin },
       radarApp: { ...zone.radarApp },
       exclusiveWhileDriving: { ...zone.exclusiveWhileDriving },
       // Radar zones drawn inside this zone and the rules that apply to them (Radar · Exclusive · Reservations). Additive keys.

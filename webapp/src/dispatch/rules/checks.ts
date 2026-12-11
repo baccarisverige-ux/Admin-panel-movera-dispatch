@@ -11,6 +11,7 @@ import { raiseCap, countryOfZone, rideCheckIssues } from "./defaults.ts";
 import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
 import { livePickupEtaProblems } from "./livePickupEta.ts";
 import { oldPositionSecondsIssues } from "../oldPosition.ts";
+import { silentIssues } from "../silent.ts";
 
 /** Dispatch rules, part: Save checks and the reservation timeline (was rules.ts lines 957–1206). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Problems that stop a save. Empty means the rules are fine. */
@@ -31,6 +32,8 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   // v0.18.198 (contract.json#reopenGrace): 0-600 seconds, whole seconds.
   const reopen = zone.autoOffline.reopenGraceSeconds;
   if (reopen !== undefined && (!Number.isInteger(reopen) || reopen < 0 || reopen > 600)) issues.push("Stay online after an app restart: must be 0 to 600 seconds (0 = always offline).");
+  // v0.18.220 (contract.json#silentWhileOnline.settingRanges).
+  issues.push(...silentIssues(zone.autoOffline));
   if (zone.autoOffline.on && (zone.autoOffline.after < 1 || zone.autoOffline.after > 99 || !Number.isInteger(zone.autoOffline.after))) issues.push("Go offline automatically: must be after 1 to 99 offers.");
   if (zone.exclusive.on && zone.exclusiveWhileDriving.on && (zone.exclusiveWhileDriving.count < 1 || zone.exclusiveWhileDriving.count > 5)) issues.push("Exclusive while driving: must be 1 to 5 offers at a time.");
   // v0.18.33 (fix job 5, owner Q7): DispatchDocument.bookedNext.withinMin, contract range 0–240.

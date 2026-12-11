@@ -464,7 +464,7 @@ export type ZoneDispatch = {
    */
   radarApp: { fullOn: boolean; full: number; fullLockWhileDriving: boolean; popupOn: boolean; popup: number; popupSplitByDriving: boolean; popupWhileDriving: number };
   /** After this many offers in a row not accepted, the driver goes offline. */
-  autoOffline: { on: boolean; after: number; noFixMinutes: number; /** v0.18.198: missing in a book saved before = CONFIG_DEFAULTS.reopenGraceSeconds. */ reopenGraceSeconds?: number };
+  autoOffline: { on: boolean; after: number; noFixMinutes: number; /** v0.18.198: missing in a book saved before = CONFIG_DEFAULTS.reopenGraceSeconds. */ reopenGraceSeconds?: number; /** v0.18.220 (contract.json#silentWhileOnline): not set = the server's default (35 / 75). */ silentExcludeSeconds?: number; silentPushSeconds?: number };
   /** Q14: what the offer cards show in the driver app (Radar, Exclusive and the reservation popup). */
   offerCard: OfferCardDetails;
   /**
