@@ -10056,4 +10056,5 @@
 ["Trips with a Movera promotion","Courses avec une promotion Movera"],
 ["Weeks at or over the number","Semaines au nombre ou au-dessus"],
 ["First trip","Première course"],
-["Last trip","Dernière course"]]
+["Last trip","Dernière course"],
+["Cash collected counts the full fare: the rider's cash plus the Movera promotion. The Movera promotion line gives that part back, so the two together are the cash the driver really took.","Les espèces encaissées comptent le prix entier : les espèces du passager plus la promotion Movera. La ligne Promotion Movera rend cette part ; ensemble, elles donnent les espèces réellement encaissées par le chauffeur."]]

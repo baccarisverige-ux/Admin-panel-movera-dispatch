@@ -69,6 +69,10 @@ test("the earnings ledger: each trip with full price, cash collected and Movera 
   await expect(first.locator("td[data-credit]")).toHaveAttribute("title", "Promotion paid by Movera on behalf of the rider, part of the fare for trip 48213");
   await expect(balance.locator("[data-line='movera_credit']")).toContainText("Movera promotion, owed to the driver");
   await expect(page.getByTestId("live-payout-detail")).toContainText("Movera promotion");
+  // Owner 2026-12-11: a payout with Movera's line explains how cash collected and that line go together.
+  const help = "Cash collected counts the full fare: the rider's cash plus the Movera promotion. The Movera promotion line gives that part back, so the two together are the cash the driver really took.";
+  await expect(page.getByTestId("payout-credit-lines-help")).toHaveText(help);
+  await expect(ledger.getByTestId("credit-ledger-lines-help")).toHaveText(help);
   for (const part of [ledger, page.getByTestId("live-movera-credit")]) {
     await expect(part).not.toContainText(/bonus/i);
     await expect(part).not.toContainText("Credit from Movera");
@@ -214,6 +218,8 @@ test("switch OFF and no credit data: Payouts is as today — no promotion line, 
   const detail = page.getByTestId("live-payout-detail");
   await expect(detail).toBeVisible();
   await expect(detail).not.toContainText("Movera promotion");
+  await expect(page.getByTestId("payout-credit-lines-help")).toHaveCount(0);
+  await expect(page.getByTestId("credit-ledger-lines-help")).toHaveCount(0);
   const ledger = page.getByTestId("live-credit-ledger");
   await expect(ledger.getByTestId("credit-ledger-balance").locator("[data-line='movera_credit']")).not.toHaveClass(/plus/);
   await expect(ledger.locator("td.plus")).toHaveCount(0);

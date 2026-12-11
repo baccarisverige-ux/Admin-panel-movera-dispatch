@@ -89,4 +89,6 @@ export const enC86MoveraCredit = {
   "Weeks at or over the number": "Weeks at or over the number",
   "First trip": "First trip",
   "Last trip": "Last trip",
+  // Owner 2026-12-11: the helper under a payout's lines when it has a movera_credit line (amounts stay as they are).
+  "Cash collected counts the full fare: the rider's cash plus the Movera promotion. The Movera promotion line gives that part back, so the two together are the cash the driver really took.": "Cash collected counts the full fare: the rider's cash plus the Movera promotion. The Movera promotion line gives that part back, so the two together are the cash the driver really took.",
 };

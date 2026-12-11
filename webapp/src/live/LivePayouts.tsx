@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { tr } from "../i18n";
+import { tr, trx } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { readUncounted } from "./listTotalParam";
 import { PAYOUT_LINE_LABEL, payoutLineLabel } from "./payoutLines";
@@ -13,6 +13,7 @@ import { zoneFilterOf } from "./zoneFilter";
 import { LivePayoutSettings } from "./LivePayoutSettings";
 import { LiveMoveraCredit } from "./LiveMoveraCredit";
 import { LiveCreditLedger } from "./LiveCreditLedger";
+import { CREDIT_LINES_HELP, hasCreditLine } from "./moveraCredit";
 import { CommandButton } from "../ui/CommandButton";
 import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
@@ -190,6 +191,8 @@ export function LivePayouts() {
               <div className="total"><dt>{selected.amount.amountMinor < 0 ? tr("The driver owes Movera") : tr("Driver gets")}</dt><dd>{liveMoney(selected.amount)}</dd></div>
             </dl>
           )}
+          {/* Owner 2026-12-11: only on a payout that has Movera's line (live/moveraCredit.ts hasCreditLine); otherwise nothing is added. */}
+          {hasCreditLine(selected.lines) ? <p className="op-help" data-testid="payout-credit-lines-help">{trx(CREDIT_LINES_HELP)}</p> : null}
           <p className="op-help">{selected.status === "paid" ? tr("Paid {0}.", [selected.paidAt ? day(selected.paidAt) : ""]) : tr("Not paid yet.")} {selected.note ?? ""}</p>
           <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
           <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval"} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void run(() => client.post(`/admin/payouts/${encodeURIComponent(selected.payoutId)}/paid`, {}), tr("Payout marked as paid."))}>{tr("Mark as paid")}</button>

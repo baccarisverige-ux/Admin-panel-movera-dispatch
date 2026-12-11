@@ -254,3 +254,14 @@ export function ledgerTripsPath(payout: { driverId: string; periodStart: string;
   const query = new URLSearchParams({ driverId: payout.driverId, from: payout.periodStart, to: payout.periodEnd, limit: "100" });
   return `/admin/trips?${query.toString()}`;
 }
+
+/**
+ * Owner 2026-12-11 (payout amounts stay as they are): on a payout with a movera_credit line, cash_collected reads the FULL
+ * fare (the rider's cash + Movera's part) and movera_credit is its own plus line; the two net to the cash the driver
+ * really took (fare 200, promotion 40, driver pay 160 → trips 160, cash collected −200, Movera promotion +40, amount 0).
+ * The helper is shown under the payout's lines ONLY when the payout has that line: without one nothing changes.
+ */
+export const CREDIT_LINES_HELP = "Cash collected counts the full fare: the rider's cash plus the Movera promotion. The Movera promotion line gives that part back, so the two together are the cash the driver really took.";
+export function hasCreditLine(lines: readonly { code: string }[] | null | undefined): boolean {
+  return (lines ?? []).some((line) => line.code === "movera_credit");
+}

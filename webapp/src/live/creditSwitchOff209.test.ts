@@ -6,7 +6,7 @@ import fixture from "../../../contracts/fixtures/movera_credit.json" with { type
 import { COUNTRY_RULES_STANDARD_ONLY_KEPT, countryRulesOf } from "./configDocs.ts";
 import { optionalMoney, type IncomeTotals } from "./driverIncome.ts";
 import { moneyGroups } from "./kpis.ts";
-import { limitsCheck, limitsFormOf, ledgerRowOf, moveraCreditOn, weeklyBalanceOf } from "./moveraCredit.ts";
+import { hasCreditLine, limitsCheck, limitsFormOf, ledgerRowOf, moveraCreditOn, weeklyBalanceOf } from "./moveraCredit.ts";
 import { payoutLineLabel } from "./payoutLines.ts";
 import type { KpiDay } from "./types.ts";
 
@@ -76,6 +76,12 @@ test("OFF = today: a payout without a movera_credit line shows no promotion line
   // The payout detail renders the server's lines only: no line is made up for the credit.
   const page = readFileSync(new URL("./LivePayouts.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(page, /movera_credit/, "the payout detail never adds a movera_credit line itself");
+  // Owner 2026-12-11: the helper text about the lines is shown only on a payout that has Movera's line.
+  assert.equal(hasCreditLine(payout.lines), false);
+  assert.equal(hasCreditLine([]), false);
+  assert.equal(hasCreditLine(undefined), false);
+  assert.match(page, /\{hasCreditLine\(selected\.lines\) \? <p className="op-help" data-testid="payout-credit-lines-help">\{trx\(CREDIT_LINES_HELP\)\}<\/p> : null\}/);
+  assert.match(readFileSync(new URL("./LiveCreditLedger.tsx", import.meta.url), "utf8"), /\{hasCreditLine\(payout\.lines\) \? <p className="op-help" data-testid="credit-ledger-lines-help">/);
 });
 
 test("OFF = today: Reports › Money and DAC7 read 0 when the server sends no credit", () => {

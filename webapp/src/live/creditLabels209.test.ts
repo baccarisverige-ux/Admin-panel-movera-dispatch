@@ -12,7 +12,7 @@ import { svC86MoveraCredit } from "../i18n/sv/c86-movera-credit.ts";
 import { SETTING_INFO } from "../ui/settingInfoTexts.ts";
 import { COLUMN_INFO, FIELD_LABEL } from "./driverIncome.ts";
 import { PAIR_COLUMN_LABEL } from "./creditPairs.ts";
-import { CREDIT_COST_TEXT, CREDIT_LEDGER_TEXT, CREDIT_LINE_TEXT } from "./moveraCredit.ts";
+import { CREDIT_COST_TEXT, CREDIT_LEDGER_TEXT, CREDIT_LINES_HELP, CREDIT_LINE_TEXT, hasCreditLine } from "./moveraCredit.ts";
 import { PAYOUT_LINE_LABEL, payoutLineLabel } from "./payoutLines.ts";
 
 registerDictionary("sv", sv);
@@ -101,4 +101,20 @@ test("v0.18.209 labels: the earlier wordings are no longer shown anywhere", () =
   }
   for (const id of ["money.moveraCredit.enabled", "money.moveraCredit.weeklyCapPerDriver", "money.moveraCredit.pairTripsPerWeek"]) assert.doesNotMatch(JSON.stringify(SETTING_INFO[id]), /credits the driver|Credit from Movera/);
   assert.ok(Object.hasOwn(en, "Credit from Movera (discount)"), "the old entry is kept in the dictionary (Rule 21)");
+});
+
+test("v0.18.209 labels: a payout with Movera's line explains the lines (owner 2026-12-11), in sv, en and fr, without the word bonus", () => {
+  // Fare 200, promotion 40, driver pay 160: trips 160, cash collected −200, Movera promotion +40, amount 0.
+  const lines = [{ code: "trips" }, { code: "cash_collected" }, { code: "movera_credit" }];
+  assert.equal(hasCreditLine(lines), true);
+  assert.equal(hasCreditLine(lines.slice(0, 2)), false);
+  assert.match(CREDIT_LINES_HELP, /^Cash collected counts the full fare: the rider's cash plus the Movera promotion\./);
+  for (const [name, dictionary] of [["en", en], ["sv", sv], ["fr", fr]] as const) {
+    const text = (dictionary as Record<string, string>)[CREDIT_LINES_HELP];
+    assert.ok(text, name);
+    assert.doesNotMatch(text, /bonus/i, name);
+  }
+  assert.equal((sv as Record<string, string>)[CREDIT_LINES_HELP]!.startsWith("Insamlade kontanter räknar hela priset"), true);
+  assert.equal((fr as Record<string, string>)[CREDIT_LINES_HELP]!.startsWith("Les espèces encaissées comptent le prix entier"), true);
+  assert.ok(shownTexts().some(([, text]) => text.includes(CREDIT_LINES_HELP)), "the no-bonus test reads this text too");
 });

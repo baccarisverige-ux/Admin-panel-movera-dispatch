@@ -91,4 +91,6 @@ export const svC86MoveraCredit: Record<keyof typeof enC86MoveraCredit, string> =
   "Weeks at or over the number": "Veckor på eller över antalet",
   "First trip": "Första resan",
   "Last trip": "Sista resan",
+  // Owner 2026-12-11: the helper under a payout's lines when it has a movera_credit line (amounts stay as they are).
+  "Cash collected counts the full fare: the rider's cash plus the Movera promotion. The Movera promotion line gives that part back, so the two together are the cash the driver really took.": "Insamlade kontanter räknar hela priset: resenärens kontanter plus Movera-kampanjen. Raden Movera-kampanj ger tillbaka den delen, så tillsammans är de kontanterna föraren faktiskt tog emot.",
 };

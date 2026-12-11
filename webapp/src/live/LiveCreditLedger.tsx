@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { tr, trx } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { liveMoney } from "./format";
-import { CREDIT_LEDGER_TEXT, CREDIT_LINE_TEXT, ledgerRowOf, ledgerTripsPath, weeklyBalanceOf, type BalancePayout, type LedgerTrip } from "./moveraCredit";
+import { CREDIT_LEDGER_TEXT, CREDIT_LINES_HELP, CREDIT_LINE_TEXT, hasCreditLine, ledgerRowOf, ledgerTripsPath, weeklyBalanceOf, type BalancePayout, type LedgerTrip } from "./moveraCredit";
 import { ErrorLine } from "./ui";
 import type { Page } from "./types";
 
@@ -54,6 +54,7 @@ export function LiveCreditLedger({ payout }: { payout: BalancePayout & { payoutI
         <div data-line="movera_credit" className={balance.moveraCredit.amountMinor > 0 ? "plus" : balance.moveraCredit.amountMinor < 0 ? "minus" : undefined}><dt>{tr("Movera promotion, owed to the driver")}</dt><dd>{balance.moveraCredit.amountMinor > 0 ? `+${liveMoney(balance.moveraCredit)}` : liveMoney(balance.moveraCredit)}</dd></div>
         <div className="total" data-line="payout"><dt>{balance.payout.amountMinor < 0 ? tr("The driver owes Movera") : tr("Weekly payout to driver (Movera promotion paid out)")}</dt><dd>{liveMoney(balance.payout)}</dd></div>
       </dl>
+      {hasCreditLine(payout.lines) ? <p className="op-help" data-testid="credit-ledger-lines-help">{trx(CREDIT_LINES_HELP)}</p> : null}
       <p className="op-help" data-testid="credit-ledger-tax-note">{tr("Movera promotion: a promotion paid by Movera on behalf of the rider, part of the fare. The driver's VAT and the commission are on the full fare.")}</p>
       <p className="op-help">{balance.paid ? tr("Status: paid in the weekly payout, {0}.", [payout.paidAt ? payout.paidAt.slice(0, 10) : ""]) : tr("Status: not paid yet.")}</p>
     </section>
