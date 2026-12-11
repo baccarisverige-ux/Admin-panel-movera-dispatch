@@ -52,6 +52,8 @@ export type GroupFormViewProps = {
   error: string;
   busy?: boolean;
   isNew: boolean;
+  /** v0.18.213: the held-riders warning lines (heldLines); none for a new group. */
+  held?: readonly string[];
   onChange?: (form: FormState) => void;
   onMenu?: (open: boolean) => void;
   onSave?: () => void;
@@ -59,7 +61,7 @@ export type GroupFormViewProps = {
 };
 
 /** The form as drawn (controlled; no data loading): rendered by GroupForm and by groupsTab.test.ts. */
-export function GroupFormView({ form, zones, currency, preview, previewNote, menuOpen, error, busy = false, isNew, onChange, onMenu, onSave, onCancel }: GroupFormViewProps) {
+export function GroupFormView({ form, zones, currency, preview, previewNote, menuOpen, error, busy = false, isNew, held = [], onChange, onMenu, onSave, onCancel }: GroupFormViewProps) {
   const set = (patch: Partial<FormState>) => onChange?.({ ...form, ...patch });
   const setRule = (i: number, patch: Partial<GroupRule>) => set({ rules: form.rules.map((rule, j) => (j === i ? ({ ...rule, ...patch } as GroupRule) : rule)) });
   const exponent = EXPONENT[currency] ?? 2;
@@ -68,6 +70,7 @@ export function GroupFormView({ form, zones, currency, preview, previewNote, men
     <div className="db-view groups-form" data-testid="group-form">
       <section className="dash-card">
         <h3>{isNew ? tr("New rider group") : tr("Edit rider group")}</h3>
+        {held.length ? <div data-testid="held-by-promotions" role="note">{held.map((line) => <p key={line} className="state-line warn"><AlertTriangle size={13} aria-hidden="true" /> {line}</p>)}</div> : null}
         <label className="field">{tr("Group name")}
           <input value={form.name} maxLength={LIMITS.nameMax} onChange={(e) => set({ name: e.target.value })} />
         </label>

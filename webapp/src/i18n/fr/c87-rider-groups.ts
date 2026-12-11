@@ -92,4 +92,7 @@ export const frC87RiderGroups: Record<keyof typeof enC87RiderGroups, string> = {
   "Only admins see groups. No rider sees a change.": "Seuls les admins voient les groupes. Aucun passager ne voit de changement.",
   "It cannot be brought back: make a new group with the same rules.": "Il ne peut pas être rétabli : créez un nouveau groupe avec les mêmes règles.",
   "Rider groups view": "Vue des groupes de passagers",
+  // v0.18.213 held riders (the same words as Promotions › held riders, admin #445, c89-promotions-wire).
+  "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.": "1 passager est déjà dans la promotion {0}. Il rejoindra celle-ci quand {0} se terminera ou quand ses courses de {0} seront utilisées.",
+  "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.": "{0} passagers sont déjà dans la promotion {1}. Ils rejoindront celle-ci quand {1} se terminera ou quand leurs courses de {1} seront utilisées.",
 };

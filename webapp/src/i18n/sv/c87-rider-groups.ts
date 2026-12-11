@@ -92,4 +92,7 @@ export const svC87RiderGroups: Record<keyof typeof enC87RiderGroups, string> = {
   "Only admins see groups. No rider sees a change.": "Bara admins ser grupper. Ingen resenär märker någon ändring.",
   "It cannot be brought back: make a new group with the same rules.": "Den kan inte tas tillbaka: skapa en ny grupp med samma regler.",
   "Rider groups view": "Vy för resenärsgrupper",
+  // v0.18.213 held riders (the same words as Promotions › held riders, admin #445, c89-promotions-wire).
+  "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.": "1 resenär är redan med i kampanjen {0}. Resenären går över till den här när {0} avslutas eller när resenärens resor i {0} är använda.",
+  "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.": "{0} resenärer är redan med i kampanjen {1}. De går över till den här när {1} avslutas eller när deras resor i {1} är använda.",
 };

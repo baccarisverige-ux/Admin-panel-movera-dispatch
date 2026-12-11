@@ -10099,4 +10099,6 @@
 ["Turn the nightly rider-group recount on or off","Turn the nightly rider-group recount on or off"],
 ["Only admins see groups. No rider sees a change.","Only admins see groups. No rider sees a change."],
 ["It cannot be brought back: make a new group with the same rules.","It cannot be brought back: make a new group with the same rules."],
-["Rider groups view","Rider groups view"]]
+["Rider groups view","Rider groups view"],
+["1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.","1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used."],
+["{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.","{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used."]]

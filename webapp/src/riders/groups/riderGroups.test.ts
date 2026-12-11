@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ApiError } from "../../api/httpClient.ts";
 import { FILTERS, MENU_GROUPS, addRuleMenu, canEditGroup, matchesLine, maxText, newRule, ruleProblem, ruleSummary, usesQuality } from "./groupRules.ts";
-import { groupErrorText, parseGroupList, type RiderGroup } from "./api/riderGroups.ts";
+import { groupErrorText, heldLines, parseGroup, parseGroupList, type RiderGroup } from "./api/riderGroups.ts";
 
 /**
  * v0.18.210 (contract.json#riderGroups; Lane C job 1 step A-3; Fable round 3 fix 1). Red tests of the step:
@@ -163,7 +163,7 @@ test("demo build: riderGroupsDemo has the contract's 3 built-ins + 1 custom grou
   const contract = JSON.parse(readFileSync(join(here, "../../../../contracts/contract.json"), "utf8")) as { riderGroups: { builtIns: Record<string, { name: string; rules: unknown[] }> } };
   const http = riderGroupsDemo();
   const list = parseGroupList(await http.json("/admin/rider-groups?country=SE"));
-  assert.deepEqual(list.map((g) => g.builtInKey ?? "custom"), ["new", "loyal", "inactive", "custom"]);
+  assert.deepEqual(list.map((g) => g.builtInKey ?? "custom"), ["new", "loyal", "inactive", "custom", "custom"]);
   for (const g of list.slice(0, 3)) assert.deepEqual(g.rules, contract.riderGroups.builtIns[g.builtInKey!]!.rules, "one definition: the contract's rules");
   assert.equal(list[3]!.name, "Gold riders");
   assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=FR")).length, 3, "a Swedish group is not listed for France");
@@ -173,10 +173,27 @@ test("demo build: riderGroupsDemo has the contract's 3 built-ins + 1 custom grou
   await assert.rejects(http.post("/admin/rider-groups/preview", { country: "SE", rules: [] }), (e: unknown) => groupErrorText(e) === groupErrorText(new ApiError(400, "x", { reason: "group_too_broad" })));
   await assert.rejects(http.put("/admin/rider-groups/rgp_new", { expectedVersion: 1, name: "Mine" }), (e: unknown) => (e as ApiError).reason === "built_in_group");
   const made = await http.post<RiderGroup>("/admin/rider-groups", { name: "Uppsala", country: "SE", rules: [{ key: "zone", op: "in", value: ["zon_upps"], periodDays: 30 }], maxRiders: null });
-  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=SE")).length, 5);
+  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=SE")).length, 6);
   await http.del(`/admin/rider-groups/${made.groupId}?expectedVersion=1`);
-  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=SE")).length, 4, "archived groups leave the list");
+  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=SE")).length, 5, "archived groups leave the list");
   const settings = await http.json<{ nightlyRecountOn: boolean; version: number }>("/admin/rider-groups/settings");
   assert.equal(settings.nightlyRecountOn, false, "the nightly recount ships OFF");
   assert.ok(DEMO_ZONES.SE!.length > 0);
+});
+
+test("v0.18.213 heldByPromotions: parsed from the group's own read (counts only), one warning line each with the Promotions words; none when empty", async () => {
+  const at0 = group({ groupId: "rgp_n" });
+  const parsed = parseGroup({ ...at0, heldByPromotions: [{ promotionId: "prm_w", name: "Winter 20%", riders: 12 }, { promotionId: "prm_a", name: "Alpha", riders: 1 }, { promotionId: "prm_z", name: "Zero", riders: 0 }] });
+  assert.deepEqual(parsed?.heldByPromotions, [{ promotionId: "prm_w", name: "Winter 20%", riders: 12 }, { promotionId: "prm_a", name: "Alpha", riders: 1 }]);
+  assert.deepEqual(heldLines(parsed?.heldByPromotions), [
+    "12 riders are already in promotion Winter 20%. They'll join this one when Winter 20% ends or their rides on Winter 20% are used.",
+    "1 rider is already in promotion Alpha. They'll join this one when Alpha ends or their rides on Alpha are used.",
+  ]);
+  assert.deepEqual(heldLines(undefined), []);
+  assert.equal(parseGroup(at0)?.heldByPromotions, undefined, "the list rows carry none");
+  const { riderGroupsDemo } = await import("./api/riderGroupsDemo.ts");
+  const http = riderGroupsDemo();
+  const night = parseGroup(await http.json("/admin/rider-groups/rgp_demo_night"));
+  assert.equal(heldLines(night?.heldByPromotions).length, 1);
+  await assert.rejects(http.put("/admin/rider-groups/rgp_demo_night", { expectedVersion: 1, maxRiders: 5 }), (e: unknown) => (e as ApiError).reason === "group_in_use");
 });
