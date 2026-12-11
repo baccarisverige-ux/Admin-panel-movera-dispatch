@@ -1,13 +1,13 @@
 import { tr } from "../i18n/core.ts";
 
 /**
- * Contract v0.18.218 (contract.json#staleFix; owner "A: stay visible up to 30 min"): a driver app in the background on
+ * Contract v0.18.218 (contract.json#staleFix; owner "A: stay visible", default 20 min): a driver app in the background on
  * a phone that stands still sends its last position again (GeoFix.resentAt). Such a position of a car that stands still
  * counts for the rider's nearby cars and for dispatch for CountryRules.staleFixMaxMinutes (COUNTRY STANDARD only,
- * whole minutes 5-60, never saved = 30). Admin › Pricing › Tips & limits › card "Parked cars with an old position".
+ * whole minutes 5-60, never saved = 20). Admin › Pricing › Tips & limits › card "Parked cars with an old position".
  * The live maps show "Old position · measured X min ago" from LiveDriver.oldPosition / positionAgeSeconds.
  */
-export const STALE_FIX_DEFAULT = 30;
+export const STALE_FIX_DEFAULT = 20;
 export const STALE_FIX_RANGE = { min: 5, max: 60 } as const;
 
 const ok = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= STALE_FIX_RANGE.min && value <= STALE_FIX_RANGE.max;

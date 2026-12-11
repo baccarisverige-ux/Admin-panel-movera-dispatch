@@ -385,7 +385,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       emergencyNumbers: emergencyNumbersOf((document as { emergencyNumbers?: unknown }).emergencyNumbers, market.id as MarketId),
       // v0.18.101 §92 (BQ-V34): CountryRules.sosContactsSms (missing = on).
       sosContactsSms: sosContactsSmsOf((document as { sosContactsSms?: unknown }).sosContactsSms),
-      // v0.18.218 (contract.json#staleFix): CountryRules.staleFixMaxMinutes (missing = 30).
+      // v0.18.218 (contract.json#staleFix): CountryRules.staleFixMaxMinutes (missing = 20).
       staleFixMaxMinutes: staleFixMinutesOf((document as { staleFixMaxMinutes?: unknown }).staleFixMaxMinutes),
       // v0.18.133 (contract.json#smsSignIn): CountryRules.smsSignIn (missing = off, 200 a day).
       smsSignIn: smsSignInOf((document as { smsSignIn?: unknown }).smsSignIn),

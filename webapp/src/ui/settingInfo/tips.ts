@@ -369,8 +369,8 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "How long the last position of a parked car keeps counting while the driver's phone, in the background, sends that same position again. During this time the car stays on the rider's map and the driver gets offers, with the distance from that last point.",
     `${STANDARD_ONLY} Rider map, dispatch and the admin live map (“Old position · measured X min ago”). Only for a driver app that marks the re-send; a car that was moving keeps the 5-minute rule.`,
     "Whole minutes, 5 to 60.",
-    "30 minutes.",
-    "30: a driver parked for 20 minutes with the app in the background still gets offers.",
+    "20 minutes.",
+    "20: a driver parked for 15 minutes with the app in the background still gets offers.",
     "5: the same as before the setting (a position older than 5 minutes does not count); 60: a parked car counts for an hour while its phone keeps sending.",
   ),
   "tips.smsSignIn.enabled": t(

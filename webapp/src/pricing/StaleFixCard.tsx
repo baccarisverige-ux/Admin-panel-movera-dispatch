@@ -6,10 +6,10 @@ import { NumberField } from "./NumberField";
 type Props = { value: number; saved: number; canEdit: boolean; onStandard: boolean; onChange: (minutes: number) => void };
 
 /**
- * Contract v0.18.218 (contract.json#staleFix; owner "A: stay visible up to 30 min"): Pricing › Tips & limits ›
+ * Contract v0.18.218 (contract.json#staleFix; owner "A: stay visible", default 20 min): Pricing › Tips & limits ›
  * "Parked cars with an old position" — how long the last position of a car that stands still keeps counting for the
  * rider's map and for offers while the driver's phone keeps sending it (CountryRules.staleFixMaxMinutes), on the
- * country Standard only; read-only on a zone. Default 30 minutes, 5 to 60.
+ * country Standard only; read-only on a zone. Default 20 minutes, 5 to 60.
  */
 export function StaleFixCard({ value, saved, canEdit, onStandard, onChange }: Props) {
   return (

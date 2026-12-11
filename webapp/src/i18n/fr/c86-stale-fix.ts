@@ -1,4 +1,4 @@
-/** French dictionary, area c86-stale-fix: Pricing › Tips & limits › "Parked cars with an old position" (CountryRules.staleFixMaxMinutes) and the live maps' "Old position · measured X min ago" (contract v0.18.218 contract.json#staleFix; owner "A: stay visible up to 30 min"). Add new keys at the end of this file. Merged in ../fr.ts. */
+/** French dictionary, area c86-stale-fix: Pricing › Tips & limits › "Parked cars with an old position" (CountryRules.staleFixMaxMinutes) and the live maps' "Old position · measured X min ago" (contract v0.18.218 contract.json#staleFix; owner "A: stay visible", default 20 min). Add new keys at the end of this file. Merged in ../fr.ts. */
 import type { enC86StaleFix } from "../en/c86-stale-fix.ts";
 
 export const frC86StaleFix: Record<keyof typeof enC86StaleFix, string> = {

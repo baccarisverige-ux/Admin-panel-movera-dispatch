@@ -14,29 +14,29 @@ import { PRICING_FIELDS, STANDARD_ONLY_FIELDS, countrySettingsOf, defaultCountry
 import { STALE_FIX_DEFAULT, STALE_FIX_RANGE, oldPositionMinutes, oldPositionText, staleFixIssues, staleFixLines, staleFixMinutesOf, staleFixPart } from "./staleFix.ts";
 
 /**
- * Contract v0.18.218 (contract.json#staleFix; owner "A: stay visible up to 30 min"): the admin setting
- * CountryRules.staleFixMaxMinutes (country Standard only, 5-60, default 30) on Pricing › Tips & limits, and the live
+ * Contract v0.18.218 (contract.json#staleFix; owner "A: stay visible", default 20 min): the admin setting
+ * CountryRules.staleFixMaxMinutes (country Standard only, 5-60, default 20) on Pricing › Tips & limits, and the live
  * maps' "Old position · measured X min ago" from LiveDriver.oldPosition / positionAgeSeconds.
  */
 
-test("v0.18.218: the default and range are the contract's; a stored value outside them reads as 30", () => {
-  assert.deepEqual([STALE_FIX_DEFAULT, STALE_FIX_RANGE.min, STALE_FIX_RANGE.max], [30, 5, 60]);
-  assert.deepEqual([undefined, null, 4, 61, 12.5, "30", 5, 45, 60].map(staleFixMinutesOf), [30, 30, 30, 30, 30, 30, 5, 45, 60]);
-  assert.equal(defaultCountrySettings("SE").staleFixMaxMinutes, 30);
+test("v0.18.218: the default and range are the contract's; a stored value outside them reads as 20", () => {
+  assert.deepEqual([STALE_FIX_DEFAULT, STALE_FIX_RANGE.min, STALE_FIX_RANGE.max], [20, 5, 60]);
+  assert.deepEqual([undefined, null, 4, 61, 12.5, "30", 5, 45, 60].map(staleFixMinutesOf), [20, 20, 20, 20, 20, 20, 5, 45, 60]);
+  assert.equal(defaultCountrySettings("SE").staleFixMaxMinutes, 20);
   assert.ok((PRICING_FIELDS as readonly string[]).includes("staleFixMaxMinutes"));
   assert.ok((STANDARD_ONLY_FIELDS as readonly string[]).includes("staleFixMaxMinutes"), "one value per country: a zone shows the Standard's, locked");
 });
 
 test("v0.18.218: a value outside 5-60 stops the save; a change is one line in the save dialog", () => {
-  assert.deepEqual(staleFixIssues("Sweden", 30), []);
+  assert.deepEqual(staleFixIssues("Sweden", 20), []);
   for (const bad of [4, 61, 12.5, Number.NaN]) assert.equal(staleFixIssues("Sweden", bad).length, 1, String(bad));
   assert.match(staleFixIssues("Sweden", 61)[0]!, /5 to 60/);
-  assert.deepEqual(staleFixLines(30, 30), []);
-  assert.deepEqual(staleFixLines(30, 45), ["Old position of a parked car counts for: 30 min → 45 min"]);
+  assert.deepEqual(staleFixLines(20, 20), []);
+  assert.deepEqual(staleFixLines(20, 45), ["Old position of a parked car counts for: 20 min → 45 min"]);
   const base = defaultCountrySettings("SE");
   assert.ok(countrySettingsIssues("SE", { ...base, staleFixMaxMinutes: 61 }).some((line) => line.includes("Old position of a parked car")));
   assert.ok(!countrySettingsIssues("SE", base).some((line) => line.includes("Old position of a parked car")));
-  assert.ok(countrySettingsLines("SE", base, { ...base, staleFixMaxMinutes: 10 }).includes("Old position of a parked car counts for: 30 min → 10 min"));
+  assert.ok(countrySettingsLines("SE", base, { ...base, staleFixMaxMinutes: 10 }).includes("Old position of a parked car counts for: 20 min → 10 min"));
 });
 
 const input = (extra: Partial<CountryRulesInput> = {}): CountryRulesInput => ({ tips: [10, 20], raiseSteps: [10], driverBonus: { defaultLimit: 100, hardMax: 500 }, ...extra });
@@ -45,15 +45,15 @@ test("v0.18.218: the country_rules document — written on the Standard only, ke
   // The panel owns the key; it joins COUNTRY_RULES_PANEL_KEYS when the contract copy is synced to v0.18.218.
   assert.deepEqual([...COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY], ["staleFixMaxMinutes"]);
   // The default on a document that never had it: not written (a server before v0.18.218 gets the same document as before).
-  assert.equal("staleFixMaxMinutes" in countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 30 }), null), false);
+  assert.equal("staleFixMaxMinutes" in countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 20 }), null), false);
   assert.equal(countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 45 }), null)["staleFixMaxMinutes"], 45);
-  // Back to the default on a document that has it: written as 30.
-  assert.equal(countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 30 }), { staleFixMaxMinutes: 45 })["staleFixMaxMinutes"], 30);
+  // Back to the default on a document that has it: written as 20.
+  assert.equal(countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 20 }), { staleFixMaxMinutes: 45 })["staleFixMaxMinutes"], 20);
   // A save that does not carry it (another caller) keeps the stored value.
   assert.equal(countryRulesOf("SE", "SEK", input(), { staleFixMaxMinutes: 45 })["staleFixMaxMinutes"], 45);
   // A zone's own rules never carry it (the server reads the Standard's).
   assert.equal("staleFixMaxMinutes" in countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 45 }), { staleFixMaxMinutes: 20 }, { standard: false }), false);
-  assert.deepEqual([staleFixPart(30, undefined), staleFixPart(12, undefined), staleFixPart(30, 12), staleFixPart(undefined, 12), staleFixPart(undefined, undefined)], [{}, { staleFixMaxMinutes: 12 }, { staleFixMaxMinutes: 30 }, { staleFixMaxMinutes: 12 }, {}]);
+  assert.deepEqual([staleFixPart(20, undefined), staleFixPart(12, undefined), staleFixPart(20, 12), staleFixPart(undefined, 12), staleFixPart(undefined, undefined)], [{}, { staleFixMaxMinutes: 12 }, { staleFixMaxMinutes: 20 }, { staleFixMaxMinutes: 12 }, {}]);
   // Read back from a stored document.
   assert.equal(countrySettingsOf({ countries: { SE: { staleFixMaxMinutes: 45 } } } as never, "SE").staleFixMaxMinutes, 45);
 });
@@ -102,5 +102,5 @@ test("v0.18.218: the texts are translated (sv / fr) and the setting has its 'i' 
   assert.equal(sv["Old position · measured {0} min ago" as keyof typeof sv], "Gammal position · mätt för {0} min sedan");
   const info = TIPS_INFO["tips.staleFixMaxMinutes"]!;
   assert.match(info.range, /5 to 60/);
-  assert.match(info.default, /30/);
+  assert.match(info.default, /20/);
 });

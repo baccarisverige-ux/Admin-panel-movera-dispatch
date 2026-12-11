@@ -548,7 +548,7 @@ export function countryRulesOf(country: string, currency: CurrencyCode, input: C
     // v0.18.101 §92 (BQ-V34): the SMS to the driver's emergency contacts on SOS, on the country standard only (a zone's own rules → 400 sos_sms_country_only).
     ...(input.sosContactsSms !== undefined ? { sosContactsSms: input.sosContactsSms } : {}),
     // v0.18.218 (contract.json#staleFix.setting): how long a parked car's re-sent position counts, on the country standard
-    // only (the caller sends it on the Standard). Written only when not the default (30) or already stored (staleFixPart).
+    // only (the caller sends it on the Standard). Written only when not the default (20) or already stored (staleFixPart).
     ...(standard ? staleFixPart(input.staleFixMaxMinutes, base?.["staleFixMaxMinutes"]) : {}),
     // v0.18.133 (contract.json#smsSignIn): real SMS sign-in codes and the daily SMS limit, on the country standard only (a zone's own rules → 400 sms_sign_in_country_only).
     ...(input.smsSignIn !== undefined ? { smsSignIn: { enabled: input.smsSignIn.enabled === true, dailyCap: input.smsSignIn.dailyCap, ...orderPart(input.smsSignIn.providerOrder) } } : {}),
