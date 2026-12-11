@@ -47,7 +47,6 @@ export function StepWho({ draft, set, problems, can, locked, groups = FIXTURE_GR
       ) : null}
       {draft.who.kind === "picked" ? <PickedRiders riders={riders} picked={draft.who.riderIds} disabled={off} problem={problemOf(problems, "who.riderIds")} onChange={(riderIds) => set({ who: { kind: "picked", riderIds } })} /> : null}
       {draft.who.kind === "everyone" ? <p className="pf-note">{tr("Everyone needs a total budget (step 4).")}</p> : null}
-      {draft.who.kind === "everyone" ? <p className="pf-note" data-testid="promotion-everyone-blocks"><b>{tr("While this runs, no other promotion can be started in this country.")}</b></p> : null}
       {groups === null ? <p className="pf-note">{tr("Groups are not connected here yet. Choose Everyone or Picked riders.")}</p> : null}
     </>
   );

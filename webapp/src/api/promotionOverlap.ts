@@ -1,20 +1,39 @@
-import type { Promotion, PromotionAudience } from "./promotions.ts";
+import type { Promotion, PromotionAudience, PromotionsHttp } from "./promotions.ts";
 
 /**
- * Owner hard rule (the stricter one): a rider can join a new promotion only after their current one has ENDED. Dates do
- * not matter: any other promotion of the country that has not ended (running or paused, also one started for a later
- * date) and shares riders blocks the START. A draft enrols nobody and may always be saved. "Everyone" therefore blocks every other promotion of the
- * country until it is ended. The server refuses a start that would do it (409, reason promotion_overlap, with `details` naming the other promotions and the riders). This file is
- * the same rule for the panel's fast preview and for the demo store, and the reader of the server's `details`.
+ * Owner rule: a rider is never in two promotions at once. A second promotion that shares riders can still be saved AND
+ * started: the riders held by the first stay on it, and move by themselves to the second when the first ends (if the
+ * second is running and they are in its audience). Nothing is refused; the admin sees a warning ("X riders are already
+ * in promotion A. They'll join this one when A ends.").
+ *
+ * The server answers GET /admin/promotions/{id}/held-riders for a saved promotion (who holds its riders right now). For
+ * a form that is not saved yet, or whose audience changed, `overlapsOf` is the fast preview from the list.
  * Plain data, no React.
  */
-export type OverlapSide = { promotionId?: string | null; country: string; audience: PromotionAudience; groupId?: string | null; pickedRiderIds?: readonly string[]; startsLocal: string; endsLocal: string };
-/** One other promotion, not ended, that shares riders. `riders`: how many riders are in both ("all" = every rider of it). */
-export type PromotionOverlap = { promotionId: string; name: string; starts: string; ends: string; riders: number | "all"; riderIds: string[] };
+export type OverlapSide = { promotionId?: string | null; country: string; audience: PromotionAudience; groupId?: string | null; pickedRiderIds?: readonly string[] };
+/** One other promotion that holds some of this promotion's riders. `riders`: how many ("all" = every rider both share). */
+export type HeldBy = { promotionId: string; name: string; riders: number | "all"; riderIds: string[] };
+/** The answer of GET /admin/promotions/{id}/held-riders. */
+export type HeldRidersAnswer = { promotionId: string; heldBy: HeldBy[] };
+/** One line of the warning panel. */
+export type PromotionOverlap = HeldBy;
 
-export const OVERLAP_REASON = "promotion_overlap";
 /** At most this many rider ids are listed for one promotion (the server's limit too). */
 export const OVERLAP_RIDER_LIMIT = 20;
+
+export const heldRidersPath = (promotionId: string) => `/admin/promotions/${encodeURIComponent(promotionId)}/held-riders`;
+export const readHeldRiders = (client: Pick<PromotionsHttp, "json">, promotionId: string) => client.json<HeldRidersAnswer>(heldRidersPath(promotionId));
+
+/** The server's answer as the panel's lines: a count or "all", at most 20 ids, lines that hold nobody left out. */
+export function heldOfAnswer(answer: HeldRidersAnswer | null | undefined): PromotionOverlap[] {
+  return (answer?.heldBy ?? [])
+    .map((h) => {
+      const riderIds = Array.isArray(h.riderIds) ? h.riderIds.filter((id) => typeof id === "string" && id !== "").slice(0, OVERLAP_RIDER_LIMIT) : [];
+      const riders: number | "all" = h.riders === "all" ? "all" : typeof h.riders === "number" && Number.isFinite(h.riders) ? Math.max(h.riders, riderIds.length) : riderIds.length;
+      return { promotionId: h.promotionId, name: h.name || h.promotionId, riders, riderIds };
+    })
+    .filter((h) => h.promotionId && (h.riders === "all" || h.riders > 0));
+}
 
 /** The riders in both audiences: "all", the shared rider ids, or null when it cannot be known here (a group's members). */
 export function sharedRiders(a: OverlapSide, b: OverlapSide): "all" | string[] | null {
@@ -30,11 +49,11 @@ export function sharedRiders(a: OverlapSide, b: OverlapSide): "all" | string[] |
   return null;
 }
 
-const nameIn = (p: Promotion, language: string) => p.names[language as "sv" | "en" | "fr"] || p.names.en || p.names.sv || p.names.fr || p.promotionId;
+export const nameIn = (p: Pick<Promotion, "names" | "promotionId">, language: string) => p.names[language as "sv" | "en" | "fr"] || p.names.en || p.names.sv || p.names.fr || p.promotionId;
 
 /**
- * The other promotions of the same country that have not ended (running or paused; a started promotion whose first day
- * is still ahead is "running" too) and whose audience shares riders with `candidate`. Dates are not looked at.
+ * The preview for a form that is not saved (or whose audience changed): the other promotions of the same country that
+ * are running or paused and share riders with `candidate`. Dates are not looked at.
  */
 export function overlapsOf(candidate: OverlapSide, others: readonly Promotion[], language = "en"): PromotionOverlap[] {
   const out: PromotionOverlap[] = [];
@@ -43,54 +62,19 @@ export function overlapsOf(candidate: OverlapSide, others: readonly Promotion[],
     if (other.status !== "running" && other.status !== "paused") continue;
     const shared = sharedRiders(candidate, other);
     if (shared === null || (shared !== "all" && shared.length === 0)) continue;
-    out.push({
-      promotionId: other.promotionId, name: nameIn(other, language), starts: other.startsLocal.slice(0, 10), ends: other.endsLocal.slice(0, 10),
-      riders: shared === "all" ? "all" : shared.length, riderIds: shared === "all" ? [] : shared.slice(0, OVERLAP_RIDER_LIMIT),
-    });
+    out.push({ promotionId: other.promotionId, name: nameIn(other, language), riders: shared === "all" ? "all" : shared.length, riderIds: shared === "all" ? [] : shared.slice(0, OVERLAP_RIDER_LIMIT) });
   }
   return out;
 }
 
-/** The server's `details` for a 409 promotion_overlap: one block per other promotion. */
-export function overlapDetails(overlaps: readonly PromotionOverlap[]): string[] {
-  return overlaps.flatMap((o) => [`promotion:${o.promotionId}`, `name:${o.promotionId}:${o.name}`, `riders:${o.promotionId}:${o.riders}`, ...o.riderIds.map((id) => `rider:${o.promotionId}:${id}`)]);
-}
-
-/**
- * Reads the server's `details` back ("promotion:<id>", "name:<id>:<name>", "riders:<id>:<count | all>", then up to 20
- * "rider:<id>:<riderId>"). `known`: the list the panel has, for the other promotion's dates (and its name if the
- * server sent none). Lines it does not know are left out.
- */
-export function parseOverlapDetails(details: readonly string[] | undefined, known: readonly Promotion[] = [], language = "en"): PromotionOverlap[] {
-  const byId = new Map<string, PromotionOverlap>();
-  const ids = (details ?? []).filter((line) => line.startsWith("promotion:")).map((line) => line.slice("promotion:".length)).sort((a, b) => b.length - a.length);
-  const entry = (id: string) => {
-    let found = byId.get(id);
-    if (!found) {
-      const p = known.find((x) => x.promotionId === id);
-      found = { promotionId: id, name: p ? nameIn(p, language) : id, starts: p?.startsLocal.slice(0, 10) ?? "", ends: p?.endsLocal.slice(0, 10) ?? "", riders: "all", riderIds: [] };
-      byId.set(id, found);
-    }
-    return found;
-  };
-  for (const line of details ?? []) {
-    const kind = line.slice(0, line.indexOf(":"));
-    const rest = line.slice(kind.length + 1);
-    if (kind === "promotion") { entry(rest); continue; }
-    // The id is the longest known id the rest starts with (ids and names may hold ":").
-    const id = ids.find((known_) => rest.startsWith(`${known_}:`));
-    if (!id) continue;
-    const value = rest.slice(id.length + 1);
-    const found = entry(id);
-    if (kind === "name" && value) found.name = value;
-    else if (kind === "riders") found.riders = value === "all" ? "all" : Number.isFinite(Number(value)) ? Number(value) : "all";
-    else if (kind === "rider" && value) found.riderIds.push(value);
+/** True when the form's audience is the one saved (then the server's held-riders answer is the one to show). */
+export function sameAudience(a: OverlapSide, b: OverlapSide): boolean {
+  if (a.country !== b.country || a.audience !== b.audience) return false;
+  if (a.audience === "group") return (a.groupId ?? null) === (b.groupId ?? null);
+  if (a.audience === "picked") {
+    const left = [...(a.pickedRiderIds ?? [])].sort();
+    const right = [...(b.pickedRiderIds ?? [])].sort();
+    return left.length === right.length && left.every((id, at) => id === right[at]);
   }
-  return (details ?? []).filter((line) => line.startsWith("promotion:")).map((line) => byId.get(line.slice("promotion:".length))!).filter((o, at, all) => all.indexOf(o) === at);
-}
-
-/** The overlaps of a refused write (409 promotion_overlap), or null when the refusal is something else. */
-export function overlapsOfRefusal(error: unknown, known: readonly Promotion[] = [], language = "en"): PromotionOverlap[] | null {
-  const e = error as { reason?: string | null; details?: readonly string[] } | null;
-  return e?.reason === OVERLAP_REASON ? parseOverlapDetails(e.details, known, language) : null;
+  return true;
 }

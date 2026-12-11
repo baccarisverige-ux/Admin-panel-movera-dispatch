@@ -40,10 +40,11 @@ type Props = {
   /** The server's answer to the last save or start, in plain words. */
   failure?: string;
   onClose?: () => void;
-  /** Owner hard rule (one promotion per rider at a time): the other promotions this draft would overlap, worked out from the list. */
-  overlapsOf?: (draft: PromotionDraft) => PromotionOverlap[];
-  /** The server's own answer (409 promotion_overlap) to the last save or start. */
-  serverOverlaps?: readonly PromotionOverlap[];
+  /**
+   * Owner rule (one promotion per rider at a time): the other promotions holding this draft's riders now. A warning
+   * only: Save and Start stay enabled; held riders join this promotion when the other one ends.
+   */
+  heldRidersOf?: (draft: PromotionDraft) => PromotionOverlap[];
   onOpenPromotion?: (promotionId: string) => void;
 };
 /** The step a problem belongs to (name and rider text are both step 1; the country switch shows on Review). */
@@ -55,7 +56,7 @@ function stepOfField(field: string): StepId {
 }
 const DIGITS = { SEK: 2, EUR: 2, TND: 3 } as const;
 const NO_CARDS: CardTools = { cards: [], src: () => "" };
-export function PromotionForm({ market, initial, role, countryOn, usedCodes, onSaveDraft, onStart, initialStep = "name", status = "draft", hidden = [], rideTypes, groups, riders, cards = NO_CARDS, busy = false, failure = "", onClose, overlapsOf, serverOverlaps = [], onOpenPromotion }: Props) {
+export function PromotionForm({ market, initial, role, countryOn, usedCodes, onSaveDraft, onStart, initialStep = "name", status = "draft", hidden = [], rideTypes, groups, riders, cards = NO_CARDS, busy = false, failure = "", onClose, heldRidersOf, onOpenPromotion }: Props) {
   const [draft, setDraft] = useState(initial);
   const [step, setStep] = useState<StepId>(initialStep);
   const [tried, setTried] = useState(false);
@@ -78,14 +79,12 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
     groups,
     riders,
   };
-  // The fast preview from the list; when it finds nothing, the server's last refusal (it is the authority). A warning
-  // only: a draft may be saved while other promotions hold its riders; Start waits until those have ended.
-  const clash = useMemo(() => overlapsOf?.(draft) ?? [], [overlapsOf, draft]);
-  const overlaps = clash.length ? clash : serverOverlaps;
-  const overlapPanel = <OverlapPanel overlaps={overlaps} riders={riders} onOpen={onOpenPromotion} mode="warning" />;
+  // A warning, never a block: the server's held-riders answer for the saved audience, or the preview from the list.
+  const held = useMemo(() => heldRidersOf?.(draft) ?? [], [heldRidersOf, draft]);
+  const heldPanel = <OverlapPanel overlaps={held} riders={riders} onOpen={onOpenPromotion} />;
   const done = (id: StepId) => !shown.some((p) => stepOfField(p.field) === id);
   const canSave = !ended && !busy && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
-  const canStart = status === "draft" && !busy && clash.length === 0 && promoCan(role, "start") && start.length === 0;
+  const canStart = status === "draft" && !busy && promoCan(role, "start") && start.length === 0;
   const title = draft.name.en || draft.name.sv || draft.name.fr;
   return (
     <section className="pf-card" data-testid="promotion-form">
@@ -111,7 +110,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
           {step === "code" ? <StepCode {...props} usedCodes={usedCodes} /> : null}
           {step === "home" ? <HomeDesignsStep {...props} /> : null}
           {step === "review" ? <ReviewStep draft={draft} country={market.id} groups={groups ?? FIXTURE_GROUPS} rideTypes={rideTypes} hidden={hidden} /> : null}
-          {step === "who" || step === "review" || (serverOverlaps.length > 0 && clash.length === 0) ? overlapPanel : null}
+          {step === "who" || step === "review" ? heldPanel : null}
           {(tried || step === "review") && shown.length > 0 ? <ul className="pf-error">{shown.map((p) => <li key={p.field}>{trx(p.message)}</li>)}</ul> : null}
           {failure ? <p className="pf-error" role="alert" data-testid="promotion-failure">{failure}</p> : null}
           <div className="pf-actions">

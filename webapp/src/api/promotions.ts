@@ -157,6 +157,8 @@ export const promotionStep = (http: PromotionsHttp, promotionId: string, step: P
 export const changePromotionBudget = (http: PromotionsHttp, promotionId: string, expectedVersion: number, budgetMinor: number) =>
   http.put<Promotion>(`${one(promotionId)}/budget`, { expectedVersion, budgetMinor });
 export const readPromotionResults = (http: PromotionsHttp, promotionId: string) => http.json<PromotionResults>(`${one(promotionId)}/results`);
+/** Who holds this promotion's riders now (a rider is in one promotion at a time; they join this one when the other ends). Never a refusal. */
+export { heldRidersPath, readHeldRiders, type HeldRidersAnswer } from "./promotionOverlap.ts";
 
 /* ---------------------------------------------------------------- Home cards */
 
@@ -231,7 +233,6 @@ export function isStaleVersion(error: unknown): boolean {
 /** The server's refusal in plain words, in the admin's language. */
 export function promotionRefusalText(error: unknown): string {
   const e = (error ?? {}) as Refusal;
-  if (e.reason === "promotion_overlap") return tr("A rider can be in one promotion at a time. Change the riders, or end that promotion first. The draft stays saved.");
   if (e.reason === "card_image_bad_type") return tr("The picture must be a PNG or WebP file.");
   if (e.reason === "card_image_wrong_size") return tr("The picture must be exactly 360 × 300 pixels.");
   if (e.reason === "card_image_too_big") return tr("The picture is too big. At most 400 KB.");

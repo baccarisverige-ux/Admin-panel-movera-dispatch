@@ -10205,10 +10205,7 @@
 ["Type the max discount per ride. Movera never pays more than its commission on the ride.","Type the max discount per ride. Movera never pays more than its commission on the ride."],
 ["Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.","Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride."],
 ["This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.","This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower."],
-["A rider can be in one promotion at a time. Change the riders, or end that promotion first. The draft stays saved.","A rider can be in one promotion at a time. Change the riders, or end that promotion first. The draft stays saved."],
-["all riders are in both","all riders are in both"],
-["1 rider is in both","1 rider is in both"],
-["{0} riders are in both","{0} riders are in both"],
-["While this runs, no other promotion can be started in this country.","While this runs, no other promotion can be started in this country."],
-["Open it to end it. Dates do not matter: the riders are free only when that promotion has ended.","Open it to end it. Dates do not matter: the riders are free only when that promotion has ended."],
-["These riders are in another promotion. You can save this as a draft. It can start only after that promotion has ended.","These riders are in another promotion. You can save this as a draft. It can start only after that promotion has ended."]]
+["A rider is in one promotion at a time. You can still save and start this one.","A rider is in one promotion at a time. You can still save and start this one."],
+["All riders shared with promotion {0} are already in it. They'll join this one when {0} ends.","All riders shared with promotion {0} are already in it. They'll join this one when {0} ends."],
+["1 rider is already in promotion {0}. They'll join this one when {0} ends.","1 rider is already in promotion {0}. They'll join this one when {0} ends."],
+["{0} riders are already in promotion {1}. They'll join this one when {1} ends.","{0} riders are already in promotion {1}. They'll join this one when {1} ends."]]
