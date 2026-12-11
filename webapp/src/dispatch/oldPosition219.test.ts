@@ -41,7 +41,7 @@ test("v0.18.219: the dispatch document — the default is not written on a docum
 });
 
 test("v0.18.219: the texts are translated (sv / fr) and the setting has its 'i' text", () => {
-  for (const key of ["Time to accept with an old position", "Exclusive time with an old position"]) {
+  for (const key of ["Time to accept with an old position", "Old-position answer time"]) {
     assert.equal(en[key as keyof typeof en], key);
     assert.ok(sv[key as keyof typeof sv] && sv[key as keyof typeof sv] !== key, `sv: ${key}`);
     assert.ok(fr[key as keyof typeof fr] && fr[key as keyof typeof fr] !== key, `fr: ${key}`);

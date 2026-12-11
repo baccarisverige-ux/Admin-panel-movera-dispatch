@@ -150,7 +150,7 @@ export function ExclusiveRules({ zone, onChange, disabled, zoneId }: Props) {
         </Row>
         {/* v0.18.219 (contract.json#oldPositionOffers): a parked car whose phone only re-sends its last position gets a shorter Exclusive offer. */}
         <Row info="dispatch.offer.oldPositionSeconds" label={tr("Time to accept with an old position")} help={tr("A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.")}>
-          <Num label={tr("Exclusive time with an old position")} value={oldPositionSecondsOf(zone.exclusive.oldPositionSeconds)} unit="s" min={OLD_POSITION_SECONDS_RANGE.min} max={OLD_POSITION_SECONDS_RANGE.max} disabled={off} onChange={(oldPositionSeconds) => set({ exclusive: { ...zone.exclusive, oldPositionSeconds: Math.round(oldPositionSeconds) } })} />
+          <Num label={tr("Old-position answer time")} value={oldPositionSecondsOf(zone.exclusive.oldPositionSeconds)} unit="s" min={OLD_POSITION_SECONDS_RANGE.min} max={OLD_POSITION_SECONDS_RANGE.max} disabled={off} onChange={(oldPositionSeconds) => set({ exclusive: { ...zone.exclusive, oldPositionSeconds: Math.round(oldPositionSeconds) } })} />
         </Row>
         <Row info="dispatch.offer.driversToTry" label={tr("Drivers to try")} help={tr("One after the other, before the next step.")}>
           <Num label={tr("Exclusive drivers")} value={zone.exclusive.drivers} unit="drivers" min={1} max={10} disabled={off} onChange={(drivers) => set({ exclusive: { ...zone.exclusive, drivers } })} />

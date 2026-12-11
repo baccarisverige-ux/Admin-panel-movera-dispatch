@@ -2,7 +2,7 @@
 export const enC87OldPositionOffers = {
   "Time to accept with an old position": "Time to accept with an old position",
   "A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.": "A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.",
-  "Exclusive time with an old position": "Exclusive time with an old position",
+  "Old-position answer time": "Old-position answer time",
   "Exclusive time to accept with an old position": "Exclusive time to accept with an old position",
   "Exclusive: time to accept with an old position must be 5 to 30 whole seconds.": "Exclusive: time to accept with an old position must be 5 to 30 whole seconds.",
 } as const;
