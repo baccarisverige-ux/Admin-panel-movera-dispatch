@@ -145,7 +145,7 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
     rows[rows.findIndex((x) => x.promotionId === p.promotionId)] = p;
     return structuredClone(p);
   };
-  /** Owner hard rule: a rider joins a new promotion only after the current one has ended (dates do not matter). Refused like the server, naming the others and the riders. */
+  /** Owner hard rule: a rider joins a new promotion only after the current one has ended (dates do not matter). Only Start is refused, like the server, naming the others and the riders; drafts may always be saved. */
   const checkOverlap = (p: Promotion) => {
     const found = overlapsOf(p, rows);
     if (found.length) refuse(409, OVERLAP_REASON, undefined, overlapDetails(found));
@@ -186,7 +186,7 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
     post: async <T,>(path: string, body?: unknown) => {
       if (path === "/admin/promotions") {
         const p = build(body as PromotionInput, null, `P-${String(next).padStart(3, "0")}`, now(), cards);
-        checkOverlap(p);
+        // A draft enrols nobody and takes no slot: saving is never refused for overlap; only Start is.
         next += 1;
         rows.unshift(p);
         return structuredClone(p) as T;
@@ -259,7 +259,6 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
           if (!FREE_AFTER_START.includes(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])) refuse(409, "promotion_locked_field");
         }
       }
-      checkOverlap(built);
       return put(built) as T;
     },
   };

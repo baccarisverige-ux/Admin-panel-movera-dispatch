@@ -82,31 +82,28 @@ test("409 parsing: the server's details become the same rows (name with a colon,
   assert.deepEqual(overlapsOfRefusal(new ApiError(409, "x", { reason: "promotion_overlap", details: ["promotion:p1", "riders:p1:all"] }))?.map((o) => [o.promotionId, o.riders]), [["p1", "all"]]);
 });
 
-test("blocked save: the demo store refuses create and edit that would put a rider in two promotions, and saves nothing", async () => {
+test("drafts may be saved: create and edit are never refused for overlap; only Start is, and it goes through once the other has ended", async () => {
   const { http } = createPromotionsDemo({ seed: false, rules: ON });
   const first = await createPromotion(http, INPUT);
-  await promotionStep(http, first.promotionId, "start", first.version);
-  const error = await refusal(createPromotion(http, { ...INPUT, names: { en: "Second" }, pickedRiderIds: ["rdr_7", "rdr_9"] }));
+  const running = await promotionStep(http, first.promotionId, "start", first.version);
+  // A draft with shared riders is saved (it enrols nobody), also as "everyone", also edited into the overlap.
+  const second = await createPromotion(http, { ...INPUT, names: { sv: "Två", en: "Second", fr: "Deux" }, pickedRiderIds: ["rdr_7", "rdr_9"] });
+  assert.equal(second.status, "draft");
+  assert.equal((await createPromotion(http, { ...INPUT, audience: "everyone", pickedRiderIds: [] })).status, "draft");
+  const edited = await editPromotion(http, second.promotionId, second.version, { ...INPUT, names: { sv: "Två", en: "Second", fr: "Deux" }, pickedRiderIds: ["rdr_7", "rdr_1"], startsLocal: "2027-06-01T00:00", endsLocal: "2027-06-30T23:59" });
+  assert.deepEqual(edited.pickedRiderIds, ["rdr_7", "rdr_1"]);
+  assert.equal((await listAllPromotions(http, "SE")).length, 3);
+  // Its Start is refused (dates months apart do not matter), with the other promotion and the riders named; the draft stays.
+  const error = await refusal(promotionStep(http, edited.promotionId, "start", edited.version));
   assert.deepEqual([error.status, error.reason], [409, "promotion_overlap"]);
-  assert.deepEqual([...error.details], [`promotion:${first.promotionId}`, `name:${first.promotionId}:Winter`, `riders:${first.promotionId}:1`, `rider:${first.promotionId}:rdr_7`]);
-  assert.equal((await listAllPromotions(http, "SE")).length, 1, "nothing was saved");
-  assert.equal((await refusal(createPromotion(http, { ...INPUT, audience: "everyone", pickedRiderIds: [] }))).details.includes(`riders:${first.promotionId}:2`), true, "everyone meets the picked riders");
-  // Dates months apart are still refused: the riders are free only when the other promotion has ended.
-  assert.equal((await refusal(createPromotion(http, { ...INPUT, startsLocal: "2027-06-01T00:00", endsLocal: "2027-06-30T23:59" }))).reason, "promotion_overlap");
-  // Other riders are fine; then an edit into the overlap is refused and the draft stays as it was.
-  const ok = await createPromotion(http, { ...INPUT, pickedRiderIds: ["rdr_9"] });
-  assert.equal((await refusal(editPromotion(http, ok.promotionId, ok.version, { ...INPUT, pickedRiderIds: ["rdr_9", "rdr_1"] }))).reason, "promotion_overlap");
-  // "Everyone" that has not ended blocks every other promotion of the country; once ended, the riders are free again.
-  const all = createPromotionsDemo({ seed: false, rules: ON }).http;
-  const everyone = await promotionStep(all, (await createPromotion(all, { ...INPUT, audience: "everyone", pickedRiderIds: [] })).promotionId, "start", 1);
-  assert.deepEqual([...(await refusal(createPromotion(all, { ...INPUT, pickedRiderIds: ["rdr_50"], startsLocal: "2028-01-01T00:00", endsLocal: "2028-01-31T23:59" }))).details].slice(2, 4), [`riders:${everyone.promotionId}:1`, `rider:${everyone.promotionId}:rdr_50`]);
-  await promotionStep(all, everyone.promotionId, "end", everyone.version);
-  assert.equal((await createPromotion(all, { ...INPUT, pickedRiderIds: ["rdr_50"] })).status, "draft", "an ended promotion frees the riders");
-  assert.deepEqual((await listAllPromotions(http, "SE")).find((p) => p.promotionId === ok.promotionId)?.pickedRiderIds, ["rdr_9"]);
-  // Two drafts may share riders and dates: only a running or paused promotion blocks.
-  const fresh = createPromotionsDemo({ seed: false, rules: ON }).http;
-  await createPromotion(fresh, INPUT);
-  await createPromotion(fresh, INPUT);
+  assert.deepEqual([...error.details], [`promotion:${first.promotionId}`, `name:${first.promotionId}:Winter`, `riders:${first.promotionId}:2`, `rider:${first.promotionId}:rdr_7`, `rider:${first.promotionId}:rdr_1`]);
+  assert.deepEqual((await listAllPromotions(http, "SE")).find((p) => p.promotionId === edited.promotionId)?.status, "draft");
+  // After the other promotion has ended, the same Start goes through.
+  await promotionStep(http, running.promotionId, "end", running.version);
+  assert.equal((await promotionStep(http, edited.promotionId, "start", edited.version)).status, "running");
+  // And now the "everyone" draft cannot start while that one runs.
+  const everyone = (await listAllPromotions(http, "SE")).find((p) => p.audience === "everyone")!;
+  assert.equal((await refusal(promotionStep(http, everyone.promotionId, "start", everyone.version))).reason, "promotion_overlap");
 });
 
 test("Start refused: a draft whose riders are still in a promotion that has not ended cannot start, whatever the dates; ending it frees them", async () => {
@@ -129,23 +126,26 @@ test("the seed itself keeps the rule: no two running or paused demo promotions s
   for (const p of list.filter((x) => x.status === "running" || x.status === "paused")) assert.deepEqual(overlapsOf(p, list), [], p.promotionId);
 });
 
-test("the form and the Start dialog block on the overlap and say it in plain words (sv / en / fr)", () => {
-  const key = "A rider can be in one promotion at a time. Change the riders, or end that promotion first.";
-  assert.equal(Object.hasOwn(en, "A rider can be in one promotion at a time. Change the riders or the dates."), false, "the old sentence (or the dates) is gone");
+test("the form warns and still saves; Start (form and list dialog) is blocked; plain words in sv / en / fr", () => {
+  const key = "A rider can be in one promotion at a time. Change the riders, or end that promotion first. The draft stays saved.";
+  const warning = "These riders are in another promotion. You can save this as a draft. It can start only after that promotion has ended.";
+  for (const gone of ["A rider can be in one promotion at a time. Change the riders or the dates.", "While this runs, no other promotion can be saved or started in this country."]) assert.equal(Object.hasOwn(en, gone), false, gone);
   assert.equal(promotionRefusalText({ status: 409, reason: "promotion_overlap" }), key);
-  assert.equal((sv as Record<string, string>)[key], "En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna, eller avsluta den kampanjen först.");
-  assert.equal((fr as Record<string, string>)[key], "Un passager ne peut être que dans une promotion à la fois. Changez les passagers, ou terminez d'abord cette promotion.");
-  for (const k of [key, "While this runs, no other promotion can be saved or started in this country.", "all riders are in both", "1 rider is in both", "{0} riders are in both"]) assert.ok(Object.hasOwn(en, k) && (sv as Record<string, string>)[k] !== k && (fr as Record<string, string>)[k] !== k, k);
+  assert.equal((sv as Record<string, string>)[key], "En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna, eller avsluta den kampanjen först. Utkastet är sparat.");
+  assert.equal((fr as Record<string, string>)[key], "Un passager ne peut être que dans une promotion à la fois. Changez les passagers, ou terminez d'abord cette promotion. Le brouillon reste enregistré.");
+  for (const k of [key, warning, "While this runs, no other promotion can be started in this country.", "all riders are in both", "1 rider is in both", "{0} riders are in both"]) assert.ok(Object.hasOwn(en, k) && (sv as Record<string, string>)[k] !== k && (fr as Record<string, string>)[k] !== k, k);
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const form = read("../riders/promotionForm/PromotionForm.tsx");
-  assert.match(form, /const canSave = !ended && !busy && clash\.length === 0 &&/, "Save is disabled while the overlap shows");
-  assert.match(form, /const canStart = status === "draft" && !busy && clash\.length === 0 &&/, "Start too");
+  assert.match(form, /const canSave = !ended && !busy && \(promoCan/, "Save stays enabled: the overlap is a warning in the form");
+  assert.match(form, /const canStart = status === "draft" && !busy && clash\.length === 0 &&/, "Start stays blocked while the overlap shows");
+  assert.match(form, /<OverlapPanel overlaps=\{overlaps\} riders=\{riders\} onOpen=\{onOpenPromotion\} mode="warning" \/>/);
   assert.match(form, /step === "who" \|\| step === "review" \|\|/, "shown on Who and Review");
   assert.doesNotMatch(form, /step === "dates" \|\| step === "review"/, "not on Dates: changing dates does not fix it");
   assert.match(read("../riders/promotionForm/Steps.tsx"), /who\.kind === "everyone" \? <p className="pf-note" data-testid="promotion-everyone-blocks">/);
   const dialog = read("../riders/promotions/PromotionActionDialog.tsx");
   assert.match(dialog, /const blocked = action === "start" && overlaps\.length > 0;/);
   assert.match(dialog, /disabled=\{busy \|\| blocked\}/);
+  assert.match(dialog, /mode="refused"/);
   assert.match(dialog, /action === "start" && promotion\.audience === "everyone" \? <p className="pf-note" data-testid="promotion-everyone-blocks">/);
   const tab = read("../riders/promotions/PromotionsTab.tsx");
   assert.match(tab, /setServerOverlaps\(overlapsOfRefusal\(error, promotions \?\? \[\], currentLanguage\(\)\) \?\? \[\]\)/, "a 409 from save, Start in the form or Start on the list is parsed and shown");

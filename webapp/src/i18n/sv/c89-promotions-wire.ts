@@ -106,10 +106,11 @@ export const svC89PromotionsWire: Record<keyof typeof enC89PromotionsWire, strin
   "Type the max discount per ride. Movera never pays more than its commission on the ride.": "Skriv maxrabatten per resa. Movera betalar aldrig mer än sin provision på resan.",
   "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.": "Movera betalar aldrig ur egen ficka: rabatten är det minsta av procenten av priset, maxbeloppet per resa och Moveras provision på den resan.",
   "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.": "Det här är det mesta det kan kosta. Varje resa är också begränsad till Moveras provision på den resan, så den verkliga kostnaden är densamma eller lägre.",
-  "A rider can be in one promotion at a time. Change the riders, or end that promotion first.": "En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna, eller avsluta den kampanjen först.",
+  "A rider can be in one promotion at a time. Change the riders, or end that promotion first. The draft stays saved.": "En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna, eller avsluta den kampanjen först. Utkastet är sparat.",
   "all riders are in both": "alla resenärer är med i båda",
   "1 rider is in both": "1 resenär är med i båda",
   "{0} riders are in both": "{0} resenärer är med i båda",
-  "While this runs, no other promotion can be saved or started in this country.": "Medan den här pågår kan ingen annan kampanj sparas eller startas i det här landet.",
+  "While this runs, no other promotion can be started in this country.": "Medan den här pågår kan ingen annan kampanj startas i det här landet.",
   "Open it to end it. Dates do not matter: the riders are free only when that promotion has ended.": "Öppna den för att avsluta den. Datum spelar ingen roll: resenärerna blir fria först när den kampanjen är avslutad.",
+  "These riders are in another promotion. You can save this as a draft. It can start only after that promotion has ended.": "De här resenärerna är med i en annan kampanj. Du kan spara det här som utkast. Det kan starta först när den kampanjen är avslutad.",
 };

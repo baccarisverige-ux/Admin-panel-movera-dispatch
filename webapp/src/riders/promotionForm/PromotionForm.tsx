@@ -78,12 +78,13 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
     groups,
     riders,
   };
-  // The fast preview from the list; when it finds nothing, the server's last refusal (it is the authority).
+  // The fast preview from the list; when it finds nothing, the server's last refusal (it is the authority). A warning
+  // only: a draft may be saved while other promotions hold its riders; Start waits until those have ended.
   const clash = useMemo(() => overlapsOf?.(draft) ?? [], [overlapsOf, draft]);
   const overlaps = clash.length ? clash : serverOverlaps;
-  const overlapPanel = <OverlapPanel overlaps={overlaps} riders={riders} onOpen={onOpenPromotion} />;
+  const overlapPanel = <OverlapPanel overlaps={overlaps} riders={riders} onOpen={onOpenPromotion} mode="warning" />;
   const done = (id: StepId) => !shown.some((p) => stepOfField(p.field) === id);
-  const canSave = !ended && !busy && clash.length === 0 && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
+  const canSave = !ended && !busy && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
   const canStart = status === "draft" && !busy && clash.length === 0 && promoCan(role, "start") && start.length === 0;
   const title = draft.name.en || draft.name.sv || draft.name.fr;
   return (

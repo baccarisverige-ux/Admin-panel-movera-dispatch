@@ -3,8 +3,8 @@ import type { Promotion, PromotionAudience } from "./promotions.ts";
 /**
  * Owner hard rule (the stricter one): a rider can join a new promotion only after their current one has ENDED. Dates do
  * not matter: any other promotion of the country that has not ended (running or paused, also one started for a later
- * date) and shares riders blocks the save and the start. "Everyone" therefore blocks every other promotion of the
- * country until it is ended. The server refuses a save or a start that would do it (409, reason promotion_overlap, with `details` naming the other promotions and the riders). This file is
+ * date) and shares riders blocks the START. A draft enrols nobody and may always be saved. "Everyone" therefore blocks every other promotion of the
+ * country until it is ended. The server refuses a start that would do it (409, reason promotion_overlap, with `details` naming the other promotions and the riders). This file is
  * the same rule for the panel's fast preview and for the demo store, and the reader of the server's `details`.
  * Plain data, no React.
  */

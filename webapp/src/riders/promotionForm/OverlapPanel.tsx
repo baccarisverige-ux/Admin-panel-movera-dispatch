@@ -6,12 +6,12 @@ import type { PromotionOverlap } from "../../api/promotionOverlap.ts";
  * promotion that has not ended (a link to it, where it can be ended), its dates, and the riders in both: the count, the names (or ids) for picked riders, "all riders" for everyone. While it
  * shows, Save and Start are blocked. The same panel shows the server's own refusal (409 promotion_overlap).
  */
-export function OverlapPanel({ overlaps, riders = [], onOpen }: { overlaps: readonly PromotionOverlap[]; riders?: readonly { id: string; name: string }[]; onOpen?: (promotionId: string) => void }) {
+export function OverlapPanel({ overlaps, riders = [], onOpen, mode }: { overlaps: readonly PromotionOverlap[]; riders?: readonly { id: string; name: string }[]; onOpen?: (promotionId: string) => void; mode: "warning" | "refused" }) {
   if (overlaps.length === 0) return null;
   const nameOf = (id: string) => riders.find((r) => r.id === id)?.name ?? id;
   return (
-    <div className="pf-overlap" role="alert" data-testid="promotion-overlap">
-      <b>{tr("A rider can be in one promotion at a time. Change the riders, or end that promotion first.")}</b>
+    <div className={mode === "warning" ? "pf-overlap warning" : "pf-overlap"} role={mode === "warning" ? "note" : "alert"} data-testid="promotion-overlap" data-mode={mode}>
+      <b>{mode === "warning" ? tr("These riders are in another promotion. You can save this as a draft. It can start only after that promotion has ended.") : tr("A rider can be in one promotion at a time. Change the riders, or end that promotion first. The draft stays saved.")}</b>
       <ul>
         {overlaps.map((o) => (
           <li key={o.promotionId} data-overlap={o.promotionId}>
