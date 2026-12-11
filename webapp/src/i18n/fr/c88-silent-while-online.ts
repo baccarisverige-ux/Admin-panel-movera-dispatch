@@ -9,4 +9,5 @@ export const frC88SilentWhileOnline: Record<keyof typeof enC88SilentWhileOnline,
   "Leave out of offers without position: must be 20 to 120 whole seconds.": "Retirer des offres sans position : doit être de 20 à 120 secondes entières.",
   "Remind by push without position: must be 40 to 300 whole seconds.": "Rappel par notification sans position : doit être de 40 à 300 secondes entières.",
   "Remind by push without position: must be later than leaving the driver out of offers.": "Rappel par notification sans position : doit être plus tard que le retrait des offres.",
+  " · no position for under a minute": " · aucune position depuis moins d'une minute",
 };

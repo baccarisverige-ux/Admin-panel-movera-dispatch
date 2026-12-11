@@ -8,6 +8,7 @@ import { SETTING_INFO } from "../ui/settingInfoTexts.ts";
 import { dispatchDocumentOf } from "../live/configDocs.ts";
 import { rulesOfDispatch } from "../live/dispatchDoc.ts";
 import { defaultZone, zoneDefault, zoneIssues } from "./rules.ts";
+import { seenText } from "../dashboard/live.ts";
 import { SILENT_RANGES, silentFromDoc, silentIssues, silentPart, silentValue } from "./silent.ts";
 
 /**
@@ -66,4 +67,11 @@ test("v0.18.220: the texts are translated (sv / fr) and both settings have their
   assert.match(SETTING_INFO["dispatch.offer.silentExcludeSeconds"]!.default, /^35\./);
   assert.match(SETTING_INFO["dispatch.offer.silentPushSeconds"]!.range, /40 to 300/);
   assert.match(SETTING_INFO["dispatch.offer.silentPushSeconds"]!.default, /^75\./);
+});
+
+test("v0.18.220: the live map — a driver the server marks stale after 35 s is never called live", () => {
+  assert.equal(seenText({ state: "stale", lastSeenMin: 0, oldPositionMin: null }), " · no position for under a minute");
+  assert.equal(seenText({ state: "stale", lastSeenMin: 3, oldPositionMin: null }), " · last GPS 3 min ago");
+  assert.equal(seenText({ state: "free", lastSeenMin: 0, oldPositionMin: null }), " · live");
+  assert.equal(sv[" · no position for under a minute" as keyof typeof sv], " · ingen position på under en minut");
 });

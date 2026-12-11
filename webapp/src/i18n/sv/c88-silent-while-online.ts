@@ -9,4 +9,5 @@ export const svC88SilentWhileOnline: Record<keyof typeof enC88SilentWhileOnline,
   "Leave out of offers without position: must be 20 to 120 whole seconds.": "Ta ur erbjudanden utan position: måste vara 20 till 120 hela sekunder.",
   "Remind by push without position: must be 40 to 300 whole seconds.": "Påminn med push utan position: måste vara 40 till 300 hela sekunder.",
   "Remind by push without position: must be later than leaving the driver out of offers.": "Påminn med push utan position: måste vara senare än när föraren tas ur erbjudanden.",
+  " · no position for under a minute": " · ingen position på under en minut",
 };

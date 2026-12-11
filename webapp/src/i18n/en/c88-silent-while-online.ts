@@ -7,4 +7,5 @@ export const enC88SilentWhileOnline = {
   "Leave out of offers without position: must be 20 to 120 whole seconds.": "Leave out of offers without position: must be 20 to 120 whole seconds.",
   "Remind by push without position: must be 40 to 300 whole seconds.": "Remind by push without position: must be 40 to 300 whole seconds.",
   "Remind by push without position: must be later than leaving the driver out of offers.": "Remind by push without position: must be later than leaving the driver out of offers.",
+  " · no position for under a minute": " · no position for under a minute",
 } as const;

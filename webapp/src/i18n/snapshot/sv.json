@@ -9986,4 +9986,5 @@
 ["Default 75 seconds. The driver gets one push, “You're still online — open Movera to keep getting rides”. Only once until his phone sends a position again. Must be later than leaving him out of offers.","Standard 75 sekunder. Föraren får en push: ”Du är fortfarande online – öppna Movera för att fortsätta få resor”. Bara en gång tills telefonen skickar en position igen. Måste vara senare än när föraren tas ur erbjudanden."],
 ["Leave out of offers without position: must be 20 to 120 whole seconds.","Ta ur erbjudanden utan position: måste vara 20 till 120 hela sekunder."],
 ["Remind by push without position: must be 40 to 300 whole seconds.","Påminn med push utan position: måste vara 40 till 300 hela sekunder."],
-["Remind by push without position: must be later than leaving the driver out of offers.","Påminn med push utan position: måste vara senare än när föraren tas ur erbjudanden."]]
+["Remind by push without position: must be later than leaving the driver out of offers.","Påminn med push utan position: måste vara senare än när föraren tas ur erbjudanden."],
+[" · no position for under a minute"," · ingen position på under en minut"]]

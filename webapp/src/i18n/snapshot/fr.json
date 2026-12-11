@@ -9986,4 +9986,5 @@
 ["Default 75 seconds. The driver gets one push, “You're still online — open Movera to keep getting rides”. Only once until his phone sends a position again. Must be later than leaving him out of offers.","Par défaut 75 secondes. Le chauffeur reçoit une notification : « Vous êtes toujours en ligne — ouvrez Movera pour continuer à recevoir des courses ». Une seule fois jusqu'à ce que son téléphone envoie de nouveau une position. Doit être plus tard que le retrait des offres."],
 ["Leave out of offers without position: must be 20 to 120 whole seconds.","Retirer des offres sans position : doit être de 20 à 120 secondes entières."],
 ["Remind by push without position: must be 40 to 300 whole seconds.","Rappel par notification sans position : doit être de 40 à 300 secondes entières."],
-["Remind by push without position: must be later than leaving the driver out of offers.","Rappel par notification sans position : doit être plus tard que le retrait des offres."]]
+["Remind by push without position: must be later than leaving the driver out of offers.","Rappel par notification sans position : doit être plus tard que le retrait des offres."],
+[" · no position for under a minute"," · aucune position depuis moins d'une minute"]]
