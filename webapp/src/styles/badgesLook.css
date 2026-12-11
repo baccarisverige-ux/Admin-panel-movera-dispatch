@@ -1,0 +1,41 @@
+/* Riders › Promotions › Badges & look (job 1 A-3). */
+.bl-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+@media (max-width: 1100px) { .bl-layout { grid-template-columns: 1fr; } }
+.bl-card { background: var(--surface, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 16px; padding: 20px; overflow-x: auto; }
+.bl-table { width: 100%; border-collapse: collapse; }
+.bl-table th { text-align: left; font-weight: 500; color: var(--muted, #6b7280); padding: 8px; border-bottom: 1px solid var(--line, #e5e7eb); }
+.bl-table td { vertical-align: top; padding: 12px 8px; border-bottom: 1px solid var(--line, #e5e7eb); }
+.bl-words { min-width: 220px; }
+.bl-words select { width: 100%; margin-bottom: 6px; }
+.bl-word { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; margin-bottom: 4px; }
+.bl-word span { color: var(--muted, #6b7280); }
+.bl-word input { text-transform: uppercase; }
+.bl-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.bl-colour { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line, #d1d5db); border-radius: 10px; padding: 6px 10px; background: var(--surface, #fff); color: inherit; }
+.bl-serve { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.bl-toggle { display: inline-flex; gap: 6px; align-items: center; }
+.cp-swatch { display: inline-block; width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.15); padding: 0; cursor: pointer; }
+.cp-swatch.big { width: 40px; height: 40px; }
+.cp-swatch[aria-pressed="true"] { outline: 2px solid #000; outline-offset: 2px; }
+.cp-card { max-width: 720px; }
+.cp-body { display: flex; gap: 24px; flex-wrap: wrap; }
+.cp-native { width: 240px; height: 240px; border: 0; padding: 0; background: none; }
+.cp-side { flex: 1; min-width: 240px; }
+.cp-label { display: block; color: var(--muted, #6b7280); margin: 10px 0 6px; }
+.cp-hexrow { display: flex; gap: 8px; align-items: center; }
+.cp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.cp-preview { display: flex; gap: 8px; align-items: center; }
+.cp-actions { display: flex; gap: 8px; margin-top: 16px; }
+.bl-phone-wrap h3 { margin: 0 0 10px; }
+.bl-phone { background: #fff; color: #000; border: 10px solid #111; border-radius: 40px; padding: 18px 12px; font-family: Inter, system-ui, sans-serif; }
+.bl-phone-title { text-align: center; font-size: 13px; font-weight: 600; margin: 0 0 14px; }
+.bl-ride { position: relative; display: flex; gap: 10px; width: 100%; text-align: left; background: #fff; color: #000; border: 3px solid transparent; border-radius: 14px; padding: 12px 10px; margin-bottom: 6px; cursor: pointer; }
+.bl-ride.on { border-color: #000; }
+.bl-ride .bl-badge.edge { position: absolute; top: -12px; left: 14px; }
+.bl-ride .bl-badge.inline { margin-right: 6px; font-size: 10px; padding: 1px 6px; }
+.bl-car { width: 56px; height: 30px; border-radius: 12px; background: linear-gradient(#e5e7eb, #9ca3af); flex: none; align-self: center; }
+.bl-ride-text { display: flex; flex-direction: column; gap: 3px; }
+.bl-ride-text small { font-weight: 400; }
+.bl-pay { border-top: 1px solid #eee; padding: 10px 4px; display: flex; flex-direction: column; }
+.bl-pay small { color: #2563EB; font-size: 11px; }
+.bl-select { background: #000; color: #fff; text-align: center; border-radius: 12px; padding: 12px; font-weight: 600; }
