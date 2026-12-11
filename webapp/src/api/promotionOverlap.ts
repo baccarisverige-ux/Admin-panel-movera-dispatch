@@ -10,7 +10,7 @@ import type { Promotion, PromotionAudience, PromotionsHttp } from "./promotions.
  * a form that is not saved yet, or whose audience changed, `overlapsOf` is the fast preview from the list.
  * Plain data, no React.
  */
-export type OverlapSide = { promotionId?: string | null; country: string; audience: PromotionAudience; groupId?: string | null; pickedRiderIds?: readonly string[] };
+export type OverlapSide = { promotionId?: string | null; country: string; audience: PromotionAudience; groupId?: string | null; pickedRiderIds?: readonly string[]; createdAt?: string | null };
 /** One other promotion that holds some of this promotion's riders. `riders`: how many ("all" = every rider both share). */
 export type HeldBy = { promotionId: string; name: string; riders: number | "all"; riderIds: string[] };
 /** The answer of GET /admin/promotions/{id}/held-riders. */
@@ -51,15 +51,24 @@ export function sharedRiders(a: OverlapSide, b: OverlapSide): "all" | string[] |
 
 export const nameIn = (p: Pick<Promotion, "names" | "promotionId">, language: string) => p.names[language as "sv" | "en" | "fr"] || p.names.en || p.names.sv || p.names.fr || p.promotionId;
 
+/** True when `other` was created before `candidate` (created first, then the id), like the server's order. Not saved yet: newer than all. */
+export function isOlder(other: Pick<Promotion, "promotionId" | "createdAt">, candidate: OverlapSide): boolean {
+  if (!candidate.createdAt) return true;
+  if (other.createdAt !== candidate.createdAt) return other.createdAt < candidate.createdAt;
+  return other.promotionId < (candidate.promotionId ?? "");
+}
+
 /**
- * The preview for a form that is not saved (or whose audience changed): the other promotions of the same country that
- * are running or paused and share riders with `candidate`. Dates are not looked at.
+ * The preview for a form that is not saved (or whose audience changed): the OLDER promotions of the same country that
+ * are running or paused and share riders with `candidate` (the oldest holds a shared rider, so an older promotion is
+ * never told a newer one holds its riders). Dates are not looked at.
  */
 export function overlapsOf(candidate: OverlapSide, others: readonly Promotion[], language = "en"): PromotionOverlap[] {
   const out: PromotionOverlap[] = [];
   for (const other of others) {
     if (other.promotionId === candidate.promotionId || other.country !== candidate.country) continue;
     if (other.status !== "running" && other.status !== "paused") continue;
+    if (!isOlder(other, candidate)) continue;
     const shared = sharedRiders(candidate, other);
     if (shared === null || (shared !== "all" && shared.length === 0)) continue;
     out.push({ promotionId: other.promotionId, name: nameIn(other, language), riders: shared === "all" ? "all" : shared.length, riderIds: shared === "all" ? [] : shared.slice(0, OVERLAP_RIDER_LIMIT) });

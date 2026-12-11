@@ -107,7 +107,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
   /** The server's answer for a saved promotion whose audience is unchanged; otherwise the preview from the list. */
   const heldOf = (promotion: Promotion | null, side: Parameters<typeof overlapsOf>[0]): PromotionOverlap[] =>
     promotion && held?.promotionId === promotion.promotionId && sameAudience(side, promotion) ? held.lines : overlapsOf(side, promotions ?? [], currentLanguage());
-  const heldOfDraft = (draft: PromotionDraft, base: Promotion | null) => heldOf(base, { ...inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") }), promotionId: base?.promotionId ?? null });
+  const heldOfDraft = (draft: PromotionDraft, base: Promotion | null) => heldOf(base, { ...inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") }), promotionId: base?.promotionId ?? null, createdAt: base?.createdAt ?? null });
   const openPromotion = (promotionId: string) => {
     const found = promotions?.find((p) => p.promotionId === promotionId);
     if (found) { setDialog(null); setFailure(""); setView({ kind: "form", promotion: found }); }

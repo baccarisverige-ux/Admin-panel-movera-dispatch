@@ -9,8 +9,9 @@ import { cardProblems, type Promotion, type PromotionCard, type PromotionInput, 
  *
  * Owner rule, one promotion per rider at a time: the store knows which promotion holds each rider. Start enrols the
  * riders of its audience that nobody holds; riders held by another promotion stay there (never a refusal). End moves
- * each of its riders to another RUNNING promotion of the country whose audience includes them (the one started first),
- * or frees them. GET /admin/promotions/{id}/held-riders answers who holds a promotion's riders now.
+ * each of its riders to another RUNNING promotion of the country whose audience includes them (the oldest, by creation,
+ * like the server), or frees them. GET /admin/promotions/{id}/held-riders answers which OLDER promotions hold a
+ * promotion's riders now (an older promotion is never told a newer one holds its riders).
  * The riders it can name are the picked ones; "*" stands for every other rider, "group:<id>" for a group's members.
  */
 export type DemoCountryRules = { promotions: { enabled: boolean }; moveraCredit: { enabled: boolean } };
@@ -149,8 +150,8 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
   const holders = new Map<string, Map<string, string>>();
   /** promotion -> the named riders that were ever in it. */
   const reached = new Map<string, Set<string>>();
-  /** The order promotions first started, for "the one started first". */
-  const startOrder: string[] = [];
+  /** Creation rank: rows are kept newest first (created at the front, the seed newest first), so a higher rank is older. */
+  const rank = (id: string) => rows.findIndex((p) => p.promotionId === id);
   const rules: Record<string, DemoCountryRules> = structuredClone(options.rules ?? {});
   let next = 1;
   const rulesOf = (country: string) => (rules[country] ??= { promotions: { enabled: false }, moveraCredit: { enabled: false } });
@@ -311,7 +312,6 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
   const holding = (id: string) => rows.some((p) => p.promotionId === id && (p.status === "running" || p.status === "paused"));
   /** Start: the riders of its audience that nobody holds join it. */
   function enrol(p: Promotion) {
-    if (!startOrder.includes(p.promotionId)) startOrder.push(p.promotionId);
     const map = holdersOf(p.country);
     for (const token of tokensOf(p.country)) {
       const holder = map.get(token);
@@ -320,10 +320,10 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
       if (named(token)) (reached.get(p.promotionId) ?? reached.set(p.promotionId, new Set()).get(p.promotionId)!).add(token);
     }
   }
-  /** End: each rider it held moves to another running promotion whose audience includes them (started first wins), or is free. */
+  /** End: each rider it held moves to another running promotion whose audience includes them (the oldest wins), or is free. */
   function release(p: Promotion) {
     const map = holdersOf(p.country);
-    const running = startOrder.map((id) => rows.find((x) => x.promotionId === id)!).filter((x) => x && x.status === "running" && x.country === p.country && x.promotionId !== p.promotionId);
+    const running = [...rows].reverse().filter((x) => x.status === "running" && x.country === p.country && x.promotionId !== p.promotionId);
     for (const [token, holder] of [...map]) {
       if (holder !== p.promotionId) continue;
       const next = running.find((x) => includes(x, token));
@@ -332,13 +332,13 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
       if (named(token)) (reached.get(next.promotionId) ?? reached.set(next.promotionId, new Set()).get(next.promotionId)!).add(token);
     }
   }
-  /** GET held-riders: the other promotions holding riders of its audience now, one line each. */
+  /** GET held-riders: the OLDER promotions holding riders of its audience now, one line each. */
   function heldRiders(p: Promotion): HeldRidersAnswer {
     const map = holdersOf(p.country);
     const by = new Map<string, { all: boolean; ids: string[] }>();
     for (const token of tokensOf(p.country)) {
       const holder = map.get(token);
-      if (!holder || holder === p.promotionId || !holding(holder) || !includes(p, token)) continue;
+      if (!holder || holder === p.promotionId || !holding(holder) || !includes(p, token) || rank(holder) <= rank(p.promotionId)) continue;
       const line = by.get(holder) ?? by.set(holder, { all: false, ids: [] }).get(holder)!;
       if (named(token)) line.ids.push(token);
       else line.all = true;

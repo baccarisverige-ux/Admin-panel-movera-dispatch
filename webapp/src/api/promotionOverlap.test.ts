@@ -78,6 +78,27 @@ test("preview for an unsaved form: running or paused promotions of the same coun
   assert.deepEqual(overlapsOf(side(), others.map((o) => ({ ...o, status: "ended" as const }))), [], "ended promotions hold nobody");
 });
 
+test("only OLDER promotions are listed (Fable finding 1): the preview and the demo's held-riders never say it the wrong way round", async () => {
+  const at = (id: string, createdAt: string) => other(id, { audience: "picked", pickedRiderIds: ["r1"], createdAt });
+  const others = [at("A", "2026-12-01T00:00:00.000Z"), at("B", "2026-12-05T00:00:00.000Z"), at("C", "2026-12-09T00:00:00.000Z"), at("B0", "2026-12-05T00:00:00.000Z")];
+  const me = side({ promotionId: "B1", audience: "picked", pickedRiderIds: ["r1"], createdAt: "2026-12-05T00:00:00.000Z" });
+  assert.deepEqual(overlapsOf(me, others).map((o) => o.promotionId), ["A", "B", "B0"], "created before it (the same time: the smaller id); C is newer");
+  assert.deepEqual(overlapsOf({ ...me, promotionId: null, createdAt: null }, others).map((o) => o.promotionId), ["A", "B", "C", "B0"], "not saved yet: newer than all");
+  // Demo: Newer starts first and holds r1; Older (created first) starts after. Older is never told Newer holds its rider.
+  const demo = createPromotionsDemo({ seed: false, rules: ON });
+  const older = await createPromotion(demo.http, { ...INPUT, names: { sv: "Äldre", en: "Older", fr: "Ancienne" }, pickedRiderIds: ["r1"] });
+  const newer = await createPromotion(demo.http, { ...INPUT, names: SECOND, pickedRiderIds: ["r1"] });
+  await promotionStep(demo.http, newer.promotionId, "start", newer.version);
+  await promotionStep(demo.http, older.promotionId, "start", older.version);
+  assert.equal(demo.enrolledIn("r1"), newer.promotionId);
+  assert.deepEqual(heldOfAnswer(await readHeldRiders(demo.http, older.promotionId)), [], "the older one: no line");
+  assert.deepEqual(heldOfAnswer(await readHeldRiders(demo.http, newer.promotionId)), [], "the newer one holds its own rider");
+  // Newer ends: the oldest running promotion with r1 takes him.
+  const running = (await listAllPromotions(demo.http, "SE")).find((p) => p.promotionId === newer.promotionId)!;
+  await promotionStep(demo.http, newer.promotionId, "end", running.version);
+  assert.equal(demo.enrolledIn("r1"), older.promotionId);
+});
+
 test("demo: a second promotion sharing a rider saves AND starts; the shared rider stays held; after End it is in the second", async () => {
   const demo = createPromotionsDemo({ seed: false, rules: ON });
   const { http } = demo;
