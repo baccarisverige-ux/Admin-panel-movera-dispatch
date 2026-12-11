@@ -191,7 +191,10 @@ export function roadRouteOf(trip: DemoRecord | undefined): TripRoute | null {
  * v0.18.218 (contract.json#staleFix.admin): what follows the state on the driver panel. A phone that keeps sending its
  * last position is "live" by the received time, so the old position is said first: " · Old position · measured X min ago".
  */
-export function seenText(driver: Pick<LiveDriver, "lastSeenMin" | "oldPositionMin">): string {
+export function seenText(driver: Pick<LiveDriver, "lastSeenMin" | "oldPositionMin"> & { state?: LiveState }): string {
+  // v0.18.220 (contract.json#silentWhileOnline.liveMap): the server marks a driver stale after about 35 s of silence, so
+  // a stale driver can be under a minute old: never " · live" beside "stale".
+  if (driver.state === "stale" && !driver.lastSeenMin) return tr(" · no position for under a minute");
   const old = oldPositionText(driver.oldPositionMin);
   if (old) return ` · ${old}`;
   return driver.lastSeenMin ? tr(" · last GPS {0} min ago", [driver.lastSeenMin]) : tr(" · live");

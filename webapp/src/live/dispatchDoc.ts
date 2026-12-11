@@ -15,6 +15,7 @@ import { CONFIG_DEFAULTS, headingValue } from "../config/zoneDefaults.ts";
 import { AUTO_ARRIVE_DEFAULT_METERS, LEAVE_DEFAULT_METERS, validAutoArrive } from "../dispatch/offerRules.ts";
 import { validPickupMove, validRaiseFactor, validSamePoint } from "../dispatch/offerRules.ts";
 import { oldPositionSecondsOf } from "../dispatch/oldPosition.ts";
+import { silentFromDoc } from "../dispatch/silent.ts";
 
 type Doc = Record<string, unknown>;
 
@@ -102,6 +103,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
   // v0.18.198 (contract.json#reopenGrace): seconds a reopened app keeps the driver online (0-600); a bad value = the default.
   const reopen = offers?.autoOffline?.reopenGraceSeconds;
   if (typeof reopen === "number" && Number.isInteger(reopen) && reopen >= 0 && reopen <= 600) zone.autoOffline = { ...zone.autoOffline, reopenGraceSeconds: reopen };
+  // v0.18.220 (contract.json#silentWhileOnline): the two silence settings, each only when stored and valid.
+  if (offers?.autoOffline) zone.autoOffline = { ...zone.autoOffline, ...silentFromDoc(offers.autoOffline) };
   const share = (driver?.["cancelFees"] as { driverSharePct?: number } | undefined)?.driverSharePct;
   if (typeof share === "number") zone.riderCancel = { ...zone.riderCancel, driverSharePct: share };
   // v0.18.10 (G8 Q2): the early-end re-price limits as the zone's drivers get them (default 2 km / 8 min).

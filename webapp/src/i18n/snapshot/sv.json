@@ -9979,4 +9979,12 @@
 ["A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.","En parkerad förare vars telefon bara skickar sin senaste position igen kan sova: erbjudandet går ut tidigare och går vidare till nästa förare. Aldrig längre än tiden att acceptera."],
 ["Old-position answer time","Svarstid med gammal position"],
 ["Exclusive time to accept with an old position","Exklusiv tid att acceptera med gammal position"],
-["Exclusive: time to accept with an old position must be 5 to 30 whole seconds.","Exklusiv: tiden att acceptera med gammal position måste vara 5 till 30 hela sekunder."]]
+["Exclusive: time to accept with an old position must be 5 to 30 whole seconds.","Exklusiv: tiden att acceptera med gammal position måste vara 5 till 30 hela sekunder."],
+["Leave out of offers after seconds without position","Ta ur erbjudanden efter sekunder utan position"],
+["Default 35 seconds. A driver whose phone sends no position for this long gets no offers and is not shown to riders. He stays online and is back the moment a position arrives.","Standard 35 sekunder. En förare vars telefon inte skickar någon position så här länge får inga erbjudanden och visas inte för resenärer. Föraren är kvar online och är med igen så fort en position kommer."],
+["Remind by push after seconds without position","Påminn med push efter sekunder utan position"],
+["Default 75 seconds. The driver gets one push, “You're still online — open Movera to keep getting rides”. Only once until his phone sends a position again. Must be later than leaving him out of offers.","Standard 75 sekunder. Föraren får en push: ”Du är fortfarande online – öppna Movera för att fortsätta få resor”. Bara en gång tills telefonen skickar en position igen. Måste vara senare än när föraren tas ur erbjudanden."],
+["Leave out of offers without position: must be 20 to 120 whole seconds.","Ta ur erbjudanden utan position: måste vara 20 till 120 hela sekunder."],
+["Remind by push without position: must be 40 to 300 whole seconds.","Påminn med push utan position: måste vara 40 till 300 hela sekunder."],
+["Remind by push without position: must be later than leaving the driver out of offers.","Påminn med push utan position: måste vara senare än när föraren tas ur erbjudanden."],
+[" · no position for under a minute"," · ingen position på under en minut"]]
