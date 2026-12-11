@@ -43,6 +43,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Payouts settings": ["live/LivePayoutSettings.tsx", "payments/PayoutParts.tsx", "pages/PayoutsPage.tsx"],
   "Safety, alerts and support settings": ["pages/SafetyPage.tsx", "alerts/SettingsView.tsx", "support/SupportSettings.tsx"],
   "Zones › Favourite areas": ["zones/ZoneAreasPanel.tsx"],
+  "Riders › Promotions": ["riders/promotions/BadgesLookTab.tsx"],
   "Rider promotions (not mounted yet)": ["riders/promotionForm/PromotionsEnabledSetting.tsx"],
 };
 

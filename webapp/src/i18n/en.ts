@@ -104,6 +104,7 @@ import { enC82BusyLabel } from "./en/c82-busy-label.ts";
 import { enC83MoveraMessages } from "./en/c83-movera-messages.ts";
 import { enC84LivePickupEta } from "./en/c84-live-pickup-eta.ts";
 import { enC85GuestBooking } from "./en/c85-guest-booking.ts";
+import { enC86CategoryBadge } from "./en/c86-category-badge.ts";
 import { enC88PromotionForm } from "./en/c88-promotion-form.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
 
@@ -217,6 +218,7 @@ export const en = {
   ...enC83MoveraMessages,
   ...enC84LivePickupEta,
   ...enC85GuestBooking,
+  ...enC86CategoryBadge,
   ...enC88PromotionForm,
 } as const;
 

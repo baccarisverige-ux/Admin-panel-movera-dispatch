@@ -1,0 +1,28 @@
+{
+  "_note": "Local copy of the C-1 contract fixture shape (contract 0.18.208, fixtures/category_badge.json; plan/JOB1-STEPS-S1.md C-1). Replaced by the contract copy when 0.18.208 merges.",
+  "quickPicks": ["#2563EB", "#111111", "#F2F2F2", "#16803D", "#C2410C", "#6D28D9", "#B91C1C", "#0F766E"],
+  "default": "#2563EB",
+  "maxChars": 24,
+  "serveSwitch": { "id": "pricing.category.badge.serve", "default": false },
+  "readyList": [
+    { "key": "recommended", "sv": "Rekommenderad", "en": "Recommended", "fr": "Recommandé" },
+    { "key": "faster", "sv": "Snabbare", "en": "Faster", "fr": "Plus rapide" },
+    { "key": "popular", "sv": "Populär", "en": "Popular", "fr": "Populaire" },
+    { "key": "new", "sv": "Ny", "en": "New", "fr": "Nouveau" },
+    { "key": "eco", "sv": "Miljövänlig", "en": "Eco", "fr": "Écologique" },
+    { "key": "quiet", "sv": "Tyst resa", "en": "Quiet ride", "fr": "Trajet calme" },
+    { "key": "spacious", "sv": "Extra plats", "en": "Extra room", "fr": "Plus de place" }
+  ],
+  "adminCategories": {
+    "categories": [
+      { "id": "economy", "label": "Movera", "line": { "sv": "Vardagsresa", "en": "Everyday ride", "fr": "Trajet du quotidien" }, "seats": 4, "builtIn": true, "sort": 1,
+        "badge": { "on": true, "always": true, "preset": "recommended", "text": { "sv": "Rekommenderad", "en": "Recommended", "fr": "Recommandé" }, "colour": "#2563EB" } },
+      { "id": "comfort", "label": "Comfort", "line": { "sv": "Nyare bilar, mer plats", "en": "Newer cars, more room", "fr": "Voitures récentes, plus de place" }, "seats": 4, "builtIn": true, "sort": 2 },
+      { "id": "priority", "label": "Priority", "line": { "sv": "Snabbast upphämtning", "en": "Fastest pickup", "fr": "Prise en charge la plus rapide" }, "seats": 4, "builtIn": true, "sort": 3,
+        "badge": { "on": true, "always": false, "preset": "faster", "text": { "sv": "Snabbare", "en": "Faster", "fr": "Plus rapide" }, "colour": "#2563EB" } },
+      { "id": "xl", "label": "Movera XL", "line": { "sv": "Upp till 6 platser", "en": "Up to 6 seats", "fr": "Jusqu'à 6 places" }, "seats": 6, "builtIn": true, "sort": 4,
+        "badge": { "on": false, "always": false, "text": { "sv": "Extra plats", "en": "Extra room", "fr": "Plus de place" }, "colour": "#EAB308" } },
+      { "id": "archived_van", "label": "Van", "line": { "sv": "Skåpbil", "en": "Van", "fr": "Fourgon" }, "seats": 2, "builtIn": false, "sort": 9, "archivedAt": "2026-10-01T10:00:00Z" }
+    ]
+  }
+}

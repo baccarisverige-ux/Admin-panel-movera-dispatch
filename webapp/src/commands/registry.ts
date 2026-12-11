@@ -189,6 +189,10 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.promo.view", label: "Promotions view", reason: false, permission: "settings.read" },
   { id: "admin.promo.voucher", label: "Save a voucher code", reason: true, permission: "settings.publish" },
   { id: "admin.promo.referral", label: "Save referral rewards", reason: true, permission: "settings.publish" },
+  // Job 1 A-3 (contract 0.18.208): Riders › Promotions › Badges & look.
+  { id: "admin.promo.badgeView", label: "Badges & look view", reason: false, permission: "settings.read" },
+  { id: "admin.promo.badgeSave", label: "Save a ride badge", reason: false, permission: "settings.publish" },
+  { id: "admin.promo.badgeServe", label: "Show ride badges in the rider app on or off", reason: false, permission: "settings.publish" },
   { id: "admin.promo.autoStop", label: "Turn auto-stop at budget on or off", reason: true, permission: "settings.publish" },
   { id: "admin.review.view", label: "Reviews view", reason: false, permission: "settings.read" },
   { id: "admin.review.rules", label: "Save review rules", reason: true, permission: "settings.publish" },
@@ -814,3 +818,6 @@ const BY_ID = new Map(COMMANDS.map((command) => [command.id, command]));
 export function commandById(id: string): ActionSpec | undefined {
   return BY_ID.get(id);
 }
+
+/** Job 1 A-3: the Badges & look serve switch, named for its confirm "!" (ConfirmInfo); its button is a plain screen button. */
+export const BADGE_SERVE_COMMAND = "admin.promo.badgeServe";
