@@ -90,4 +90,7 @@ export const enC87RiderGroups = {
   "Only admins see groups. No rider sees a change.": "Only admins see groups. No rider sees a change.",
   "It cannot be brought back: make a new group with the same rules.": "It cannot be brought back: make a new group with the same rules.",
   "Rider groups view": "Rider groups view",
+  // v0.18.213 held riders (the same words as Promotions › held riders, admin #445, c89-promotions-wire).
+  "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.": "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.",
+  "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.": "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.",
 };

@@ -3,7 +3,7 @@ import { tr } from "../../i18n/core.ts";
 import { currentLanguage } from "../../i18n";
 import { useLiveZoneList } from "../../live/LiveZones";
 import { zoneName, type ServerZone } from "../../zones/live";
-import { groupErrorText, groupPath, parsePreview, previewPath, RIDER_GROUPS_PATH, type GroupPreview, type RiderGroup } from "./api/riderGroups.ts";
+import { groupErrorText, groupPath, heldLines, parseGroup, parsePreview, previewPath, RIDER_GROUPS_PATH, type GroupPreview, type RiderGroup } from "./api/riderGroups.ts";
 import type { DemoZone, GroupsHttp } from "./api/riderGroupsDemo.ts";
 import { bodyOf, formOf, GroupFormView, type FormState } from "./GroupFormView";
 
@@ -29,6 +29,15 @@ export function GroupForm({ country, group, http, demoZones, onClose }: { countr
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
+  const [held, setHeld] = useState<string[]>([]);
+
+  // v0.18.213: the group's own read (GET /admin/rider-groups/{groupId}) carries heldByPromotions; the list does not.
+  useEffect(() => {
+    if (!group) return;
+    let alive = true;
+    client.json(groupPath(group.groupId)).then((answer) => { if (alive) setHeld(heldLines(parseGroup(answer)?.heldByPromotions)); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [group, client]);
 
   // The live "N riders match": asked 700 ms after the last change, only for a complete form (5 a minute per admin).
   useEffect(() => {
@@ -59,6 +68,6 @@ export function GroupForm({ country, group, http, demoZones, onClose }: { countr
     }
   }
 
-  return <GroupFormView form={form} zones={zones} currency={currency} preview={preview} previewNote={previewNote} menuOpen={menuOpen} error={error} busy={busy} isNew={group === null}
+  return <GroupFormView form={form} zones={zones} currency={currency} preview={preview} previewNote={previewNote} menuOpen={menuOpen} error={error} busy={busy} isNew={group === null} held={held}
     onChange={setForm} onMenu={setMenuOpen} onSave={() => void save()} onCancel={() => onClose("")} />;
 }

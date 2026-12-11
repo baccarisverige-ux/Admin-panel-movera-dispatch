@@ -43,7 +43,7 @@ for (const lang of ["en", "sv"] as const) {
     await expect(tabs).toHaveText(lang === "sv" ? ["Grupper", /Märken/] : ["Groups", "Badges & look"]);
     await expect(page.getByTestId("groups-table")).toBeVisible();
     const rows = page.getByTestId("groups-table").locator("tbody tr");
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(5);
     await expect(rows.locator("[data-testid=built-in]")).toHaveCount(3);
     await shot(page, `${lang}-01-list`, ".dx-page");
 
@@ -57,7 +57,16 @@ for (const lang of ["en", "sv"] as const) {
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await shot(page, `${lang}-05-archive-confirm`, '[role="alertdialog"]');
     await page.getByRole("alertdialog").locator('[data-command="admin.server.dialogCancel"]').click();
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(5);
+
+    // v0.18.213: a group a promotion uses shows who another promotion holds (the same words as Promotions).
+    await page.locator('tr[data-group="rgp_demo_night"] [data-command="admin.server.riderGroupEdit"]').click();
+    await expect(page.getByTestId("held-by-promotions")).toBeVisible();
+    await expect(page.getByTestId("preview-matches")).toBeVisible({ timeout: 5000 });
+    if (lang === "en") await expect(page.getByTestId("held-by-promotions")).toHaveText(/12 riders are already in promotion Winter 20%\. They'll join this one when Winter 20% ends/);
+    await shot(page, `${lang}-07-held-by-promotions`, '[data-testid="group-form"]');
+    await page.getByTestId("group-form").locator('[data-command="admin.server.dialogCancel"]').last().click();
+    await expect(rows).toHaveCount(5);
 
     // Edit the custom group: its rules, max 500, the live preview (more match than fit: full, the rest wait).
     await page.locator('tr[data-group="rgp_demo_gold"] [data-command="admin.server.riderGroupEdit"]').click();

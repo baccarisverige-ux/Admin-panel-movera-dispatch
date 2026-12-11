@@ -25,10 +25,13 @@ export type RiderGroup = {
   recount: { state: RecountState; startedAt?: string; ridersRead?: number };
   status: "active" | "archived";
   usedBy: { promotionId: string; name: string; active: boolean }[];
+  /** v0.18.213 (GET /admin/rider-groups/{groupId} only): other promotions that hold members of this group. Counts only. */
+  heldByPromotions?: HeldBy[];
   version: number;
   createdAt: string;
   updatedAt: string;
 };
+export type HeldBy = { promotionId: string; name: string; riders: number };
 export type Money = { amountMinor: number; currency: string };
 export type GroupPreview = {
   matches: number;
@@ -87,6 +90,7 @@ export function parseGroup(v: unknown): RiderGroup | null {
     recount: { state: (["idle", "requested", "running", "partial"].includes(String(recount.state)) ? recount.state : "idle") as RecountState, ...(typeof recount.startedAt === "string" ? { startedAt: recount.startedAt } : {}), ...(num(recount.ridersRead) !== null ? { ridersRead: num(recount.ridersRead)! } : {}) },
     status: v.status === "archived" ? "archived" : "active",
     usedBy: Array.isArray(v.usedBy) ? (v.usedBy as RiderGroup["usedBy"]) : [],
+    ...(Array.isArray(v.heldByPromotions) ? { heldByPromotions: (v.heldByPromotions as unknown[]).filter((h): h is HeldBy => isObj(h) && typeof h.promotionId === "string" && typeof h.name === "string" && num(h.riders) !== null && (h.riders as number) > 0) } : {}),
     version: num(v.version) ?? 1,
     createdAt: String(v.createdAt ?? ""),
     updatedAt: String(v.updatedAt ?? ""),
@@ -116,4 +120,14 @@ export function groupErrorText(error: unknown): string {
     case "version_mismatch": return tr("Someone changed this group. It was loaded again.");
     default: return error instanceof Error && error.message ? error.message : tr("Something failed.");
   }
+}
+
+/**
+ * v0.18.213 (contract.json#promotions.onePerRider.warningText; the same words as Promotions › held riders, admin #445):
+ * one line per other promotion that holds members of this group. Nothing is refused: they join when it ends.
+ */
+export function heldLines(held: readonly HeldBy[] | undefined): string[] {
+  return (held ?? []).map((h) => h.riders === 1
+    ? tr("1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.", [h.name])
+    : tr("{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.", [h.riders, h.name]));
 }

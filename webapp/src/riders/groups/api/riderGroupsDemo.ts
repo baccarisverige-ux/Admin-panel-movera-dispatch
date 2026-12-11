@@ -54,6 +54,11 @@ export function riderGroupsDemo(): GroupsHttp {
       groupId: "rgp_demo_gold", name: "Gold riders", country: "SE", maxRiders: 500, members: 500, waiting: 37,
       rules: [{ key: "rides", op: "gte", value: 20, periodDays: 30 }, { key: "money_spent", op: "gte", value: 150_000, periodDays: 30 }, { key: "rating", op: "gte", value: 4.5 }] as GroupRule[],
     }),
+    group({
+      groupId: "rgp_demo_night", name: "Night riders", country: "SE", members: 640,
+      rules: [{ key: "night_rides", op: "gte", value: 4, periodDays: 30 }] as GroupRule[],
+      usedBy: [{ promotionId: "prm_demo_night", name: "Night 15%", active: true }],
+    }),
   ];
   let settings: GroupSettings = { nightlyRecountOn: false, recountHourLocal: 3, runSeconds: 60, version: 1 };
   let next = 1;
@@ -78,7 +83,9 @@ export function riderGroupsDemo(): GroupsHttp {
         return copy<T>({ items: groups.filter((g) => (g.country === null || g.country === country) && (all || g.status === "active")) });
       }
       if (/\/riders\?/.test(path)) return copy<T>({ items: [], nextCursor: null });
-      return copy<T>(find(path));
+      const one = find(path);
+      // v0.18.213: the single read carries heldByPromotions (the demo's night group: 12 members held by another promotion).
+      return copy<T>({ ...one, heldByPromotions: one.groupId === "rgp_demo_night" ? [{ promotionId: "prm_demo_winter", name: "Winter 20%", riders: 12 }] : [] });
     },
     post: async <T,>(path: string, body?: unknown) => {
       const b = (body ?? {}) as { name?: string; country?: string; rules?: GroupRule[]; maxRiders?: number | null };
@@ -114,6 +121,8 @@ export function riderGroupsDemo(): GroupsHttp {
       const g = find(path);
       writable(g);
       const b = body as { expectedVersion: number; name?: string; rules?: GroupRule[]; maxRiders?: number | null };
+      const using = g.usedBy.filter((u) => u.active).map((u) => u.name);
+      if (using.length && (b.rules || b.maxRiders !== undefined)) throw conflict("group_in_use", "Used by an active promotion.", using);
       if (b.expectedVersion !== g.version) throw new ApiError(409, "Changed.", { code: "version_mismatch" });
       Object.assign(g, { ...(b.name !== undefined ? { name: b.name } : {}), ...(b.rules ? { rules: b.rules, recount: { state: "requested" } } : {}), ...(b.maxRiders !== undefined ? { maxRiders: b.maxRiders } : {}), version: g.version + 1, updatedAt: new Date().toISOString() });
       return copy<T>(g);
