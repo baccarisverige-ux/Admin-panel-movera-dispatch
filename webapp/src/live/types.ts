@@ -368,6 +368,8 @@ export type Rider = {
   deletionRequestedAt?: string;
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own PIN choice. */
   safety?: { pinAlways: boolean };
+  /** v0.18.208 (job 1 section J): Personal | Business saved on the account (default personal). */
+  rideProfile?: "personal" | "business";
 };
 
 /** GET /admin/payments (PaymentIntent; the cash week adds cashCollected and walletApplied). */

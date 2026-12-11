@@ -6,6 +6,17 @@ import type { FixtureGroup } from "./fixtures.ts";
  * max per ride, lowered by max riders and the voucher's uses in total, then capped by the total budget. Everyone has
  * no known reach: the budget is the worst case (and is required, P7).
  */
+/**
+ * Owner rule "Movera never pays from its own pocket": per ride the discount is the smallest of percent x fare, the
+ * promotion's max discount per ride, and Movera's commission on that ride (the server enforces it). The sample price
+ * of the phone preview: no discount at all until the required max per ride is typed; never above it. `commissionMinor`
+ * is given when known (the preview has no real ride, so it shows the percent and the cap only).
+ */
+export function sampleDiscountMinor(discount: PromotionDraft["discount"], fareMinor: number, commissionMinor?: number): number {
+  const cap = discount.maxPerRideMinor;
+  if (!(discount.percent > 0) || cap === null || !(cap > 0) || fareMinor < discount.minFareMinor) return 0;
+  return Math.max(0, Math.min(Math.round((fareMinor * discount.percent) / 100), cap, commissionMinor ?? Infinity));
+}
 export type WorstCase = { reach: number | null; rides: number | null; uncappedMinor: number | null; worstMinor: number | null; cappedByBudget: boolean };
 
 export function reachOf(draft: PromotionDraft, groups: readonly FixtureGroup[]): number | null {

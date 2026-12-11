@@ -4,7 +4,7 @@ import { en } from "../../i18n/en.ts";
 import { fr } from "../../i18n/fr.ts";
 import { sv } from "../../i18n/sv.ts";
 import { FORM_STEPS, LOOK_DEFAULTS, newPromotionDraft, saveProblems, startProblems, type PromotionDraft } from "./model.ts";
-import { worstCaseCost } from "./WorstCaseCost.ts";
+import { sampleDiscountMinor, worstCaseCost } from "./WorstCaseCost.ts";
 import { contrastRatio, textColourOn } from "./contrast.ts";
 import { promoRoleOf, promoCan, auditEntry } from "./roles.ts";
 import { promotionsEnabledIn, withPromotionsEnabled, PROMOTIONS_SETTING_ID } from "./countrySetting.ts";
@@ -26,13 +26,14 @@ const filled = (over: Partial<PromotionDraft> = {}): PromotionDraft => ({
   discount: { percent: 20, maxPerRideMinor: 4_000, minFareMinor: 0, rideTypes: ["movera", "comfort"] },
   limits: { ridesPerRider: 2, totalBudgetMinor: 5_000_000, maxRiders: null, minDistanceKm: 1 },
   dates: { start: "2026-12-15", end: "2027-01-15" },
+  cardId: "pcd_placeholder",
   ...over,
 });
 
-test("steps_1_to_8_order: Name, Who, Discount, Limits, Dates, Look, Code, Home screen, then Review", () => {
-  assert.deepEqual(FORM_STEPS.map((s) => s.id), ["name", "who", "discount", "limits", "dates", "look", "code", "home", "review"]);
-  assert.deepEqual(FORM_STEPS.map((s) => s.label), ["Name", "Who", "Discount", "Limits", "Dates", "Look", "Code", "Home screen", "Review"]);
-  assert.deepEqual(FORM_STEPS.slice(0, 8).map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8]);
+test("steps_order: Name, Who, Discount, Limits, Dates, Look, Home card (owner addition), Code, Home screen, then Review", () => {
+  assert.deepEqual(FORM_STEPS.map((s) => s.id), ["name", "who", "discount", "limits", "dates", "look", "card", "code", "home", "review"]);
+  assert.deepEqual(FORM_STEPS.map((s) => s.label), ["Name", "Who", "Discount", "Limits", "Dates", "Look", "Home card", "Code", "Home screen", "Review"]);
+  assert.deepEqual(FORM_STEPS.slice(0, 9).map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
 test("review_worst_case_cost: riders x rides x cap, capped by the budget (mockup: 1 240 x 2 x 40 kr = 99 200 kr, budget 50 000 kr)", () => {
@@ -51,6 +52,27 @@ test("review_worst_case_cost: riders x rides x cap, capped by the budget (mockup
   assert.deepEqual([everyone.reach, everyone.worstMinor, everyone.cappedByBudget], [null, 5_000_000, true]);
 });
 
+test("home_card_required: a promotion cannot be saved without its Home card", () => {
+  assert.deepEqual(saveProblems(filled({ cardId: null })).map((p) => p.field), ["card.cardId"]);
+  assert.deepEqual(saveProblems(filled()), []);
+});
+test("never_from_own_pocket: max discount per ride is required; the discount is min(percent x fare, max per ride, commission)", () => {
+  const d = (over: Partial<PromotionDraft["discount"]> = {}) => ({ percent: 20, maxPerRideMinor: 4_000, minFareMinor: 0, rideTypes: ["movera"], ...over });
+  assert.equal(sampleDiscountMinor(d(), 18_900), 3_780, "20% of 189 kr is under the 40 kr max");
+  assert.equal(sampleDiscountMinor(d({ percent: 50 }), 18_900), 4_000, "never above the max per ride");
+  assert.equal(sampleDiscountMinor(d({ percent: 50 }), 18_900, 2_500), 2_500, "never above Movera's commission on the ride");
+  assert.equal(sampleDiscountMinor(d({ maxPerRideMinor: null }), 18_900), 0, "no discount shown until the required max is typed");
+  assert.equal(sampleDiscountMinor(d({ maxPerRideMinor: 0 }), 18_900), 0);
+  assert.equal(sampleDiscountMinor(d({ minFareMinor: 20_000 }), 18_900), 0, "under the min fare");
+  for (const cap of [null, 0, -5, 1.5]) {
+    const problem = saveProblems(filled({ discount: d({ maxPerRideMinor: cap }) })).find((p) => p.field === "discount.maxPerRideMinor");
+    assert.equal(problem?.message, "Max discount per ride is required: type an amount above 0.", String(cap));
+  }
+  for (const key of ["Max discount per ride (required)", "Max discount per ride is required: type an amount above 0.", "Never more than {0} per ride, and never more than Movera's commission on the ride.", "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower."]) {
+    assert.ok(Object.hasOwn(en, key), key);
+    assert.ok((sv as Record<string, string>)[key] !== key && (fr as Record<string, string>)[key] !== key, key);
+  }
+});
 test("everyone_no_budget_blocked: Everyone without a total budget cannot be saved", () => {
   const draft = filled({ who: { kind: "everyone" }, limits: { ridesPerRider: 2, totalBudgetMinor: null, maxRiders: null, minDistanceKm: 1 } });
   assert.ok(saveProblems(draft).some((p) => p.field === "limits.totalBudgetMinor" && /Everyone/.test(p.message)));

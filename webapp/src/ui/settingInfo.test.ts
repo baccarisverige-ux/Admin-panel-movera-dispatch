@@ -43,7 +43,8 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Payouts settings": ["live/LivePayoutSettings.tsx", "payments/PayoutParts.tsx", "pages/PayoutsPage.tsx"],
   "Safety, alerts and support settings": ["pages/SafetyPage.tsx", "alerts/SettingsView.tsx", "support/SupportSettings.tsx"],
   "Zones › Favourite areas": ["zones/ZoneAreasPanel.tsx"],
-  "Rider promotions (not mounted yet)": ["riders/promotionForm/PromotionsEnabledSetting.tsx"],
+  "Riders › Promotions": ["riders/promotions/BadgesLookTab.tsx"],
+  "Settings › Promotions in this country": ["riders/promotionForm/PromotionsEnabledSetting.tsx", "config/PromotionsCountryPanel.tsx"],
 };
 
 /** Areas whose "i" is not attached yet (the record lists them). The inventory test prints them; it does not fail on them. */

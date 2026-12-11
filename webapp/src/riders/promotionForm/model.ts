@@ -29,11 +29,13 @@ export type PromotionDraft = {
   code: VoucherCode;
   /** P13: Home screen switch + each design on / off (media from the Home cards uploader). */
   home: { show: boolean; designs: HomeDesign[] };
+  /** Owner addition: the Home card (the picture inside the tab on the rider's Home), picked from the card library. Required. */
+  cardId: string | null;
 };
 
 export const LOOK_DEFAULTS = { band: "#111111", priceTag: "#2563EB" } as const;
 
-export type StepId = "name" | "who" | "discount" | "limits" | "dates" | "look" | "code" | "home" | "review";
+export type StepId = "name" | "who" | "discount" | "limits" | "dates" | "look" | "card" | "code" | "home" | "review";
 export const FORM_STEPS: readonly { id: StepId; number: number; label: string }[] = [
   { id: "name", number: 1, label: "Name" },
   { id: "who", number: 2, label: "Who" },
@@ -41,9 +43,10 @@ export const FORM_STEPS: readonly { id: StepId; number: number; label: string }[
   { id: "limits", number: 4, label: "Limits" },
   { id: "dates", number: 5, label: "Dates" },
   { id: "look", number: 6, label: "Look" },
-  { id: "code", number: 7, label: "Code" },
-  { id: "home", number: 8, label: "Home screen" },
-  { id: "review", number: 9, label: "Review" },
+  { id: "card", number: 7, label: "Home card" },
+  { id: "code", number: 8, label: "Code" },
+  { id: "home", number: 9, label: "Home screen" },
+  { id: "review", number: 10, label: "Review" },
 ];
 
 const empty = (): Languages => ({ en: "", sv: "", fr: "" });
@@ -61,6 +64,7 @@ export function newPromotionDraft(country: MarketId): PromotionDraft {
     look: { ...LOOK_DEFAULTS },
     code: { type: "none" },
     home: { show: false, designs: [] },
+    cardId: null,
   };
 }
 
@@ -75,7 +79,7 @@ export function saveProblems(d: PromotionDraft): Problem[] {
   if (d.who.kind === "group" && !d.who.groupId) out.push({ field: "who.groupId", message: "Choose a group." });
   if (d.who.kind === "picked" && d.who.riderIds.length === 0) out.push({ field: "who.riderIds", message: "Pick at least one rider." });
   if (!Number.isInteger(d.discount.percent) || d.discount.percent < 1 || d.discount.percent > 100) out.push({ field: "discount.percent", message: "Percent must be a whole number from 1 to 100." });
-  if (!whole(d.discount.maxPerRideMinor)) out.push({ field: "discount.maxPerRideMinor", message: "Max per ride is required." });
+  if (!whole(d.discount.maxPerRideMinor)) out.push({ field: "discount.maxPerRideMinor", message: "Max discount per ride is required: type an amount above 0." });
   if (!(d.discount.minFareMinor >= 0)) out.push({ field: "discount.minFareMinor", message: "Min fare cannot be below 0." });
   if (d.discount.rideTypes.length === 0) out.push({ field: "discount.rideTypes", message: "Choose at least one ride type." });
   if (!whole(d.limits.ridesPerRider)) out.push({ field: "limits.ridesPerRider", message: "Rides per rider is required." });
@@ -87,6 +91,8 @@ export function saveProblems(d: PromotionDraft): Problem[] {
   if (d.dates.start && d.dates.end && d.dates.end < d.dates.start) out.push({ field: "dates.end", message: "The end is before the start." });
   if (d.code.type === "shared") out.push(...codeProblems(d.code.code, []).map((p) => ({ ...p, field: "code.code" })));
   out.push(...voucherUsesProblems(d.code));
+  // Owner addition: a promotion cannot be saved without its Home card.
+  if (!d.cardId) out.push({ field: "card.cardId", message: "Choose a Home card." });
   return out;
 }
 

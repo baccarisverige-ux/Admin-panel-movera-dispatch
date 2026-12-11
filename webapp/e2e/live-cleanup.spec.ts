@@ -94,6 +94,16 @@ test("live: no demo data (bonuses, bonus areas, promotions, rider sessions) and 
   await expect(page.getByLabel("Rider iOS minimum")).toHaveCount(0);
 });
 
+/**
+ * The hidden page is the demo Growth › Promotions page at /promotions (nav.ts LIVE_HIDDEN_PAGES "promotions"). The real
+ * Riders › Promotions page at /riders/promotions (jobs 1 and b4) is shown on live and has its menu link, so a link
+ * whose address merely contains "/promotions" is fine only when it is that page.
+ */
+async function promotionLinks(page: Page): Promise<string[]> {
+  const paths = await page.locator('a[href*="/promotions"]').evaluateAll((nodes) => nodes.map((node) => new URL((node as HTMLAnchorElement).href).pathname));
+  return [...new Set(paths)];
+}
+
 test("live: no link leads to the hidden Promotions page (Dashboard quick action, Settings 'set elsewhere')", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -102,12 +112,13 @@ test("live: no link leads to the hidden Promotions page (Dashboard quick action,
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 2, name: "Dashboard" })).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(1000);
-  await expect(page.locator('a[href*="/promotions"]')).toHaveCount(0);
+  // Only the menu link of the real page; nothing to the hidden /promotions.
+  expect(await promotionLinks(page)).toEqual(["/riders/promotions"]);
   await expect(page.getByText("Create promo")).toHaveCount(0);
   await page.goto("/settings?tab=elsewhere");
   await expect(page.getByRole("heading", { name: "Settings" }).first()).toBeVisible();
   await expect(page.getByText("Payout schedule").first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('a[href*="/promotions"]')).toHaveCount(0);
+  expect(await promotionLinks(page)).toEqual(["/riders/promotions"]);
   await expect(page.locator('a[href*="view=promotions"]')).toHaveCount(0);
 });
 

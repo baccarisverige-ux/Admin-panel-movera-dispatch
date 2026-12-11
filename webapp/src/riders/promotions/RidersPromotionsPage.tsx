@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { tr } from "../../i18n";
+import { can } from "../../auth/permissions";
+import { useSession } from "../../auth/SessionContext";
+import { useLiveSessionMaybe } from "../../live/LiveSessionContext";
+import { readDraft, standardKey } from "../../live/configDocs";
+import { useMarketScope } from "../../markets/useMarketScope";
+import { useRecords } from "../../api/hooks";
+import type { BadgeHttp } from "../../api/categoryBadge";
+import { cardSrc, type PromotionCard, type PromotionsHttp } from "../../api/promotions";
+import { promotionsDemo } from "../../api/promotionsDemo";
+import { promotionsEnabledIn } from "../promotionForm/countrySetting";
+import { FIXTURE_RIDE_TYPES } from "../promotionForm/fixtures";
+import { promoRoleOf, promoCan } from "../promotionForm/roles";
+import { badgeTabAccess } from "./badgeLook";
+import { BadgesLookTab } from "./BadgesLookTab";
+import { CardsLibraryTab } from "./CardsLibraryTab";
+import { PromotionsTab } from "./PromotionsTab";
+import { promoRoleOfPermissions } from "./promotionWire";
+import fixture from "./categoryBadge.fixture.json";
+import "../../styles/badgesLook.css";
+
+/** Demo build (no live server): the C-1 fixture in memory, so the tab can be seen and tried. */
+function demoHttp(): BadgeHttp {
+  const book = structuredClone(fixture.adminCategories) as { categories: Array<{ id: string; badge?: unknown }> };
+  const settings: Record<string, unknown> = {};
+  return {
+    json: async <T,>(path: string) => (path === "/admin/categories" ? book : { value: settings[path] ?? false }) as T,
+    put: async <T,>(path: string, body: unknown) => {
+      const m = /^\/admin\/categories\/([^/]+)\/badge$/.exec(path);
+      if (m) { const c = book.categories.find((x) => x.id === decodeURIComponent(m[1]!)); if (c) c.badge = body; return c as T; }
+      settings[path] = (body as { value: unknown }).value;
+      return body as T;
+    },
+  };
+}
+
+type TabId = "badges" | "promotions" | "cards";
+const TABS: readonly TabId[] = ["promotions", "cards", "badges"];
+
+/**
+ * Riders › Promotions (job 1 A-3, owner decision: tabs Groups / Promotions / Badges & look / Results). Tabs here:
+ * Promotions (b4: list, form, actions, results per promotion), Cards (owner addition: the Home card library) and
+ * Badges & look (job 1). The page opens on Badges & look as before; ?tab=promotions or ?tab=cards opens the others.
+ * Badges: hidden without settings.read, edits need settings.publish. Promotions and Cards: riders.read to see,
+ * riders.promotions to edit, riders.promotions.start for Start / Pause / End / budget.
+ */
+export function RidersPromotionsPage() {
+  const { agent } = useSession();
+  const live = useLiveSessionMaybe();
+  const { market } = useMarketScope();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  const tab: TabId = TABS.includes(asked as TabId) ? (asked as TabId) : "badges";
+  const http = useMemo<BadgeHttp>(() => (live ? live.client : demoHttp()), [live]);
+  const access = agent ? badgeTabAccess(agent.role) : { visible: false, canEdit: false };
+  const canEdit = live ? live.can("settings.publish") : access.canEdit;
+  const visible = live ? live.can("settings.read") || canEdit : access.visible;
+
+  const promoHttp = useMemo<PromotionsHttp>(() => {
+    if (!live) return promotionsDemo().http;
+    const client = live.client;
+    return { json: (path) => client.json(path), put: (path, body) => client.put(path, body), post: (path, body) => client.post(path, body), upload: (path, form) => client.json(path, { method: "POST", body: form }) };
+  }, [live]);
+  const role = live ? promoRoleOfPermissions(live.can) : promoRoleOf(agent?.role);
+  const promoVisible = live ? live.can("riders.read") || role !== "none" : Boolean(agent && (can(agent.role, "riders.read") || role !== "none"));
+  const origin = live?.client.baseUrl ?? "";
+  const srcOf = useMemo(() => (card: PromotionCard) => cardSrc(card, origin), [origin]);
+
+  // The country switch promotions.enabled of the country chosen at the top (default OFF). null = not read (yet).
+  const [countryOn, setCountryOn] = useState<boolean | null>(null);
+  const country = market.id;
+  useEffect(() => {
+    let alive = true;
+    setCountryOn(null);
+    if (!live) setCountryOn(promotionsDemo().rulesOf(country).promotions.enabled);
+    else readDraft(live.client, "country_rules", standardKey(country)).then((draft) => alive && setCountryOn(promotionsEnabledIn(draft?.document))).catch(() => undefined);
+    return () => { alive = false; };
+  }, [live, country, tab]);
+
+  // The ride types of the form: the server's categories (live), the sample ones (demo).
+  const [rideTypes, setRideTypes] = useState<readonly { id: string; name: string }[]>(live ? [] : FIXTURE_RIDE_TYPES);
+  useEffect(() => {
+    if (!live || tab !== "promotions") return;
+    let alive = true;
+    live.client.json<{ categories: Array<{ id: string; label: string; archivedAt?: string }> }>("/admin/categories")
+      .then((book) => alive && setRideTypes(book.categories.filter((c) => !c.archivedAt).map((c) => ({ id: c.id, name: c.label }))))
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [live, tab]);
+  const ridersQuery = useRecords("riders", null, { enabled: tab === "promotions" && promoVisible });
+  const riders = useMemo(() => (ridersQuery.data ?? []).map((r) => ({ id: r.id, name: r.name || r.id })), [ridersQuery.data]);
+
+  const open = (id: TabId) => setParams((now) => { const next = new URLSearchParams(now); next.set("tab", id); return next; });
+  const noAccess = <p role="alert">{tr("You do not have access to this page.")}</p>;
+  return (
+    <div className="dx-page bl-page">
+      <header className="dx-head"><h2>{tr("Riders")}</h2></header>
+      <div className="dash-tabs dx-views" role="tablist" aria-label={tr("Rider promotions")}>
+        <button data-command="admin.promo.view" type="button" role="tab" aria-selected={tab === "promotions"} className={tab === "promotions" ? "active" : undefined} onClick={() => open("promotions")}>{tr("Promotions")}</button>
+        <button data-command="admin.promo.view" type="button" role="tab" aria-selected={tab === "cards"} className={tab === "cards" ? "active" : undefined} onClick={() => open("cards")}>{tr("Cards")}</button>
+        <button data-command="admin.promo.badgeView" type="button" role="tab" aria-selected={tab === "badges"} className={tab === "badges" ? "active" : undefined} onClick={() => open("badges")}>{tr("Badges & look")}</button>
+      </div>
+      {tab === "badges" ? (visible ? <BadgesLookTab http={http} canEdit={canEdit} /> : noAccess) : null}
+      {tab === "promotions" ? (promoVisible ? <PromotionsTab http={promoHttp} live={Boolean(live)} role={role} market={market} countryOn={countryOn} rideTypes={rideTypes} riders={riders} cardSrc={srcOf} /> : noAccess) : null}
+      {tab === "cards" ? (promoVisible ? <CardsLibraryTab http={promoHttp} canEdit={promoCan(role, "saveDraft")} src={srcOf} /> : noAccess) : null}
+    </div>
+  );
+}
