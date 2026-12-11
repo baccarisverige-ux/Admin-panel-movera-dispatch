@@ -5,15 +5,24 @@ import { Modal } from "../../ui/Modal";
 import { formatCurrencyMoney, type Market } from "../../markets/markets.ts";
 import type { Promotion } from "../../api/promotions.ts";
 import { budgetProblem, nameOf } from "./promotionWire.ts";
+import { OverlapPanel } from "../promotionForm/OverlapPanel.tsx";
+import type { PromotionOverlap } from "../../api/promotionOverlap.ts";
 
 /**
  * The confirm step of Start, Pause, End and Change budget. Each says in plain words what happens, who it affects and
  * how to take it back; the "!" opens the full explanation. The server's refusal (`failure`) shows in the dialog.
  */
 export type DialogAction = "start" | "pause" | "end" | "budget";
-type Props = { action: DialogAction; promotion: Promotion; countryName: string; busy: boolean; failure: string; onClose: () => void; onConfirm: (budgetMinor?: number) => void };
+type Props = {
+  action: DialogAction; promotion: Promotion; countryName: string; busy: boolean; failure: string; onClose: () => void; onConfirm: (budgetMinor?: number) => void;
+  /** Start only (owner hard rule, one promotion per rider at a time): the overlaps seen in the list, or the server's 409. Start is blocked while there is one. */
+  overlaps?: readonly PromotionOverlap[];
+  riders?: readonly { id: string; name: string }[];
+  onOpenPromotion?: (promotionId: string) => void;
+};
 
-export function PromotionActionDialog({ action, promotion, countryName, busy, failure, onClose, onConfirm }: Props) {
+export function PromotionActionDialog({ action, promotion, countryName, busy, failure, onClose, onConfirm, overlaps = [], riders, onOpenPromotion }: Props) {
+  const blocked = action === "start" && overlaps.length > 0;
   const digits = promotion.currency === "TND" ? 3 : 2;
   const scale = 10 ** digits;
   const [budget, setBudget] = useState<string>(String(promotion.budget.amountMinor / scale));
@@ -60,12 +69,13 @@ export function PromotionActionDialog({ action, promotion, countryName, busy, fa
           undo={undo}
           command={action === "end" ? "admin.riders.promoStop" : action === "budget" ? "admin.riders.promoEdit" : "admin.riders.promoToggle"}
         />
-        {failure ? <p className="pf-error" role="alert" data-testid="promotion-dialog-failure">{failure}</p> : null}
+        {blocked ? <OverlapPanel overlaps={overlaps} riders={riders} onOpen={onOpenPromotion} /> : null}
+        {failure && !blocked ? <p className="pf-error" role="alert" data-testid="promotion-dialog-failure">{failure}</p> : null}
         <div className="actions">
           <button type="button" data-command="admin.confirm.cancel" className="secondary-btn" onClick={onClose}>{tr("Cancel")}</button>
           {action === "budget" ? <button type="button" data-command="admin.riders.promoEdit" className="primary-btn" disabled={busy || problem !== null} onClick={() => onConfirm(budgetMinor ?? undefined)}>{label}</button> : null}
           {action === "end" ? <button type="button" data-command="admin.riders.promoStop" className="primary-btn" disabled={busy} onClick={() => onConfirm()}>{label}</button> : null}
-          {action === "start" || action === "pause" ? <button type="button" data-command="admin.riders.promoToggle" className="primary-btn" disabled={busy} onClick={() => onConfirm()}>{label}</button> : null}
+          {action === "start" || action === "pause" ? <button type="button" data-command="admin.riders.promoToggle" className="primary-btn" disabled={busy || blocked} onClick={() => onConfirm()}>{label}</button> : null}
         </div>
       </div>
     </Modal>

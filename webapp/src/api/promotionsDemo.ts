@@ -1,4 +1,5 @@
 import { ApiError } from "./httpClient.ts";
+import { OVERLAP_REASON, overlapDetails, overlapsOf } from "./promotionOverlap.ts";
 import { cardProblems, type Promotion, type PromotionCard, type PromotionInput, type PromotionResults, type PromotionsHttp, type PromotionStatus } from "./promotions.ts";
 
 /**
@@ -18,8 +19,8 @@ export type PromotionsDemoStore = {
 /** What may change once a promotion has started (running or paused). Everything else is locked. */
 export const FREE_AFTER_START: readonly (keyof PromotionInput)[] = ["names", "texts", "endsLocal", "bandColour", "tagColour", "showOnHome", "designs"];
 
-const refuse = (status: number, reason: string, code?: string): never => {
-  throw new ApiError(status, reason, { reason, ...(code ? { code: code as never } : {}) });
+const refuse = (status: number, reason: string, code?: string, details?: string[]): never => {
+  throw new ApiError(status, reason, { reason, ...(code ? { code: code as never } : {}), ...(details ? { details } : {}) });
 };
 const money = (amountMinor: number, currency: string) => ({ amountMinor, currency });
 const LANGS = ["sv", "en", "fr"] as const;
@@ -107,13 +108,16 @@ const SE = { country: "SE", currency: "SEK", timeZone: "Europe/Stockholm" } as c
 const three = (sv: string, en: string, fr: string) => ({ sv, en, fr });
 /** Demo rows only (no real rider, code or person): one promotion of each status, newest first. */
 const SEED: readonly [id: string, input: PromotionInput, extra: SeedExtra][] = [
-  ["P-SPRING", { ...SE, names: { en: "Spring comeback" }, texts: {}, audience: "picked", pickedRiderIds: ["R1", "R2", "R3"], percentOff: 15, capMinor: 3_000, categoryIds: ["movera"], ridesPerRider: 1, budgetMinor: 1_000_000, minDistanceMeters: 1_000, startsLocal: "2027-03-01T00:00", endsLocal: "2027-03-31T23:59" },
+  ["P-SPRING", { ...SE, names: { en: "Spring comeback" }, texts: {}, audience: "picked", pickedRiderIds: ["R0001", "R0002", "R0003"], percentOff: 15, capMinor: 3_000, categoryIds: ["movera"], ridesPerRider: 1, budgetMinor: 1_000_000, minDistanceMeters: 1_000, startsLocal: "2027-03-01T00:00", endsLocal: "2027-03-31T23:59" },
+    { status: "draft" }],
+  // Made before Winter welcome was started: it shares two riders and its dates with it, so Start is refused (overlap).
+  ["P-NEWYEAR", { ...SE, names: three("Nyårsresor", "New Year rides", "Courses du Nouvel An"), texts: three("25 % rabatt runt nyår", "25% off around New Year", "25 % autour du Nouvel An"), audience: "picked", pickedRiderIds: ["R0002", "R0003"], percentOff: 25, capMinor: 5_000, categoryIds: ["movera"], ridesPerRider: 1, budgetMinor: 600_000, minDistanceMeters: 1_000, startsLocal: "2026-12-27T00:00", endsLocal: "2027-01-05T23:59", cardId: "pcd_placeholder" },
     { status: "draft" }],
   ["P-WINTER", { ...SE, names: three("Vintervälkomst", "Winter welcome", "Bienvenue d'hiver"), texts: three("20 % rabatt på dina 2 första resor", "20% off your first 2 rides", "20 % sur vos 2 premières courses"), audience: "everyone", percentOff: 20, capMinor: 4_000, categoryIds: ["movera", "comfort"], ridesPerRider: 2, budgetMinor: 5_000_000, minDistanceMeters: 1_000, startsLocal: "2026-12-01T00:00", endsLocal: "2027-01-15T23:59", cardId: "pcd_placeholder", showOnHome: true, designs: [{ mediaId: "m-snow", enabled: true, descriptions: three("Snö i staden", "Snow in the city", "Neige en ville") }] },
     { status: "running", paidMinor: 1_894_000, heldMinor: 40_000, results: { rides: 688, riders: 412, ridersReached: 1_240, ridersWaiting: 0 } }],
-  ["P-AIRPORT", { ...SE, names: three("Flygplatsveckor", "Airport weeks", "Semaines aéroport"), texts: three("10 % rabatt till flygplatsen", "10% off to the airport", "10 % vers l'aéroport"), audience: "everyone", percentOff: 10, capMinor: 5_000, categoryIds: [], ridesPerRider: 3, budgetMinor: 2_000_000, minDistanceMeters: 5_000, startsLocal: "2026-11-15T00:00", endsLocal: "2026-12-31T23:59", cardId: "pcd_placeholder" },
+  ["P-AIRPORT", { ...SE, names: three("Flygplatsveckor", "Airport weeks", "Semaines aéroport"), texts: three("10 % rabatt till flygplatsen", "10% off to the airport", "10 % vers l'aéroport"), audience: "everyone", percentOff: 10, capMinor: 5_000, categoryIds: [], ridesPerRider: 3, budgetMinor: 2_000_000, minDistanceMeters: 5_000, startsLocal: "2026-10-20T00:00", endsLocal: "2026-11-30T23:59", cardId: "pcd_placeholder" },
     { status: "paused", pausedReason: "budget", paidMinor: 2_000_000, results: { rides: 431, riders: 298, ridersReached: 298, ridersWaiting: 57 } }],
-  ["P-AUTUMN", { ...SE, names: three("Höstresor", "Autumn rides", "Courses d'automne"), texts: three("15 % rabatt i oktober", "15% off in October", "15 % en octobre"), audience: "picked", pickedRiderIds: ["R4", "R5"], percentOff: 15, capMinor: 3_000, categoryIds: ["movera"], ridesPerRider: 2, budgetMinor: 800_000, minDistanceMeters: 1_000, startsLocal: "2026-10-01T00:00", endsLocal: "2026-10-31T23:59", cardId: "pcd_placeholder" },
+  ["P-AUTUMN", { ...SE, names: three("Höstresor", "Autumn rides", "Courses d'automne"), texts: three("15 % rabatt i oktober", "15% off in October", "15 % en octobre"), audience: "picked", pickedRiderIds: ["R0004", "R0005"], percentOff: 15, capMinor: 3_000, categoryIds: ["movera"], ridesPerRider: 2, budgetMinor: 800_000, minDistanceMeters: 1_000, startsLocal: "2026-10-01T00:00", endsLocal: "2026-10-31T23:59", cardId: "pcd_placeholder" },
     { status: "ended", paidMinor: 612_000, results: { rides: 204, riders: 2, ridersReached: 2, ridersWaiting: 0 } }],
 ];
 
@@ -139,6 +143,11 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
   const put = (p: Promotion): Promotion => {
     rows[rows.findIndex((x) => x.promotionId === p.promotionId)] = p;
     return structuredClone(p);
+  };
+  /** Owner hard rule: a rider is in one promotion at a time. Refused like the server, naming the others and the riders. */
+  const checkOverlap = (p: Promotion) => {
+    const found = overlapsOf(p, rows);
+    if (found.length) refuse(409, OVERLAP_REASON, undefined, overlapDetails(found));
   };
   const checkVersion = (p: Promotion, expected: unknown) => {
     if (expected !== p.version) refuse(409, "promotion_changed", "version_mismatch");
@@ -175,7 +184,9 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
     },
     post: async <T,>(path: string, body?: unknown) => {
       if (path === "/admin/promotions") {
-        const p = build(body as PromotionInput, null, `P-${String(next++).padStart(3, "0")}`, now(), cards);
+        const p = build(body as PromotionInput, null, `P-${String(next).padStart(3, "0")}`, now(), cards);
+        checkOverlap(p);
+        next += 1;
         rows.unshift(p);
         return structuredClone(p) as T;
       }
@@ -191,6 +202,7 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
         if (!p.cardId) refuse(400, "card_required");
         if (LANGS.some((l) => !p.names[l]?.trim() || !p.texts[l]?.trim())) refuse(400, "three_languages_required");
         if (p.budgetUsed.amountMinor >= p.budget.amountMinor) refuse(409, "budget_used");
+        checkOverlap(p);
         return put({ ...p, status: "running", pausedReason: null, version: p.version + 1, updatedAt: now() }) as T;
       }
       if (step === "pause") {
@@ -246,6 +258,7 @@ export function createPromotionsDemo(options: { seed?: boolean; now?: () => stri
           if (!FREE_AFTER_START.includes(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])) refuse(409, "promotion_locked_field");
         }
       }
+      checkOverlap(built);
       return put(built) as T;
     },
   };

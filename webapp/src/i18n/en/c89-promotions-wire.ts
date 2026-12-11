@@ -105,4 +105,8 @@ export const enC89PromotionsWire = {
   "Type the max discount per ride. Movera never pays more than its commission on the ride.": "Type the max discount per ride. Movera never pays more than its commission on the ride.",
   "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.": "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.",
   "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.": "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.",
+  "A rider can be in one promotion at a time. Change the riders or the dates.": "A rider can be in one promotion at a time. Change the riders or the dates.",
+  "all riders are in both": "all riders are in both",
+  "1 rider is in both": "1 rider is in both",
+  "{0} riders are in both": "{0} riders are in both",
 };

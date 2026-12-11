@@ -12,6 +12,8 @@ import { HomeDesignsStep } from "./HomeDesignsStep.tsx";
 import { ReviewStep } from "./ReviewStep.tsx";
 import { PhonePreview } from "./PhonePreview.tsx";
 import { FIXTURE_GROUPS } from "./fixtures.ts";
+import { OverlapPanel } from "./OverlapPanel.tsx";
+import type { PromotionOverlap } from "../../api/promotionOverlap.ts";
 import "./promotionForm.css";
 /**
  * Lane B job 2 a3 + b4: the promotion form, steps + Review, with the phone preview beside it. Mounted in Riders ›
@@ -38,6 +40,11 @@ type Props = {
   /** The server's answer to the last save or start, in plain words. */
   failure?: string;
   onClose?: () => void;
+  /** Owner hard rule (one promotion per rider at a time): the other promotions this draft would overlap, worked out from the list. */
+  overlapsOf?: (draft: PromotionDraft) => PromotionOverlap[];
+  /** The server's own answer (409 promotion_overlap) to the last save or start. */
+  serverOverlaps?: readonly PromotionOverlap[];
+  onOpenPromotion?: (promotionId: string) => void;
 };
 /** The step a problem belongs to (name and rider text are both step 1; the country switch shows on Review). */
 function stepOfField(field: string): StepId {
@@ -48,7 +55,7 @@ function stepOfField(field: string): StepId {
 }
 const DIGITS = { SEK: 2, EUR: 2, TND: 3 } as const;
 const NO_CARDS: CardTools = { cards: [], src: () => "" };
-export function PromotionForm({ market, initial, role, countryOn, usedCodes, onSaveDraft, onStart, initialStep = "name", status = "draft", hidden = [], rideTypes, groups, riders, cards = NO_CARDS, busy = false, failure = "", onClose }: Props) {
+export function PromotionForm({ market, initial, role, countryOn, usedCodes, onSaveDraft, onStart, initialStep = "name", status = "draft", hidden = [], rideTypes, groups, riders, cards = NO_CARDS, busy = false, failure = "", onClose, overlapsOf, serverOverlaps = [], onOpenPromotion }: Props) {
   const [draft, setDraft] = useState(initial);
   const [step, setStep] = useState<StepId>(initialStep);
   const [tried, setTried] = useState(false);
@@ -71,9 +78,13 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
     groups,
     riders,
   };
+  // The fast preview from the list; when it finds nothing, the server's last refusal (it is the authority).
+  const clash = useMemo(() => overlapsOf?.(draft) ?? [], [overlapsOf, draft]);
+  const overlaps = clash.length ? clash : serverOverlaps;
+  const overlapPanel = <OverlapPanel overlaps={overlaps} riders={riders} onOpen={onOpenPromotion} />;
   const done = (id: StepId) => !shown.some((p) => stepOfField(p.field) === id);
-  const canSave = !ended && !busy && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
-  const canStart = status === "draft" && !busy && promoCan(role, "start") && start.length === 0;
+  const canSave = !ended && !busy && clash.length === 0 && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
+  const canStart = status === "draft" && !busy && clash.length === 0 && promoCan(role, "start") && start.length === 0;
   const title = draft.name.en || draft.name.sv || draft.name.fr;
   return (
     <section className="pf-card" data-testid="promotion-form">
@@ -99,6 +110,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
           {step === "code" ? <StepCode {...props} usedCodes={usedCodes} /> : null}
           {step === "home" ? <HomeDesignsStep {...props} /> : null}
           {step === "review" ? <ReviewStep draft={draft} country={market.id} groups={groups ?? FIXTURE_GROUPS} rideTypes={rideTypes} hidden={hidden} /> : null}
+          {step === "who" || step === "dates" || step === "review" || (serverOverlaps.length > 0 && clash.length === 0) ? overlapPanel : null}
           {(tried || step === "review") && shown.length > 0 ? <ul className="pf-error">{shown.map((p) => <li key={p.field}>{trx(p.message)}</li>)}</ul> : null}
           {failure ? <p className="pf-error" role="alert" data-testid="promotion-failure">{failure}</p> : null}
           <div className="pf-actions">

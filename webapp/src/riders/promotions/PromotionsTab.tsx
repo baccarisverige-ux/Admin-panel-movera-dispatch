@@ -13,6 +13,8 @@ import { PromotionsListView } from "./PromotionsListView.tsx";
 import { PromotionActionDialog, type DialogAction } from "./PromotionActionDialog.tsx";
 import { PromotionResultsView } from "./PromotionResultsView.tsx";
 import { draftOfPromotion, hiddenSteps, inputOfDraft, type ListAction } from "./promotionWire.ts";
+import { overlapsOf, overlapsOfRefusal, type PromotionOverlap } from "../../api/promotionOverlap.ts";
+import { currentLanguage } from "../../i18n";
 import "./promotions.css";
 
 /**
@@ -41,6 +43,8 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
+  // Owner hard rule (one promotion per rider at a time): the server's last 409 promotion_overlap, read from its details.
+  const [serverOverlaps, setServerOverlaps] = useState<PromotionOverlap[]>([]);
   const country = market.id;
 
   const reload = useCallback(async () => {
@@ -68,6 +72,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
     if (busy) return;
     setBusy(true);
     setFailure("");
+    setServerOverlaps([]);
     try {
       const done = await work();
       await reload();
@@ -75,6 +80,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
       after();
     } catch (error) {
       setFailure(promotionRefusalText(error));
+      setServerOverlaps(overlapsOfRefusal(error, promotions ?? [], currentLanguage()) ?? []);
       if (isStaleVersion(error)) {
         const fresh = await reload().catch(() => null);
         setDialog((d) => (d ? { ...d, promotion: fresh?.find((p) => p.promotionId === d.promotion.promotionId) ?? d.promotion } : d));
@@ -88,11 +94,18 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
     const input = inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") });
     return base ? editPromotion(http, base.promotionId, base.version, input) : createPromotion(http, input);
   };
-  const toList = () => { setView({ kind: "list" }); setDialog(null); };
+  const toList = () => { setView({ kind: "list" }); setDialog(null); setServerOverlaps([]); };
+  /** The fast preview of the overlap rule from the list (the server decides in the end). */
+  const previewOf = (draft: PromotionDraft, base: Promotion | null) => (!draft.dates.start || !draft.dates.end) ? [] : overlapsOf({ ...inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") }), promotionId: base?.promotionId ?? null }, promotions ?? [], currentLanguage());
+  const openPromotion = (promotionId: string) => {
+    const found = promotions?.find((p) => p.promotionId === promotionId);
+    if (found) { setDialog(null); setFailure(""); setServerOverlaps([]); setView({ kind: "form", promotion: found }); }
+  };
 
   function onAction(action: ListAction, promotion: Promotion) {
     setFailure("");
     setNotice("");
+    setServerOverlaps([]);
     if (action === "edit") setView({ kind: "form", promotion });
     else if (action === "results") setView({ kind: "results", promotion });
     else setDialog({ action, promotion });
@@ -131,6 +144,9 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
         busy={busy}
         failure={failure}
         onClose={toList}
+        overlapsOf={(draft) => previewOf(draft, base)}
+        serverOverlaps={serverOverlaps}
+        onOpenPromotion={openPromotion}
         onSaveDraft={(draft) => void run(async () => { await saveOf(draft, base); return tr("Saved."); }, toList)}
         onStart={(draft) => void run(async () => {
           const saved = await saveOf(draft, base);
@@ -153,7 +169,8 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
       <p role="status" className="pf-hint">{notice}</p>
       {failure && !dialog ? <p className="pf-error" role="alert">{failure}</p> : null}
       <PromotionsListView promotions={promotions} role={role} onAction={onAction} />
-      {dialog ? <PromotionActionDialog key={`${dialog.action}-${dialog.promotion.promotionId}-${dialog.promotion.version}`} action={dialog.action} promotion={dialog.promotion} countryName={market.name} busy={busy} failure={failure} onClose={() => { setDialog(null); setFailure(""); }} onConfirm={confirm} /> : null}
+      {dialog ? <PromotionActionDialog key={`${dialog.action}-${dialog.promotion.promotionId}-${dialog.promotion.version}`} action={dialog.action} promotion={dialog.promotion} countryName={market.name} busy={busy} failure={failure} onClose={() => { setDialog(null); setFailure(""); setServerOverlaps([]); }} onConfirm={confirm}
+        overlaps={dialog.action === "start" ? (serverOverlaps.length ? serverOverlaps : overlapsOf(dialog.promotion, promotions, currentLanguage())) : []} riders={riders} onOpenPromotion={openPromotion} /> : null}
     </section>
   );
 }

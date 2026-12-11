@@ -231,6 +231,7 @@ export function isStaleVersion(error: unknown): boolean {
 /** The server's refusal in plain words, in the admin's language. */
 export function promotionRefusalText(error: unknown): string {
   const e = (error ?? {}) as Refusal;
+  if (e.reason === "promotion_overlap") return tr("A rider can be in one promotion at a time. Change the riders or the dates.");
   if (e.reason === "card_image_bad_type") return tr("The picture must be a PNG or WebP file.");
   if (e.reason === "card_image_wrong_size") return tr("The picture must be exactly 360 × 300 pixels.");
   if (e.reason === "card_image_too_big") return tr("The picture is too big. At most 400 KB.");

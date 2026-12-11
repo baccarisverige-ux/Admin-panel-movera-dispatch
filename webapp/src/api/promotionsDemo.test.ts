@@ -119,7 +119,7 @@ test("results: rides, riders, discount given, credit paid and budget left (budge
 test("the seed has one promotion of each status, for the list and the screenshots; no other country has any", async () => {
   const { http } = createPromotionsDemo();
   const list = await listAllPromotions(http, "SE");
-  assert.deepEqual(list.map((p) => [p.status, p.pausedReason]), [["draft", null], ["running", null], ["paused", "budget"], ["ended", null]]);
+  assert.deepEqual(list.map((p) => [p.status, p.pausedReason]), [["draft", null], ["draft", null], ["running", null], ["paused", "budget"], ["ended", null]]);
   assert.deepEqual(await listAllPromotions(http, "FR"), []);
 });
 

@@ -1,0 +1,27 @@
+import { tr } from "../../i18n";
+import type { PromotionOverlap } from "../../api/promotionOverlap.ts";
+
+/**
+ * Owner hard rule: a rider can be in one promotion at a time. This panel names each other promotion (a link to it), its
+ * dates, and the riders in both: the count, the names (or ids) for picked riders, "all riders" for everyone. While it
+ * shows, Save and Start are blocked. The same panel shows the server's own refusal (409 promotion_overlap).
+ */
+export function OverlapPanel({ overlaps, riders = [], onOpen }: { overlaps: readonly PromotionOverlap[]; riders?: readonly { id: string; name: string }[]; onOpen?: (promotionId: string) => void }) {
+  if (overlaps.length === 0) return null;
+  const nameOf = (id: string) => riders.find((r) => r.id === id)?.name ?? id;
+  return (
+    <div className="pf-overlap" role="alert" data-testid="promotion-overlap">
+      <b>{tr("A rider can be in one promotion at a time. Change the riders or the dates.")}</b>
+      <ul>
+        {overlaps.map((o) => (
+          <li key={o.promotionId} data-overlap={o.promotionId}>
+            {onOpen ? <button data-command="admin.promo.view" type="button" className="pf-link" onClick={() => onOpen(o.promotionId)}>{o.name}</button> : <b>{o.name}</b>}
+            {o.starts && o.ends ? <span> · {o.starts} – {o.ends}</span> : null}
+            <span> · {o.riders === "all" ? tr("all riders are in both") : o.riders === 1 ? tr("1 rider is in both") : tr("{0} riders are in both", [o.riders])}</span>
+            {o.riderIds.length ? <span className="pf-hint"> {o.riderIds.map(nameOf).join(", ")}{typeof o.riders === "number" && o.riders > o.riderIds.length ? " …" : ""}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

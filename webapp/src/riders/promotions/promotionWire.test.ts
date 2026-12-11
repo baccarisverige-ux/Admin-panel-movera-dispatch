@@ -94,7 +94,7 @@ test("the Home step hidden (live: no media uploader on this branch): Show on Hom
 
 test("list rows: name in the admin's language, status in words (a pause says why), budget used of budget, dates", async () => {
   const { http } = createPromotionsDemo();
-  const [spring, winter, airport, autumn] = (await http.json<{ promotions: Promotion[] }>("/admin/promotions?country=SE")).promotions as [Promotion, Promotion, Promotion, Promotion];
+  const [spring, , winter, airport, autumn] = (await http.json<{ promotions: Promotion[] }>("/admin/promotions?country=SE")).promotions as [Promotion, Promotion, Promotion, Promotion, Promotion];
   assert.deepEqual(listRowOf(winter, "sv"), { id: "P-WINTER", name: "Vintervälkomst", status: "Running", usedMinor: 1_934_000, budgetMinor: 5_000_000, usedPct: 39, currency: "SEK", starts: "2026-12-01", ends: "2027-01-15", version: 1 });
   assert.equal(listRowOf(spring, "sv").name, "Spring comeback", "falls back to the language written");
   assert.deepEqual([statusLabelOf(spring), statusLabelOf(airport), statusLabelOf(autumn), statusLabelOf({ status: "paused", pausedReason: "admin" })], ["Draft", "Paused: the budget is used up", "Ended", "Paused"]);

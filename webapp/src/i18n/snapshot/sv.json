@@ -10204,4 +10204,8 @@
 ["Never more than {0} per ride, and never more than Movera's commission on the ride.","Aldrig mer än {0} per resa, och aldrig mer än Moveras provision på resan."],
 ["Type the max discount per ride. Movera never pays more than its commission on the ride.","Skriv maxrabatten per resa. Movera betalar aldrig mer än sin provision på resan."],
 ["Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.","Movera betalar aldrig ur egen ficka: rabatten är det minsta av procenten av priset, maxbeloppet per resa och Moveras provision på den resan."],
-["This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.","Det här är det mesta det kan kosta. Varje resa är också begränsad till Moveras provision på den resan, så den verkliga kostnaden är densamma eller lägre."]]
+["This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.","Det här är det mesta det kan kosta. Varje resa är också begränsad till Moveras provision på den resan, så den verkliga kostnaden är densamma eller lägre."],
+["A rider can be in one promotion at a time. Change the riders or the dates.","En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna eller datumen."],
+["all riders are in both","alla resenärer är med i båda"],
+["1 rider is in both","1 resenär är med i båda"],
+["{0} riders are in both","{0} resenärer är med i båda"]]
