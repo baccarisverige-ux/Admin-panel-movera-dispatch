@@ -39,6 +39,7 @@ const CONFIRM_DIALOGS = [
   "live/LiveOwingDrivers.tsx", // Driver paid Movera (J9, money)
   "live/LiveMoveraCredit.tsx", // v0.18.209 Turn on / off Movera discount credit (money)
   "live/LiveCreditCap.tsx", // v0.18.209 owner D6: Save the weekly limit per driver (money)
+  "live/LiveTaximeterLine.tsx", // v0.18.209 owner 2026-12-11: Turn on / off the taximeter line (money display)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */

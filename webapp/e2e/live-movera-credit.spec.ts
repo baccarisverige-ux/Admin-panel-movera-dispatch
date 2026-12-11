@@ -229,3 +229,69 @@ test("switch OFF and no credit data: Payouts is as today — no promotion line, 
   expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
   expect(settings.docs.get("country_rules:standard-SE")!.document["moveraCredit"]).toBeUndefined();
 });
+
+/**
+ * v0.18.209 owner 2026-12-11 (contract.json#moveraCredit.taximeter.setting, .payoutParts; Fable build order D): the
+ * country setting "Taximeter line (full fare as fixed price)" next to the credit switch (default OFF, needs the credit
+ * ON) and the payout's Movera parts per trip with their CSV.
+ */
+test("the taximeter line: OFF by default, disabled while the credit is OFF; with the credit ON it asks first and saves only moveraCredit.taximeterLine", async ({ page }) => {
+  const settings = await creditServer(page);
+  await signIn(page);
+  await page.goto("/payouts");
+  const card = page.getByTestId("live-movera-credit");
+  const line = card.getByTestId("taximeter-line-switch");
+  await expect(card.getByTestId("live-taximeter-line")).toContainText("Taximeter line (full fare as fixed price)");
+  await expect(line).not.toBeChecked();
+  await expect(line).toBeDisabled();
+  await expect(card.getByTestId("taximeter-line-needs-credit")).toHaveText("Turn the Movera discount credit on first.");
+  if (SHOTS) await card.scrollIntoViewIfNeeded();
+  if (SHOTS) await card.screenshot({ path: `${SHOTS}/6-taximeter-line-needs-credit.png` });
+  // The credit on first, then the line.
+  await card.getByTestId("movera-credit-switch").click();
+  await page.getByTestId("movera-credit-dialog").getByRole("button", { name: "Turn on" }).click();
+  await expect(card.getByTestId("movera-credit-switch")).toBeChecked();
+  await expect(line).toBeEnabled();
+  await line.click();
+  const dialog = page.getByTestId("taximeter-line-dialog");
+  await expect(dialog).toContainText("key the full fare in the taximeter as a fixed price");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-taximeter-line-confirm.png` });
+  await dialog.getByRole("button", { name: "Turn on" }).click();
+  await expect(card.getByTestId("live-taximeter-line").getByRole("status")).toHaveText("Taximeter line is ON in Sweden.");
+  await expect(line).toBeChecked();
+  const doc = settings.docs.get("country_rules:standard-SE")!.document;
+  expect(doc["moveraCredit"]).toEqual({ enabled: true, taximeterLine: { enabled: true } });
+  expect((doc["tips"] as unknown[]).length).toBe(3);
+  expect(settings.docs.get("country_rules:Z002")!.document["moveraCredit"]).toBeUndefined();
+});
+
+test("the payout's Movera parts: one row per trip with date, time, receipt number and signed amount; the CSV of the same rows", async ({ page }) => {
+  const trips = [{ ...COMPLETED_TRIP, tripId: "48213", paymentMethod: "cash", fare: SEK(25000), driverEarnings: SEK(25000), moveraCredit: SEK(5000) }];
+  const payout = { ...PAYOUTS[0]!, payoutId: "PY51", driverName: "A. Karlsson", amount: SEK(3500), status: "pending", periodStart: "2026-12-07T23:00:00Z", periodEnd: "2026-12-14T23:00:00Z",
+    lines: [{ code: "trips", amount: SEK(438000), count: 30 }, { code: "cash_collected", amount: SEK(-438000) }, { code: "movera_credit", amount: SEK(3500) }],
+    moveraParts: [
+      { tripId: "48190", endedAt: "2026-12-06T20:05:00Z", receiptNumber: "SE-2026-000990", amount: SEK(-1500) },
+      { tripId: "48213", endedAt: "2026-12-09T08:12:00Z", receiptNumber: "SE-2026-001041", amount: SEK(5000) },
+    ] };
+  await fakeTripServer(page, { ...(ALL as object), trips, payouts: [payout] } as never);
+  await fakeSettings(page);
+  await signIn(page);
+  await page.goto("/payouts");
+  const parts = page.getByTestId("live-payout-movera-parts");
+  await expect(parts).toContainText("Invoice/credit Movera per trip");
+  await expect(parts.locator("tr[data-trip='48213']")).toContainText("SE-2026-001041");
+  await expect(parts.locator("tr[data-trip='48213']")).toContainText("50");
+  await expect(parts.locator("tr[data-trip='48190']")).toHaveClass(/minus/);
+  if (SHOTS) await parts.scrollIntoViewIfNeeded();
+  if (SHOTS) await page.getByTestId("live-payout-detail").screenshot({ path: `${SHOTS}/8-payout-movera-parts.png` });
+  const download = page.waitForEvent("download");
+  await parts.getByTestId("payout-movera-parts-csv").click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("movera-payout-PY51-movera-parts.csv");
+  const text = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
+  expect(text.replace(/^﻿/, "").trimEnd().split("\r\n")).toEqual([
+    "payoutId;tripId;endedAt;receiptNumber;amount;currency",
+    "PY51;48190;2026-12-06T20:05:00Z;SE-2026-000990;-15.00;SEK",
+    "PY51;48213;2026-12-09T08:12:00Z;SE-2026-001041;50.00;SEK",
+  ]);
+});

@@ -9,6 +9,7 @@ import { readDraft, savePublish, standardKey, type ConfigHttp } from "./configDo
 import { errorText } from "./format";
 import { moveraCreditOn, withMoveraCredit } from "./moveraCredit";
 import { LiveCreditCap } from "./LiveCreditCap";
+import { LiveTaximeterLine } from "./LiveTaximeterLine";
 import { ErrorLine } from "./ui";
 
 /**
@@ -66,6 +67,8 @@ export function LiveMoveraCredit({ country, countryName }: { country: string; co
           </label>
           <p className="mc-note" data-testid="movera-credit-pay-in-car">{tr("Pay in car always works, whatever this switch says.")}</p>
           <p className="op-help">{tr("Waits for the accountant: keep it OFF in a country until the accountant has answered there.")}</p>
+          {/* v0.18.209 (contract.json#moveraCredit.taximeter.setting): next to the credit switch; needs the credit ON. */}
+          <LiveTaximeterLine http={http} docKey={key} countryName={countryName} draft={draft.data} editable={editable} onSaved={() => queryClient.invalidateQueries({ queryKey: ["live", "movera-credit", key] })} />
           <LiveCreditCap http={http} docKey={key} country={country} countryName={countryName} draft={draft.data} editable={editable} onSaved={() => queryClient.invalidateQueries({ queryKey: ["live", "movera-credit", key] })} />
         </>
       )}

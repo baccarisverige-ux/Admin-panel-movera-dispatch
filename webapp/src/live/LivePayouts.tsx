@@ -14,6 +14,7 @@ import { LivePayoutSettings } from "./LivePayoutSettings";
 import { LiveMoveraCredit } from "./LiveMoveraCredit";
 import { LiveCreditLedger } from "./LiveCreditLedger";
 import { CREDIT_LINES_HELP, hasCreditLine } from "./moveraCredit";
+import { LivePayoutParts } from "./LivePayoutParts";
 import { CommandButton } from "../ui/CommandButton";
 import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
@@ -43,6 +44,8 @@ export type LivePayout = {
   note?: string;
   /** v0.18.92 (BQ-M22, contract.json#priceDisplay.payoutSummary): the admin's two numbers; absent from an older server. */
   summary?: PayoutSummary;
+  /** v0.18.209 (contract.json#moveraCredit.payoutParts): each trip's Movera part (signed); absent without credits. */
+  moveraParts?: unknown;
 };
 
 /** The payout card's two lines (owner 2026-11-14 "how much driver get and how much movera get thats all no details"). */
@@ -193,6 +196,8 @@ export function LivePayouts() {
           )}
           {/* Owner 2026-12-11: only on a payout that has Movera's line (live/moveraCredit.ts hasCreditLine); otherwise nothing is added. */}
           {hasCreditLine(selected.lines) ? <p className="op-help" data-testid="payout-credit-lines-help">{trx(CREDIT_LINES_HELP)}</p> : null}
+          {/* v0.18.209 (contract.json#moveraCredit.payoutParts): each trip's Movera part and its CSV; nothing without parts. */}
+          <LivePayoutParts payout={selected} />
           <p className="op-help">{selected.status === "paid" ? tr("Paid {0}.", [selected.paidAt ? day(selected.paidAt) : ""]) : tr("Not paid yet.")} {selected.note ?? ""}</p>
           <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
           <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval"} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void run(() => client.post(`/admin/payouts/${encodeURIComponent(selected.payoutId)}/paid`, {}), tr("Payout marked as paid."))}>{tr("Mark as paid")}</button>

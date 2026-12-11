@@ -155,6 +155,8 @@ const ENTRIES: Entry[] = [
       "moveraCredit", "moveraCredit.enabled",
       // v0.18.209 owner D6 (contract.json#moveraCredit.weeklyCap, .pairs): written by the same card (live/LiveCreditCap.tsx).
       "moveraCredit.weeklyCapPerDriver", "moveraCredit.pairTripsPerWeek",
+      // v0.18.209 owner 2026-12-11 (contract.json#moveraCredit.taximeter.setting): written by the same card (live/LiveTaximeterLine.tsx).
+      "moveraCredit.taximeterLine",
       // v0.18.208 (contract.json#mapCars.settings): written through PUT /admin/maps/cars-on-roads only; no screen here yet.
       // Every mapCars field of the contract copy is kept the same way, so the list is read from the copy.
       ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars."))],

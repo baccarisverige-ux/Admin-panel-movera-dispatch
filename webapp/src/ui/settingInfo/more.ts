@@ -44,6 +44,14 @@ export const MORE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "OFF: no Movera promotion, the rider pays the full price (today's behaviour); ON: every promotion paid by Movera on a pay-in-car ride is paid to the driver as part of the fare.",
     "Drivers and riders of that country on pay-in-car rides with a promotion paid by Movera; admins with settings publish change it.",
   ),
+  // v0.18.209 owner 2026-12-11 (contract.json#moveraCredit.taximeter.setting): live/LiveTaximeterLine.tsx.
+  "money.moveraCredit.taximeterLine.enabled": t("Sweden: the driver keys the FULL fare in the taximeter as a fixed price before the trip and splits the payment: what the rider pays in the car, plus the Movera part as invoice/credit Movera. The driver app shows the fixed price and the split; the taximeter's discount button is never used. No amount changes.",
+    "Payouts › Movera discount credit, next to the credit switch, for the country picked at the top (its Standard country rules); rides a driver accepts after the change.", "ON or OFF. ON needs the Movera discount credit ON.",
+    "OFF in every country.",
+    "ON in Sweden: a 250 kr ride with a 50 kr Movera promotion — the driver keys 250 kr as a fixed price; the rider pays 200 kr and 50 kr is invoice/credit Movera.",
+    "OFF: the driver app shows no taximeter lines (today's screens); ON: every pay-in-car ride with a Movera promotion shows them.",
+    "Drivers of that country on pay-in-car rides with a Movera promotion; admins with settings publish change it.",
+  ),
   // v0.18.209 owner D6 (contract.json#moveraCredit.weeklyCap, confirmed 2026-12-11): live/LiveCreditCap.tsx.
   "money.moveraCredit.weeklyCapPerDriver": t("The most Movera pays for one driver's trips in one payout week (Monday to Monday, local time). Over the limit, the Movera promotion on that trip is lowered and the rider pays the difference in the car. The driver never pays it.",
     "Payouts › Movera discount credit › Weekly limit, for the country picked at the top (its Standard country rules); rides that start after the change.", "No weekly limit, or an amount in the country's currency from 0 to 10 times the standard. The card shows the country's own numbers.",
