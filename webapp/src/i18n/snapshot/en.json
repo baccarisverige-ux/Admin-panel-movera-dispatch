@@ -10197,4 +10197,11 @@
 ["Discount given to riders","Discount given to riders"],
 ["Credit paid to drivers","Credit paid to drivers"],
 ["Type the new budget.","Type the new budget."],
-["The budget cannot be lower than what is already used.","The budget cannot be lower than what is already used."]]
+["The budget cannot be lower than what is already used.","The budget cannot be lower than what is already used."],
+["Max discount per ride is required: type an amount above 0.","Max discount per ride is required: type an amount above 0."],
+["Max discount per ride (required)","Max discount per ride (required)"],
+["Max discount per ride","Max discount per ride"],
+["Never more than {0} per ride, and never more than Movera's commission on the ride.","Never more than {0} per ride, and never more than Movera's commission on the ride."],
+["Type the max discount per ride. Movera never pays more than its commission on the ride.","Type the max discount per ride. Movera never pays more than its commission on the ride."],
+["Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.","Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride."],
+["This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.","This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower."]]

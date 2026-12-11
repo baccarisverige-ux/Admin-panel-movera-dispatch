@@ -79,7 +79,7 @@ export function saveProblems(d: PromotionDraft): Problem[] {
   if (d.who.kind === "group" && !d.who.groupId) out.push({ field: "who.groupId", message: "Choose a group." });
   if (d.who.kind === "picked" && d.who.riderIds.length === 0) out.push({ field: "who.riderIds", message: "Pick at least one rider." });
   if (!Number.isInteger(d.discount.percent) || d.discount.percent < 1 || d.discount.percent > 100) out.push({ field: "discount.percent", message: "Percent must be a whole number from 1 to 100." });
-  if (!whole(d.discount.maxPerRideMinor)) out.push({ field: "discount.maxPerRideMinor", message: "Max per ride is required." });
+  if (!whole(d.discount.maxPerRideMinor)) out.push({ field: "discount.maxPerRideMinor", message: "Max discount per ride is required: type an amount above 0." });
   if (!(d.discount.minFareMinor >= 0)) out.push({ field: "discount.minFareMinor", message: "Min fare cannot be below 0." });
   if (d.discount.rideTypes.length === 0) out.push({ field: "discount.rideTypes", message: "Choose at least one ride type." });
   if (!whole(d.limits.ridesPerRider)) out.push({ field: "limits.ridesPerRider", message: "Rides per rider is required." });

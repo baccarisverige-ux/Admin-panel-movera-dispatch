@@ -2,6 +2,7 @@ import { tr } from "../../i18n";
 import { FIXTURE_GROUPS, FIXTURE_RIDE_TYPES, type FixtureGroup } from "./fixtures.ts";
 import { PickedRiders } from "./PickedRiders.tsx";
 import type { PromotionDraft, Problem, Who } from "./model.ts";
+import { formatMoney } from "../../markets/markets.ts";
 import { Choice, Field, MoneyInput, NumberInput, ThreeLanguages, problemOf } from "./fields.tsx";
 
 /** Steps 1-5 of the promotion form (Name, Who, Discount, Limits, Dates). Steps 6-8 are in their own files. */
@@ -58,7 +59,7 @@ export function StepDiscount({ draft, set, problems, digits, can, locked, rideTy
   return (
     <div className="pf-grid">
       <NumberInput label={tr("Percent")} suffix="%" value={d.percent || null} disabled={off} onChange={(n) => set({ discount: { ...d, percent: n ?? 0 } })} problem={problemOf(problems, "discount.percent")} />
-      <MoneyInput label={tr("Max per ride")} digits={digits} valueMinor={d.maxPerRideMinor} disabled={off} onChange={(m) => set({ discount: { ...d, maxPerRideMinor: m } })} problem={problemOf(problems, "discount.maxPerRideMinor")} />
+      <MoneyInput label={tr("Max discount per ride (required)")} digits={digits} valueMinor={d.maxPerRideMinor} disabled={off} onChange={(m) => set({ discount: { ...d, maxPerRideMinor: m } })} problem={problemOf(problems, "discount.maxPerRideMinor")} />
       <MoneyInput label={tr("Min fare")} digits={digits} valueMinor={d.minFareMinor} disabled={off} onChange={(m) => set({ discount: { ...d, minFareMinor: m ?? 0 } })} />
       <Field label={tr("Ride types")} problem={problemOf(problems, "discount.rideTypes")}>
         <span className="pf-choice">
@@ -67,6 +68,12 @@ export function StepDiscount({ draft, set, problems, digits, can, locked, rideTy
           ))}
         </span>
       </Field>
+      <p className="pf-note pf-wide" data-testid="promotion-cap-rule">
+        <b>{d.maxPerRideMinor !== null && d.maxPerRideMinor > 0
+          ? tr("Never more than {0} per ride, and never more than Movera's commission on the ride.", [formatMoney(d.maxPerRideMinor, draft.country)])
+          : tr("Type the max discount per ride. Movera never pays more than its commission on the ride.")}</b>
+        {" "}{tr("Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.")}
+      </p>
       <p className="pf-note pf-wide">{tr("Percent only. Never on tips or fees. One discount per ride.")}</p>
     </div>
   );

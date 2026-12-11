@@ -1,13 +1,15 @@
 import { tr } from "../../i18n";
 import { formatMoney, type MarketId } from "../../markets/markets.ts";
 import { textColourOn } from "./contrast.ts";
+import { sampleDiscountMinor } from "./WorstCaseCost.ts";
 import type { PromotionDraft } from "./model.ts";
 
 /** A real phone frame: Choose a ride tile with the promotion band, the price tag, the new price and the crossed price. */
 export function PhonePreview({ draft, country, sampleFareMinor }: { draft: PromotionDraft; country: MarketId; sampleFareMinor: number }) {
-  const { percent, maxPerRideMinor, minFareMinor } = draft.discount;
-  const applies = percent > 0 && sampleFareMinor >= minFareMinor;
-  const off = applies ? Math.min(Math.round((sampleFareMinor * percent) / 100), maxPerRideMinor ?? Infinity) : 0;
+  const { percent } = draft.discount;
+  // Never above the max discount per ride; nothing off until that required amount is typed.
+  const off = sampleDiscountMinor(draft.discount, sampleFareMinor);
+  const applies = off > 0;
   const lang = { SE: "sv", FR: "fr", TN: "fr" }[country] as "sv" | "fr";
   const text = draft.riderText[lang] || draft.riderText.en;
   return (

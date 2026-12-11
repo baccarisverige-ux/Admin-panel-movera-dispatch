@@ -18,6 +18,7 @@ export function ReviewStep({ draft, country, groups = FIXTURE_GROUPS, rideTypes 
     [tr("Name"), draft.name.en || draft.name.sv || draft.name.fr || "—", "name"],
     [tr("Who"), whoText, "who"],
     [tr("Discount"), tr("{0}% off, max {1} per ride, min fare {2}, {3}", [draft.discount.percent, money(draft.discount.maxPerRideMinor), money(draft.discount.minFareMinor), types || "—"]), "discount"],
+    [tr("Max discount per ride"), draft.discount.maxPerRideMinor ? tr("Never more than {0} per ride, and never more than Movera's commission on the ride.", [money(draft.discount.maxPerRideMinor)]) : "—", "discount"],
     [tr("Limits"), tr("{0} rides per rider · total budget {1}", [draft.limits.ridesPerRider ?? "—", money(draft.limits.totalBudgetMinor)]), "limits"],
     [tr("Dates"), `${draft.dates.start || "—"} – ${draft.dates.end || "—"}`, "dates"],
     [tr("Code"), code.type === "shared" ? code.code || "—" : code.type === "perRider" ? tr("One code per rider") : tr("No code (automatic)"), "code"],
@@ -36,7 +37,7 @@ export function ReviewStep({ draft, country, groups = FIXTURE_GROUPS, rideTypes 
           <td><b>{tr("Worst-case cost")}</b></td>
           <td>
             <b>{money(cost.cappedByBudget ? cost.worstMinor : cost.uncappedMinor)}</b>
-            <span className="pf-hint">{detail} {tr("Paid by Movera, driver earnings unchanged.")}</span>
+            <span className="pf-hint">{detail} {tr("This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.")} {tr("Paid by Movera, driver earnings unchanged.")}</span>
           </td>
         </tr>
       </tbody>

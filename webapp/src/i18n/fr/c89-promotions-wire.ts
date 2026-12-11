@@ -99,4 +99,11 @@ export const frC89PromotionsWire: Record<keyof typeof enC89PromotionsWire, strin
   "Credit paid to drivers": "Crédit versé aux chauffeurs",
   "Type the new budget.": "Saisissez le nouveau budget.",
   "The budget cannot be lower than what is already used.": "Le budget ne peut pas être inférieur à ce qui est déjà utilisé.",
+  "Max discount per ride is required: type an amount above 0.": "La remise maximale par course est obligatoire : saisissez un montant supérieur à 0.",
+  "Max discount per ride (required)": "Remise maximale par course (obligatoire)",
+  "Max discount per ride": "Remise maximale par course",
+  "Never more than {0} per ride, and never more than Movera's commission on the ride.": "Jamais plus de {0} par course, et jamais plus que la commission de Movera sur la course.",
+  "Type the max discount per ride. Movera never pays more than its commission on the ride.": "Saisissez la remise maximale par course. Movera ne paie jamais plus que sa commission sur la course.",
+  "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.": "Movera ne paie jamais de sa poche : la remise est le plus petit des trois montants : le pourcentage du prix, le maximum par course et la commission de Movera sur cette course.",
+  "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.": "C'est le maximum que cela peut coûter. Chaque course est aussi limitée à la commission de Movera sur cette course ; le coût réel est donc égal ou inférieur.",
 };
