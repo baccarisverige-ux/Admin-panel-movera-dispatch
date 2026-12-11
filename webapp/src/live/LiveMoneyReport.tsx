@@ -46,7 +46,7 @@ export function LiveMoneyReport({ window, timeZone, zoneIds }: { window: PeriodW
           { id: "refunds", label: "Refunds", value: t.refunds, previous: null, format: "money", info: "Money given back to riders, counted on the day of the trip.", goodDown: true },
           { id: "net", label: "Net revenue", value: t.net, previous: null, format: "money", info: "Same as Movera earnings: refunds are already taken off." },
           // v0.18.209 (contract.json#moveraCredit.kpi): what Movera credited drivers for its discounts on pay-in-car rides.
-          { id: "promotion", label: "Promotion cost (Movera pays)", value: t.promotionCost, previous: null, format: "money", info: "Discounts Movera paid on pay-in-car rides: credited to the driver, who earns as if the rider paid the full price. Already taken off Movera earnings.", goodDown: true },
+          { id: "promotion", label: "Promotion cost (Movera pays)", value: t.promotionCost, previous: null, format: "money", info: "Promotions Movera paid on behalf of riders on pay-in-car rides, part of the fare (the driver earns on the full fare). Already taken off Movera earnings.", goodDown: true },
         ];
         return (
           <section key={group.currency} className="rp-currency" aria-label={group.currency} data-testid={`live-money-${group.currency}`}>

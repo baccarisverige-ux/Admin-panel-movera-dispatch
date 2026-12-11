@@ -444,3 +444,6 @@
 .mc-note { display: inline-block; margin: 10px 0 0; padding: 8px 14px; border-radius: 999px; background: #e7f6ee; color: #146c43; font-size: 13px; }
 [data-testid="live-credit-ledger"] .plus { color: #146c43; font-weight: 600; }
 [data-testid="live-credit-ledger"] .mc-reversed { color: var(--dash-ink-2); }
+/* v0.18.209 owner D6 (contract.json#moveraCredit.weeklyCap): the weekly limit under the switch. */
+.mc-cap { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--dash-line, #e3e6ea); }
+.mc-cap h4 { margin: 0 0 8px; }

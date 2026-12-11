@@ -106,7 +106,7 @@ export const COLUMN_INFO: Record<"payee" | "orgNumber" | "rides" | "partial" | I
   netEarnings: "What the driver earned through the app, counted on the day it was credited (the same as the driver's Earnings): rides + pickup pay + fee share + tips + changes + bonuses. This is the amount for DAC7.",
   cashCollectedByDriver: "Money the driver took in the car (pay in the car). Already in his hand, part of the earnings.",
   paidOutByMovera: "What Movera paid out in payouts marked paid in this period (by the day it was paid). Never below 0.",
-  moveraCredit: "Movera's credit for its discounts on pay-in-car rides (the driver earns as if the rider paid the full price). Driver income from Movera, already in Earnings: counted once for DAC7.",
+  moveraCredit: "Promotion paid by Movera on behalf of the rider, part of the fare, on pay-in-car rides (the driver's VAT and the commission are on the full fare). It is already in Earnings: counted once for DAC7.",
 };
 
 /** The column order of the table (money columns the accountant needs first). */
@@ -123,5 +123,6 @@ export const FIELD_LABEL: Record<IncomeTableField, string> = {
   netEarnings: "Earnings",
   cashCollectedByDriver: "Cash in the car",
   paidOutByMovera: "Paid out",
-  moveraCredit: "Credit from Movera",
+  // Tax labels (contract.json#moveraCredit.labels, 2026-12-11): texts.line; the earlier "Credit from Movera" is replaced.
+  moveraCredit: "Movera promotion",
 };

@@ -152,7 +152,12 @@ const ENTRIES: Entry[] = [
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
     kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes",
       // v0.18.209 (contract.json#moveraCredit.switch): written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx).
-      "moveraCredit", "moveraCredit.enabled"],
+      "moveraCredit", "moveraCredit.enabled",
+      // v0.18.209 owner D6 (contract.json#moveraCredit.weeklyCap, .pairs): written by the same card (live/LiveCreditCap.tsx).
+      "moveraCredit.weeklyCapPerDriver", "moveraCredit.pairTripsPerWeek",
+      // v0.18.208 (contract.json#mapCars.settings): written through PUT /admin/maps/cars-on-roads only; no screen here yet.
+      // Every mapCars field of the contract copy is kept the same way, so the list is read from the copy.
+      ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars."))],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
   },
   {

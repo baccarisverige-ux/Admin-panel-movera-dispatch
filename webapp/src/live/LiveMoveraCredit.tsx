@@ -8,6 +8,7 @@ import { useLiveSession } from "./LiveSessionContext";
 import { readDraft, savePublish, standardKey, type ConfigHttp } from "./configDocs";
 import { errorText } from "./format";
 import { moveraCreditOn, withMoveraCredit } from "./moveraCredit";
+import { LiveCreditCap } from "./LiveCreditCap";
 import { ErrorLine } from "./ui";
 
 /**
@@ -16,6 +17,10 @@ import { ErrorLine } from "./ui";
  * setting never lists countries inside it). Stored in that country's Standard country rules (CountryRules.moveraCredit,
  * default OFF in every country). It turns ON/OFF only Movera's credit for its discounts: pay in the car always works.
  * Stays OFF in a country until the accountant has answered there (taximeter amount, VAT on a Movera-paid discount).
+ *
+ * Owner D6 (contract.json#moveraCredit.weeklyCap, .pairs): the weekly limit per driver and the pair threshold sit in the
+ * same card (live/LiveCreditCap.tsx). Tax labels (contract.json#moveraCredit.labels): Movera's part of a trip is "a
+ * promotion paid by Movera on behalf of the rider, part of the fare"; the texts here say it that way.
  */
 export function LiveMoveraCredit({ country, countryName }: { country: string; countryName: string }) {
   const { client, can } = useLiveSession();
@@ -61,21 +66,22 @@ export function LiveMoveraCredit({ country, countryName }: { country: string; co
           </label>
           <p className="mc-note" data-testid="movera-credit-pay-in-car">{tr("Pay in car always works, whatever this switch says.")}</p>
           <p className="op-help">{tr("Waits for the accountant: keep it OFF in a country until the accountant has answered there.")}</p>
+          <LiveCreditCap http={http} docKey={key} country={country} countryName={countryName} draft={draft.data} editable={editable} onSaved={() => queryClient.invalidateQueries({ queryKey: ["live", "movera-credit", key] })} />
         </>
       )}
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
       {asking && draft.data ? (
         <Modal open title={next ? tr("Turn on Movera discount credit?") : tr("Turn off Movera discount credit?")} onClose={() => setAsking(false)}>
           <div className="live-form" data-testid="movera-credit-dialog">
-            <p>{next ? tr("When Movera pays a rider's discount on a pay-in-car ride in {0}, the rider pays less in the car and Movera credits the driver the discount.", [countryName]) : tr("Rides in {0} that start from now on get no Movera credit; the rider pays and the driver collects the full price.", [countryName])}</p>
+            <p>{next ? tr("When Movera pays a promotion for the rider on a pay-in-car ride in {0}, the rider pays less in the car and Movera pays that part of the fare to the driver on behalf of the rider.", [countryName]) : tr("Rides in {0} that start from now on get no Movera promotion; the rider pays and the driver collects the full price.", [countryName])}</p>
             <ConfirmInfo
-              what={next ? tr("Movera's credit for its discounts is turned on in {0}. Each pay-in-car ride with a discount paid by Movera gets one credit to the driver, the size of the discount.", [countryName]) : tr("Movera's credit for its discounts is turned off in {0}. Pay in the car keeps working with the full price.", [countryName])}
+              what={next ? tr("The Movera promotion is turned on in {0}. On each pay-in-car ride with a promotion paid by Movera, Movera pays that part of the fare to the driver on behalf of the rider.", [countryName]) : tr("The Movera promotion is turned off in {0}. Pay in the car keeps working with the full price.", [countryName])}
               change={tr("Movera discount credit: {0} → {1}", [on ? tr("ON") : tr("OFF"), next ? tr("ON") : tr("OFF")])}
               where={tr("Only {0}: the country's Standard. No other country changes.", [countryName])}
-              who={tr("Drivers and riders of {0} on pay-in-car rides with a discount paid by Movera. Admins see the credit in Payouts and Reports.", [countryName])}
-              when={tr("From the next ride that starts: a ride keeps the credit fixed when it started.")}
-              money={tr("ON: the driver earns the full price; Movera pays the discount as a credit that lowers what the driver owes, or is paid out in the weekly payout. OFF: no credit, the rider pays the full price.")}
-              undo={tr("Turn the switch back. Credits already written stay (past entries never change).")}
+              who={tr("Drivers and riders of {0} on pay-in-car rides with a promotion paid by Movera. Admins see it in Payouts and Reports.", [countryName])}
+              when={tr("From the next ride that starts: a ride keeps the amount fixed when it started.")}
+              money={tr("ON: the driver earns on the full fare (VAT and commission are on the full fare); Movera pays its part of the fare on behalf of the rider, which lowers what the driver owes or is paid out in the weekly payout. OFF: no Movera promotion, the rider pays the full price.")}
+              undo={tr("Turn the switch back. Entries already written stay (past entries never change).")}
               command="admin.config.publish"
             />
             {failure ? <p className="state-line live-error" role="alert">{failure}</p> : null}

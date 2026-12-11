@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, COMPLETED_TRIP, PAYOUTS, fakeSettings, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, API, COMPLETED_TRIP, PAYOUTS, fakeSettings, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * v0.18.209 (contract.json#moveraCredit; Lane B job 1 step A-3; approved mockup Rules plan/mockups/lane-b-admin-ledger.png):
  * Payouts › Movera discount credit (ONE switch for the country picked at the top, default OFF, asks first) and the
  * Earnings ledger of the picked payout (full price, cash collected, Movera credit, driver earns; the week's balance).
+ * Owner D6 (contract.json#moveraCredit.weeklyCap, .pairs): the weekly limit per driver in the same card, and Finance ›
+ * Rider–driver pairs. Tax labels (contract.json#moveraCredit.labels): Movera's part reads "Movera promotion".
+ * With the switch OFF and no credit data everything is as today (last test).
  * CREDIT_SHOTS=<dir> saves the review screenshots.
  */
 const SHOTS = process.env.CREDIT_SHOTS;
@@ -60,8 +63,163 @@ test("the earnings ledger: each trip with full price, cash collected and Movera 
   const balance = ledger.getByTestId("credit-ledger-balance");
   await expect(balance.locator("[data-line='collected']")).toContainText("4 380");
   await expect(balance.locator("[data-line='movera_credit']")).toContainText("+50");
-  await expect(balance.locator("[data-line='payout']")).toContainText("Weekly payout to driver (credit paid out)");
+  await expect(balance.locator("[data-line='payout']")).toContainText("Weekly payout to driver (Movera promotion paid out)");
+  // Tax labels: the column and the balance line read the contract's texts.line; each amount carries texts.ledgerLine.
+  await expect(ledger.getByRole("columnheader", { name: "Movera promotion" })).toBeVisible();
+  await expect(first.locator("td[data-credit]")).toHaveAttribute("title", "Promotion paid by Movera on behalf of the rider, part of the fare for trip 48213");
+  await expect(balance.locator("[data-line='movera_credit']")).toContainText("Movera promotion, owed to the driver");
+  await expect(page.getByTestId("live-payout-detail")).toContainText("Movera promotion");
+  for (const part of [ledger, page.getByTestId("live-movera-credit")]) {
+    await expect(part).not.toContainText(/bonus/i);
+    await expect(part).not.toContainText("Credit from Movera");
+  }
   await expect(page.getByTestId("live-payout-detail")).toBeVisible();
   if (SHOTS) await ledger.scrollIntoViewIfNeeded();
   if (SHOTS) await ledger.screenshot({ path: `${SHOTS}/3-earnings-ledger.png` });
+});
+
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,OPTIONS", "access-control-expose-headers": "*" };
+
+test("the weekly limit: the contract's standard is shown, a value out of range is refused before saving, a good one saves only moveraCredit", async ({ page }) => {
+  const settings = await creditServer(page);
+  await signIn(page);
+  await page.goto("/payouts");
+  const cap = page.getByTestId("movera-credit-cap");
+  const amount = cap.getByTestId("movera-credit-cap-amount");
+  const save = cap.getByTestId("movera-credit-cap-save");
+  await expect(amount).toHaveValue("1000");
+  await expect(cap.getByTestId("movera-credit-pair-trips")).toHaveValue("5");
+  await expect(cap.getByTestId("movera-credit-cap-none")).not.toBeChecked();
+  await expect(save).toBeDisabled();
+  await expect(cap.getByTestId("movera-credit-cap-help")).toHaveText("Over the limit, the Movera promotion on that trip is lowered and the rider pays the difference in the car. The driver never pays it.");
+  if (SHOTS) await cap.scrollIntoViewIfNeeded();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-weekly-limit.png` });
+  // Out of range (the contract's range for Sweden is 0 to 10 000 kr): refused here, nothing is sent.
+  await amount.fill("10001");
+  await expect(cap.getByTestId("movera-credit-cap-problem")).toContainText("The weekly limit must be from");
+  await expect(save).toBeDisabled();
+  await amount.fill("abc");
+  await expect(cap.getByTestId("movera-credit-cap-problem")).toHaveText("Type an amount like 1000 or 99.50.");
+  await expect(save).toBeDisabled();
+  await cap.getByTestId("movera-credit-pair-trips").fill("51");
+  await expect(cap.getByTestId("movera-credit-pair-problem")).toHaveText("Type a whole number from 2 to 50.");
+  expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
+  // A good value: asks first, then saves the edited limits beside the switch (still OFF); every other key stays.
+  await amount.fill("2500");
+  await cap.getByTestId("movera-credit-pair-trips").fill("7");
+  await expect(save).toBeEnabled();
+  await save.click();
+  const dialog = page.getByTestId("movera-credit-cap-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(cap.getByTestId("movera-credit-cap-notice")).toHaveText("Weekly limit saved for Sweden.");
+  const doc = settings.docs.get("country_rules:standard-SE")!.document;
+  expect(doc["moveraCredit"]).toEqual({ enabled: false, weeklyCapPerDriver: { amountMinor: 250000, currency: "SEK" }, pairTripsPerWeek: 7 });
+  expect((doc["tips"] as unknown[]).length).toBe(3);
+  await expect(page.getByTestId("movera-credit-switch")).not.toBeChecked();
+  await expect(amount).toHaveValue("2500");
+  expect(settings.docs.get("country_rules:Z002")!.document["moveraCredit"]).toBeUndefined();
+});
+
+test("the weekly limit: the server's 400 invalid_credit_cap is shown and nothing is saved", async ({ page }) => {
+  const settings = await creditServer(page);
+  await page.route(`${API}/api/v1/admin/config/country_rules`, async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    return route.fulfill({ status: 400, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ code: "invalid_request", message: "Invalid credit cap.", requestId: "r-cap", retryable: false, reason: "invalid_credit_cap" }) });
+  });
+  await signIn(page);
+  await page.goto("/payouts");
+  const cap = page.getByTestId("movera-credit-cap");
+  await cap.getByTestId("movera-credit-cap-none").check();
+  await cap.getByTestId("movera-credit-cap-save").click();
+  await page.getByTestId("movera-credit-cap-dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("movera-credit-cap-failure")).toHaveText("The server refused the weekly limit: it must be in the country's currency and inside the allowed range.");
+  expect(settings.docs.get("country_rules:standard-SE")!.document["moveraCredit"]).toBeUndefined();
+});
+
+test("Finance › Rider–driver pairs: ids, counts and money; country, period, number, paging, empty state, the server's invalid_period", async ({ page }) => {
+  await creditServer(page);
+  const asked: string[] = [];
+  const pair = (riderId: string, driverId: string, trips: number, creditTrips: number, credit: number, weeksOver: number) => ({ riderId, driverId, trips, creditTrips, credit: SEK(credit), weeksOver, firstAt: "2026-11-17T08:00:00Z", lastAt: "2026-12-10T17:30:00Z" });
+  await page.route(/\/api\/v1\/admin\/finance\/credit-pairs(\?.*)?$/, async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(route.request().url());
+    asked.push(url.search);
+    const answer = (status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (url.searchParams.get("minTrips") === "9") return answer(400, { code: "invalid_request", message: "Invalid period.", requestId: "r-per", retryable: false, reason: "invalid_period" });
+    const head = { country: url.searchParams.get("country"), from: "2026-11-16T23:00:00Z", to: "2026-12-14T23:00:00Z", threshold: Number(url.searchParams.get("minTrips") ?? 5) };
+    if (url.searchParams.get("country") !== "SE") return answer(200, { ...head, items: [] });
+    if (url.searchParams.get("cursor") === "next-1") return answer(200, { ...head, items: [pair("rid_c", "drv_2", 7, 7, 10500, 1)] });
+    return answer(200, { ...head, items: [pair("rid_a", "drv_1", 11, 3, 4500, 2)], nextCursor: "next-1" });
+  });
+  await signIn(page);
+  await page.goto("/credit-pairs");
+  const view = page.getByTestId("live-credit-pairs");
+  await expect(page.getByRole("heading", { name: "Rider–driver pairs" })).toBeVisible();
+  await expect(view.getByTestId("credit-pairs-note")).toHaveText("This report only shows. It never blocks a trip or a Movera promotion; the weekly limit per driver does that.");
+  await expect(view.getByTestId("credit-pairs-country")).toHaveValue("SE");
+  const table = view.getByTestId("credit-pairs-table");
+  const first = table.locator("tr[data-pair='rid_a|drv_1']");
+  await expect(first).toContainText("rid_a");
+  await expect(first).toContainText("drv_1");
+  await expect(first).toContainText("11");
+  await expect(first).toContainText("45");
+  await expect(view.getByTestId("credit-pairs-period")).toContainText("5 trips together or more in one payout week");
+  expect(asked[0]).toBe("?country=SE&limit=50");
+  // Ids only: no name of the fake server's people is on the page.
+  await expect(table).not.toContainText("Karlsson");
+  // Paging with nextCursor.
+  await view.getByRole("button", { name: "Load more" }).click();
+  await expect(table.locator("tr[data-pair='rid_c|drv_2']")).toContainText("105");
+  await expect(view.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  expect(asked).toContain("?country=SE&cursor=next-1&limit=50");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/5-rider-driver-pairs.png` });
+  // The number of trips: out of range is refused before the read; a good one is sent as minTrips.
+  const before = asked.length;
+  await view.getByTestId("credit-pairs-min-trips").fill("51");
+  await expect(view.getByTestId("credit-pairs-problem")).toHaveText("Type a whole number from 2 to 50.");
+  await expect(table).toHaveCount(0);
+  expect(asked.length).toBe(before);
+  await view.getByTestId("credit-pairs-min-trips").fill("8");
+  await expect(view.getByTestId("credit-pairs-period")).toContainText("8 trips together or more in one payout week");
+  expect(asked).toContain("?country=SE&minTrips=8&limit=50");
+  // The period: one date alone, or more than 26 weeks, is refused before the read; a good period is sent.
+  await view.getByTestId("credit-pairs-from").fill("2026-01-05");
+  await expect(view.getByTestId("credit-pairs-problem")).toHaveText("Pick both dates, or none for the last 4 payout weeks.");
+  await view.getByTestId("credit-pairs-to").fill("2026-12-06");
+  await expect(view.getByTestId("credit-pairs-problem")).toHaveText("The period is not valid: From must be before To, and at most 26 weeks.");
+  await view.getByTestId("credit-pairs-from").fill("2026-11-09");
+  await expect(view.getByTestId("credit-pairs-problem")).toHaveCount(0);
+  await expect(table).toBeVisible();
+  expect(asked).toContain("?country=SE&from=2026-11-09T00%3A00%3A00.000Z&to=2026-12-07T00%3A00%3A00.000Z&minTrips=8&limit=50");
+  // The server's own refusal (400 invalid_period) is shown in words.
+  await view.getByTestId("credit-pairs-min-trips").fill("9");
+  await expect(view.getByRole("alert")).toContainText("The period is not valid: From must be before To, and at most 26 weeks.");
+  // Another country of the admin's scope: the empty state.
+  await view.getByTestId("credit-pairs-min-trips").fill("");
+  await view.getByTestId("credit-pairs-country").selectOption("FR");
+  await expect(view.getByTestId("credit-pairs-empty")).toHaveText("No rider and driver rode together that often in this period.");
+  // In the menu under Finance.
+  await expect(page.getByRole("link", { name: "Rider–driver pairs" })).toBeVisible();
+});
+
+test("switch OFF and no credit data: Payouts is as today — no promotion line, 0 in the ledger, nothing saved", async ({ page }) => {
+  // The fake server's own payouts and trips: no moveraCredit on a trip, no movera_credit payout line, no moveraCredit block.
+  await fakeTripServer(page, ALL as never);
+  const settings = await fakeSettings(page);
+  await signIn(page);
+  await page.goto("/payouts");
+  await expect(page.getByTestId("movera-credit-switch")).not.toBeChecked();
+  await expect(page.getByTestId("movera-credit-cap-save")).toBeDisabled();
+  const detail = page.getByTestId("live-payout-detail");
+  await expect(detail).toBeVisible();
+  await expect(detail).not.toContainText("Movera promotion");
+  const ledger = page.getByTestId("live-credit-ledger");
+  await expect(ledger.getByTestId("credit-ledger-balance").locator("[data-line='movera_credit']")).not.toHaveClass(/plus/);
+  await expect(ledger.locator("td.plus")).toHaveCount(0);
+  for (const cell of await ledger.locator("td[data-credit]").all()) await expect(cell).toHaveAttribute("data-credit", "0");
+  for (const part of [ledger, page.getByTestId("live-movera-credit")]) await expect(part).not.toContainText(/bonus/i);
+  // Opening the page writes nothing: the stored country document is the one from before, without a moveraCredit key.
+  expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
+  expect(settings.docs.get("country_rules:standard-SE")!.document["moveraCredit"]).toBeUndefined();
 });

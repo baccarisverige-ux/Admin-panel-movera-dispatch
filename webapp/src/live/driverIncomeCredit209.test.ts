@@ -4,10 +4,11 @@ import { readFileSync } from "node:fs";
 import { COLUMN_INFO, FIELD_LABEL, OPTIONAL_FIELDS, TABLE_FIELDS, optionalMoney } from "./driverIncome.ts";
 
 // v0.18.209 (contract.json#moveraCredit.dac7, Lane B job 1 step A-3 driver_income_includes_credit): the DAC7 year report
-// shows the credit Movera gave for its discounts as its own column; it is already inside Earnings (netEarnings).
-test("v0.18.209: DAC7 has a 'Credit from Movera' column right after Earnings, with a note that it is in Earnings", () => {
+// shows what Movera paid for its promotions as its own column; it is already inside Earnings (netEarnings). Tax labels
+// (contract.json#moveraCredit.labels, 2026-12-11): the column reads texts.line "Movera promotion" (before: "Credit from Movera").
+test("v0.18.209: DAC7 has a 'Movera promotion' column right after Earnings, with a note that it is in Earnings", () => {
   assert.deepEqual([...OPTIONAL_FIELDS], ["moveraCredit"]);
-  assert.equal(FIELD_LABEL.moveraCredit, "Credit from Movera");
+  assert.equal(FIELD_LABEL.moveraCredit, "Movera promotion");
   assert.match(COLUMN_INFO.moveraCredit, /already in Earnings/);
   assert.match(COLUMN_INFO.moveraCredit, /DAC7/);
   assert.equal(TABLE_FIELDS.indexOf("moveraCredit"), TABLE_FIELDS.indexOf("netEarnings") + 1);

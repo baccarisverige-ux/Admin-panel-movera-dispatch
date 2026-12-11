@@ -16,7 +16,8 @@ export const PAYOUT_LINE_LABEL: Record<string, string> = {
   fees: "Cancel and no-show fees",
   paid_to_movera: "Paid to Movera",
   // v0.18.209 (contract.json#moveraCredit.texts.line): Movera's credit for its discount on a pay-in-car trip.
-  movera_credit: "Credit from Movera (discount)",
+  // Tax labels (contract.json#moveraCredit.labels, 2026-12-11): the short form texts.line; the earlier "Credit from Movera (discount)" is replaced.
+  movera_credit: "Movera promotion",
 };
 
 export function payoutLineLabel(code: string): string {

@@ -10,10 +10,11 @@ registerDictionary("sv", sv);
 registerDictionary("fr", fr);
 
 // v0.18.209 (contract.json#moveraCredit.payoutLine, Lane B job 1 step A-3 payout_line_credit): the payout line
-// movera_credit has its own words "Credit from Movera (discount)" in sv / en / fr (contract texts.line).
+// movera_credit has its own words in sv / en / fr (contract texts.line: "Movera promotion" since the tax labels of
+// 2026-12-11, contract.json#moveraCredit.labels; before that "Credit from Movera (discount)").
 const C = contract as unknown as { payouts: { lines: string[] }; moveraCredit: { texts: { line: Record<"sv" | "en" | "fr", string> } } };
 
-test("v0.18.209: every contract payout line has words; movera_credit is 'Credit from Movera (discount)'", () => {
+test("v0.18.209: every contract payout line has words; movera_credit is the contract's texts.line ('Movera promotion')", () => {
   assert.ok(C.payouts.lines.includes("movera_credit"));
   for (const code of C.payouts.lines) assert.ok(PAYOUT_LINE_LABEL[code], `${code} has no words`);
   assert.equal(PAYOUT_LINE_LABEL["movera_credit"], C.moveraCredit.texts.line.en);

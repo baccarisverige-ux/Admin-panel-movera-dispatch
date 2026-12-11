@@ -478,8 +478,12 @@ export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "c
  *
  * v0.18.209 moveraCredit (contract.json#moveraCredit.switch: "CountryRules.moveraCredit.enabled of the country standard; a
  * zone's own value is ignored") is written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx), kept here.
+ *
+ * v0.18.208 mapCars (contract.json#mapCars.settings: "stored in the country's standard country_rules document (key
+ * mapCars)", written through PUT /admin/maps/cars-on-roads) came with the contract copy 0.18.209 (which follows
+ * 0.18.208). This panel has no screen for it: the Tips & limits save keeps it on the Standard as stored.
  */
-export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit"] as const;
+export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit", "mapCars"] as const;
 /** v0.18.136 stripeFees (in the contract copy since the launch re-sync to 0.18.154): Standard-only too, never in a zone's own rules. */
 export const COUNTRY_RULES_DRAFT_STANDARD_ONLY = ["riderFeeStripe"] as const;
 

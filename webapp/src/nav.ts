@@ -81,6 +81,8 @@ export const MENU: MenuItem[] = [
   { id: "payouts", path: "/payouts", label: "Payouts", group: "Finance", permission: "finance.read", icon: "Banknote" },
   // v0.18.153 P29 (contract.json#driverIncomeYear, DAC7): the yearly income per driver or company for the accountant.
   { id: "driver-income", path: "/driver-income", label: "Driver income (year)", group: "Finance", permission: "finance.read", icon: "FileSpreadsheet" },
+  // v0.18.209 owner D6 (contract.json#moveraCredit.pairs): rider-driver pairs that ride together too often (shows only).
+  { id: "credit-pairs", path: "/credit-pairs", label: "Rider–driver pairs", group: "Finance", permission: "finance.read", icon: "Users" },
   { id: "zones", path: "/zones", label: "Zones", group: "Places & pricing", permission: "zones.read", icon: "MapPinned" },
   { id: "pricing", path: "/pricing", label: "Pricing", group: "Places & pricing", permission: "settings.read", icon: "Tags" },
   { id: "support", path: "/support", label: "Support", group: "Support", permission: "support.reply", icon: "LifeBuoy" },
