@@ -421,7 +421,8 @@ export type ZoneDispatch = {
   zoneId: string;
   /** v0.18.9 (owner 2026-11-01, rule 16): steps = the mode's own search distance steps; missing = the shared search distance. */
   radar: { on: boolean; drivers: number; seconds: number; then: "widen" | "exclusive" | "widen_then_exclusive"; steps?: number[] };
-  exclusive: { on: boolean; seconds: number; drivers: number; then: "radar" | "widen" | "widen_then_radar"; steps?: number[] };
+  /** v0.18.219 (contract.json#oldPositionOffers.setting): oldPositionSeconds = the answer time of a driver with an old position (not set = 8). */
+  exclusive: { on: boolean; seconds: number; drivers: number; then: "radar" | "widen" | "widen_then_radar"; steps?: number[]; oldPositionSeconds?: number };
   /**
    * v0.18.9 (owner 2026-11-01 "choose which starts first", DispatchDocument.start): auto = Which mode runs decides (as before);
    * radar / exclusive = that mode first; byDistance = Exclusive first when the nearest not-yet-asked driver (smallest km, not the best score) is within nearKm, else Radar;

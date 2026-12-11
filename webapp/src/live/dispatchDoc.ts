@@ -14,6 +14,7 @@ import { completeOfferCard } from "../dispatch/offers.ts";
 import { CONFIG_DEFAULTS, headingValue } from "../config/zoneDefaults.ts";
 import { AUTO_ARRIVE_DEFAULT_METERS, LEAVE_DEFAULT_METERS, validAutoArrive } from "../dispatch/offerRules.ts";
 import { validPickupMove, validRaiseFactor, validSamePoint } from "../dispatch/offerRules.ts";
+import { oldPositionSecondsOf } from "../dispatch/oldPosition.ts";
 
 type Doc = Record<string, unknown>;
 
@@ -39,12 +40,14 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     else delete zone.secondsDefaulted;
     if (d.choose) zone.choose = structuredClone(d.choose);
     // v0.18.11: a document without start / limits / neighbours / own steps keeps the defaults (today's behaviour).
-    const raw = doc as { radar?: { steps?: unknown }; exclusive?: { steps?: unknown }; start?: { mode?: unknown; nearKm?: unknown }; limits?: { maxPickupKm?: unknown; maxPickupEtaMin?: unknown; farReachKm?: unknown }; noDriverNearby?: { on?: unknown; afterSec?: unknown; message?: unknown }; neighbours?: { on?: unknown; zoneIds?: unknown; afterStep?: unknown } };
+    const raw = doc as { radar?: { steps?: unknown }; exclusive?: { steps?: unknown; oldPositionSeconds?: unknown }; start?: { mode?: unknown; nearKm?: unknown }; limits?: { maxPickupKm?: unknown; maxPickupEtaMin?: unknown; farReachKm?: unknown }; noDriverNearby?: { on?: unknown; afterSec?: unknown; message?: unknown }; neighbours?: { on?: unknown; zoneIds?: unknown; afterStep?: unknown } };
     const kmList = (value: unknown) => (Array.isArray(value) && value.length > 0 && value.every((km) => typeof km === "number") ? (value as number[]) : undefined);
     zone.radar = { ...zone.radar, steps: kmList(raw.radar?.steps) };
     zone.exclusive = { ...zone.exclusive, steps: kmList(raw.exclusive?.steps) };
     if (!zone.radar.steps) delete zone.radar.steps;
     if (!zone.exclusive.steps) delete zone.exclusive.steps;
+    // v0.18.219 (contract.json#oldPositionOffers.setting): missing or out of range = 8.
+    zone.exclusive.oldPositionSeconds = oldPositionSecondsOf(raw.exclusive?.oldPositionSeconds);
     const modes = ["auto", "radar", "exclusive", "both", "byDistance"];
     zone.start = { mode: modes.includes(raw.start?.mode as string) ? (raw.start!.mode as ZoneDispatch["start"]["mode"]) : "auto", nearKm: typeof raw.start?.nearKm === "number" ? raw.start.nearKm : 2 };
     // v0.18.39 §63: far reach (0 < km <= 50) and "No driver nearby" (60–1800 s); missing or bad = the zone default (contract).

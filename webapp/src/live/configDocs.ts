@@ -18,6 +18,7 @@ import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
 import type { ZoneDispatch } from "../dispatch/rules.ts";
 import { staleFixPart } from "../config/staleFix.ts";
+import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
 
 export type ConfigDocName = "rider_app_config" | "driver_app_config" | "pricing" | "dispatch" | "country_rules" | "onboarding";
 export type Doc = Record<string, unknown>;
@@ -227,7 +228,7 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     country: facts.country,
     timeZone: facts.timeZone,
     radar: { on: zone.radar.on, drivers: zone.radar.drivers, seconds: zone.radar.seconds, then: zone.radar.then, ...(zone.radar.steps?.length ? { steps: [...zone.radar.steps] } : {}) },
-    exclusive: { on: zone.exclusive.on, drivers: zone.exclusive.drivers, seconds: zone.exclusive.seconds, then: zone.exclusive.then, ...(zone.exclusive.steps?.length ? { steps: [...zone.exclusive.steps] } : {}) },
+    exclusive: { on: zone.exclusive.on, drivers: zone.exclusive.drivers, seconds: zone.exclusive.seconds, then: zone.exclusive.then, ...(zone.exclusive.steps?.length ? { steps: [...zone.exclusive.steps] } : {}), ...oldPositionSecondsPart(zone.exclusive.oldPositionSeconds, (base as { exclusive?: { oldPositionSeconds?: unknown } } | null)?.exclusive?.oldPositionSeconds) },
     // choose.backup is deprecated (v0.18.11, never used); still sent so a server on an older contract copy accepts the document.
     choose: { ...structuredClone(zone.choose), backup: zone.choose.backup ?? (zone.choose.main === "radar" ? "exclusive" : "radar") },
     // v0.18.11 (owner 2026-11-01, rule 16): what starts first, pickup limits and neighbour zones (0 = contract default, left out).

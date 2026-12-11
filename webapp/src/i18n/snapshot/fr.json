@@ -9974,4 +9974,9 @@
 ["Old position of a parked car counts for","L'ancienne position d'une voiture garée compte pendant"],
 ["{0} Old position of a parked car: must be a whole number of minutes from {1} to {2}.","{0} Ancienne position d'une voiture garée : doit être un nombre entier de minutes de {1} à {2}."],
 ["Old position of a parked car counts for: {0} min → {1} min","L'ancienne position d'une voiture garée compte pendant : {0} min → {1} min"],
-["Old position · measured {0} min ago","Ancienne position · mesurée il y a {0} min"]]
+["Old position · measured {0} min ago","Ancienne position · mesurée il y a {0} min"],
+["Time to accept with an old position","Délai d'acceptation avec une ancienne position"],
+["A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.","Un chauffeur garé dont le téléphone ne fait que renvoyer sa dernière position dort peut-être : l'offre expire plus tôt et passe au chauffeur suivant. Jamais plus long que le délai d'acceptation."],
+["Exclusive time with an old position","Délai exclusif avec une ancienne position"],
+["Exclusive time to accept with an old position","Délai d'acceptation exclusif avec une ancienne position"],
+["Exclusive: time to accept with an old position must be 5 to 30 whole seconds.","Exclusif : le délai d'acceptation avec une ancienne position doit être de 5 à 30 secondes entières."]]
