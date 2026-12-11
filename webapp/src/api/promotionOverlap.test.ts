@@ -157,9 +157,9 @@ test("seed: New Year rides shares two riders with Airport weeks (paused); it sta
 test("the form and the Start dialog warn and never block; no refusal text; plain words in sv / en / fr", () => {
   const keys = [
     "A rider is in one promotion at a time. You can still save and start this one.",
-    "All riders shared with promotion {0} are already in it. They'll join this one when {0} ends.",
-    "1 rider is already in promotion {0}. They'll join this one when {0} ends.",
-    "{0} riders are already in promotion {1}. They'll join this one when {1} ends.",
+    "All riders shared with promotion {0} are already in it. They'll join this one when {0} ends or their rides on {0} are used.",
+    "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.",
+    "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.",
   ];
   for (const k of keys) assert.ok(Object.hasOwn(en, k) && (sv as Record<string, string>)[k] !== k && (fr as Record<string, string>)[k] !== k, k);
   for (const gone of [

@@ -106,7 +106,7 @@ export const enC89PromotionsWire = {
   "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.": "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.",
   "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.": "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.",
   "A rider is in one promotion at a time. You can still save and start this one.": "A rider is in one promotion at a time. You can still save and start this one.",
-  "All riders shared with promotion {0} are already in it. They'll join this one when {0} ends.": "All riders shared with promotion {0} are already in it. They'll join this one when {0} ends.",
-  "1 rider is already in promotion {0}. They'll join this one when {0} ends.": "1 rider is already in promotion {0}. They'll join this one when {0} ends.",
-  "{0} riders are already in promotion {1}. They'll join this one when {1} ends.": "{0} riders are already in promotion {1}. They'll join this one when {1} ends.",
+  "All riders shared with promotion {0} are already in it. They'll join this one when {0} ends or their rides on {0} are used.": "All riders shared with promotion {0} are already in it. They'll join this one when {0} ends or their rides on {0} are used.",
+  "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.": "1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.",
+  "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.": "{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.",
 };

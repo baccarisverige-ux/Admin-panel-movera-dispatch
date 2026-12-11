@@ -4,7 +4,7 @@ import type { Promotion, PromotionAudience, PromotionsHttp } from "./promotions.
  * Owner rule: a rider is never in two promotions at once. A second promotion that shares riders can still be saved AND
  * started: the riders held by the first stay on it, and move by themselves to the second when the first ends (if the
  * second is running and they are in its audience). Nothing is refused; the admin sees a warning ("X riders are already
- * in promotion A. They'll join this one when A ends.").
+ * in promotion A. They'll join this one when A ends or their rides on A are used.").
  *
  * The server answers GET /admin/promotions/{id}/held-riders for a saved promotion (who holds its riders right now). For
  * a form that is not saved yet, or whose audience changed, `overlapsOf` is the fast preview from the list.

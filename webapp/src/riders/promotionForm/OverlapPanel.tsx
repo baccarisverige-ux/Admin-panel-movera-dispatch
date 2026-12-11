@@ -17,10 +17,10 @@ export function OverlapPanel({ overlaps, riders = [], onOpen }: { overlaps: read
           <li key={o.promotionId} data-held-by={o.promotionId}>
             <span>
               {o.riders === "all"
-                ? tr("All riders shared with promotion {0} are already in it. They'll join this one when {0} ends.", [o.name])
+                ? tr("All riders shared with promotion {0} are already in it. They'll join this one when {0} ends or their rides on {0} are used.", [o.name])
                 : o.riders === 1
-                  ? tr("1 rider is already in promotion {0}. They'll join this one when {0} ends.", [o.name])
-                  : tr("{0} riders are already in promotion {1}. They'll join this one when {1} ends.", [o.riders, o.name])}
+                  ? tr("1 rider is already in promotion {0}. They'll join this one when {0} ends or their rides on {0} are used.", [o.name])
+                  : tr("{0} riders are already in promotion {1}. They'll join this one when {1} ends or their rides on {1} are used.", [o.riders, o.name])}
             </span>
             {onOpen ? <> <button data-command="admin.promo.view" type="button" className="pf-link" onClick={() => onOpen(o.promotionId)}>{tr("Open {0}", [o.name])}</button></> : null}
             {o.riderIds.length ? <span className="pf-hint"> {o.riderIds.map(nameOf).join(", ")}{typeof o.riders === "number" && o.riders > o.riderIds.length ? ` ${tr("and {0} more", [o.riders - o.riderIds.length])}` : ""}</span> : null}
