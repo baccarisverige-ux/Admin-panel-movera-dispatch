@@ -7,10 +7,11 @@ import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
 import { createPromotion, editPromotion, listAllPromotions, promotionRefusalText, promotionStep, type Promotion, type PromotionInput } from "./promotions.ts";
 import { createPromotionsDemo } from "./promotionsDemo.ts";
-import { datesIntersect, overlapDetails, overlapsOf, overlapsOfRefusal, parseOverlapDetails, sharedRiders, type OverlapSide } from "./promotionOverlap.ts";
+import { overlapDetails, overlapsOf, overlapsOfRefusal, parseOverlapDetails, sharedRiders, type OverlapSide } from "./promotionOverlap.ts";
 
 /**
- * Owner hard rule: a rider can never be in two promotions at the same time. The panel's fast preview, the demo store
+ * Owner hard rule (the stricter one): a rider can join a new promotion only after their current one has ended; dates
+ * do not matter. The panel's fast preview, the demo store
  * (same rule as the server: 409 promotion_overlap with details) and the reader of the server's details.
  */
 const side = (over: Partial<OverlapSide> = {}): OverlapSide => ({ country: "SE", audience: "everyone", startsLocal: "2026-12-10T00:00", endsLocal: "2026-12-20T23:59", ...over });
@@ -40,14 +41,7 @@ test("shared riders: everyone meets anything; picked meets picked by shared ids;
   assert.equal(sharedRiders(side({ audience: "group", groupId: "g1" }), picked("a")), null, "left to the server");
 });
 
-test("dates: both ends count; no dates yet = no overlap yet", () => {
-  assert.equal(datesIntersect(side(), side({ startsLocal: "2026-12-20T23:59", endsLocal: "2026-12-25T00:00" })), true);
-  assert.equal(datesIntersect(side(), side({ startsLocal: "2026-12-21T00:00", endsLocal: "2026-12-25T00:00" })), false);
-  assert.equal(datesIntersect(side(), side({ startsLocal: "2026-11-01T00:00", endsLocal: "2026-12-09T23:59" })), false);
-  assert.equal(datesIntersect(side({ endsLocal: "" }), side()), false);
-});
-
-test("overlap preview: only running or paused promotions of the same country, not itself, with shared riders and dates", () => {
+test("overlap preview: every running or paused promotion of the same country (not itself) that shares riders; dates do not matter", () => {
   const others = [
     other("A"),
     other("B", { audience: "picked", pickedRiderIds: ["r1", "r2", "r3"], status: "paused" }),
@@ -61,10 +55,13 @@ test("overlap preview: only running or paused promotions of the same country, no
   assert.deepEqual(overlapsOf(side({ promotionId: "ME", audience: "picked", pickedRiderIds: ["r3", "r1", "q"] }), others, "sv"), [
     { promotionId: "A", name: "Namn A", starts: "2026-12-01", ends: "2026-12-31", riders: 2 + 1, riderIds: ["r3", "r1", "q"] },
     { promotionId: "B", name: "Namn B", starts: "2026-12-01", ends: "2026-12-31", riders: 2, riderIds: ["r3", "r1"] },
+    { promotionId: "F", name: "Namn F", starts: "2027-02-01", ends: "2027-02-28", riders: 3, riderIds: ["r3", "r1", "q"] },
   ]);
   const everyone = overlapsOf(side({ promotionId: "ME" }), others);
-  assert.deepEqual(everyone.map((o) => [o.promotionId, o.riders, o.riderIds.length]), [["A", "all", 0], ["B", 3, 3], ["G", 1, 1]]);
-  assert.deepEqual(overlapsOf(side({ startsLocal: "2027-03-01T00:00", endsLocal: "2027-03-31T23:59" }), others), []);
+  assert.deepEqual(everyone.map((o) => [o.promotionId, o.riders, o.riderIds.length]), [["A", "all", 0], ["B", 3, 3], ["F", "all", 0], ["G", 1, 1]]);
+  assert.equal(overlapsOf(side({ startsLocal: "2027-06-01T00:00", endsLocal: "2027-06-30T23:59" }), others).length, 5, "months apart: still blocked (a new promotion has no id, so ME counts too)");
+  assert.deepEqual(overlapsOf(side({ startsLocal: "", endsLocal: "" }), others).map((o) => o.promotionId), ["A", "B", "F", "ME", "G"], "no dates typed yet: still blocked");
+  assert.deepEqual(overlapsOf(side(), others.map((o) => ({ ...o, status: "ended" as const }))), [], "ended promotions free their riders");
   const many = overlapsOf(side(), [other("H", { audience: "picked", pickedRiderIds: Array.from({ length: 30 }, (_, i) => `r${i}`) })]);
   assert.deepEqual([many[0]!.riders, many[0]!.riderIds.length], [30, 20], "at most 20 ids are listed");
 });
@@ -94,11 +91,17 @@ test("blocked save: the demo store refuses create and edit that would put a ride
   assert.deepEqual([...error.details], [`promotion:${first.promotionId}`, `name:${first.promotionId}:Winter`, `riders:${first.promotionId}:1`, `rider:${first.promotionId}:rdr_7`]);
   assert.equal((await listAllPromotions(http, "SE")).length, 1, "nothing was saved");
   assert.equal((await refusal(createPromotion(http, { ...INPUT, audience: "everyone", pickedRiderIds: [] }))).details.includes(`riders:${first.promotionId}:2`), true, "everyone meets the picked riders");
-  // Other riders, or other dates, are fine; then an edit into the overlap is refused and the draft stays as it was.
+  // Dates months apart are still refused: the riders are free only when the other promotion has ended.
+  assert.equal((await refusal(createPromotion(http, { ...INPUT, startsLocal: "2027-06-01T00:00", endsLocal: "2027-06-30T23:59" }))).reason, "promotion_overlap");
+  // Other riders are fine; then an edit into the overlap is refused and the draft stays as it was.
   const ok = await createPromotion(http, { ...INPUT, pickedRiderIds: ["rdr_9"] });
-  const later = await createPromotion(http, { ...INPUT, startsLocal: "2026-12-21T00:00", endsLocal: "2026-12-31T23:59" });
   assert.equal((await refusal(editPromotion(http, ok.promotionId, ok.version, { ...INPUT, pickedRiderIds: ["rdr_9", "rdr_1"] }))).reason, "promotion_overlap");
-  assert.equal((await refusal(editPromotion(http, later.promotionId, later.version, { ...INPUT, startsLocal: "2026-12-20T00:00", endsLocal: "2026-12-31T23:59" }))).reason, "promotion_overlap");
+  // "Everyone" that has not ended blocks every other promotion of the country; once ended, the riders are free again.
+  const all = createPromotionsDemo({ seed: false, rules: ON }).http;
+  const everyone = await promotionStep(all, (await createPromotion(all, { ...INPUT, audience: "everyone", pickedRiderIds: [] })).promotionId, "start", 1);
+  assert.deepEqual([...(await refusal(createPromotion(all, { ...INPUT, pickedRiderIds: ["rdr_50"], startsLocal: "2028-01-01T00:00", endsLocal: "2028-01-31T23:59" }))).details].slice(2, 4), [`riders:${everyone.promotionId}:1`, `rider:${everyone.promotionId}:rdr_50`]);
+  await promotionStep(all, everyone.promotionId, "end", everyone.version);
+  assert.equal((await createPromotion(all, { ...INPUT, pickedRiderIds: ["rdr_50"] })).status, "draft", "an ended promotion frees the riders");
   assert.deepEqual((await listAllPromotions(http, "SE")).find((p) => p.promotionId === ok.promotionId)?.pickedRiderIds, ["rdr_9"]);
   // Two drafts may share riders and dates: only a running or paused promotion blocks.
   const fresh = createPromotionsDemo({ seed: false, rules: ON }).http;
@@ -106,42 +109,44 @@ test("blocked save: the demo store refuses create and edit that would put a ride
   await createPromotion(fresh, INPUT);
 });
 
-test("Start refused: a draft made earlier that now shares riders and dates with a running promotion cannot start", async () => {
+test("Start refused: a draft whose riders are still in a promotion that has not ended cannot start, whatever the dates; ending it frees them", async () => {
   const { http } = createPromotionsDemo({ rules: ON });
   const list = await listAllPromotions(http, "SE");
   const draft = list.find((p) => p.promotionId === "P-NEWYEAR")!;
-  assert.deepEqual(overlapsOf(draft, list), [{ promotionId: "P-WINTER", name: "Winter welcome", starts: "2026-12-01", ends: "2027-01-15", riders: 2, riderIds: ["R0002", "R0003"] }], "the Start dialog's fast preview");
+  assert.deepEqual(overlapsOf(draft, list), [{ promotionId: "P-AIRPORT", name: "Airport weeks", starts: "2026-10-20", ends: "2026-11-30", riders: 2, riderIds: ["R0002", "R0003"] }], "the Start dialog's fast preview: paused blocks, and its dates are a month earlier");
   const error = await refusal(promotionStep(http, draft.promotionId, "start", draft.version));
   assert.equal(error.reason, "promotion_overlap");
   assert.deepEqual(overlapsOfRefusal(error, list), overlapsOf(draft, list), "the server's answer shows the same panel");
   assert.equal((await listAllPromotions(http, "SE")).find((p) => p.promotionId === "P-NEWYEAR")?.status, "draft");
-  // A paused promotion blocks too; an ended one does not.
-  const winter = list.find((p) => p.promotionId === "P-WINTER")!;
-  const paused = await promotionStep(http, winter.promotionId, "pause", winter.version);
-  assert.equal((await refusal(promotionStep(http, draft.promotionId, "start", draft.version))).reason, "promotion_overlap");
-  await promotionStep(http, paused.promotionId, "end", paused.version);
+  // Ended: the riders are free, and the same Start goes through.
+  const airport = list.find((p) => p.promotionId === "P-AIRPORT")!;
+  await promotionStep(http, airport.promotionId, "end", airport.version);
   assert.equal((await promotionStep(http, draft.promotionId, "start", draft.version)).status, "running");
 });
 
-test("the seed itself keeps the rule: no two running or paused demo promotions share riders and dates", async () => {
+test("the seed itself keeps the rule: no two running or paused demo promotions share riders", async () => {
   const list = await listAllPromotions(createPromotionsDemo().http, "SE");
   for (const p of list.filter((x) => x.status === "running" || x.status === "paused")) assert.deepEqual(overlapsOf(p, list), [], p.promotionId);
 });
 
 test("the form and the Start dialog block on the overlap and say it in plain words (sv / en / fr)", () => {
-  const key = "A rider can be in one promotion at a time. Change the riders or the dates.";
+  const key = "A rider can be in one promotion at a time. Change the riders, or end that promotion first.";
+  assert.equal(Object.hasOwn(en, "A rider can be in one promotion at a time. Change the riders or the dates."), false, "the old sentence (or the dates) is gone");
   assert.equal(promotionRefusalText({ status: 409, reason: "promotion_overlap" }), key);
-  assert.equal((sv as Record<string, string>)[key], "En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna eller datumen.");
-  assert.equal((fr as Record<string, string>)[key], "Un passager ne peut être que dans une promotion à la fois. Changez les passagers ou les dates.");
-  for (const k of [key, "all riders are in both", "1 rider is in both", "{0} riders are in both"]) assert.ok(Object.hasOwn(en, k) && (sv as Record<string, string>)[k] !== k && (fr as Record<string, string>)[k] !== k, k);
+  assert.equal((sv as Record<string, string>)[key], "En resenär kan bara vara med i en kampanj åt gången. Ändra resenärerna, eller avsluta den kampanjen först.");
+  assert.equal((fr as Record<string, string>)[key], "Un passager ne peut être que dans une promotion à la fois. Changez les passagers, ou terminez d'abord cette promotion.");
+  for (const k of [key, "While this runs, no other promotion can be saved or started in this country.", "all riders are in both", "1 rider is in both", "{0} riders are in both"]) assert.ok(Object.hasOwn(en, k) && (sv as Record<string, string>)[k] !== k && (fr as Record<string, string>)[k] !== k, k);
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const form = read("../riders/promotionForm/PromotionForm.tsx");
   assert.match(form, /const canSave = !ended && !busy && clash\.length === 0 &&/, "Save is disabled while the overlap shows");
   assert.match(form, /const canStart = status === "draft" && !busy && clash\.length === 0 &&/, "Start too");
-  assert.match(form, /step === "who" \|\| step === "dates" \|\| step === "review"/, "shown on Who, Dates and Review");
+  assert.match(form, /step === "who" \|\| step === "review" \|\|/, "shown on Who and Review");
+  assert.doesNotMatch(form, /step === "dates" \|\| step === "review"/, "not on Dates: changing dates does not fix it");
+  assert.match(read("../riders/promotionForm/Steps.tsx"), /who\.kind === "everyone" \? <p className="pf-note" data-testid="promotion-everyone-blocks">/);
   const dialog = read("../riders/promotions/PromotionActionDialog.tsx");
   assert.match(dialog, /const blocked = action === "start" && overlaps\.length > 0;/);
   assert.match(dialog, /disabled=\{busy \|\| blocked\}/);
+  assert.match(dialog, /action === "start" && promotion\.audience === "everyone" \? <p className="pf-note" data-testid="promotion-everyone-blocks">/);
   const tab = read("../riders/promotions/PromotionsTab.tsx");
   assert.match(tab, /setServerOverlaps\(overlapsOfRefusal\(error, promotions \?\? \[\], currentLanguage\(\)\) \?\? \[\]\)/, "a 409 from save, Start in the form or Start on the list is parsed and shown");
   assert.match(read("../riders/promotionForm/OverlapPanel.tsx"), /onClick=\{\(\) => onOpen\(o\.promotionId\)\}/, "the other promotion's name opens it");

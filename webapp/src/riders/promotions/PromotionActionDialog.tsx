@@ -49,6 +49,7 @@ export function PromotionActionDialog({ action, promotion, countryName, busy, fa
     <Modal open title={title} onClose={onClose}>
       <div className="live-form pm-dialog" data-testid="promotion-dialog" data-action={action}>
         <p>{what}</p>
+        {action === "start" && promotion.audience === "everyone" ? <p className="pf-note" data-testid="promotion-everyone-blocks"><b>{tr("While this runs, no other promotion can be saved or started in this country.")}</b></p> : null}
         {action === "budget" ? (
           <>
             <p className="pf-hint">{tr("Used so far: {0} of {1}.", [money(promotion.budgetUsed.amountMinor), money(promotion.budget.amountMinor)])}</p>

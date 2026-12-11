@@ -2,8 +2,8 @@ import { tr } from "../../i18n";
 import type { PromotionOverlap } from "../../api/promotionOverlap.ts";
 
 /**
- * Owner hard rule: a rider can be in one promotion at a time. This panel names each other promotion (a link to it), its
- * dates, and the riders in both: the count, the names (or ids) for picked riders, "all riders" for everyone. While it
+ * Owner hard rule: a rider can join a new promotion only after their current one has ended. This panel names each other
+ * promotion that has not ended (a link to it, where it can be ended), its dates, and the riders in both: the count, the names (or ids) for picked riders, "all riders" for everyone. While it
  * shows, Save and Start are blocked. The same panel shows the server's own refusal (409 promotion_overlap).
  */
 export function OverlapPanel({ overlaps, riders = [], onOpen }: { overlaps: readonly PromotionOverlap[]; riders?: readonly { id: string; name: string }[]; onOpen?: (promotionId: string) => void }) {
@@ -11,7 +11,7 @@ export function OverlapPanel({ overlaps, riders = [], onOpen }: { overlaps: read
   const nameOf = (id: string) => riders.find((r) => r.id === id)?.name ?? id;
   return (
     <div className="pf-overlap" role="alert" data-testid="promotion-overlap">
-      <b>{tr("A rider can be in one promotion at a time. Change the riders or the dates.")}</b>
+      <b>{tr("A rider can be in one promotion at a time. Change the riders, or end that promotion first.")}</b>
       <ul>
         {overlaps.map((o) => (
           <li key={o.promotionId} data-overlap={o.promotionId}>
@@ -22,6 +22,7 @@ export function OverlapPanel({ overlaps, riders = [], onOpen }: { overlaps: read
           </li>
         ))}
       </ul>
+      <span className="pf-hint">{tr("Open it to end it. Dates do not matter: the riders are free only when that promotion has ended.")}</span>
     </div>
   );
 }

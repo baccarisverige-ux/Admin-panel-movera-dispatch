@@ -106,8 +106,10 @@ export const frC89PromotionsWire: Record<keyof typeof enC89PromotionsWire, strin
   "Type the max discount per ride. Movera never pays more than its commission on the ride.": "Saisissez la remise maximale par course. Movera ne paie jamais plus que sa commission sur la course.",
   "Movera never pays from its own pocket: the discount is the smallest of the percent of the fare, the max per ride, and Movera's commission on that ride.": "Movera ne paie jamais de sa poche : la remise est le plus petit des trois montants : le pourcentage du prix, le maximum par course et la commission de Movera sur cette course.",
   "This is the most it can cost. Each ride is also limited to Movera's commission on that ride, so the real cost is the same or lower.": "C'est le maximum que cela peut coûter. Chaque course est aussi limitée à la commission de Movera sur cette course ; le coût réel est donc égal ou inférieur.",
-  "A rider can be in one promotion at a time. Change the riders or the dates.": "Un passager ne peut être que dans une promotion à la fois. Changez les passagers ou les dates.",
+  "A rider can be in one promotion at a time. Change the riders, or end that promotion first.": "Un passager ne peut être que dans une promotion à la fois. Changez les passagers, ou terminez d'abord cette promotion.",
   "all riders are in both": "tous les passagers sont dans les deux",
   "1 rider is in both": "1 passager est dans les deux",
   "{0} riders are in both": "{0} passagers sont dans les deux",
+  "While this runs, no other promotion can be saved or started in this country.": "Tant qu'elle est en cours, aucune autre promotion ne peut être enregistrée ni démarrée dans ce pays.",
+  "Open it to end it. Dates do not matter: the riders are free only when that promotion has ended.": "Ouvrez-la pour la terminer. Les dates ne comptent pas : les passagers ne sont libres qu'une fois cette promotion terminée.",
 };

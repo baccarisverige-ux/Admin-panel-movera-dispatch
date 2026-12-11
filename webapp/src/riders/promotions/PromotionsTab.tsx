@@ -96,7 +96,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
   };
   const toList = () => { setView({ kind: "list" }); setDialog(null); setServerOverlaps([]); };
   /** The fast preview of the overlap rule from the list (the server decides in the end). */
-  const previewOf = (draft: PromotionDraft, base: Promotion | null) => (!draft.dates.start || !draft.dates.end) ? [] : overlapsOf({ ...inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") }), promotionId: base?.promotionId ?? null }, promotions ?? [], currentLanguage());
+  const previewOf = (draft: PromotionDraft, base: Promotion | null) => overlapsOf({ ...inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") }), promotionId: base?.promotionId ?? null }, promotions ?? [], currentLanguage());
   const openPromotion = (promotionId: string) => {
     const found = promotions?.find((p) => p.promotionId === promotionId);
     if (found) { setDialog(null); setFailure(""); setServerOverlaps([]); setView({ kind: "form", promotion: found }); }

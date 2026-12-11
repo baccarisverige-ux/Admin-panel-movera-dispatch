@@ -11,7 +11,7 @@ export function ReviewStep({ draft, country, groups = FIXTURE_GROUPS, rideTypes 
   const cost = worstCaseCost(draft, groups);
   const who = draft.who;
   const group = who.kind === "group" ? groups.find((g) => g.id === who.groupId) : undefined;
-  const whoText = who.kind === "everyone" ? tr("Everyone") : who.kind === "picked" ? tr("{0} picked riders", [who.riderIds.length]) : group ? tr("Group “{0}” · {1} riders", [group.name, group.riders.toLocaleString("sv-SE")]) : "—";
+  const whoText = who.kind === "everyone" ? `${tr("Everyone")}. ${tr("While this runs, no other promotion can be saved or started in this country.")}` : who.kind === "picked" ? tr("{0} picked riders", [who.riderIds.length]) : group ? tr("Group “{0}” · {1} riders", [group.name, group.riders.toLocaleString("sv-SE")]) : "—";
   const types = draft.discount.rideTypes.map((id) => rideTypes.find((t) => t.id === id)?.name ?? id).join(", ");
   const code = draft.code;
   const all: [string, string, StepId][] = [

@@ -1,13 +1,15 @@
 import type { Promotion, PromotionAudience } from "./promotions.ts";
 
 /**
- * Owner hard rule: a rider can never be in two promotions at the same time. The server refuses a save or a start that
- * would do it (409, reason promotion_overlap, with `details` naming the other promotions and the riders). This file is
+ * Owner hard rule (the stricter one): a rider can join a new promotion only after their current one has ENDED. Dates do
+ * not matter: any other promotion of the country that has not ended (running or paused, also one started for a later
+ * date) and shares riders blocks the save and the start. "Everyone" therefore blocks every other promotion of the
+ * country until it is ended. The server refuses a save or a start that would do it (409, reason promotion_overlap, with `details` naming the other promotions and the riders). This file is
  * the same rule for the panel's fast preview and for the demo store, and the reader of the server's `details`.
  * Plain data, no React.
  */
 export type OverlapSide = { promotionId?: string | null; country: string; audience: PromotionAudience; groupId?: string | null; pickedRiderIds?: readonly string[]; startsLocal: string; endsLocal: string };
-/** One other promotion that shares riders and dates. `riders`: how many riders are in both ("all" = every rider of it). */
+/** One other promotion, not ended, that shares riders. `riders`: how many riders are in both ("all" = every rider of it). */
 export type PromotionOverlap = { promotionId: string; name: string; starts: string; ends: string; riders: number | "all"; riderIds: string[] };
 
 export const OVERLAP_REASON = "promotion_overlap";
@@ -28,24 +30,17 @@ export function sharedRiders(a: OverlapSide, b: OverlapSide): "all" | string[] |
   return null;
 }
 
-/** Zone-local times compare as text ("2026-12-24T18:00"); both ends count. A side without both dates overlaps nothing yet. */
-export function datesIntersect(a: OverlapSide, b: OverlapSide): boolean {
-  if (!a.startsLocal || !a.endsLocal || !b.startsLocal || !b.endsLocal) return false;
-  return a.startsLocal <= b.endsLocal && b.startsLocal <= a.endsLocal;
-}
-
 const nameIn = (p: Promotion, language: string) => p.names[language as "sv" | "en" | "fr"] || p.names.en || p.names.sv || p.names.fr || p.promotionId;
 
 /**
- * The other promotions of the same country that are running or paused (a started promotion whose first day is still
- * ahead is "running" too), whose dates intersect and whose audience shares riders with `candidate`.
+ * The other promotions of the same country that have not ended (running or paused; a started promotion whose first day
+ * is still ahead is "running" too) and whose audience shares riders with `candidate`. Dates are not looked at.
  */
 export function overlapsOf(candidate: OverlapSide, others: readonly Promotion[], language = "en"): PromotionOverlap[] {
   const out: PromotionOverlap[] = [];
   for (const other of others) {
     if (other.promotionId === candidate.promotionId || other.country !== candidate.country) continue;
     if (other.status !== "running" && other.status !== "paused") continue;
-    if (!datesIntersect(candidate, other)) continue;
     const shared = sharedRiders(candidate, other);
     if (shared === null || (shared !== "all" && shared.length === 0)) continue;
     out.push({

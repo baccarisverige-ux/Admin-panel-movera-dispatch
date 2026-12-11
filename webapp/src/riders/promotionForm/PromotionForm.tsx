@@ -110,7 +110,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
           {step === "code" ? <StepCode {...props} usedCodes={usedCodes} /> : null}
           {step === "home" ? <HomeDesignsStep {...props} /> : null}
           {step === "review" ? <ReviewStep draft={draft} country={market.id} groups={groups ?? FIXTURE_GROUPS} rideTypes={rideTypes} hidden={hidden} /> : null}
-          {step === "who" || step === "dates" || step === "review" || (serverOverlaps.length > 0 && clash.length === 0) ? overlapPanel : null}
+          {step === "who" || step === "review" || (serverOverlaps.length > 0 && clash.length === 0) ? overlapPanel : null}
           {(tried || step === "review") && shown.length > 0 ? <ul className="pf-error">{shown.map((p) => <li key={p.field}>{trx(p.message)}</li>)}</ul> : null}
           {failure ? <p className="pf-error" role="alert" data-testid="promotion-failure">{failure}</p> : null}
           <div className="pf-actions">

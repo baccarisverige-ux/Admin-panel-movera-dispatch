@@ -104,7 +104,7 @@ test("budget: its own call; a promotion paused because the budget is used starts
   assert.equal(paused.budgetUsed.amountMinor, paused.budget.amountMinor);
   assert.equal((await refusal(promotionStep(demo.http, paused.promotionId, "start", paused.version))).reason, "budget_used");
   const raised = await changePromotionBudget(demo.http, paused.promotionId, paused.version, paused.budget.amountMinor + 500_000);
-  assert.equal(raised.budget.amountMinor, 2_500_000);
+  assert.equal(raised.budget.amountMinor, 545_000);
   assert.equal((await promotionStep(demo.http, raised.promotionId, "start", raised.version)).status, "running");
   assert.equal((await refusal(changePromotionBudget(demo.http, raised.promotionId, raised.version + 1, 0))).status, 400);
 });
