@@ -26,13 +26,14 @@ const filled = (over: Partial<PromotionDraft> = {}): PromotionDraft => ({
   discount: { percent: 20, maxPerRideMinor: 4_000, minFareMinor: 0, rideTypes: ["movera", "comfort"] },
   limits: { ridesPerRider: 2, totalBudgetMinor: 5_000_000, maxRiders: null, minDistanceKm: 1 },
   dates: { start: "2026-12-15", end: "2027-01-15" },
+  cardId: "pcd_placeholder",
   ...over,
 });
 
-test("steps_1_to_8_order: Name, Who, Discount, Limits, Dates, Look, Code, Home screen, then Review", () => {
-  assert.deepEqual(FORM_STEPS.map((s) => s.id), ["name", "who", "discount", "limits", "dates", "look", "code", "home", "review"]);
-  assert.deepEqual(FORM_STEPS.map((s) => s.label), ["Name", "Who", "Discount", "Limits", "Dates", "Look", "Code", "Home screen", "Review"]);
-  assert.deepEqual(FORM_STEPS.slice(0, 8).map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8]);
+test("steps_order: Name, Who, Discount, Limits, Dates, Look, Home card (owner addition), Code, Home screen, then Review", () => {
+  assert.deepEqual(FORM_STEPS.map((s) => s.id), ["name", "who", "discount", "limits", "dates", "look", "card", "code", "home", "review"]);
+  assert.deepEqual(FORM_STEPS.map((s) => s.label), ["Name", "Who", "Discount", "Limits", "Dates", "Look", "Home card", "Code", "Home screen", "Review"]);
+  assert.deepEqual(FORM_STEPS.slice(0, 9).map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
 test("review_worst_case_cost: riders x rides x cap, capped by the budget (mockup: 1 240 x 2 x 40 kr = 99 200 kr, budget 50 000 kr)", () => {
@@ -51,6 +52,10 @@ test("review_worst_case_cost: riders x rides x cap, capped by the budget (mockup
   assert.deepEqual([everyone.reach, everyone.worstMinor, everyone.cappedByBudget], [null, 5_000_000, true]);
 });
 
+test("home_card_required: a promotion cannot be saved without its Home card", () => {
+  assert.deepEqual(saveProblems(filled({ cardId: null })).map((p) => p.field), ["card.cardId"]);
+  assert.deepEqual(saveProblems(filled()), []);
+});
 test("everyone_no_budget_blocked: Everyone without a total budget cannot be saved", () => {
   const draft = filled({ who: { kind: "everyone" }, limits: { ridesPerRider: 2, totalBudgetMinor: null, maxRiders: null, minDistanceKm: 1 } });
   assert.ok(saveProblems(draft).some((p) => p.field === "limits.totalBudgetMinor" && /Everyone/.test(p.message)));

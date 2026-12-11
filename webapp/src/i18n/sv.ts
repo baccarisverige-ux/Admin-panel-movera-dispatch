@@ -107,6 +107,7 @@ import { svC84LivePickupEta } from "./sv/c84-live-pickup-eta.ts";
 import { svC85GuestBooking } from "./sv/c85-guest-booking.ts";
 import { svC86CategoryBadge } from "./sv/c86-category-badge.ts";
 import { svC88PromotionForm } from "./sv/c88-promotion-form.ts";
+import { svC89PromotionsWire } from "./sv/c89-promotions-wire.ts";
 import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -221,4 +222,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC85GuestBooking,
   ...svC86CategoryBadge,
   ...svC88PromotionForm,
+  ...svC89PromotionsWire,
 };

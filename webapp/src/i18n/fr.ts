@@ -107,6 +107,7 @@ import { frC84LivePickupEta } from "./fr/c84-live-pickup-eta.ts";
 import { frC85GuestBooking } from "./fr/c85-guest-booking.ts";
 import { frC86CategoryBadge } from "./fr/c86-category-badge.ts";
 import { frC88PromotionForm } from "./fr/c88-promotion-form.ts";
+import { frC89PromotionsWire } from "./fr/c89-promotions-wire.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -221,4 +222,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC85GuestBooking,
   ...frC86CategoryBadge,
   ...frC88PromotionForm,
+  ...frC89PromotionsWire,
 };

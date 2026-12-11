@@ -29,11 +29,13 @@ export type PromotionDraft = {
   code: VoucherCode;
   /** P13: Home screen switch + each design on / off (media from the Home cards uploader). */
   home: { show: boolean; designs: HomeDesign[] };
+  /** Owner addition: the Home card (the picture inside the tab on the rider's Home), picked from the card library. Required. */
+  cardId: string | null;
 };
 
 export const LOOK_DEFAULTS = { band: "#111111", priceTag: "#2563EB" } as const;
 
-export type StepId = "name" | "who" | "discount" | "limits" | "dates" | "look" | "code" | "home" | "review";
+export type StepId = "name" | "who" | "discount" | "limits" | "dates" | "look" | "card" | "code" | "home" | "review";
 export const FORM_STEPS: readonly { id: StepId; number: number; label: string }[] = [
   { id: "name", number: 1, label: "Name" },
   { id: "who", number: 2, label: "Who" },
@@ -41,9 +43,10 @@ export const FORM_STEPS: readonly { id: StepId; number: number; label: string }[
   { id: "limits", number: 4, label: "Limits" },
   { id: "dates", number: 5, label: "Dates" },
   { id: "look", number: 6, label: "Look" },
-  { id: "code", number: 7, label: "Code" },
-  { id: "home", number: 8, label: "Home screen" },
-  { id: "review", number: 9, label: "Review" },
+  { id: "card", number: 7, label: "Home card" },
+  { id: "code", number: 8, label: "Code" },
+  { id: "home", number: 9, label: "Home screen" },
+  { id: "review", number: 10, label: "Review" },
 ];
 
 const empty = (): Languages => ({ en: "", sv: "", fr: "" });
@@ -61,6 +64,7 @@ export function newPromotionDraft(country: MarketId): PromotionDraft {
     look: { ...LOOK_DEFAULTS },
     code: { type: "none" },
     home: { show: false, designs: [] },
+    cardId: null,
   };
 }
 
@@ -87,6 +91,8 @@ export function saveProblems(d: PromotionDraft): Problem[] {
   if (d.dates.start && d.dates.end && d.dates.end < d.dates.start) out.push({ field: "dates.end", message: "The end is before the start." });
   if (d.code.type === "shared") out.push(...codeProblems(d.code.code, []).map((p) => ({ ...p, field: "code.code" })));
   out.push(...voucherUsesProblems(d.code));
+  // Owner addition: a promotion cannot be saved without its Home card.
+  if (!d.cardId) out.push({ field: "card.cardId", message: "Choose a Home card." });
   return out;
 }
 

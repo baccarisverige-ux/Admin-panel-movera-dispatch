@@ -38,6 +38,8 @@ const CONFIRM_DIALOGS = [
   "drivers/OnboardingSettingsEditor.tsx", // Turn on the e-mail check?
   "live/LiveOwingDrivers.tsx", // Driver paid Movera (J9, money)
   "riders/promotions/BadgesLookTab.tsx", // Show ride badges in the rider app on / off (job 1)
+  "riders/promotions/PromotionActionDialog.tsx", // Start / Pause / End a promotion, Change budget (b4)
+  "config/PromotionsCountryPanel.tsx", // Promotions on in this country on / off (b4)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */

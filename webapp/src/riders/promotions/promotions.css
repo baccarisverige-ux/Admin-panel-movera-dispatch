@@ -1,0 +1,55 @@
+/* Riders › Promotions: list, dialogs, results, Home cards (b4 + owner addition). Uses the panel tokens and the pf-* form classes. */
+.pm-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.pm-list td { vertical-align: middle; }
+.pm-status { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--text); white-space: nowrap; }
+.pm-status.running { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.pm-status.paused { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); white-space: normal; }
+.pm-bar { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 18%, transparent); margin-top: 6px; min-width: 120px; overflow: hidden; }
+.pm-bar > span { display: block; height: 100%; background: var(--primary); }
+.pm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-actions .pf-button { padding: 6px 10px; font-size: 13px; }
+.pf-button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.pm-off { margin: 0; display: block; }
+.pm-dialog { display: grid; gap: 12px; }
+.pm-dialog .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.pm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.pm-tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 6px; }
+.pm-tile b { font-size: 20px; }
+.pm-tabs-body { display: grid; gap: 16px; }
+.pf-picked { display: grid; gap: 8px; }
+.pf-picked-list { list-style: none; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; max-height: 220px; overflow-y: auto; display: grid; gap: 4px; }
+/* Home cards */
+.pm-cards { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+@media (max-width: 1000px) { .pm-cards { grid-template-columns: 1fr; } }
+.pm-cards-side { display: grid; gap: 12px; justify-items: center; }
+.pc-step { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 22px; align-items: start; }
+@media (max-width: 900px) { .pc-step { grid-template-columns: 1fr; } }
+.pc-step-main { display: grid; gap: 12px; min-width: 0; }
+.pc-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.pc-card { width: 150px; display: grid; gap: 4px; justify-items: start; text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+button.pc-card { cursor: pointer; }
+.pc-card.on { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent); }
+.pc-card img, .pc-pick img { width: 120px; height: 100px; border-radius: 26px; object-fit: cover; display: block; background: #e5e7eb; }
+.pc-pick { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 26px; }
+.pc-upload { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; justify-items: start; }
+.pc-upload > .pf-field, .pc-upload > .pf-langs { width: 100%; }
+/* The phone: a 390 pt wide Home drawn at 2/3 (260 px). Card 120 x 100 pt = 80 x 67 px, radius 26 pt = 17 px, peek 32 pt = 21 px. */
+.pc-phone { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.pc-screen { position: relative; width: 260px; height: 500px; box-sizing: border-box; border: 10px solid #111; border-radius: 36px; overflow: hidden; background: #f3f4f6; }
+.pc-map { position: absolute; inset: 0 0 150px 0; background: linear-gradient(135deg, #e5efe9 0 25%, #dfe7f1 25% 50%, #e5efe9 50% 75%, #dfe7f1 75%); }
+.pc-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 160px; background: #fff; border-radius: 18px 18px 0 0; padding: 16px 14px; display: grid; gap: 10px; align-content: start; box-sizing: border-box; }
+.pc-sheet span { display: block; height: 30px; border-radius: 10px; background: #f1f5f9; }
+.pc-tab { position: absolute; left: 0; top: 50%; width: 80px; height: 67px; margin-top: -34px; border-radius: 17px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / 22%); transform-origin: left center; display: grid; place-items: center; }
+.pc-tab img { width: 80px; height: 67px; object-fit: cover; display: block; }
+.pc-empty { font-size: 10px; color: #6b7280; text-align: center; padding: 4px; }
+.pc-tab.open { transform: translateX(8px) rotate(0deg); }
+.pc-tab.tucked { transform: translateX(-59px) rotate(7deg); }
+/* Spring out about 450 ms, hold about 2 s, tuck back 350 ms ease-in-out, rest tucked; 4 s in all. */
+.pc-tab.play { transform: translateX(-59px) rotate(7deg); animation: pc-tab-play 4s infinite; }
+@keyframes pc-tab-play {
+  0% { transform: translateX(-59px) rotate(7deg); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+  11.25% { transform: translateX(8px) rotate(0deg); animation-timing-function: linear; }
+  61.25% { transform: translateX(8px) rotate(0deg); animation-timing-function: ease-in-out; }
+  70%, 100% { transform: translateX(-59px) rotate(7deg); }
+}
+@media (prefers-reduced-motion: reduce) { .pc-tab.play { animation: none; transform: translateX(8px) rotate(0deg); } }
