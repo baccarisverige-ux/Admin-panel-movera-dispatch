@@ -4,6 +4,7 @@ import { zoneById } from "../markets/markets.ts";
 import { along, tripRoute, type TripRoute } from "./route.ts";
 import { isLiveData, liveDriverOf, liveTripOf } from "../live/realData.ts";
 import { tr } from "../i18n/index.ts";
+import { oldPositionMinutes, oldPositionText } from "../config/staleFix.ts";
 
 export type LiveState = "free" | "pickup" | "trip" | "stale" | "sos";
 
@@ -31,6 +32,8 @@ export type LiveDriver = {
   route: TripRoute | null;
   /** How far along: the approach while heading to the pickup, the trip path once on board. */
   progress: number;
+  /** v0.18.218 (contract.json#staleFix.admin): whole minutes since the shown point was measured when the server marks it old, else null. */
+  oldPositionMin?: number | null;
   /** v0.18.37 §61: on a trip and going offline when his trips end (no admin switch). */
   goingOffline?: boolean;
   /** v0.18.65 §86: on a trip with next-trip offers stopped on his trip sheet's radar (no admin setting). */
@@ -167,6 +170,7 @@ function serverDrivers(drivers: readonly DemoRecord[], vehicles: readonly DemoRe
       // (GET /admin/trips/{id}); never a straight line (no road line: no route).
       route: roadRouteOf(trip),
       progress: 0,
+      oldPositionMin: oldPositionMinutes(live),
       goingOffline: live.onlineStatus === "on_trip" && live.offlineAfterTrip === true,
       nextTripsOff: live.onlineStatus === "on_trip" && live.nextTripsOff === true,
     }];
@@ -181,4 +185,14 @@ export function roadRouteOf(trip: DemoRecord | undefined): TripRoute | null {
   const leg = facts.legLine;
   const approach = leg && leg.target === "pickup" && leg.points.length > 2 ? leg.points : [];
   return { pickup: [facts.pickup.lat, facts.pickup.lng], dropoff: [facts.dropoff.lat, facts.dropoff.lng], path, approach };
+}
+
+/**
+ * v0.18.218 (contract.json#staleFix.admin): what follows the state on the driver panel. A phone that keeps sending its
+ * last position is "live" by the received time, so the old position is said first: " · Old position · measured X min ago".
+ */
+export function seenText(driver: Pick<LiveDriver, "lastSeenMin" | "oldPositionMin">): string {
+  const old = oldPositionText(driver.oldPositionMin);
+  if (old) return ` · ${old}`;
+  return driver.lastSeenMin ? tr(" · last GPS {0} min ago", [driver.lastSeenMin]) : tr(" · live");
 }

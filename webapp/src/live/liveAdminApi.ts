@@ -129,6 +129,8 @@ export function driverRecord(driver: Driver, live?: LiveDriverRow): DemoRecord {
       location: location ? { lat: location.lat, lng: location.lng, measuredAt: location.measuredAt } : null,
       lastFixAt: live?.lastFixAt ?? driver.lastFixAt ?? null,
       stale: live ? live.stale : null,
+      // v0.18.218 (contract.json#staleFix.admin): "Old position · measured X min ago" (only what the server sent).
+      ...(live?.oldPosition === true && typeof live.positionAgeSeconds === "number" ? { oldPosition: true, positionAgeSeconds: live.positionAgeSeconds } : {}),
       activeTripId: live?.activeTripId ?? null,
       // v0.18.37 §61: "Going offline after trips".
       ...((live?.offlineAfterTrip ?? driver.offlineAfterTrip) ? { offlineAfterTrip: true } : {}),

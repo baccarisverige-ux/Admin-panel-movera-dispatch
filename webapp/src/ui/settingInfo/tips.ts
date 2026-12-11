@@ -365,6 +365,14 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On: the driver's sister gets an SMS with the map position.",
     "Off: contacts get no SMS on SOS; On: each contact gets one SMS with the position.",
   ),
+  "tips.staleFixMaxMinutes": t(
+    "How long the last position of a parked car keeps counting while the driver's phone, in the background, sends that same position again. During this time the car stays on the rider's map and the driver gets offers, with the distance from that last point.",
+    `${STANDARD_ONLY} Rider map, dispatch and the admin live map (“Old position · measured X min ago”). Only for a driver app that marks the re-send; a car that was moving keeps the 5-minute rule.`,
+    "Whole minutes, 5 to 60.",
+    "30 minutes.",
+    "30: a driver parked for 20 minutes with the app in the background still gets offers.",
+    "5: the same as before the setting (a position older than 5 minutes does not count); 60: a parked car counts for an hour while its phone keeps sending.",
+  ),
   "tips.smsSignIn.enabled": t(
     "Real riders and drivers get their sign-in code by SMS. Off: only the test numbers can sign in; every other number is told sign-in is not open yet and can join the waiting list.",
     `${STANDARD_ONLY} Rider and driver apps, mobile numbers of this country (+46 Sweden, +33 France, +216 Tunisia). It works only when the SMS company's two keys are also set on the server; each SMS costs money.`,

@@ -40,6 +40,7 @@ import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { NumberField } from "./NumberField";
 import { SmsSignInCard } from "./SmsSignInCard";
 import { BiometricSignInCard } from "./BiometricSignInCard";
+import { StaleFixCard } from "./StaleFixCard";
 import { SmsOtherCountriesCard } from "./SmsOtherCountriesCard";
 import { SMS_OTHER_HOME } from "../config/smsSignIn";
 import { useSession } from "../auth/SessionContext";
@@ -363,6 +364,10 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
           {/* v0.18.189 (contract.json#biometricSignIn): CountryRules.biometricSignIn, country standard only (a zone shows the country's, read-only). */}
           <div id="extras-biometric-sign-in" className="cx-anchor">
             <BiometricSignInCard value={onStandard ? shown.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} saved={onStandard ? saved.biometricSignIn : countrySettingsOf(book, country).biometricSignIn} canEdit={canEdit} onStandard={onStandard} country={country} onChange={(biometricSignIn) => edit({ biometricSignIn })} />
+          </div>
+          {/* v0.18.218 (contract.json#staleFix): CountryRules.staleFixMaxMinutes, country standard only (a zone shows the country's, read-only). */}
+          <div id="extras-stale-fix" className="cx-anchor">
+            <StaleFixCard value={onStandard ? shown.staleFixMaxMinutes : countrySettingsOf(book, country).staleFixMaxMinutes} saved={onStandard ? saved.staleFixMaxMinutes : countrySettingsOf(book, country).staleFixMaxMinutes} canEdit={canEdit} onStandard={onStandard} onChange={(staleFixMaxMinutes) => edit({ staleFixMaxMinutes })} />
           </div>
           {/* v0.18.157 (contract.json#smsSignIn.otherCountries): Sweden Standard, super admins only. */}
           {isSuper && onStandard && country === SMS_OTHER_HOME ? (

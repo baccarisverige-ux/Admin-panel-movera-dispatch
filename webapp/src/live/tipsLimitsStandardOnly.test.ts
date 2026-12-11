@@ -144,8 +144,9 @@ test("a zone that uses the Standard shown + the Standard chosen: nothing of the 
   assert.equal(server.live("country_rules:Z001"), 0, "Z001 still uses the Standard");
 });
 
-test("the Standard-only list is the six settings the server takes from the Standard alone", () => {
-  assert.deepEqual([...countrySettings.STANDARD_ONLY_FIELDS], ["walletCreditMax", "maxRiderDebt", "driverOwesLimit", "emergencyNumbers", "sosContactsSms", "riderFeeStripe"]);
+// v0.18.218 (contract.json#staleFix.setting): + staleFixMaxMinutes, read from the country Standard only (was six).
+test("the Standard-only list is the seven settings the server takes from the Standard alone", () => {
+  assert.deepEqual([...countrySettings.STANDARD_ONLY_FIELDS], ["walletCreditMax", "maxRiderDebt", "driverOwesLimit", "emergencyNumbers", "sosContactsSms", "riderFeeStripe", "staleFixMaxMinutes"]);
   // The save sends exactly these on the Standard only (live/liveSettings.ts saveCountries).
   const saveLine = readFileSync(new URL("./liveSettings.ts", import.meta.url), "utf8").split("\n").find((line) => line.includes("id === standardKey(market.id) ? {")) ?? "";
   for (const field of countrySettings.STANDARD_ONLY_FIELDS) assert.ok(saveLine.includes(`${field}: next.${field}`), field);

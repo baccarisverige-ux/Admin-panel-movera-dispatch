@@ -235,6 +235,9 @@ export type LiveDriverFacts = {
   location: { lat: number; lng: number; measuredAt: string } | null;
   lastFixAt: string | null;
   stale: boolean | null;
+  /** v0.18.218 (contract.json#staleFix.admin): LiveDriver.positionAgeSeconds / oldPosition — the shown point was measured more than 300 s ago. */
+  positionAgeSeconds?: number;
+  oldPosition?: boolean;
   activeTripId: string | null;
   /** v0.18.37 §61: on a trip and going offline when his trips end (Driver / LiveDriver.offlineAfterTrip). */
   offlineAfterTrip?: boolean;
