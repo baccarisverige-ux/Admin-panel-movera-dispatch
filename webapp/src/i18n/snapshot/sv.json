@@ -10098,4 +10098,5 @@
 ["Recount a rider group now","Räkna om en resenärsgrupp nu"],
 ["Turn the nightly rider-group recount on or off","Slå på eller av omräkningen av resenärsgrupper varje natt"],
 ["Only admins see groups. No rider sees a change.","Bara admins ser grupper. Ingen resenär märker någon ändring."],
-["It cannot be brought back: make a new group with the same rules.","Den kan inte tas tillbaka: skapa en ny grupp med samma regler."]]
+["It cannot be brought back: make a new group with the same rules.","Den kan inte tas tillbaka: skapa en ny grupp med samma regler."],
+["Rider groups view","Vy för resenärsgrupper"]]

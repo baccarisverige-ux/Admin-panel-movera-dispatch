@@ -89,4 +89,5 @@ export const enC87RiderGroups = {
   "Turn the nightly rider-group recount on or off": "Turn the nightly rider-group recount on or off",
   "Only admins see groups. No rider sees a change.": "Only admins see groups. No rider sees a change.",
   "It cannot be brought back: make a new group with the same rules.": "It cannot be brought back: make a new group with the same rules.",
+  "Rider groups view": "Rider groups view",
 };

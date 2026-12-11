@@ -23,10 +23,12 @@ export type GroupsListProps = {
   onArchive?: (group: RiderGroup) => void;
   onNightly?: (on: boolean) => void;
   busy?: boolean;
+  /** A money rule's amount as the admin reads it (the country's currency, from minor units); default: the raw number. */
+  money?: (minor: number) => string;
 };
 
 /** The list as drawn (no data loading): rendered by GroupsTab and by groupsTab.test.ts. */
-export function GroupsListView({ groups, can, settings, onNew, onEdit, onRecount, onArchive, onNightly, busy = false }: GroupsListProps) {
+export function GroupsListView({ groups, can, settings, onNew, onEdit, onRecount, onArchive, onNightly, busy = false, money }: GroupsListProps) {
   const writer = can("riders.promotions");
   return (
     <div className="db-view" data-testid="rider-groups">
@@ -53,7 +55,7 @@ export function GroupsListView({ groups, can, settings, onNew, onEdit, onRecount
                   {group.builtIn ? <span className="db-state ended" data-testid="built-in"><Lock size={11} aria-hidden="true" /> {tr("Built-in")}</span> : null}
                   {group.hint ? <small className="muted"> {trx(group.hint)}</small> : null}
                 </td>
-                <td>{group.rules.map((rule, i) => <div key={i}>{ruleSummary(rule)}</div>)}</td>
+                <td>{group.rules.map((rule, i) => <div key={i}>{ruleSummary(rule, undefined, money)}</div>)}</td>
                 <td data-cell="members">{group.members}</td>
                 <td data-cell="max">{maxText(group.maxRiders)}</td>
                 <td data-cell="waiting">{group.maxRiders === null ? "–" : group.waiting}</td>

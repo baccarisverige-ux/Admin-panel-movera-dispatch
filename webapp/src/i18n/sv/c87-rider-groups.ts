@@ -91,4 +91,5 @@ export const svC87RiderGroups: Record<keyof typeof enC87RiderGroups, string> = {
   "Turn the nightly rider-group recount on or off": "Slå på eller av omräkningen av resenärsgrupper varje natt",
   "Only admins see groups. No rider sees a change.": "Bara admins ser grupper. Ingen resenär märker någon ändring.",
   "It cannot be brought back: make a new group with the same rules.": "Den kan inte tas tillbaka: skapa en ny grupp med samma regler.",
+  "Rider groups view": "Vy för resenärsgrupper",
 };

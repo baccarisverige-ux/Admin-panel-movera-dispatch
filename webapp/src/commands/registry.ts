@@ -199,6 +199,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.promo.badgeView", label: "Badges & look view", reason: false, permission: "settings.read" },
   { id: "admin.promo.badgeSave", label: "Save a ride badge", reason: false, permission: "settings.publish" },
   { id: "admin.promo.badgeServe", label: "Show ride badges in the rider app on or off", reason: false, permission: "settings.publish" },
+  // v0.18.210 (contract.json#riderGroups): Riders › Promotions › Groups tab.
+  { id: "admin.promo.groupsView", label: "Rider groups view", reason: false, permission: "riders.read" },
   { id: "admin.promo.autoStop", label: "Turn auto-stop at budget on or off", reason: true, permission: "settings.publish" },
   { id: "admin.review.view", label: "Reviews view", reason: false, permission: "settings.read" },
   { id: "admin.review.rules", label: "Save review rules", reason: true, permission: "settings.publish" },

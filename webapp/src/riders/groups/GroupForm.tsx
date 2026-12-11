@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tr } from "../../i18n/core.ts";
 import { currentLanguage } from "../../i18n";
-import { useLiveSession } from "../../live/LiveSessionContext";
 import { useLiveZoneList } from "../../live/LiveZones";
 import { zoneName, type ServerZone } from "../../zones/live";
 import { groupErrorText, groupPath, parsePreview, previewPath, RIDER_GROUPS_PATH, type GroupPreview, type RiderGroup } from "./api/riderGroups.ts";
+import type { DemoZone, GroupsHttp } from "./api/riderGroupsDemo.ts";
 import { bodyOf, formOf, GroupFormView, type FormState } from "./GroupFormView";
 
 /**
@@ -16,11 +16,11 @@ import { bodyOf, formOf, GroupFormView, type FormState } from "./GroupFormView";
 
 const zoneLabelOf = (zone: ServerZone) => zoneName(zone.names, currentLanguage());
 
-/** The live form: the country's zones, the server's live preview (debounced), Save to the server. */
-export function GroupForm({ country, group, onClose }: { country: string; group: RiderGroup | null; onClose: (notice: string) => void }) {
-  const { client } = useLiveSession();
+/** The form: the country's zones, the live preview (debounced), Save (live: the server; demo: in memory, demoZones). */
+export function GroupForm({ country, group, http, demoZones, onClose }: { country: string; group: RiderGroup | null; http: GroupsHttp; demoZones?: readonly DemoZone[]; onClose: (notice: string) => void }) {
+  const client = http;
   const zoneList = useLiveZoneList();
-  const zones = useMemo(() => (zoneList ?? []).filter((z) => z.country === country && z.kind === "operating").map((z) => ({ zoneId: z.zoneId, label: zoneLabelOf(z), currency: z.currency })), [zoneList, country]);
+  const zones = useMemo(() => demoZones ? [...demoZones] : (zoneList ?? []).filter((z) => z.country === country && z.kind === "operating").map((z) => ({ zoneId: z.zoneId, label: zoneLabelOf(z), currency: z.currency })), [demoZones, zoneList, country]);
   const currency = zones[0]?.currency ?? (country === "SE" ? "SEK" : country === "TN" ? "TND" : "EUR");
   const [form, setForm] = useState<FormState>(() => formOf(group));
   const [menuOpen, setMenuOpen] = useState(false);

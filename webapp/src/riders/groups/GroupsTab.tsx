@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../../i18n/core.ts";
-import { useLiveSession } from "../../live/LiveSessionContext";
+import { currentLanguage } from "../../i18n/core.ts";
 import { ErrorLine } from "../../live/ui";
 import { ConfirmInfo } from "../../ui/ConfirmInfo";
 import { GroupForm } from "./GroupForm";
 import { GroupsListView } from "./GroupsListView";
+import type { DemoZone, GroupsHttp } from "./api/riderGroupsDemo.ts";
+import "../../styles/riderGroups.css";
 import {
   archivePath, groupErrorText, groupsListPath, parseGroup, parseGroupList, recountPath, settingsPath,
   type GroupSettings, type RiderGroup,
@@ -15,15 +17,21 @@ import {
  * v0.18.210 (contract.json#riderGroups; Lane C job 1 step A-3, mockups riders-groups-new-v4.png and
  * riders-groups-filters.png): Riders > Promotions > Groups. The list (name, rules, riders now, max, waiting, last
  * counted; the built-ins New / Loyal / Inactive first and read-only, as the server sends them), New group, Edit,
- * Archive (warning + confirm), Recount now and the nightly switch (ships OFF). Registered as a tab of
- * riders/promotions/RidersPromotionsPage.tsx with one line once job 1 A-3 has merged.
+ * Archive (warning + confirm), Recount now and the nightly switch (ships OFF). A tab of
+ * riders/promotions/RidersPromotionsPage.tsx; `http` is the live client or riderGroupsDemo() in the demo build.
  */
 
 const KEY = ["live", "riderGroups"] as const;
+const CURRENCY: Record<string, { code: string; exponent: number }> = { SE: { code: "SEK", exponent: 2 }, FR: { code: "EUR", exponent: 2 }, TN: { code: "TND", exponent: 3 } };
+/** A money rule's minor units as kronor / euros / dinars of the country. */
+const moneyOf = (country: string) => (minor: number) => {
+  const c = CURRENCY[country] ?? { code: "", exponent: 2 };
+  return `${(minor / 10 ** c.exponent).toLocaleString(currentLanguage())} ${c.code}`.trim();
+};
 
-/** The live tab: loads the server's groups for the country and sends the buttons' requests. */
-export function GroupsTab({ country }: { country: string }) {
-  const { client, can } = useLiveSession();
+/** The tab: loads the groups for the country and sends the buttons' requests (live: the server; demo: in memory). */
+export function GroupsTab({ country, http, can, demoZones }: { country: string; http: GroupsHttp; can: (permission: string) => boolean; demoZones?: readonly DemoZone[] }) {
+  const client = http;
   const queryClient = useQueryClient();
   const list = useQuery({ queryKey: [...KEY, "list", country], queryFn: async () => parseGroupList(await client.json(groupsListPath(country))) });
   const settings = useQuery({ queryKey: [...KEY, "settings"], queryFn: async () => (await client.json(settingsPath)) as GroupSettings });
@@ -49,7 +57,7 @@ export function GroupsTab({ country }: { country: string }) {
   }
 
   if (editing) {
-    return <GroupForm country={country} group={editing === "new" ? null : editing} onClose={(text) => { setEditing(null); if (text) setNotice(text); void queryClient.invalidateQueries({ queryKey: [...KEY] }); }} />;
+    return <GroupForm country={country} http={http} {...(demoZones ? { demoZones } : {})} group={editing === "new" ? null : editing} onClose={(text) => { setEditing(null); if (text) setNotice(text); void queryClient.invalidateQueries({ queryKey: [...KEY] }); }} />;
   }
   if (list.isLoading) return <p className="state-line">{tr("Loading.")}</p>;
   if (list.error) return <ErrorLine error={list.error} onRetry={() => void list.refetch()} />;
@@ -80,6 +88,7 @@ export function GroupsTab({ country }: { country: string }) {
         can={can}
         settings={settings.data ?? null}
         busy={busy}
+        money={moneyOf(country)}
         onNew={() => setEditing("new")}
         onEdit={(group) => setEditing(group)}
         onArchive={(group) => setConfirm(group)}

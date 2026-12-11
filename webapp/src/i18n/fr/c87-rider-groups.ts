@@ -91,4 +91,5 @@ export const frC87RiderGroups: Record<keyof typeof enC87RiderGroups, string> = {
   "Turn the nightly rider-group recount on or off": "Activer ou désactiver le recomptage nocturne des groupes de passagers",
   "Only admins see groups. No rider sees a change.": "Seuls les admins voient les groupes. Aucun passager ne voit de changement.",
   "It cannot be brought back: make a new group with the same rules.": "Il ne peut pas être rétabli : créez un nouveau groupe avec les mêmes règles.",
+  "Rider groups view": "Vue des groupes de passagers",
 };

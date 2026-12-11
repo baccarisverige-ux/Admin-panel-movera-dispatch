@@ -157,3 +157,26 @@ test("the server's reasons as the admin reads them", () => {
   assert.equal(groupErrorText(err(409, "built_in_group")), "A built-in group cannot be changed.");
   assert.equal(groupErrorText(err(429, "preview_rate_limited")), "Too many previews. The count updates again in a moment.");
 });
+
+test("demo build: riderGroupsDemo has the contract's 3 built-ins + 1 custom group, preview gives a number, writes behave like the server", async () => {
+  const { riderGroupsDemo, DEMO_ZONES } = await import("./api/riderGroupsDemo.ts");
+  const contract = JSON.parse(readFileSync(join(here, "../../../../contracts/contract.json"), "utf8")) as { riderGroups: { builtIns: Record<string, { name: string; rules: unknown[] }> } };
+  const http = riderGroupsDemo();
+  const list = parseGroupList(await http.json("/admin/rider-groups?country=SE"));
+  assert.deepEqual(list.map((g) => g.builtInKey ?? "custom"), ["new", "loyal", "inactive", "custom"]);
+  for (const g of list.slice(0, 3)) assert.deepEqual(g.rules, contract.riderGroups.builtIns[g.builtInKey!]!.rules, "one definition: the contract's rules");
+  assert.equal(list[3]!.name, "Gold riders");
+  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=FR")).length, 3, "a Swedish group is not listed for France");
+  const preview = await http.post<{ matches: number; placesLeft: number | null }>("/admin/rider-groups/preview", { country: "SE", rules: [{ key: "rides", op: "gte", value: 3, periodDays: 30 }], maxRiders: 10 });
+  assert.ok(Number.isInteger(preview.matches) && preview.matches > 0);
+  assert.equal(preview.placesLeft, Math.max(0, 10 - preview.matches));
+  await assert.rejects(http.post("/admin/rider-groups/preview", { country: "SE", rules: [] }), (e: unknown) => groupErrorText(e) === groupErrorText(new ApiError(400, "x", { reason: "group_too_broad" })));
+  await assert.rejects(http.put("/admin/rider-groups/rgp_new", { expectedVersion: 1, name: "Mine" }), (e: unknown) => (e as ApiError).reason === "built_in_group");
+  const made = await http.post<RiderGroup>("/admin/rider-groups", { name: "Uppsala", country: "SE", rules: [{ key: "zone", op: "in", value: ["zon_upps"], periodDays: 30 }], maxRiders: null });
+  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=SE")).length, 5);
+  await http.del(`/admin/rider-groups/${made.groupId}?expectedVersion=1`);
+  assert.equal(parseGroupList(await http.json("/admin/rider-groups?country=SE")).length, 4, "archived groups leave the list");
+  const settings = await http.json<{ nightlyRecountOn: boolean; version: number }>("/admin/rider-groups/settings");
+  assert.equal(settings.nightlyRecountOn, false, "the nightly recount ships OFF");
+  assert.ok(DEMO_ZONES.SE!.length > 0);
+});
