@@ -5,6 +5,7 @@ import { autoOfflineText } from "./offerRules";
 import type { OfferMode, StartMode, ZoneDispatch } from "./rules";
 import { tr, trn } from "../i18n";
 import { CONFIG_DEFAULTS } from "../config/zoneDefaults";
+import { OLD_POSITION_SECONDS_RANGE, oldPositionSecondsOf } from "./oldPosition";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; zoneId: string };
 
@@ -146,6 +147,10 @@ export function ExclusiveRules({ zone, onChange, disabled, zoneId }: Props) {
         <Row info="dispatch.offer.timeToAccept" label={tr("Time to accept")} help={tr("Each driver has this long to say yes.")}>
           <Num label={tr("Exclusive time")} value={zone.exclusive.seconds} unit="s" min={5} max={60} disabled={off} onChange={(seconds) => set({ exclusive: { ...zone.exclusive, seconds } })} />
           {zone.secondsDefaulted?.includes("exclusive") ? <small className="as-help" data-testid="exclusive-seconds-defaulted">{tr("Set to the default because it was 0")}</small> : null}
+        </Row>
+        {/* v0.18.219 (contract.json#oldPositionOffers): a parked car whose phone only re-sends its last position gets a shorter Exclusive offer. */}
+        <Row info="dispatch.offer.oldPositionSeconds" label={tr("Time to accept with an old position")} help={tr("A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.")}>
+          <Num label={tr("Old-position answer time")} value={oldPositionSecondsOf(zone.exclusive.oldPositionSeconds)} unit="s" min={OLD_POSITION_SECONDS_RANGE.min} max={OLD_POSITION_SECONDS_RANGE.max} disabled={off} onChange={(oldPositionSeconds) => set({ exclusive: { ...zone.exclusive, oldPositionSeconds: Math.round(oldPositionSeconds) } })} />
         </Row>
         <Row info="dispatch.offer.driversToTry" label={tr("Drivers to try")} help={tr("One after the other, before the next step.")}>
           <Num label={tr("Exclusive drivers")} value={zone.exclusive.drivers} unit="drivers" min={1} max={10} disabled={off} onChange={(drivers) => set({ exclusive: { ...zone.exclusive, drivers } })} />
