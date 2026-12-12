@@ -140,6 +140,8 @@ export const frB8DriverMoneySupplyDemand: Record<keyof typeof enB8DriverMoneySup
   "A driver joins with this code plus the owner's full name and e-mail, exactly as registered.": "Un chauffeur rejoint la flotte avec ce code plus le nom complet et l’e-mail du propriétaire, exactement tels qu’enregistrés.",
   "Missing": "Manquant",
   "Live data · {0}": "Données réelles · {0}",
+  "TEST SERVER": "SERVEUR DE TEST", // owner 2026-12-12: the /live/ build is the TEST server
+  "Test data · {0}": "Données de test · {0}", // owner 2026-12-12: the /live/ build is the TEST server
   "Pending invitations": "Invitations en attente",
   "{0} pending": "{0} en attente",
   "No pending invitations.": "Aucune invitation en attente.",

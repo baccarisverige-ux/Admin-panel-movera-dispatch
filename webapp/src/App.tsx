@@ -18,6 +18,7 @@ import { useAdminApi } from "./api/AdminApiContext";
 import { LiveSessionProvider, useLiveSessionMaybe } from "./live/LiveSessionContext";
 // The live client and its settings code load only in a live build, so the demo's first load stays small.
 const LiveAdminApiProvider = lazy(() => import("./live/LiveAdminApiProvider").then((module) => ({ default: module.LiveAdminApiProvider })));
+import { TestServerBanner } from "./layout/TestServerBanner";
 import { connectionOf } from "./live/connection";
 
 // Pages load on first visit, so the sign-in screen and the shell do not wait for every page and map library.
@@ -273,6 +274,7 @@ export function App() {
   );
   return (
     <BrowserRouter basename={routerBasename()}>
+      <TestServerBanner />
       {api.kind === "http" ? <LiveSessionProvider><ChunkBoundary><Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><LiveAdminApiProvider>{body}</LiveAdminApiProvider></Suspense></ChunkBoundary></LiveSessionProvider> : <SessionProvider>{body}</SessionProvider>}
     </BrowserRouter>
   );

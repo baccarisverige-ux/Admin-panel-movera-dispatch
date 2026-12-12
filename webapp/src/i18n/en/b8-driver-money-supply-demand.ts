@@ -138,6 +138,8 @@ export const enB8DriverMoneySupplyDemand = {
   "A driver joins with this code plus the owner's full name and e-mail, exactly as registered.": "A driver joins with this code plus the owner's full name and e-mail, exactly as registered.",
   "Missing": "Missing",
   "Live data · {0}": "Live data · {0}",
+  "TEST SERVER": "TEST SERVER", // owner 2026-12-12: the /live/ build is the TEST server
+  "Test data · {0}": "Test data · {0}", // owner 2026-12-12: the /live/ build is the TEST server
   "Pending invitations": "Pending invitations",
   "{0} pending": "{0} pending",
   "No pending invitations.": "No pending invitations.",

@@ -140,6 +140,8 @@ export const svB8DriverMoneySupplyDemand: Record<keyof typeof enB8DriverMoneySup
   "A driver joins with this code plus the owner's full name and e-mail, exactly as registered.": "En förare ansluter med den här koden plus ägarens fullständiga namn och e-post, exakt som de registrerats.",
   "Missing": "Saknas",
   "Live data · {0}": "Skarp data · {0}",
+  "TEST SERVER": "TESTSERVER", // owner 2026-12-12: the /live/ build is the TEST server
+  "Test data · {0}": "Testdata · {0}", // owner 2026-12-12: the /live/ build is the TEST server
   "Pending invitations": "Väntande inbjudningar",
   "{0} pending": "{0} väntande",
   "No pending invitations.": "Inga väntande inbjudningar.",

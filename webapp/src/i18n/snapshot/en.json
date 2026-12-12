@@ -5144,6 +5144,8 @@
 ["A driver joins with this code plus the owner's full name and e-mail, exactly as registered.","A driver joins with this code plus the owner's full name and e-mail, exactly as registered."],
 ["Missing","Missing"],
 ["Live data · {0}","Live data · {0}"],
+["TEST SERVER","TEST SERVER"],
+["Test data · {0}","Test data · {0}"],
 ["Pending invitations","Pending invitations"],
 ["{0} pending","{0} pending"],
 ["No pending invitations.","No pending invitations."],

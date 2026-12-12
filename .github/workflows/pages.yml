@@ -48,6 +48,8 @@ jobs:
           # v0.18.196 (contract.json#sentry.dsn): the admin panel's Sentry DSN from the secret SENTRY_DSN; empty = no Sentry.
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_SENTRY_ENV: test
+          # Owner 2026-12-12: /live/ talks to the TEST server; every page shows a red "TEST SERVER" mark and the footer says "Test data".
+          VITE_SERVER_KIND: test
         run: |
           case "$VITE_ADMIN_API" in https://*) ;; *) echo "::error::MOVERA_LIVE_API_URL must start with https://"; exit 1 ;; esac
           # v0.18.201 (contract.json#sentryTest.dsnCheck): the DSN is trimmed and must be a Sentry ingest DSN (never printed).
@@ -62,7 +64,12 @@ jobs:
       - name: Assemble the site
         env:
           BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          PROD_API: ${{ vars.MOVERA_PROD_API_URL }}
         run: |
+          # Owner 2026-12-12: the site root, /app/ and /legacy/ open the REAL admin (/prod/), not the test admin at /live/.
+          # /prod/ is built only when MOVERA_PROD_API_URL is set (next step); without it they keep opening /live/, never a missing page.
+          DEFAULT_ADMIN="/Admin-panel-movera-dispatch/prod/"
+          if [ -z "$PROD_API" ]; then DEFAULT_ADMIN="/Admin-panel-movera-dispatch/live/"; fi
           # Owner 2026-11-05 ("Archive + send to live"): the root index.html/app.js/styles.css
           # are no longer published at /legacy/ (archived in the Rules repo); /legacy/ opens the live admin.
           mkdir -p _site/legacy _site/app _site/live/setup-password
@@ -72,9 +79,9 @@ jobs:
           # G5 admin bug (deep link opened the Dashboard): the page asked for is kept in ?p= and the app restores it (src/ui/deepLink.ts).
           cp _site/live/index.html _site/404.html
           sed -i 's#<head>#<head><script>(function(){var b="/Admin-panel-movera-dispatch/live/";if(location.pathname.indexOf(b)===0){var p="/"+location.pathname.slice(b.length)+location.search+location.hash;location.replace(b+"?p="+encodeURIComponent(p))}else{location.replace(b)}})()</script>#' _site/404.html
-          # The site root, /app/ and /legacy/ (where the demos used to be) open the live admin.
+          # The site root, /app/ and /legacy/ (where the demos used to be) open the default admin ($DEFAULT_ADMIN).
           for page in _site/index.html _site/app/index.html _site/legacy/index.html; do
-            printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=/Admin-panel-movera-dispatch/live/"><link rel="canonical" href="/Admin-panel-movera-dispatch/live/"><script>location.replace("/Admin-panel-movera-dispatch/live/")</script>' > "$page"
+            printf '<!doctype html><meta http-equiv="refresh" content="0;url=%s"><link rel="canonical" href="%s"><script>location.replace("%s")</script>\n' "$DEFAULT_ADMIN" "$DEFAULT_ADMIN" "$DEFAULT_ADMIN" > "$page"
           done
           echo "${BUILD_SHA}" > _site/version.txt
           echo "${BUILD_SHA}" > _site/app/version.txt
@@ -95,6 +102,8 @@ jobs:
           # v0.18.196 (contract.json#sentry.dsn): the admin panel's Sentry DSN from the secret SENTRY_DSN; empty = no Sentry.
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_SENTRY_ENV: production
+          # Owner 2026-12-12: the real admin; no test mark, footer "Live data" with the API host.
+          VITE_SERVER_KIND: production
           LIVE_API: ${{ vars.MOVERA_LIVE_API_URL }}
         run: |
           case "$VITE_ADMIN_API" in https://*) ;; *) echo "::error::MOVERA_PROD_API_URL must start with https://"; exit 1 ;; esac
@@ -113,7 +122,8 @@ jobs:
           cp -r dist/. ../_site/prod/
           cp ../_site/prod/index.html ../_site/prod/setup-password/index.html
           echo "${VITE_BUILD_SHA}" > ../_site/prod/version.txt
-          # Deep links under /prod/ must reopen the REAL admin (?p= as for /live/), never the test admin.
+          # Deep links under /prod/ must reopen the REAL admin (?p= as for /live/), never the test admin. Owner 2026-12-12:
+          # any other unknown path outside /live/ opens the real admin too (only /live/... stays on the test admin).
           python3 - <<'PY'
           from pathlib import Path
           p = Path('../_site/404.html')
@@ -121,7 +131,7 @@ jobs:
           old = '(function(){var b="/Admin-panel-movera-dispatch/live/";'
           if s.count(old) != 1:
               raise SystemExit('404.html deep-link script not found')
-          s = s.replace(old, '(function(){var b="/Admin-panel-movera-dispatch/live/";var r="/Admin-panel-movera-dispatch/prod/";if(location.pathname.indexOf(r)===0){b=r}', 1)
+          s = s.replace(old, '(function(){var b="/Admin-panel-movera-dispatch/live/";var r="/Admin-panel-movera-dispatch/prod/";if(location.pathname.indexOf(b)!==0){b=r}', 1)
           p.write_text(s)
           PY
 
