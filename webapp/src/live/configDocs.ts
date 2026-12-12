@@ -482,8 +482,11 @@ export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "c
  * v0.18.208 mapCars (contract.json#mapCars.settings: "stored in the country's standard country_rules document (key
  * mapCars)", written through PUT /admin/maps/cars-on-roads) came with the contract copy 0.18.209 (which follows
  * 0.18.208). This panel has no screen for it: the Tips & limits save keeps it on the Standard as stored.
+ *
+ * v0.18.213 promotions (contract.json#promotions.setting: ONE setting in each country's Standard country rules) is written
+ * by Riders › Promotions only (riders/promotionForm/countrySetting.ts), kept here.
  */
-export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit", "mapCars"] as const;
+export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit", "mapCars", "promotions"] as const;
 /** v0.18.136 stripeFees (in the contract copy since the launch re-sync to 0.18.154): Standard-only too, never in a zone's own rules. */
 export const COUNTRY_RULES_DRAFT_STANDARD_ONLY = ["riderFeeStripe"] as const;
 

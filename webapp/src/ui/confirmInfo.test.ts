@@ -42,6 +42,8 @@ const CONFIRM_DIALOGS = [
   "live/LiveCreditCap.tsx", // v0.18.209 owner D6: Save the weekly limit per driver (money)
   "live/LiveTaximeterLine.tsx", // v0.18.209 owner 2026-12-11: Turn on / off the taximeter line (money display)
   "riders/promotions/BadgesLookTab.tsx", // Show ride badges in the rider app on / off (job 1)
+  "riders/promotions/PromotionActionDialog.tsx", // Start / Pause / End a promotion, Change budget (b4)
+  "config/PromotionsCountryPanel.tsx", // Promotions on in this country on / off (b4)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */

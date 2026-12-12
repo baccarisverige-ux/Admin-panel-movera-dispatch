@@ -159,7 +159,9 @@ const ENTRIES: Entry[] = [
       "moveraCredit.taximeterLine",
       // v0.18.208 (contract.json#mapCars.settings): written through PUT /admin/maps/cars-on-roads only; no screen here yet.
       // Every mapCars field of the contract copy is kept the same way, so the list is read from the copy.
-      ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars."))],
+      ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars.")),
+      // v0.18.213 (contract.json#promotions.setting): written by Riders › Promotions only (riders/promotionForm/countrySetting.ts).
+      "promotions", "promotions.enabled"],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
   },
   {
