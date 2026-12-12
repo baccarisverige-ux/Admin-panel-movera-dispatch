@@ -59,7 +59,7 @@ export const SCREEN_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   "admin.onboarding.editTypes", "admin.onboarding.view",
   "admin.panel.view",
   "admin.payment.view",
-  "admin.payout.bankFile", "admin.payout.view",
+  "admin.payout.bankFile", "admin.payout.moveraPartsCsv", "admin.payout.view",
   "admin.pricing.addCategory", "admin.pricing.cancelCategory", "admin.pricing.copyZones", "admin.pricing.discard", "admin.pricing.edit", "admin.pricing.schedule", "admin.pricing.tab", "admin.pricing.testRide", "admin.pricing.zone",
   "admin.promo.view",
   "admin.reports.download", "admin.reports.view",

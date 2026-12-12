@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COLUMN_INFO, DETAIL_CHOICES, FIELD_LABEL, MONEY_FIELDS, TABLE_FIELDS, csvFileName, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices } from "./driverIncome.ts";
+import { COLUMN_INFO, DETAIL_CHOICES, FIELD_LABEL, MONEY_FIELDS, OPTIONAL_FIELDS, TABLE_FIELDS, csvFileName, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices } from "./driverIncome.ts";
 
 // v0.18.153 P29 (contract.json#driverIncomeYear): the pure parts of Admin › Finance › Driver income (year).
 test("the year picker starts with last year and lists 2020 up to this year", () => {
@@ -36,11 +36,12 @@ test("the download name matches the server's", () => {
 });
 
 test("every money column has a label and an (i) text; the table shows every field once", () => {
-  for (const field of MONEY_FIELDS) {
+  for (const field of [...MONEY_FIELDS, ...OPTIONAL_FIELDS]) {
     assert.ok(FIELD_LABEL[field], field);
     assert.ok(COLUMN_INFO[field].length > 10, field);
   }
-  assert.deepEqual([...TABLE_FIELDS].sort(), [...MONEY_FIELDS].sort());
+  // v0.18.209: + the optional moveraCredit column (contract.json#moveraCredit.dac7).
+  assert.deepEqual([...TABLE_FIELDS].sort(), [...MONEY_FIELDS, ...OPTIONAL_FIELDS].sort());
 });
 
 test("SHOULD-4: the partial row has its own (i) text", () => {
