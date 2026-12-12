@@ -55,6 +55,7 @@ import { tr, trn, trx, uiLocale } from "../i18n";
 import { ProfileMenu } from "../i18n/ProfileMenu";
 import { BackToFrom } from "../ui/BackToFrom";
 import { COUNTRY_LABEL } from "../i18n/countries";
+import { apiHostOf, liveFooterText, serverKindOf } from "./serverKind.ts";
 import { clearWorkingDraft, useWorkingDraftSummary } from "../dispatch/workingDraft";
 
 const ICONS: Record<NavIcon, typeof Menu> = {
@@ -332,7 +333,7 @@ function ShellInner({ page, children }: AppShellProps) {
           </div>
         ) : null}
         <main id="content" tabIndex={-1} className="content"><BackToFrom />{children}</main>
-        <footer className="build-footer">{api.kind === "http" ? trn("Live data · {0}", buildLabel()) : trn("Demo data · {0} · {1}", env, buildLabel())}</footer>
+        <footer className="build-footer">{api.kind === "http" ? liveFooterText(serverKindOf(import.meta.env.VITE_SERVER_KIND), apiHostOf(import.meta.env.VITE_ADMIN_API), buildLabel()) : trn("Demo data · {0} · {1}", env, buildLabel())}</footer>
       </section>
     </div>
   );
