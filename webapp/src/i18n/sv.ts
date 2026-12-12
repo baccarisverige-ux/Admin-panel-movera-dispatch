@@ -110,6 +110,9 @@ import { svC86CategoryBadge } from "./sv/c86-category-badge.ts";
 import { svC87RiderGroups } from "./sv/c87-rider-groups.ts";
 import { svC88PromotionForm } from "./sv/c88-promotion-form.ts";
 import { svC89PromotionsWire } from "./sv/c89-promotions-wire.ts";
+import { svC86StaleFix } from "./sv/c86-stale-fix.ts";
+import { svC87OldPositionOffers } from "./sv/c87-old-position-offers.ts";
+import { svC88SilentWhileOnline } from "./sv/c88-silent-while-online.ts";
 import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -227,4 +230,7 @@ export const sv: Record<MessageKey, string> = {
   ...svC87RiderGroups,
   ...svC88PromotionForm,
   ...svC89PromotionsWire,
+  ...svC86StaleFix,
+  ...svC87OldPositionOffers,
+  ...svC88SilentWhileOnline,
 };

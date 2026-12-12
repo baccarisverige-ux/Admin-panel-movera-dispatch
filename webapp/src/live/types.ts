@@ -321,9 +321,13 @@ export type LiveDriverRow = {
   firstName: string;
   onlineStatus: DriverOnlineStatus;
   moving?: boolean;
-  location?: { lat: number; lng: number; measuredAt: string };
+  location?: { lat: number; lng: number; measuredAt: string; resentAt?: string };
   lastFixAt?: string;
   stale: boolean;
+  /** v0.18.218 (contract.json#staleFix.admin): the server's time minus location.measuredAt, whole seconds. */
+  positionAgeSeconds?: number;
+  /** v0.18.218: the shown point was measured more than 300 s ago ("Old position · measured X min ago"). */
+  oldPosition?: boolean;
   activeTripId?: string;
   tripStatus?: string;
   vehicleId?: string;

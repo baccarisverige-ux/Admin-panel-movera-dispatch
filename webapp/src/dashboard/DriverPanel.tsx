@@ -5,7 +5,7 @@ import { Crosshair, MessageSquare, Phone, Siren, Star, UserRound, X } from "luci
 import { driverCode } from "../fleet/codes";
 import { Avatar } from "../fleet/ui";
 import { CommandButton } from "../ui/CommandButton";
-import { GOING_OFFLINE_CHIP_CLASS, LIVE_STATES, panelStatus, type LiveDriver } from "./live";
+import { GOING_OFFLINE_CHIP_CLASS, LIVE_STATES, panelStatus, seenText, type LiveDriver } from "./live";
 import type { LiveTrip } from "./liveTrip";
 import { TripCard } from "./TripCard";
 import { TripMoneyTab } from "./TripMoneyTab";
@@ -51,7 +51,7 @@ export function DriverPanel({ driver, color, info, trip, locale, timeZone, route
   useEscape(onClose);
   const state = LIVE_STATES.find((item) => item.id === driver.state)?.label ?? driver.state;
   // Screenshot review 2026-11-05: the status stays one line; "Going offline after trips" is its own amber chip.
-  const status = panelStatus(driver, state, driver.lastSeenMin ? tr(" · last GPS {0} min ago", [driver.lastSeenMin]) : tr(" · live"));
+  const status = panelStatus(driver, state, seenText(driver));
   const text = info ? driverPanelText(info) : null;
   const [tab, setTab] = useState<"trip" | "money">("trip");
   const pickupKm = driver.route ? Math.round(lengthKm(driver.route.approach) * 10) / 10 : null;

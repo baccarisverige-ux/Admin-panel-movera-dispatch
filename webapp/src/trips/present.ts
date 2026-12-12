@@ -12,6 +12,7 @@ import type { LivePlace } from "../api/seed.ts";
 import { bookedNoShowDue } from "../live/reservations.ts";
 import { scheduledNotDue } from "../dashboard/riders.ts";
 import { etaLine, isHeldBookedRide } from "../live/tripLive.ts";
+import { oldPositionMinutes } from "../config/staleFix.ts";
 
 export { startedAt, tripIndex };
 
@@ -411,6 +412,8 @@ export type LiveMarker = {
   lastSeen: string;
   href: string;
   onMap: boolean;
+  /** v0.18.218 (contract.json#staleFix.admin): whole minutes since the shown point was measured when the server marks it old. */
+  oldPositionMin?: number | null;
 };
 
 function jitter(index: number, lat: number, lng: number): [number, number] {
@@ -463,7 +466,7 @@ function serverMarkers(drivers: readonly DemoRecord[], trips: readonly DemoRecor
     if (!live?.location || !ONLINE.has(live.onlineStatus)) return [];
     const { lat, lng } = live.location;
     const stale = live.stale === true;
-    return [{ id: driver.id, kind: "driver" as const, name: driver.name, lat, lng, stale, lastSeen: live.lastFixAt ?? live.location.measuredAt, href: `/drivers/${driver.id}`, onMap: true }];
+    return [{ id: driver.id, kind: "driver" as const, name: driver.name, lat, lng, stale, lastSeen: live.lastFixAt ?? live.location.measuredAt, href: `/drivers/${driver.id}`, onMap: true, oldPositionMin: oldPositionMinutes(live) }];
   });
   const tripMarks = trips.flatMap((trip) => {
     const live = liveTripOf(trip);
