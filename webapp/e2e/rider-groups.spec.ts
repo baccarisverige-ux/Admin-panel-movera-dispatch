@@ -40,7 +40,8 @@ for (const lang of ["en", "sv"] as const) {
     await page.goto("/riders/promotions?tab=groups");
 
     const tabs = page.getByRole("tablist").getByRole("tab");
-    await expect(tabs).toHaveText(lang === "sv" ? ["Grupper", /Märken/] : ["Groups", "Badges & look"]);
+    // The owner's tab order: Promotions, Cards, Groups, Badges & look.
+    await expect(tabs).toHaveText(lang === "sv" ? ["Kampanjer", "Kort", "Grupper", /Märken/] : ["Promotions", "Cards", "Groups", "Badges & look"]);
     await expect(page.getByTestId("groups-table")).toBeVisible();
     const rows = page.getByTestId("groups-table").locator("tbody tr");
     await expect(rows).toHaveCount(5);
