@@ -105,6 +105,8 @@ import { enC83MoveraMessages } from "./en/c83-movera-messages.ts";
 import { enC84LivePickupEta } from "./en/c84-live-pickup-eta.ts";
 import { enC85GuestBooking } from "./en/c85-guest-booking.ts";
 import { enC86MoveraCredit } from "./en/c86-movera-credit.ts";
+import { enC86CategoryBadge } from "./en/c86-category-badge.ts";
+import { enC87RiderGroups } from "./en/c87-rider-groups.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
@@ -218,6 +220,8 @@ export const en = {
   ...enC84LivePickupEta,
   ...enC85GuestBooking,
   ...enC86MoveraCredit,
+  ...enC86CategoryBadge,
+  ...enC87RiderGroups,
 } as const;
 
 export type MessageKey = keyof typeof en;

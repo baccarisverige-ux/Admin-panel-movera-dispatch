@@ -34,12 +34,14 @@ const CONFIRM_DIALOGS = [
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
   "live/LiveBonusCampaigns.tsx", // End campaign
+  "riders/groups/GroupsTab.tsx", // v0.18.210 Archive a rider group
   "trips/ReverseNoShow.tsx", // Reverse no-show
   "drivers/OnboardingSettingsEditor.tsx", // Turn on the e-mail check?
   "live/LiveOwingDrivers.tsx", // Driver paid Movera (J9, money)
   "live/LiveMoveraCredit.tsx", // v0.18.209 Turn on / off Movera discount credit (money)
   "live/LiveCreditCap.tsx", // v0.18.209 owner D6: Save the weekly limit per driver (money)
   "live/LiveTaximeterLine.tsx", // v0.18.209 owner 2026-12-11: Turn on / off the taximeter line (money display)
+  "riders/promotions/BadgesLookTab.tsx", // Show ride badges in the rider app on / off (job 1)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */
@@ -49,6 +51,7 @@ const NOT_A_CONFIRM = [
   "alerts/AlertBell.tsx", "dashboard/DriverPanel.tsx", "dashboard/DriversMap.tsx", "dashboard/TripCard.tsx", "dispatch/AssignPanel.tsx", "drivers/BonusQuickPopup.tsx",
   "i18n/ProfileMenu.tsx", "pages/DesignPage.tsx", "pages/ReportsPage.tsx", "pages/RidersPage.tsx", "pages/TripsPage.tsx", "pricing/CategoryManager.tsx", "pricing/SurgeQuickPopup.tsx",
   "pricing/TestRide.tsx", "riders/PromoShare.tsx", "riders/RiderPicker.tsx", "ui/Modal.tsx",
+  "ui/ColourPicker.tsx", // job 1: picks a colour on the page; the row's Save sends it
 ];
 /**
  * FOLLOW-UP (reported in Rules audits/impact/country-undo.md, Round 2): steps that ask before they act but have no
@@ -75,7 +78,7 @@ const CONFIRM_WORDS = /role="(alert)?dialog"|<Modal\b|window\.confirm|admin\.con
 const PINNED: Record<string, number> = {
   "alerts/AlertBell.tsx": 1, "dashboard/DriverPanel.tsx": 1, "dashboard/DriversMap.tsx": 1, "dashboard/TripCard.tsx": 1, "dispatch/AssignPanel.tsx": 1, "drivers/BonusQuickPopup.tsx": 2,
   "i18n/ProfileMenu.tsx": 1, "pages/DesignPage.tsx": 1, "pages/ReportsPage.tsx": 2, "pages/RidersPage.tsx": 4, "pages/TripsPage.tsx": 1, "pricing/CategoryManager.tsx": 2,
-  "pricing/SurgeQuickPopup.tsx": 1, "pricing/TestRide.tsx": 1, "riders/PromoShare.tsx": 2, "riders/RiderPicker.tsx": 2, "ui/Modal.tsx": 1,
+  "pricing/SurgeQuickPopup.tsx": 1, "pricing/TestRide.tsx": 1, "ui/ColourPicker.tsx": 1, "riders/PromoShare.tsx": 2, "riders/RiderPicker.tsx": 2, "ui/Modal.tsx": 1,
   "dispatch/CancelFeeTable.tsx": 1, "dispatch/RulesView.tsx": 2, "pricing/CopyZones.tsx": 3, "pages/ConfigPage.tsx": 2, "pages/PricingPage.tsx": 2,
 };
 

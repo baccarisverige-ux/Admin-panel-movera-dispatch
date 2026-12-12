@@ -42,6 +42,7 @@ const FleetPage = lazyPage(() => import("./pages/FleetPage"), "FleetPage");
 const FleetOwnerDetailPage = lazyPage(() => import("./pages/FleetOwnerDetailPage"), "FleetOwnerDetailPage");
 const FleetOwnersPage = lazyPage(() => import("./pages/FleetOwnersPage"), "FleetOwnersPage");
 const GatesPage = lazyPage(() => import("./pages/GatesPage"), "GatesPage");
+const RidersPromotionsPage = lazyPage(() => import("./riders/promotions/RidersPromotionsPage"), "RidersPromotionsPage");
 const PromotionsPage = lazyPage(() => import("./pages/PromotionsPage"), "PromotionsPage");
 const ReviewsPage = lazyPage(() => import("./pages/ReviewsPage"), "ReviewsPage");
 const HandoverPage = lazyPage(() => import("./pages/HandoverPage"), "HandoverPage");
@@ -97,6 +98,7 @@ function Screen({ id }: { id: string }) {
   if (id === "reservations") return <ReservationsPage />;
   if (id === "reports") return <ReportsPage />;
   if (id === "promotions") return <PromotionsPage />;
+  if (id === "rider-promotions") return <RidersPromotionsPage />;
   if (id === "reviews") return <ReviewsPage />;
   if (id === "content") return <ContentPage />;
   if (id === "messages") return <MessagesPage />;
@@ -220,6 +222,7 @@ function Authed() {
         <Route path="drivers/:driverId" element={<DriverDetailPage />} />
         <Route path="onboarding" element={<Screen id="onboarding" />} />
         <Route path="riders" element={<Screen id="riders" />} />
+        <Route path="riders/promotions" element={<Screen id="rider-promotions" />} />
         <Route path="riders/:riderId" element={<RiderDetailPage />} />
         <Route path="fleets" element={<Screen id="fleets" />} />
         <Route path="fleets/:ownerId" element={<FleetOwnerDetailPage />} />

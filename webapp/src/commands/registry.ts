@@ -94,6 +94,12 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.bonusCampaignPause", label: "Pause a bonus campaign", reason: false, permission: "drivers.bonuses" },
   { id: "admin.server.bonusCampaignResume", label: "Resume a bonus campaign", reason: false, permission: "drivers.bonuses" },
   { id: "admin.server.bonusCampaignEnd", label: "End a bonus campaign", reason: false, permission: "drivers.bonuses" },
+  // v0.18.210 (contract.json#riderGroups; Lane C job 1): Riders › Promotions › Groups, the server's rider groups (/admin/rider-groups).
+  { id: "admin.server.riderGroupCreate", label: "Create a rider group", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupEdit", label: "Change a rider group's name, rules or max riders", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupArchive", label: "Archive a rider group", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupRecount", label: "Recount a rider group now", reason: false, permission: "riders.promotions" },
+  { id: "admin.server.riderGroupSettings", label: "Turn the nightly rider-group recount on or off", reason: false, permission: "riders.promotions" },
   { id: "admin.server.bonusCampaignOpen", label: "Open a bonus campaign", reason: false, permission: "drivers.read" },
   { id: "admin.audit.refund50", label: "Refund 50 kr", reason: true, permission: "payments.refund" },
   // The id is kept for older audit rows; the demo amount is above the default 500 kr second-admin limit.
@@ -189,6 +195,12 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.promo.view", label: "Promotions view", reason: false, permission: "settings.read" },
   { id: "admin.promo.voucher", label: "Save a voucher code", reason: true, permission: "settings.publish" },
   { id: "admin.promo.referral", label: "Save referral rewards", reason: true, permission: "settings.publish" },
+  // Job 1 A-3 (contract 0.18.208): Riders › Promotions › Badges & look.
+  { id: "admin.promo.badgeView", label: "Badges & look view", reason: false, permission: "settings.read" },
+  { id: "admin.promo.badgeSave", label: "Save a ride badge", reason: false, permission: "settings.publish" },
+  { id: "admin.promo.badgeServe", label: "Show ride badges in the rider app on or off", reason: false, permission: "settings.publish" },
+  // v0.18.210 (contract.json#riderGroups): Riders › Promotions › Groups tab.
+  { id: "admin.promo.groupsView", label: "Rider groups view", reason: false, permission: "riders.read" },
   { id: "admin.promo.autoStop", label: "Turn auto-stop at budget on or off", reason: true, permission: "settings.publish" },
   { id: "admin.review.view", label: "Reviews view", reason: false, permission: "settings.read" },
   { id: "admin.review.rules", label: "Save review rules", reason: true, permission: "settings.publish" },
@@ -817,3 +829,6 @@ const BY_ID = new Map(COMMANDS.map((command) => [command.id, command]));
 export function commandById(id: string): ActionSpec | undefined {
   return BY_ID.get(id);
 }
+
+/** Job 1 A-3: the Badges & look serve switch, named for its confirm "!" (ConfirmInfo); its button is a plain screen button. */
+export const BADGE_SERVE_COMMAND = "admin.promo.badgeServe";

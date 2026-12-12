@@ -1,0 +1,17 @@
+/* Riders › Promotions › Groups (v0.18.210). Loaded with the lazy Riders › Promotions page only, never in the first load. */
+.groups-form { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .groups-form { grid-template-columns: 1fr; } }
+.groups-form .rule-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line, #e5e7eb); }
+.groups-form .rule-row select[multiple] { min-height: 64px; }
+.groups-form .rule-menu { border: 1px solid var(--line, #e5e7eb); border-radius: 12px; padding: 12px 16px; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 16px; }
+.groups-form .rule-menu h4 { margin: 6px 0 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #6b7280); }
+.groups-form .rule-menu .link-button { display: block; background: none; border: 0; padding: 3px 0; color: var(--accent, #2a78d6); font: inherit; font-weight: 500; cursor: pointer; text-align: left; }
+.groups-form .rule-menu .link-button:hover { text-decoration: underline; }
+.groups-form .rule-menu > p { grid-column: 1 / -1; }
+.groups-form .preview-count { font-size: 28px; font-weight: 700; margin: 10px 0; }
+.groups-form .preview-examples { list-style: none; padding: 0; margin: 8px 0 0; }
+.groups-form .preview-examples li { padding: 4px 0; }
+.groups-form .db-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.groups-form .db-stats > div { min-width: 0; }
+/* The archive confirm: white text on the critical red (pricing.css has the same rule, but is not loaded on this page). */
+[aria-labelledby="archive-group-title"] .dash-btn.danger { background: var(--status-critical, #c62828); border-color: var(--status-critical, #c62828); color: #fff; }
