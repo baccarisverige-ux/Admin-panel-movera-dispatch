@@ -17,6 +17,8 @@ import type { CategoryPrice, ZoneBook } from "../pricing/zonePricing.ts";
 import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
 import type { ZoneDispatch } from "../dispatch/rules.ts";
+import { staleFixPart } from "../config/staleFix.ts";
+import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
 
 export type ConfigDocName = "rider_app_config" | "driver_app_config" | "pricing" | "dispatch" | "country_rules" | "onboarding";
 export type Doc = Record<string, unknown>;
@@ -226,7 +228,7 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     country: facts.country,
     timeZone: facts.timeZone,
     radar: { on: zone.radar.on, drivers: zone.radar.drivers, seconds: zone.radar.seconds, then: zone.radar.then, ...(zone.radar.steps?.length ? { steps: [...zone.radar.steps] } : {}) },
-    exclusive: { on: zone.exclusive.on, drivers: zone.exclusive.drivers, seconds: zone.exclusive.seconds, then: zone.exclusive.then, ...(zone.exclusive.steps?.length ? { steps: [...zone.exclusive.steps] } : {}) },
+    exclusive: { on: zone.exclusive.on, drivers: zone.exclusive.drivers, seconds: zone.exclusive.seconds, then: zone.exclusive.then, ...(zone.exclusive.steps?.length ? { steps: [...zone.exclusive.steps] } : {}), ...oldPositionSecondsPart(zone.exclusive.oldPositionSeconds, (base as { exclusive?: { oldPositionSeconds?: unknown } } | null)?.exclusive?.oldPositionSeconds) },
     // choose.backup is deprecated (v0.18.11, never used); still sent so a server on an older contract copy accepts the document.
     choose: { ...structuredClone(zone.choose), backup: zone.choose.backup ?? (zone.choose.main === "radar" ? "exclusive" : "radar") },
     // v0.18.11 (owner 2026-11-01, rule 16): what starts first, pickup limits and neighbour zones (0 = contract default, left out).
@@ -455,7 +457,7 @@ export function sameDocument(a: Doc, b: Doc): boolean {
 
 /** v0.18.184 (contract.json#smsProviders.setting): providerOrder is written only when it is not the default (Infobip then 46elks, SMS_PROVIDER_ORDER_DEFAULT). */
 const orderPart = (order: string[] | undefined): { providerOrder?: string[] } => (order !== undefined && order.join(",") !== SMS_PROVIDER_ORDER_DEFAULT.join(",") ? { providerOrder: [...order] } : {});
-export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBonus: { defaultLimit: number; hardMax: number }; driverPayChangeMax?: number; personLimits?: { savedPlacesPerPerson: number; emergencyContactsPerPerson: number }; onTripMinDonePct?: number; chainLateFreeCancelMin?: number; walletCreditMax?: number; bonusCampaignMax?: number; maxRiderDebt?: number; driverOwesLimit?: { enabled: boolean; max: number | null }; driverPayRequest?: { enabled: boolean; dayOfMonth: number; payLink: string; minAmount: number | null }; calls?: { on: boolean; mode: "in_app" | "phone"; callWindowAfterTripMin: number; ringSeconds: number; maxCallMin: number; connectTimeoutSeconds?: number }; dontMatchAgain?: { on: boolean; atStars: number }; chat?: ChatSettings; emergencyNumbers?: Array<{ kind: string; number: string; label: { sv: string; fr: string; en: string } }>; sosContactsSms?: boolean; smsSignIn?: { enabled: boolean; dailyCap: number; providerOrder?: string[] }; smsSignInOther?: { enabled: boolean; dailyCap: number; perCodeDailyCap: number; perMinuteCap: number; blockedCallingCodes: string[]; providerOrder?: string[] }; riderFeeStripe?: boolean; biometricSignIn?: { enabled: boolean; maxAgeDays: number | null; askScreen?: boolean; invitePush?: boolean; askAgainDays?: number; autoScan?: boolean; keepAfterSignOut?: boolean } };
+export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBonus: { defaultLimit: number; hardMax: number }; driverPayChangeMax?: number; personLimits?: { savedPlacesPerPerson: number; emergencyContactsPerPerson: number }; onTripMinDonePct?: number; chainLateFreeCancelMin?: number; walletCreditMax?: number; bonusCampaignMax?: number; maxRiderDebt?: number; driverOwesLimit?: { enabled: boolean; max: number | null }; driverPayRequest?: { enabled: boolean; dayOfMonth: number; payLink: string; minAmount: number | null }; calls?: { on: boolean; mode: "in_app" | "phone"; callWindowAfterTripMin: number; ringSeconds: number; maxCallMin: number; connectTimeoutSeconds?: number }; dontMatchAgain?: { on: boolean; atStars: number }; chat?: ChatSettings; emergencyNumbers?: Array<{ kind: string; number: string; label: { sv: string; fr: string; en: string } }>; sosContactsSms?: boolean; staleFixMaxMinutes?: number; smsSignIn?: { enabled: boolean; dailyCap: number; providerOrder?: string[] }; smsSignInOther?: { enabled: boolean; dailyCap: number; perCodeDailyCap: number; perMinuteCap: number; blockedCallingCodes: string[]; providerOrder?: string[] }; riderFeeStripe?: boolean; biometricSignIn?: { enabled: boolean; maxAgeDays: number | null; askScreen?: boolean; invitePush?: boolean; askAgainDays?: number; autoScan?: boolean; keepAfterSignOut?: boolean } };
 
 /**
  * F1 (MONEY, Rules audits/impact/f1-tips-save-payout-mode.md): the keys of a country_rules document the Tips & limits
@@ -464,7 +466,14 @@ export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBo
  * fixed list and the server stores what it is sent, so Finance › Payouts settings' payoutMode and payoutSchedule (same
  * document) were dropped by every Tips & limits Save: a manual country went back to automatic, Monday 08:00.
  */
-export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "currency", "tips", "raiseSteps", "driverBonus", "driverPayChangeMax", "onTripOffers", "limits", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "biometricSignIn"] as const;
+export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "currency", "tips", "raiseSteps", "driverBonus", "driverPayChangeMax", "onTripOffers", "limits", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "biometricSignIn", "staleFixMaxMinutes"] as const;
+/**
+ * v0.18.218 (contract.json#staleFix.setting): a key the panel writes that the contract copy under contracts/ does not
+ * carry yet (the contract PR is a draft; the copy is synced from a merged, tagged version only, Rule 43(4)). It is
+ * written and replaced exactly like a panel key. At the sync to v0.18.218 the SCS U5 check
+ * (live/scsU5FieldsClassified.test.ts) fails for the unclassified contract field: move it into COUNTRY_RULES_PANEL_KEYS then.
+ */
+export const COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY: readonly string[] = []; // v0.18.220 copy (#448): staleFixMaxMinutes moved into COUNTRY_RULES_PANEL_KEYS, as the note above asks.
 
 /**
  * Kept from the stored document on a country Standard only. A zone's base can be its Standard's document (a zone
@@ -475,8 +484,18 @@ export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "c
  * sosContactsSms, smsSignIn) are in COUNTRY_RULES_PANEL_KEYS and only sent on the Standard by the caller.
  * v0.18.134 accountDeletion ("on the country standard ...; a zone's own value is ignored") is written by Riders ›
  * Account deletion requests only (live/accountDeletion.ts) and kept here like the payout keys.
+ *
+ * v0.18.209 moveraCredit (contract.json#moveraCredit.switch: "CountryRules.moveraCredit.enabled of the country standard; a
+ * zone's own value is ignored") is written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx), kept here.
+ *
+ * v0.18.208 mapCars (contract.json#mapCars.settings: "stored in the country's standard country_rules document (key
+ * mapCars)", written through PUT /admin/maps/cars-on-roads) came with the contract copy 0.18.209 (which follows
+ * 0.18.208). This panel has no screen for it: the Tips & limits save keeps it on the Standard as stored.
+ *
+ * v0.18.213 promotions (contract.json#promotions.setting: ONE setting in each country's Standard country rules) is written
+ * by Riders › Promotions only (riders/promotionForm/countrySetting.ts), kept here.
  */
-export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries"] as const;
+export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit", "mapCars", "promotions"] as const;
 /** v0.18.136 stripeFees (in the contract copy since the launch re-sync to 0.18.154): Standard-only too, never in a zone's own rules. */
 export const COUNTRY_RULES_DRAFT_STANDARD_ONLY = ["riderFeeStripe"] as const;
 
@@ -489,7 +508,7 @@ const COUNTRY_RULES_READ_MARKS = ["usesStandard", "zoneId"] as const;
  */
 export function countryRulesOf(country: string, currency: CurrencyCode, input: CountryRulesInput, base: Doc | null, { standard = true }: { standard?: boolean } = {}): Doc {
   const option = (amount: number) => ({ amount: toMinor(amount, currency), enabled: true });
-  const drop = new Set<string>([...COUNTRY_RULES_PANEL_KEYS, ...COUNTRY_RULES_READ_MARKS, ...(standard ? [] : [...COUNTRY_RULES_STANDARD_ONLY_KEPT, ...COUNTRY_RULES_DRAFT_STANDARD_ONLY])]);
+  const drop = new Set<string>([...COUNTRY_RULES_PANEL_KEYS, ...COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY, ...COUNTRY_RULES_READ_MARKS, ...(standard ? [] : [...COUNTRY_RULES_STANDARD_ONLY_KEPT, ...COUNTRY_RULES_DRAFT_STANDARD_ONLY])]);
   const kept = structuredClone(Object.fromEntries(Object.entries(base ?? {}).filter(([key]) => !drop.has(key)))) as Doc;
   // U2 (Rules audits/impact/safe-config-saves.md, SAFETY): a block the panel writes starts from the stored block, so a
   // key the panel does not show (calls.adminCallRoles, calls.phoneProvider, ...) is kept; the panel's own keys win.
@@ -539,6 +558,9 @@ export function countryRulesOf(country: string, currency: CurrencyCode, input: C
     ...(input.emergencyNumbers ? { emergencyNumbers: input.emergencyNumbers.map((row) => ({ kind: row.kind, number: row.number, label: { ...row.label } })) } : {}),
     // v0.18.101 §92 (BQ-V34): the SMS to the driver's emergency contacts on SOS, on the country standard only (a zone's own rules → 400 sos_sms_country_only).
     ...(input.sosContactsSms !== undefined ? { sosContactsSms: input.sosContactsSms } : {}),
+    // v0.18.218 (contract.json#staleFix.setting): how long a parked car's re-sent position counts, on the country standard
+    // only (the caller sends it on the Standard). Written only when not the default (20) or already stored (staleFixPart).
+    ...(standard ? staleFixPart(input.staleFixMaxMinutes, base?.["staleFixMaxMinutes"]) : {}),
     // v0.18.133 (contract.json#smsSignIn): real SMS sign-in codes and the daily SMS limit, on the country standard only (a zone's own rules → 400 sms_sign_in_country_only).
     ...(input.smsSignIn !== undefined ? { smsSignIn: { enabled: input.smsSignIn.enabled === true, dailyCap: input.smsSignIn.dailyCap, ...orderPart(input.smsSignIn.providerOrder) } } : {}),
     // v0.18.157 (contract.json#smsSignIn.otherCountries): Sweden standard only, sent only by a super admin (else the stored value is kept).

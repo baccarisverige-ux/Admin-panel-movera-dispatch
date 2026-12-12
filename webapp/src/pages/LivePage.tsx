@@ -26,6 +26,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { stockholmZones } from "../zones/releases";
 import { ZoneCanvas } from "./ZoneCanvas";
 import { currentLanguage, tr, trx } from "../i18n";
+import { oldPositionText } from "../config/staleFix";
 
 const LAYERS: { id: LiveKind | "stale"; label: string }[] = [
   { id: "driver", label: "Online drivers" },
@@ -170,7 +171,8 @@ function LiveBoard() {
                 style={{ left: point.left, top: point.top }}
                 data-lat={marker.lat.toFixed(6)}
                 data-stale={marker.stale ? "yes" : "no"}
-                title={marker.stale ? tr("{0}, last seen {1}", [marker.name, marker.lastSeen]) : marker.name}
+                data-old-position={oldPositionText(marker.oldPositionMin) ? "yes" : "no"}
+                title={marker.stale ? tr("{0}, last seen {1}", [marker.name, marker.lastSeen]) : oldPositionText(marker.oldPositionMin) ? `${marker.name} · ${oldPositionText(marker.oldPositionMin)}` : marker.name}
                 onClick={() => {
                   setSelectedId(marker.id);
                   setOfferDriverId("");
@@ -187,7 +189,8 @@ function LiveBoard() {
           {selected ? (
             <>
               <p><strong>{selected.name}</strong></p>
-              <p>{selected.stale ? tr("Last seen {0}", [selected.lastSeen]) : tr("Live position")}</p>
+              {/* v0.18.218 (contract.json#staleFix.admin): a phone that keeps sending its last point is not stale; the point is old. */}
+              <p data-testid="live-position-line">{selected.stale ? tr("Last seen {0}", [selected.lastSeen]) : oldPositionText(selected.oldPositionMin) ?? tr("Live position")}</p>
               <p>{selected.kind} · {selected.lat.toFixed(4)}, {selected.lng.toFixed(4)}</p>
               <Link to={selected.href}>{tr("Open page")}</Link>
 
@@ -255,7 +258,7 @@ function LiveBoard() {
                     setOfferDriverId("");
                   }}
                 >
-                  {marker.name} · {marker.stale ? tr("Stale · last seen {0}", [marker.lastSeen]) : tr("Live")}
+                  {marker.name} · {marker.stale ? tr("Stale · last seen {0}", [marker.lastSeen]) : oldPositionText(marker.oldPositionMin) ?? tr("Live")}
                 </button>
               </li>
             ))}

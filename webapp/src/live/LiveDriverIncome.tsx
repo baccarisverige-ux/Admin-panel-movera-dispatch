@@ -8,7 +8,7 @@ import { liveMoney } from "./format";
 import { ErrorLine } from "./ui";
 import { zoneFilterOf } from "./zoneFilter";
 import {
-  COLUMN_INFO, DETAIL_CHOICES, FIELD_LABEL, TABLE_FIELDS, csvFileName, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices,
+  COLUMN_INFO, DETAIL_CHOICES, FIELD_LABEL, TABLE_FIELDS, csvFileName, optionalMoney, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices,
   type IncomeDetail, type IncomePage, type IncomeRow, type IncomeTotals,
 } from "./driverIncome";
 
@@ -27,7 +27,8 @@ function MoneyCells({ totals }: { totals: IncomeTotals }) {
   return (
     <>
       <td className="num">{totals.rides}</td>
-      {TABLE_FIELDS.map((field) => <td key={field} className={`num${totals[field].amountMinor < 0 ? " minus" : ""}`}>{liveMoney(totals[field])}</td>)}
+      {/* v0.18.209: moveraCredit is optional (an older server sends none): it reads 0 then. */}
+      {TABLE_FIELDS.map((field) => { const amount = optionalMoney(totals, field); return <td key={field} className={`num${amount.amountMinor < 0 ? " minus" : ""}`}>{liveMoney(amount)}</td>; })}
     </>
   );
 }

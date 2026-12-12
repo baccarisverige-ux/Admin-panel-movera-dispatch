@@ -321,9 +321,13 @@ export type LiveDriverRow = {
   firstName: string;
   onlineStatus: DriverOnlineStatus;
   moving?: boolean;
-  location?: { lat: number; lng: number; measuredAt: string };
+  location?: { lat: number; lng: number; measuredAt: string; resentAt?: string };
   lastFixAt?: string;
   stale: boolean;
+  /** v0.18.218 (contract.json#staleFix.admin): the server's time minus location.measuredAt, whole seconds. */
+  positionAgeSeconds?: number;
+  /** v0.18.218: the shown point was measured more than 300 s ago ("Old position · measured X min ago"). */
+  oldPosition?: boolean;
   activeTripId?: string;
   tripStatus?: string;
   vehicleId?: string;
@@ -368,6 +372,8 @@ export type Rider = {
   deletionRequestedAt?: string;
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own PIN choice. */
   safety?: { pinAlways: boolean };
+  /** v0.18.208 (job 1 section J): Personal | Business saved on the account (default personal). */
+  rideProfile?: "personal" | "business";
 };
 
 /** GET /admin/payments (PaymentIntent; the cash week adds cashCollected and walletApplied). */
@@ -414,4 +420,6 @@ export type RiskPerson = { who: "driver" | "rider"; id: string; name: string; zo
 /** GET /admin/kpis (KpiDay, contract v0.9.0; money lines v0.10.3). */
 export type KpiDay = { date: string; zoneId: string; source: "live" | "summary"; currency: string; completedTrips: number; cancelledTrips: number; noShows: number; gross: number; commission: number; driverEarnings: number; pickupPay: number; driverBonus: number; cashCollected: number; walletApplied: number; newRiders: number; newDrivers: number;
   /** v0.10.3 (contract.json#kpis.money); absent from an older server = "Not connected yet". */
-  tips?: number; refunds?: number; fees?: number; moveraEarnings?: number };
+  tips?: number; refunds?: number; fees?: number; moveraEarnings?: number;
+  /** v0.18.209 (contract.json#moveraCredit.kpi): Σ movera_credit entries of the day ("Promotion cost (Movera pays)"); already off moveraEarnings. Absent from an older server = 0. */
+  promotionCost?: number };

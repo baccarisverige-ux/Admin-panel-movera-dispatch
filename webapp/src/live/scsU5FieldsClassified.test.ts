@@ -139,8 +139,11 @@ const ENTRIES: Entry[] = [
   {
     schema: "DispatchDocument",
     built: dispatchDocumentOf(liveRules(emptyDispatchBook(), ZONE), ZONE, null),
-    ownedWhenSet: ["limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
-    kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds"],
+    // v0.18.219 (contract.json#oldPositionOffers.setting): exclusive.oldPositionSeconds is written when not the default 8 or already stored.
+    ownedWhenSet: ["exclusive.oldPositionSeconds", "limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
+    kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds",
+      // v0.18.219 (contract.json#oldPositionOffers): the radar side has no admin setting; kept as stored.
+      "radar.oldPositionSeconds"],
     save: merge,
   },
   {
@@ -148,9 +151,21 @@ const ENTRIES: Entry[] = [
     built: countryRulesOf("SE", "SEK", countryInput, null),
     // v0.18.184 (contract.json#smsProviders): providerOrder is written only when the admin picks a non-default order.
     // v0.18.189 (contract.json#biometricSignIn): written only when not the default (on, no limit) or already stored.
-    ownedWhenSet: ["smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush", "biometricSignIn.askAgainDays", "biometricSignIn.autoScan", "biometricSignIn.keepAfterSignOut"],
+    // v0.18.218 (contract.json#staleFix.setting): staleFixMaxMinutes is written when not the default 20 or already stored.
+    ownedWhenSet: ["staleFixMaxMinutes", "smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush", "biometricSignIn.askAgainDays", "biometricSignIn.autoScan", "biometricSignIn.keepAfterSignOut"],
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
-    kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes"],
+    kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes",
+      // v0.18.209 (contract.json#moveraCredit.switch): written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx).
+      "moveraCredit", "moveraCredit.enabled",
+      // v0.18.209 owner D6 (contract.json#moveraCredit.weeklyCap, .pairs): written by the same card (live/LiveCreditCap.tsx).
+      "moveraCredit.weeklyCapPerDriver", "moveraCredit.pairTripsPerWeek",
+      // v0.18.209 owner 2026-12-11 (contract.json#moveraCredit.taximeter.setting): written by the same card (live/LiveTaximeterLine.tsx).
+      "moveraCredit.taximeterLine",
+      // v0.18.208 (contract.json#mapCars.settings): written through PUT /admin/maps/cars-on-roads only; no screen here yet.
+      // Every mapCars field of the contract copy is kept the same way, so the list is read from the copy.
+      ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars.")),
+      // v0.18.213 (contract.json#promotions.setting): written by Riders › Promotions only (riders/promotionForm/countrySetting.ts).
+      "promotions", "promotions.enabled"],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
   },
   {

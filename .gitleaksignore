@@ -2,3 +2,15 @@
 # commit of the closed PR #148 branch; not secrets. The scan reads every branch.
 fd1c4b4370a52b37def4ed71f756af155a689b52:webapp/e2e/live-controls.spec.ts:generic-api-key:83
 fd1c4b4370a52b37def4ed71f756af155a689b52:webapp/e2e/live-controls.spec.ts:generic-api-key:93
+
+# Contract copy 0.18.208/0.18.209 (movera-contracts #244 sync): contracts/fixtures/map_cars.json holds the example
+# NearbyVehicle "key" values of the contract fixture ("a1b2c3d4e5f6" and the like: made-up 12-character car keys); not secrets.
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:7
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:8
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:16
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:20
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:21
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:22
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:23
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:24
+26f33e1852ab3f98f2f401054b0091de7e67e922:contracts/fixtures/map_cars.json:generic-api-key:25

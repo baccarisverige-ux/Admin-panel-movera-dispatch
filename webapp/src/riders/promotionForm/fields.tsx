@@ -1,0 +1,64 @@
+import type { ReactNode } from "react";
+import { trx } from "../../i18n";
+import type { Languages, Problem } from "./model.ts";
+
+/** Small shared pieces of the promotion form. */
+
+export function Field({ label, problem, children, hint }: { label: string; problem?: Problem; children: ReactNode; hint?: string }) {
+  return (
+    <label className="pf-field">
+      <span className="pf-label">{label}</span>
+      {children}
+      {hint ? <span className="pf-hint">{hint}</span> : null}
+      {problem ? <span className="pf-error" role="alert">{trx(problem.message)}</span> : null}
+    </label>
+  );
+}
+
+export const problemOf = (problems: readonly Problem[], field: string) => problems.find((p) => p.field === field);
+
+/** Major units typed by the admin, stored in minor units (2 decimals; 3 for the dinar). */
+export function MoneyInput({ label, valueMinor, digits, onChange, problem, disabled }: { label: string; valueMinor: number | null; digits: number; onChange: (minor: number | null) => void; problem?: Problem; disabled?: boolean }) {
+  const scale = 10 ** digits;
+  return (
+    <Field label={label} problem={problem}>
+      <input type="number" min={0} step="any" disabled={disabled} value={valueMinor === null ? "" : valueMinor / scale}
+        onChange={(e) => onChange(e.target.value === "" ? null : Math.round(Number(e.target.value) * scale))} />
+    </Field>
+  );
+}
+
+export function NumberInput({ label, value, onChange, problem, disabled, suffix }: { label: string; value: number | null; onChange: (n: number | null) => void; problem?: Problem; disabled?: boolean; suffix?: string }) {
+  return (
+    <Field label={label} problem={problem} hint={suffix}>
+      <input type="number" min={0} disabled={disabled} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
+    </Field>
+  );
+}
+
+const LANG_LABEL = { sv: "Swedish", en: "English", fr: "French" } as const;
+
+/** One text in the three languages (owner rule: every text riders read is in sv, en and fr). */
+export function ThreeLanguages({ label, value, onChange, problems, field, disabled }: { label: string; value: Languages; onChange: (v: Languages) => void; problems: readonly Problem[]; field: string; disabled?: boolean }) {
+  return (
+    <fieldset className="pf-langs">
+      <legend className="pf-label">{label}</legend>
+      {(["sv", "en", "fr"] as const).map((lang) => (
+        <Field key={lang} label={trx(LANG_LABEL[lang])} problem={problemOf(problems, `${field}.${lang}`)}>
+          <input value={value[lang]} disabled={disabled} onChange={(e) => onChange({ ...value, [lang]: e.target.value })} />
+        </Field>
+      ))}
+    </fieldset>
+  );
+}
+
+export function Choice<T extends string>({ options, value, onChange, disabled }: { options: readonly { id: T; label: string; disabled?: boolean }[]; value: T; onChange: (v: T) => void; disabled?: boolean }) {
+  return (
+    <div className="pf-choice" role="radiogroup">
+      {options.map((o) => (
+        <button data-command="admin.riders.promoEdit" key={o.id} type="button" role="radio" aria-checked={value === o.id} className={value === o.id ? "pf-chip on" : "pf-chip"} disabled={disabled || o.disabled} onClick={() => onChange(o.id)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+

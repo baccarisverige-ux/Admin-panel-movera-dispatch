@@ -235,6 +235,9 @@ export type LiveDriverFacts = {
   location: { lat: number; lng: number; measuredAt: string } | null;
   lastFixAt: string | null;
   stale: boolean | null;
+  /** v0.18.218 (contract.json#staleFix.admin): LiveDriver.positionAgeSeconds / oldPosition — the shown point was measured more than 300 s ago. */
+  positionAgeSeconds?: number;
+  oldPosition?: boolean;
   activeTripId: string | null;
   /** v0.18.37 §61: on a trip and going offline when his trips end (Driver / LiveDriver.offlineAfterTrip). */
   offlineAfterTrip?: boolean;
@@ -268,6 +271,8 @@ export type LiveRiderFacts = {
   walletByCurrency?: { amountMinor: number; currency: string }[];
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own "PIN on all my rides" (null from an older server). */
   pinAlways?: boolean | null;
+  /** v0.18.208 (job 1 section J, R7): the rider's saved ride profile, read-only here; missing = personal. */
+  rideProfile?: "personal" | "business" | null;
 };
 
 /** A trip row: a DemoRecord whose status is a contract TripStatus. */

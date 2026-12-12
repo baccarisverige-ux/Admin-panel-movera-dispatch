@@ -42,6 +42,7 @@ const FleetPage = lazyPage(() => import("./pages/FleetPage"), "FleetPage");
 const FleetOwnerDetailPage = lazyPage(() => import("./pages/FleetOwnerDetailPage"), "FleetOwnerDetailPage");
 const FleetOwnersPage = lazyPage(() => import("./pages/FleetOwnersPage"), "FleetOwnersPage");
 const GatesPage = lazyPage(() => import("./pages/GatesPage"), "GatesPage");
+const RidersPromotionsPage = lazyPage(() => import("./riders/promotions/RidersPromotionsPage"), "RidersPromotionsPage");
 const PromotionsPage = lazyPage(() => import("./pages/PromotionsPage"), "PromotionsPage");
 const ReviewsPage = lazyPage(() => import("./pages/ReviewsPage"), "ReviewsPage");
 const HandoverPage = lazyPage(() => import("./pages/HandoverPage"), "HandoverPage");
@@ -51,6 +52,7 @@ const PaymentsPage = lazyPage(() => import("./pages/PaymentsPage"), "PaymentsPag
 const PaymentPage = lazyPage(() => import("./pages/PaymentPage"), "PaymentPage");
 const PayoutsPage = lazyPage(() => import("./pages/PayoutsPage"), "PayoutsPage");
 const DriverIncomePage = lazyPage(() => import("./pages/DriverIncomePage"), "DriverIncomePage");
+const CreditPairsPage = lazyPage(() => import("./pages/CreditPairsPage"), "CreditPairsPage");
 const DeletedAccountsPage = lazyPage(() => import("./pages/DeletedAccountsPage"), "DeletedAccountsPage");
 const PricingPage = lazyPage(() => import("./pages/PricingPage"), "PricingPage");
 const RecordPage = lazyPage(() => import("./pages/RecordPage"), "RecordPage");
@@ -90,11 +92,13 @@ function Screen({ id }: { id: string }) {
   if (id === "payments") return <PaymentsPage />;
   if (id === "payouts") return <PayoutsPage />;
   if (id === "driver-income") return <DriverIncomePage />;
+  if (id === "credit-pairs") return <CreditPairsPage />;
   if (id === "deleted-accounts") return <DeletedAccountsPage />;
   if (id === "pricing") return <PricingPage />;
   if (id === "reservations") return <ReservationsPage />;
   if (id === "reports") return <ReportsPage />;
   if (id === "promotions") return <PromotionsPage />;
+  if (id === "rider-promotions") return <RidersPromotionsPage />;
   if (id === "reviews") return <ReviewsPage />;
   if (id === "content") return <ContentPage />;
   if (id === "messages") return <MessagesPage />;
@@ -218,6 +222,7 @@ function Authed() {
         <Route path="drivers/:driverId" element={<DriverDetailPage />} />
         <Route path="onboarding" element={<Screen id="onboarding" />} />
         <Route path="riders" element={<Screen id="riders" />} />
+        <Route path="riders/promotions" element={<Screen id="rider-promotions" />} />
         <Route path="riders/:riderId" element={<RiderDetailPage />} />
         <Route path="fleets" element={<Screen id="fleets" />} />
         <Route path="fleets/:ownerId" element={<FleetOwnerDetailPage />} />
@@ -227,6 +232,7 @@ function Authed() {
         <Route path="payments/:id" element={<PaymentPage />} />
         <Route path="payouts" element={<Screen id="payouts" />} />
         <Route path="driver-income" element={<Screen id="driver-income" />} />
+        <Route path="credit-pairs" element={<Screen id="credit-pairs" />} />
         <Route path="deleted-accounts" element={<Screen id="deleted-accounts" />} />
         <Route path="payouts/:id" element={<RecordPage kind="payouts" label={tr("Payout")} list="/payouts" back={tr("Back to payouts")} />} />
         <Route path="zones" element={<Screen id="zones" />} />

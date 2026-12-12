@@ -3,6 +3,7 @@ import { tr } from "../i18n/core.ts";
 import { CALL_DEFAULTS, callSettingsIssues, callSettingsLines, callSettingsOf, type CallSettings } from "./callSettings.ts";
 import { emergencyDefaults, emergencyNumbersIssues, emergencyNumbersLines, emergencyNumbersOf, type EmergencyNumber } from "./emergencyNumbers.ts";
 import { SOS_CONTACTS_SMS_DEFAULT, sosContactsSmsLines, sosContactsSmsOf } from "./sosContactsSms.ts";
+import { STALE_FIX_DEFAULT, staleFixIssues, staleFixLines, staleFixMinutesOf } from "./staleFix.ts";
 import { BIOMETRIC_SIGN_IN_DEFAULT, biometricSignInIssues, biometricSignInLines, biometricSignInOf, type BiometricSignIn } from "./biometricSignIn.ts";
 import { SMS_OTHER_DEFAULT, SMS_SIGN_IN_DEFAULT, smsOtherIssues, smsOtherLines, smsOtherOf, smsSignInIssues, smsSignInLines, smsSignInOf, type SmsOther, type SmsSignIn } from "./smsSignIn.ts";
 import { chatSettingsIssues, chatSettingsLines, chatSettingsOf, defaultChatSettings, type ChatSettings } from "./chatSettings.ts";
@@ -86,6 +87,8 @@ export type CountrySettings = {
   emergencyNumbers: EmergencyNumber[];
   /** v0.18.101 §92 (BQ-V34, owner G14 Q2): CountryRules.sosContactsSms (country standard only) — the driver's SOS texts his emergency contacts. */
   sosContactsSms: boolean;
+  /** v0.18.218 (contract.json#staleFix): CountryRules.staleFixMaxMinutes (country standard only) — how long a parked car's re-sent position counts for nearby cars and dispatch. */
+  staleFixMaxMinutes: number;
   /** v0.18.133 (contract.json#smsSignIn): CountryRules.smsSignIn (country standard only) — real sign-in codes by SMS, and the daily SMS limit. */
   smsSignIn: SmsSignIn;
   /** v0.18.157 (contract.json#smsSignIn.otherCountries): CountryRules.smsSignInOtherCountries, Sweden standard only, super admins only (default on, 50). */
@@ -173,7 +176,7 @@ export const ON_TRIP_MIN_DONE_PCT_DEFAULT = 70;
 /** v0.18.33 (owner Q5): CountryRules.onTripOffers.lateFreeCancelMin default. */
 export const CHAIN_LATE_FREE_CANCEL_MIN_DEFAULT = 10;
 
-export const PRICING_FIELDS = ["tips", "raiseSteps", "promoCap", "driverBonusLimit", "tipRules", "mixedTipRules", "mixedCashInCar", "driverPayChangeMax", "personLimits", "onTripMinDonePct", "chainLateFreeCancelMin", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "smsSignInOther", "biometricSignIn", "maxRiderDebt", "driverOwesLimit", "riderFeeStripe", "driverPayRequest"] as const satisfies readonly (keyof CountrySettings)[];
+export const PRICING_FIELDS = ["tips", "raiseSteps", "promoCap", "driverBonusLimit", "tipRules", "mixedTipRules", "mixedCashInCar", "driverPayChangeMax", "personLimits", "onTripMinDonePct", "chainLateFreeCancelMin", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "smsSignInOther", "biometricSignIn", "maxRiderDebt", "driverOwesLimit", "riderFeeStripe", "driverPayRequest", "staleFixMaxMinutes"] as const satisfies readonly (keyof CountrySettings)[];
 export const SETTINGS_FIELDS = ["paymentMethods", "walletFirst", "languages", "mixedMethods"] as const satisfies readonly (keyof CountrySettings)[];
 
 export const PAYMENT_METHOD_LABEL: Record<ZonePaymentMethod, string> = { cash: "Pay in car", card: "Card", apple_pay: "Apple Pay" };
@@ -228,6 +231,7 @@ export function defaultCountrySettings(country: MarketId): CountrySettings {
     dontMatchAgain: { ...DONT_MATCH_DEFAULTS },
     emergencyNumbers: emergencyDefaults(country),
     sosContactsSms: SOS_CONTACTS_SMS_DEFAULT,
+    staleFixMaxMinutes: STALE_FIX_DEFAULT,
     smsSignIn: { ...SMS_SIGN_IN_DEFAULT },
     smsSignInOther: { ...SMS_OTHER_DEFAULT, blockedCallingCodes: [] },
     biometricSignIn: { ...BIOMETRIC_SIGN_IN_DEFAULT },
@@ -287,6 +291,7 @@ export function completeCountrySettings(country: MarketId, stored: unknown): Cou
     dontMatchAgain: dontMatchOf(raw.dontMatchAgain),
     emergencyNumbers: emergencyNumbersOf(raw.emergencyNumbers, country),
     sosContactsSms: sosContactsSmsOf(raw.sosContactsSms),
+    staleFixMaxMinutes: staleFixMinutesOf(raw.staleFixMaxMinutes),
     smsSignIn: smsSignInOf(raw.smsSignIn),
     smsSignInOther: smsOtherOf(raw.smsSignInOther),
     biometricSignIn: biometricSignInOf(raw.biometricSignIn),
@@ -473,7 +478,7 @@ export function zoneSettingsOf(book: CountrySettingsBook, country: MarketId, zon
  * Standard only and refuses the emergency numbers and the SOS SMS switch on a zone's own rules. On a zone the panel
  * shows them locked.
  */
-export const STANDARD_ONLY_FIELDS = ["walletCreditMax", "maxRiderDebt", "driverOwesLimit", "emergencyNumbers", "sosContactsSms", "riderFeeStripe"] as const satisfies readonly (keyof CountrySettings)[];
+export const STANDARD_ONLY_FIELDS = ["walletCreditMax", "maxRiderDebt", "driverOwesLimit", "emergencyNumbers", "sosContactsSms", "riderFeeStripe", "staleFixMaxMinutes"] as const satisfies readonly (keyof CountrySettings)[];
 
 /**
  * What the live Tips & limits panel shows for a scope: its own settings, and for a ZONE the Standard's values of the
@@ -553,6 +558,8 @@ export function countrySettingsIssues(country: MarketId, settings: CountrySettin
   issues.push(...smsOtherIssues(settings.smsSignInOther));
   // v0.18.189 (contract.json#biometricSignIn.maxAgeDaysRange).
   issues.push(...biometricSignInIssues(name, settings.biometricSignIn));
+  // v0.18.218 (contract.json#staleFix.rangeMinutes).
+  issues.push(...staleFixIssues(name, settings.staleFixMaxMinutes));
   // S5 J9 (v0.18.84): Max rider debt is any amount above 0; the owes-limit ON needs an amount above 0.
   if (!finite(settings.maxRiderDebt) || settings.maxRiderDebt <= 0) issues.push(tr("{0}: Max rider debt must be above 0.", [name]));
   else if (hasMoreDecimals(settings.maxRiderDebt, country)) issues.push(tr("{0}: Max rider debt has too many decimals.", [name]));
@@ -606,6 +613,7 @@ export function countrySettingsLines(country: MarketId, before: CountrySettings,
   lines.push(...smsSignInLines(before.smsSignIn, after.smsSignIn));
   lines.push(...smsOtherLines(before.smsSignInOther, after.smsSignInOther));
   lines.push(...biometricSignInLines(before.biometricSignIn, after.biometricSignIn));
+  lines.push(...staleFixLines(before.staleFixMaxMinutes, after.staleFixMaxMinutes));
   if (before.maxRiderDebt !== after.maxRiderDebt) lines.push(tr("Max rider debt: {0} → {1}", [`${short(before.maxRiderDebt)} ${symbol}`, `${short(after.maxRiderDebt)} ${symbol}`]));
   if (before.riderFeeStripe !== after.riderFeeStripe) lines.push(tr("Card payment of fees: {0} → {1}", [tr(before.riderFeeStripe ? "on" : "off"), tr(after.riderFeeStripe ? "on" : "off")]));
   if (JSON.stringify(before.driverOwesLimit) !== JSON.stringify(after.driverOwesLimit)) {

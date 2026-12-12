@@ -208,6 +208,9 @@ export function errorText(error: unknown): string {
   if (error.reason === "fare_is_driver_pay") return tr("Type the driver's pay. The rider's price cannot be changed.");
   if (error.reason === "driver_pay_above_max") return tr("The change to the driver's pay is above this country's limit (Pricing › Tips & limits).");
   if (error.reason === "driver_pay_below_zero") return tr("The driver's pay cannot go below 0.");
+  // v0.18.209 (contract.json#moveraCredit.weeklyCap.error, .pairs.report): the weekly limit and the pair report's period.
+  if (error.reason === "invalid_credit_cap") return tr("The server refused the weekly limit: it must be in the country's currency and inside the allowed range.");
+  if (error.reason === "invalid_period") return tr("The period is not valid: From must be before To, and at most 26 weeks.");
   if (error.reason === "plate_taken") return tr("Another car already has this plate.");
   if (error.reason === "driver_not_in_fleet") return tr("That driver is not in the car's fleet.");
   if (error.reason === "vehicle_not_approved") return tr("The car is not approved yet.");

@@ -10,6 +10,8 @@ import { type OfferMode, type ReservationStep, RIDE_TYPES, PICKUP_MOVE_MAX_METER
 import { raiseCap, countryOfZone, rideCheckIssues } from "./defaults.ts";
 import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
 import { livePickupEtaProblems } from "./livePickupEta.ts";
+import { oldPositionSecondsIssues } from "../oldPosition.ts";
+import { silentIssues } from "../silent.ts";
 
 /** Dispatch rules, part: Save checks and the reservation timeline (was rules.ts lines 957–1206). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Problems that stop a save. Empty means the rules are fine. */
@@ -20,6 +22,8 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (zone.radar.on && (zone.radar.drivers < 1 || zone.radar.drivers > 30)) issues.push("Radar: drivers who see a request must be 1 to 30.");
   if (zone.radar.on && (zone.radar.seconds < 5 || zone.radar.seconds > 120)) issues.push("Radar: time on the radar must be 5 to 120 seconds.");
   if (zone.exclusive.on && (zone.exclusive.seconds < 5 || zone.exclusive.seconds > 60)) issues.push("Exclusive: time to accept must be 5 to 60 seconds.");
+  // v0.18.219 (contract.json#oldPositionOffers.rangeSeconds).
+  if (zone.exclusive.on) issues.push(...oldPositionSecondsIssues(zone.exclusive.oldPositionSeconds));
   if (zone.radar.on && zone.radarApp.fullOn && (zone.radarApp.full < 1 || zone.radarApp.full > 20)) issues.push("Radar in the driver app: full screen must show 1 to 20 offers.");
   if (zone.radar.on && zone.radarApp.popupOn && (zone.radarApp.popup < 1 || zone.radarApp.popup > 5)) issues.push("Radar in the driver app: the popup must show 1 to 5 offers.");
   if (zone.radar.on && !zone.radarApp.fullOn && !zone.radarApp.popupOn) issues.push("Radar in the driver app: switch on the full screen or the popup, or drivers cannot see Radar offers.");
@@ -28,6 +32,8 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   // v0.18.198 (contract.json#reopenGrace): 0-600 seconds, whole seconds.
   const reopen = zone.autoOffline.reopenGraceSeconds;
   if (reopen !== undefined && (!Number.isInteger(reopen) || reopen < 0 || reopen > 600)) issues.push("Stay online after an app restart: must be 0 to 600 seconds (0 = always offline).");
+  // v0.18.220 (contract.json#silentWhileOnline.settingRanges).
+  issues.push(...silentIssues(zone.autoOffline));
   if (zone.autoOffline.on && (zone.autoOffline.after < 1 || zone.autoOffline.after > 99 || !Number.isInteger(zone.autoOffline.after))) issues.push("Go offline automatically: must be after 1 to 99 offers.");
   if (zone.exclusive.on && zone.exclusiveWhileDriving.on && (zone.exclusiveWhileDriving.count < 1 || zone.exclusiveWhileDriving.count > 5)) issues.push("Exclusive while driving: must be 1 to 5 offers at a time.");
   // v0.18.33 (fix job 5, owner Q7): DispatchDocument.bookedNext.withinMin, contract range 0–240.

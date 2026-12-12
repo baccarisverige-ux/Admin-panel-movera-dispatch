@@ -59,7 +59,7 @@ export const SCREEN_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   "admin.onboarding.editTypes", "admin.onboarding.view",
   "admin.panel.view",
   "admin.payment.view",
-  "admin.payout.bankFile", "admin.payout.view",
+  "admin.payout.bankFile", "admin.payout.moveraPartsCsv", "admin.payout.view",
   "admin.pricing.addCategory", "admin.pricing.cancelCategory", "admin.pricing.copyZones", "admin.pricing.discard", "admin.pricing.edit", "admin.pricing.schedule", "admin.pricing.tab", "admin.pricing.testRide", "admin.pricing.zone",
   "admin.promo.view",
   "admin.reports.download", "admin.reports.view",
@@ -73,6 +73,8 @@ export const SCREEN_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   "admin.ticket.view",
   "admin.trip.view",
   "admin.vehicle.catalogueAdd", "admin.vehicle.catalogueHide", "admin.vehicle.view",
+  // Job 1 A-3: Badges & look calls its own routes (PUT /admin/categories/{id}/badge), like the car catalogue.
+  "admin.promo.badgeView", "admin.promo.badgeSave", "admin.promo.badgeServe", "admin.promo.groupsView",
   "admin.waitlist.view",
   "admin.zone.areas.more", "admin.zone.basemap", "admin.zone.cancel", "admin.zone.changes", "admin.zone.export", "admin.zone.filter", "admin.zone.gaps", "admin.zone.import", "admin.zone.importKml", "admin.zone.layer", "admin.zone.pick", "admin.zone.priority", "admin.zone.redo", "admin.zone.removeLine", "admin.zone.search", "admin.zone.snap", "admin.zone.tab", "admin.zone.tool", "admin.zone.undo", "admin.zone.wizard",
 ]);

@@ -98,7 +98,7 @@ export function kpiReport(days: readonly KpiDay[], zoneIds: readonly string[], w
 }
 
 /** One line of Reports › Money (minor units; NaN = "Not connected yet"). */
-export type MoneyLine = { key: string; source?: "live" | "summary"; trips: number; bookings: number; moveraEarnings: number; driverEarnings: number; tips: number; refunds: number; net: number };
+export type MoneyLine = { key: string; source?: "live" | "summary"; trips: number; bookings: number; moveraEarnings: number; driverEarnings: number; tips: number; refunds: number; net: number; promotionCost: number };
 
 function lineOf(key: string, days: readonly KpiDay[], complete: boolean): MoneyLine {
   const sum = (pick: (day: KpiDay) => number | undefined) => (complete ? days.reduce((total, day) => total + (pick(day) ?? NONE), 0) : NONE);
@@ -112,6 +112,9 @@ function lineOf(key: string, days: readonly KpiDay[], complete: boolean): MoneyL
     tips: sum((day) => day.tips),
     refunds: sum((day) => day.refunds),
     net: movera,
+    // v0.18.209 (contract.json#moveraCredit.kpi): Movera's credits for its discounts; already taken off moveraEarnings
+    // (never a second time). An older server has no field: there was no credit before it, so 0.
+    promotionCost: complete ? days.reduce((total, day) => total + (day.promotionCost ?? 0), 0) : NONE,
   };
 }
 

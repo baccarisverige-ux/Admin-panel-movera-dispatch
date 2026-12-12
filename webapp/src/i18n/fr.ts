@@ -105,6 +105,14 @@ import { frC82BusyLabel } from "./fr/c82-busy-label.ts";
 import { frC83MoveraMessages } from "./fr/c83-movera-messages.ts";
 import { frC84LivePickupEta } from "./fr/c84-live-pickup-eta.ts";
 import { frC85GuestBooking } from "./fr/c85-guest-booking.ts";
+import { frC86MoveraCredit } from "./fr/c86-movera-credit.ts";
+import { frC86CategoryBadge } from "./fr/c86-category-badge.ts";
+import { frC87RiderGroups } from "./fr/c87-rider-groups.ts";
+import { frC88PromotionForm } from "./fr/c88-promotion-form.ts";
+import { frC89PromotionsWire } from "./fr/c89-promotions-wire.ts";
+import { frC86StaleFix } from "./fr/c86-stale-fix.ts";
+import { frC87OldPositionOffers } from "./fr/c87-old-position-offers.ts";
+import { frC88SilentWhileOnline } from "./fr/c88-silent-while-online.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -217,4 +225,12 @@ export const fr: Record<MessageKey, string> = {
   ...frC83MoveraMessages,
   ...frC84LivePickupEta,
   ...frC85GuestBooking,
+  ...frC86MoveraCredit,
+  ...frC86CategoryBadge,
+  ...frC87RiderGroups,
+  ...frC88PromotionForm,
+  ...frC89PromotionsWire,
+  ...frC86StaleFix,
+  ...frC87OldPositionOffers,
+  ...frC88SilentWhileOnline,
 };

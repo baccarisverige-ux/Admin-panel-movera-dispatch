@@ -28,7 +28,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
     "pricing/FeesPanel.tsx", "pricing/HistoryPanel.tsx", "pricing/PickupPayPanel.tsx", "pricing/PriceTable.tsx", "pricing/SurgePanel.tsx",
     "pricing/SurgeQuickPopup.tsx", "pricing/SurgeSlider.tsx", "pricing/TestRide.tsx",
   ],
-  "Tips & limits": ["pricing/CountryExtrasPanel.tsx", "pricing/ChatSettingsCard.tsx", "pricing/EmergencyNumbersEditor.tsx", "pricing/SmsSignInCard.tsx", "pricing/SmsOtherCountriesCard.tsx", "pricing/BiometricSignInCard.tsx"],
+  "Tips & limits": ["pricing/CountryExtrasPanel.tsx", "pricing/ChatSettingsCard.tsx", "pricing/EmergencyNumbersEditor.tsx", "pricing/SmsSignInCard.tsx", "pricing/SmsOtherCountriesCard.tsx", "pricing/BiometricSignInCard.tsx", "pricing/StaleFixCard.tsx"],
   "Settings": ["pages/ConfigPage.tsx", "config/CountryAppsPanel.tsx", "config/RequestLimitsPanel.tsx", "config/AppUpdatePanel.tsx", "platform/SettingsParts.tsx"],
   "Dispatch": [
     "pages/DispatchPage.tsx", "pages/DispatchSectionPage.tsx", "dispatch/ActivityView.tsx", "dispatch/AllFeaturesView.tsx", "dispatch/AssignPanel.tsx",
@@ -40,9 +40,11 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Content": ["pages/ContentPage.tsx", "content/DriverTexts.tsx", "content/LegalEditor.tsx"],
   "Onboarding": ["pages/OnboardingPage.tsx", "drivers/OnboardingSettingsEditor.tsx"],
   "Drivers › Bonuses": ["drivers/BonusBuilder.tsx", "drivers/BonusQuickPopup.tsx", "drivers/BonusAreaMap.tsx", "live/LiveBonusCampaigns.tsx"],
-  "Payouts settings": ["live/LivePayoutSettings.tsx", "payments/PayoutParts.tsx", "pages/PayoutsPage.tsx"],
+  "Payouts settings": ["live/LivePayoutSettings.tsx", "live/LiveMoveraCredit.tsx", "live/LiveTaximeterLine.tsx", "live/LiveCreditCap.tsx", "payments/PayoutParts.tsx", "pages/PayoutsPage.tsx"],
   "Safety, alerts and support settings": ["pages/SafetyPage.tsx", "alerts/SettingsView.tsx", "support/SupportSettings.tsx"],
   "Zones › Favourite areas": ["zones/ZoneAreasPanel.tsx"],
+  "Riders › Promotions": ["riders/promotions/BadgesLookTab.tsx"],
+  "Settings › Promotions in this country": ["riders/promotionForm/PromotionsEnabledSetting.tsx", "config/PromotionsCountryPanel.tsx"],
 };
 
 /** Areas whose "i" is not attached yet (the record lists them). The inventory test prints them; it does not fail on them. */
