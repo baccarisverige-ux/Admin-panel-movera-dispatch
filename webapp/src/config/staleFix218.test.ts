@@ -4,7 +4,7 @@ import { liveDrivers, seenText } from "../dashboard/live.ts";
 import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
-import { COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY, countryRulesOf, type CountryRulesInput } from "../live/configDocs.ts";
+import { COUNTRY_RULES_PANEL_KEYS, COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY, countryRulesOf, type CountryRulesInput } from "../live/configDocs.ts";
 import { presenceRecord } from "../live/liveAdminApi.ts";
 import { setLiveData } from "../live/realData.ts";
 import type { LiveDriverRow } from "../live/types.ts";
@@ -42,8 +42,9 @@ test("v0.18.218: a value outside 5-60 stops the save; a change is one line in th
 const input = (extra: Partial<CountryRulesInput> = {}): CountryRulesInput => ({ tips: [10, 20], raiseSteps: [10], driverBonus: { defaultLimit: 100, hardMax: 500 }, ...extra });
 
 test("v0.18.218: the country_rules document — written on the Standard only, kept when another save leaves it out", () => {
-  // The panel owns the key; it joins COUNTRY_RULES_PANEL_KEYS when the contract copy is synced to v0.18.218.
-  assert.deepEqual([...COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY], ["staleFixMaxMinutes"]);
+  // The panel owns the key: with the contract copy at v0.18.220 it is in COUNTRY_RULES_PANEL_KEYS, no longer ahead of the copy.
+  assert.deepEqual([...COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY], []);
+  assert.ok((COUNTRY_RULES_PANEL_KEYS as readonly string[]).includes("staleFixMaxMinutes"));
   // The default on a document that never had it: not written (a server before v0.18.218 gets the same document as before).
   assert.equal("staleFixMaxMinutes" in countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 20 }), null), false);
   assert.equal(countryRulesOf("SE", "SEK", input({ staleFixMaxMinutes: 45 }), null)["staleFixMaxMinutes"], 45);

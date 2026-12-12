@@ -466,14 +466,14 @@ export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBo
  * fixed list and the server stores what it is sent, so Finance › Payouts settings' payoutMode and payoutSchedule (same
  * document) were dropped by every Tips & limits Save: a manual country went back to automatic, Monday 08:00.
  */
-export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "currency", "tips", "raiseSteps", "driverBonus", "driverPayChangeMax", "onTripOffers", "limits", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "biometricSignIn"] as const;
+export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "currency", "tips", "raiseSteps", "driverBonus", "driverPayChangeMax", "onTripOffers", "limits", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "biometricSignIn", "staleFixMaxMinutes"] as const;
 /**
  * v0.18.218 (contract.json#staleFix.setting): a key the panel writes that the contract copy under contracts/ does not
  * carry yet (the contract PR is a draft; the copy is synced from a merged, tagged version only, Rule 43(4)). It is
  * written and replaced exactly like a panel key. At the sync to v0.18.218 the SCS U5 check
  * (live/scsU5FieldsClassified.test.ts) fails for the unclassified contract field: move it into COUNTRY_RULES_PANEL_KEYS then.
  */
-export const COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY = ["staleFixMaxMinutes"] as const;
+export const COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY: readonly string[] = []; // v0.18.220 copy (#448): staleFixMaxMinutes moved into COUNTRY_RULES_PANEL_KEYS, as the note above asks.
 
 /**
  * Kept from the stored document on a country Standard only. A zone's base can be its Standard's document (a zone
