@@ -35778,7 +35778,7 @@ components:
             with the pricing document (PUT /admin/config/pricing + publish, settings.publish, the existing config.publish
             audit), with history and Undo / Restore; not in pricingHistory.restoreKeeps. meters 0 = off: every quote is priced
             exactly as before v0.18.222 (lockFromQuoteId is read but nothing is locked). Admin: Pricing, "Pin move before
-            booking: price never higher within X m", shown next to Dispatch › Booking "Pickup move after accept" (booking.maxPickupMoveMeters,
+            booking: price never higher within X m", shown next to Dispatch › Rides & stops "Pickup move after accept" (booking.maxPickupMoveMeters,
             the move AFTER booking, a separate setting). Default 300: the rule is ON in every country as soon as the server
             and the apps that carry this version ship (an admin sets 0 to switch it off per country or zone); the owner chose
             300. pickupLock is a kept key for whole-document saves, but a Restore of a version without it removes it (the
