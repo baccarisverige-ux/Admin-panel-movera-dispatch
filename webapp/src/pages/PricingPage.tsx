@@ -355,7 +355,7 @@ export function PricingPage() {
                 <h3 id="fees-title">{trn("{0} Fees · {1}", <Receipt size={16} aria-hidden="true" />, zone?.name)}</h3>
                 <span className="fine-print">{tr("Same for every category")}</span>
               </div>
-              <FeesPanel zoneName={zone?.name ?? zoneId} airport={zone?.kind === "airport"} currency={currency} book={book} published={published} problems={problems} canEdit={canPublish} onChange={(patch) => update((draft) => { draft.fees = { ...draft.fees, ...patch }; })} />
+              <FeesPanel zoneName={zone?.name ?? zoneId} zoneId={zoneId} airport={zone?.kind === "airport"} currency={currency} book={book} published={published} problems={problems} canEdit={canPublish} onChange={(patch) => update((draft) => { draft.fees = { ...draft.fees, ...patch }; })} />
             </section>
           ) : null}
 
