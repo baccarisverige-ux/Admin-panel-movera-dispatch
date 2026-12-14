@@ -44,9 +44,17 @@ S["SavedCard"] = obj(OrderedDict([
 ]), ["paymentMethodId", "brand", "last4", "expMonth", "expYear", "createdAt"], _V223 + _CP["savedCards"], addl=False)
 S["SavedCardList"] = obj({"cards": arr(ref("SavedCard"))}, ["cards"], _V223 + "active cards only; a deleted card is kept on the server but not listed.", addl=False)
 S["CardSetupIntent"] = obj(OrderedDict([
-    ("setupIntentId", s(minLength=1)), ("clientSecret", s(minLength=1)), ("customerId", s(minLength=1)), ("ephemeralKey", s(minLength=1)),
-]), ["setupIntentId", "clientSecret", "customerId", "ephemeralKey"], _V223 + "for Stripe's PaymentSheet in setup mode (Link ON).", addl=False)
-S["SaveCardRequest"] = obj({"paymentMethodId": s("The confirmed pm_ from the PaymentSheet.", minLength=1, maxLength=255)}, ["paymentMethodId"], _V223 + "save a confirmed card.", addl=False)
+    ("setupIntentId", s(minLength=1)), ("clientSecret", s(minLength=1)), ("customerId", s(minLength=1)),
+    ("customerSessionClientSecret", s(minLength=1)), ("publishableKey", s("pk_test_... (test mode).", minLength=1)),
+    ("consentText", s("Shown above the save button: " + _CP["consentText"], minLength=1)),
+]), ["setupIntentId", "clientSecret", "customerId", "customerSessionClientSecret", "publishableKey", "consentText"], _V223 + "for Stripe's PaymentSheet in setup mode (Link ON).", addl=False)
+S["SaveCardRequest"] = obj(OrderedDict([
+    ("paymentMethodId", s("The confirmed pm_ from the PaymentSheet.", minLength=1, maxLength=255)),
+    ("consent", {"type": "boolean", "enum": [True], "description": "Must be true: the rider accepted consentText."}),
+]), ["paymentMethodId", "consent"], _V223 + "save a confirmed card.", addl=False)
+S["CardPaymentIntentSecret"] = obj(OrderedDict([
+    ("paymentIntentId", s(minLength=1)), ("clientSecret", s(minLength=1)), ("status", s("Stripe PaymentIntent status, e.g. requires_action."))]),
+    ["paymentIntentId", "clientSecret", "status"], _V223 + "3-D Secure: the rider's own ride hold only.", addl=False)
 S["CardDebt"] = obj(OrderedDict([
     ("amount", money("What is owed (minor units, > 0).")),
     ("tripId", ref("Id")),
@@ -63,6 +71,14 @@ op("get", "/rider/cards", "listRiderCards", "The rider's saved cards", ["rider"]
    ok=(200, "SavedCardList"), read_only=True, desc=_V223 + _CP["savedCards"])
 op("delete", "/rider/cards/{paymentMethodId}", "removeRiderCard", "Remove a saved card (the row is kept)", ["rider"], "Rider · Payments",
    params=[{"name": "paymentMethodId", "in": "path", "required": True, "schema": s(minLength=1, maxLength=255), "description": "Stripe PaymentMethod id (pm_...)."}], ok=(204, None), mutation=True, desc=_V223 + _CP["savedCards"])
+_ri = op("get", "/rider/cards/intents/{paymentIntentId}", "getRiderCardIntent", "The client secret of the rider's own ride hold (3-D Secure)", ["rider"], "Rider · Payments",
+   params=[{"name": "paymentIntentId", "in": "path", "required": True, "schema": s(minLength=1, maxLength=255), "description": "pi_... from the 402 payment_action_required details."}],
+   ok=(200, "CardPaymentIntentSecret"), read_only=True, desc=_V223 + _CP["hold"])
+_cw = op("post", "/webhooks/stripe-connect", "stripeConnectWebhook", "Stripe Connect events (own secret, no sign-in)", [], "System",
+   ok=(200, None), desc=_V223 + _CP["connectWebhook"] + " " + _CP["disputes"])
+_cw["security"] = []
+_cw["x-public"] = True
+_cw["parameters"] = [{"name": "Stripe-Signature", "in": "header", "required": True, "schema": {"type": "string", "maxLength": 2000}}]
 op("get", "/rider/card-debts", "listRiderCardDebts", "The rider's open card debts", ["rider"], "Rider · Payments",
    ok=(200, "CardDebtList"), read_only=True, desc=_V223 + _CP["cardDebts"] + " " + _CP["debtNoBlock"])
-S["DriverPayoutAccount"]["description"] += " " + _CP["refunds"]
+S["DriverPayoutAccount"]["description"] += " " + _CP["refunds"] + " " + _CP["disputes"]

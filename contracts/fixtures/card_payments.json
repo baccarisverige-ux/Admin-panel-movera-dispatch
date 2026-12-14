@@ -211,7 +211,9 @@
       "setupIntentId": "seti_test_1",
       "clientSecret": "seti_test_1_secret_x",
       "customerId": "cus_test_1",
-      "ephemeralKey": "ek_test_x"
+      "customerSessionClientSecret": "cuss_test_secret_x",
+      "publishableKey": "pk_test_x",
+      "consentText": "By saving this card you allow Movera to charge it for the final price of your rides and for any amount you still owe after a ride, also when you are not in the app."
     },
     "list": {
       "cards": [
@@ -236,7 +238,16 @@
         "paymentMethodId": "pm_deleted",
         "reason": "card_not_found"
       }
-    ]
+    ],
+    "saveRequest": {
+      "paymentMethodId": "pm_test_visa",
+      "consent": true
+    },
+    "limits": {
+      "setupPerRiderPerHour": 5,
+      "setupPerIpPerHour": 20,
+      "maxCards": 10
+    }
   },
   "cardDebts": {
     "debts": [
