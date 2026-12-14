@@ -819,7 +819,8 @@ paths:
         invalid_request, reason trip_too_long (live rides are not limited by it). Q4 ''Charge at booking'': a scheduled trip
         paid by card or apple_pay is charged the full price when it is booked (Trip.paymentStatus captured at POST /trips);
         a free cancel refunds it. Card payments are still ''coming soon'' on live (POST /trips answers payment_method_coming_soon),
-        so nothing is charged until the payment company is connected; the rule is in place for then. v0.18.154 (contract.json#appUpdate):
+        so nothing is charged until the payment company is connected; the rule is in place for then. REPLACED by v0.18.223,
+        see cardPayments.replaces: booked card ride is HELD at booking, not captured. v0.18.154 (contract.json#appUpdate):
         When both headers are present and valid and the version is below the minimum of that platform in the zone''s live
         document, these calls answer 426 code upgrade_required, reason app_update_required, details ["platform:<android|ios>",
         "minVersion:<x.y.z>"], nothing changed: POST /trips (book; rider_app_config of the quote''s zone); POST /driver/availability
