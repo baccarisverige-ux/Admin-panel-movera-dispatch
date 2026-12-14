@@ -110,6 +110,7 @@ import { enC87RiderGroups } from "./en/c87-rider-groups.ts";
 import { enC88PromotionForm } from "./en/c88-promotion-form.ts";
 import { enC89PromotionsWire } from "./en/c89-promotions-wire.ts";
 import { enC90PickupLock } from "./en/c90-pickup-lock.ts";
+import { enC91AirportPickup } from "./en/c91-airport-pickup.ts";
 import { enC86StaleFix } from "./en/c86-stale-fix.ts";
 import { enC87OldPositionOffers } from "./en/c87-old-position-offers.ts";
 import { enC88SilentWhileOnline } from "./en/c88-silent-while-online.ts";
@@ -231,6 +232,7 @@ export const en = {
   ...enC88PromotionForm,
   ...enC89PromotionsWire,
   ...enC90PickupLock,
+  ...enC91AirportPickup,
   ...enC86StaleFix,
   ...enC87OldPositionOffers,
   ...enC88SilentWhileOnline,
