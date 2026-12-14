@@ -11,4 +11,6 @@ export const frC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   "Held on the card above the price at booking, so a longer ride is covered. 0 to 100, usual value 20.": "Bloqué sur la carte en plus du prix à la réservation, pour couvrir une course plus longue. 0 à 100, valeur habituelle 20.",
   "Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.": "Carte et Apple Pay n'a pas pu être lu depuis le serveur pour cette zone. Rechargez la page et réessayez.",
   "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.": "Activer la carte et Apple Pay dans cette zone ? Après la publication, les passagers d'ici pourront payer par carte et Apple Pay.",
+  // v0.18.223 (contract.json#cardPayments.googlePay): Google Pay is back (Android), a name, not translated.
+  "Google Pay": "Google Pay",
 };

@@ -11,6 +11,7 @@ import * as care from "../riders/care.ts";
 import { riderBookings, riderProfile, type RiderRecord } from "../riders/profile.ts";
 import { emptyReservationBook, raiseFare } from "../reservations/book.ts";
 import { ZONE_PAYMENT_METHODS } from "../zones/releases.ts";
+import { ZONE_PAYMENT_METHODS as CONTRACT_ZONE_METHODS } from "../config/zoneDefaults.ts";
 import { PAYMENT_METHODS } from "./book.ts";
 import { METHOD_LABELS } from "./desk.ts";
 import { emptyPayoutOps, normalizePayoutOps, payoutLines, scheduleError } from "./runs.ts";
@@ -22,10 +23,12 @@ import { emptyPayoutOps, normalizePayoutOps, payoutLines, scheduleError } from "
 
 const NOW = Date.parse("2026-10-10T14:30:00Z");
 
-test("V45 Google Pay: the demo payment methods are card, Apple Pay, cash and the wallet only", () => {
-  assert.deepEqual([...PAYMENT_METHODS], ["card", "apple", "cash", "wallet"]);
-  assert.ok(!Object.values(METHOD_LABELS).includes("Google Pay"), "no Google Pay label on the payments desk");
-  assert.ok(!ZONE_PAYMENT_METHODS.includes("google"), "a zone's demo methods have no Google Pay");
+// v0.18.223 (owner 2026-12-14, contract.json#cardPayments.googlePay): Google Pay is back, shown wherever Apple Pay is.
+test("V45 Google Pay (v0.18.223): the payment methods are card, Apple Pay, Google Pay, cash and the wallet", () => {
+  assert.deepEqual([...PAYMENT_METHODS], ["card", "apple", "google", "cash", "wallet"]);
+  assert.equal(METHOD_LABELS.google, "Google Pay", "Google Pay label on the payments desk");
+  assert.ok(!ZONE_PAYMENT_METHODS.includes("google"), "the demo zone releases have no Google Pay rows");
+  assert.ok((CONTRACT_ZONE_METHODS as readonly string[]).includes("google_pay"), "a zone can offer Google Pay");
 });
 
 test("V45 Google Pay: demo earnings, dashboard trips, rider cards and the feature search never name Google Pay", async () => {

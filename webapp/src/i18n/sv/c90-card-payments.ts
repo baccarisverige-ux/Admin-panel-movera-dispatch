@@ -11,4 +11,6 @@ export const svC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   "Held on the card above the price at booking, so a longer ride is covered. 0 to 100, usual value 20.": "Reserveras på kortet utöver priset vid bokning, så att en längre resa täcks. 0 till 100, vanligt värde 20.",
   "Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.": "Kort och Apple Pay kunde inte läsas från servern för den här zonen. Ladda om sidan och försök igen.",
   "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.": "Slå på kort och Apple Pay i den här zonen? Efter publicering kan resenärer här betala med kort och Apple Pay.",
+  // v0.18.223 (contract.json#cardPayments.googlePay): Google Pay is back (Android), a name, not translated.
+  "Google Pay": "Google Pay",
 };

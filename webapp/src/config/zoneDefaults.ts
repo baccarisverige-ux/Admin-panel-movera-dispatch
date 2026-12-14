@@ -12,7 +12,8 @@ export const APP_LANGUAGES = ["en", "fr", "sv"] as const;
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
 
 /** contract.json#zonePaymentMethods: at most these (owner Q7; v0.18.10 owner G8: no Google Pay). The wallet is separate. */
-export const ZONE_PAYMENT_METHODS = ["cash", "card", "apple_pay"] as const;
+/** v0.18.223 (owner 2026-12-14, contract.json#cardPayments.googlePay): google_pay is back after apple_pay, Android only. */
+export const ZONE_PAYMENT_METHODS = ["cash", "card", "apple_pay", "google_pay"] as const;
 export type ZonePaymentMethod = (typeof ZONE_PAYMENT_METHODS)[number];
 
 export type CountryDefaults = {
@@ -101,5 +102,6 @@ export function defaultFreeWaitMin(categoryId: string): number {
 export function zonePaymentMethodOf(method: string): ZonePaymentMethod | null {
   if (method === "cash" || method === "card") return method;
   if (method === "apple" || method === "apple_pay") return "apple_pay";
+  if (method === "google" || method === "google_pay") return "google_pay";
   return null;
 }

@@ -9,4 +9,6 @@ export const enC90CardPayments = {
   "Held on the card above the price at booking, so a longer ride is covered. 0 to 100, usual value 20.": "Held on the card above the price at booking, so a longer ride is covered. 0 to 100, usual value 20.",
   "Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.": "Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.",
   "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.": "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.",
+  // v0.18.223 (contract.json#cardPayments.googlePay): Google Pay is back (Android), a name, not translated.
+  "Google Pay": "Google Pay",
 } as const;

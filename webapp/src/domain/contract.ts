@@ -224,6 +224,7 @@ export const categoryIdSchema = z.enum([
 export const PAYMENT_METHODS = [
   "card",
   "apple_pay",
+  "google_pay",
   "cash",
   "wallet",
 ] as const;

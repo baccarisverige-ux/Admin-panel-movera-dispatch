@@ -76,7 +76,7 @@ for (const [zoneId, country, timeZone, lang] of [["Z001", "SE", "Europe/Stockhol
       assert.equal(doc.timeZone, timeZone);
       assert.equal(defaults.zones[zoneId], timeZone);
       assert.deepEqual(doc.languages, { available: ["en", "fr", "sv"], default: { rider: lang, driver: lang, admin: lang } });
-      assert.deepEqual(doc.paymentMethods, ["cash", "card", "apple_pay"], "Q7 + G8: cash, card, Apple Pay; no Google Pay, no swish, no wallet");
+      assert.deepEqual(doc.paymentMethods, ["cash", "card", "apple_pay", "google_pay"], "Q7 + G8 + v0.18.223 (cardPayments.googlePay): cash, card, Apple Pay, Google Pay; no swish, no wallet");
       assert.equal(doc.booking.maxStops, 3);
       assert.equal(doc.booking.maxPickupMoveMeters, 300, "v0.18.160: 300 m (owner 2026-11-23; was 200, before that 500)");
       for (const [id, wait] of Object.entries(doc.waiting.byCategory)) {

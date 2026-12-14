@@ -203,7 +203,7 @@ export function liveTrip(
   };
 }
 
-const METHOD: Record<string, string> = { cash: "Cash", card: "Card", wallet: "Wallet", apple_pay: "Apple Pay" };
+const METHOD: Record<string, string> = { cash: "Cash", card: "Card", wallet: "Wallet", apple_pay: "Apple Pay", google_pay: "Google Pay" };
 
 /**
  * Live build: the driver's current trip from the server's trip (places, category, fare, payment method, times).

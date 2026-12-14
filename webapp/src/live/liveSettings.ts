@@ -498,7 +498,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const mixed = served && Object.keys(served.mixed).length ? served.mixed : undefined;
       countries[market.id] = {
         ...base,
-        ...(on ? { paymentMethods: { cash: on.includes("cash"), card: on.includes("card"), apple_pay: on.includes("apple_pay") }, mixedMethods: mixed } : {}),
+        ...(on ? { paymentMethods: { cash: on.includes("cash"), card: on.includes("card"), apple_pay: on.includes("apple_pay"), google_pay: on.includes("google_pay") }, mixedMethods: mixed } : {}),
         ...(tips ? { tipRules: tips.rules, mixedTipRules: tips.mixed } : {}),
         // v0.18.33 (owner Q6): "Use wallet first" is on unless the Standard or a zone of the country has it off.
         walletFirst: [doc, ...riderZones.map(([, zoneDoc]) => zoneDoc)].every((d) => (d as { wallet?: { usedFirst?: unknown } } | null)?.wallet?.usedFirst !== false),

@@ -214,6 +214,15 @@ export const SETTINGS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Off: Apple Pay is not offered in that country.",
     "Off: Apple Pay is hidden; On: it shows (as Coming soon until a payment company is connected).",
   ),
+  // v0.18.223 (owner 2026-12-14, contract.json#cardPayments.googlePay): Google Pay is back, Android only.
+  "settings.payment.google_pay": t(
+    "Whether riders in this country see Google Pay (Android phones only). It shows as \"Coming soon\" until a payment company is connected.",
+    `${COUNTRY} Rider app.`,
+    "On or off.",
+    "On.",
+    "Off: Google Pay is not offered in that country.",
+    "Off: Google Pay is hidden; On: it shows on Android (as Coming soon until a payment company is connected).",
+  ),
   "settings.walletFirst": t(
     "The wallet balance is used first when a rider pays. The rider can switch it off per ride; the per-ride switch starts on.",
     `${COUNTRY} Rider app.`,

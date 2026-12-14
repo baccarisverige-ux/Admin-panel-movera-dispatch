@@ -54,7 +54,7 @@ for (const language of ["sv", "fr"] as const) {
 
   test(`${language}: payment methods and languages, the From → to line has no English word`, () => {
     setLanguage(language);
-    const base = { paymentMethods: { cash: true, card: true, apple_pay: false }, languages: { rider: "sv", driver: "sv", admin: "en" } } as const;
+    const base = { paymentMethods: { cash: true, card: true, apple_pay: false, google_pay: false }, languages: { rider: "sv", driver: "sv", admin: "en" } } as const;
     const lines = fromToLines({ kind: "countryApps", before: { SE: base }, after: { SE: { paymentMethods: { ...base.paymentMethods, card: false }, languages: { ...base.languages, rider: "en" } } } });
     assert.equal(lines.length, 2, lines.join(" | "));
     for (const line of lines) assert.doesNotMatch(line, ENGLISH, line);
