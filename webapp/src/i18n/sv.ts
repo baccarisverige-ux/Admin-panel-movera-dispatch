@@ -111,6 +111,7 @@ import { svC87RiderGroups } from "./sv/c87-rider-groups.ts";
 import { svC88PromotionForm } from "./sv/c88-promotion-form.ts";
 import { svC89PromotionsWire } from "./sv/c89-promotions-wire.ts";
 import { svC90CardPayments } from "./sv/c90-card-payments.ts";
+import { svC91CardMoney } from "./sv/c91-card-money.ts";
 import { svC86StaleFix } from "./sv/c86-stale-fix.ts";
 import { svC87OldPositionOffers } from "./sv/c87-old-position-offers.ts";
 import { svC88SilentWhileOnline } from "./sv/c88-silent-while-online.ts";
@@ -232,6 +233,7 @@ export const sv: Record<MessageKey, string> = {
   ...svC88PromotionForm,
   ...svC89PromotionsWire,
   ...svC90CardPayments,
+  ...svC91CardMoney,
   ...svC86StaleFix,
   ...svC87OldPositionOffers,
   ...svC88SilentWhileOnline,

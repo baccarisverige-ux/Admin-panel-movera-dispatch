@@ -736,7 +736,6 @@ export const svC1ContractV072Part3: Record<keyof typeof enC1ContractV072Part3, s
   "Why": "Varför",
   "Why?": "Varför?",
   "Take it from the driver's share": "Ta det från förarens andel",
-  "Movera takes only Pay in car (cash) today: no card payment can fail or be disputed. This tab fills when a payment company is connected.": "Movera tar i dag bara emot Betala i bilen (kontant): ingen kortbetalning kan misslyckas eller bestridas. Fliken fylls när ett betalföretag är kopplat.",
   "One admin is enough for every refund on live. Refunds are made on the trip page (Give money back, with Take it from the driver's share).": "En admin räcker för varje återbetalning. Återbetalningar görs på resans sida (Ge tillbaka pengar, med Ta det från förarens andel).",
   "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay).": "Betalsätt ställs in per land i Inställningar › Betalsätt (Betala i bilen, kort, Apple Pay).",
   "Open Settings": "Öppna Inställningar",

@@ -736,7 +736,6 @@ export const frC1ContractV072Part3: Record<keyof typeof enC1ContractV072Part3, s
   "Why": "Pourquoi",
   "Why?": "Pourquoi ?",
   "Take it from the driver's share": "Le prendre sur la part du chauffeur",
-  "Movera takes only Pay in car (cash) today: no card payment can fail or be disputed. This tab fills when a payment company is connected.": "Movera n’accepte aujourd’hui que Payer à bord (espèces) : aucun paiement par carte ne peut échouer ni être contesté. Cet onglet se remplira quand un prestataire de paiement sera connecté.",
   "One admin is enough for every refund on live. Refunds are made on the trip page (Give money back, with Take it from the driver's share).": "Un seul administrateur suffit pour chaque remboursement. Les remboursements se font sur la page de la course (Rembourser, avec Le prendre sur la part du chauffeur).",
   "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay).": "Les moyens de paiement se règlent par pays dans Paramètres › Moyens de paiement (Payer à bord, carte, Apple Pay).",
   "Open Settings": "Ouvrir les paramètres",

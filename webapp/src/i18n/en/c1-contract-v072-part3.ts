@@ -734,7 +734,6 @@ export const enC1ContractV072Part3 = {
   "Why": "Why",
   "Why?": "Why?",
   "Take it from the driver's share": "Take it from the driver's share",
-  "Movera takes only Pay in car (cash) today: no card payment can fail or be disputed. This tab fills when a payment company is connected.": "Movera takes only Pay in car (cash) today: no card payment can fail or be disputed. This tab fills when a payment company is connected.",
   "One admin is enough for every refund on live. Refunds are made on the trip page (Give money back, with Take it from the driver's share).": "One admin is enough for every refund on live. Refunds are made on the trip page (Give money back, with Take it from the driver's share).",
   "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay).": "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay).",
   "Open Settings": "Open Settings",
