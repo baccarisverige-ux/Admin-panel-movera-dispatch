@@ -6,7 +6,7 @@ import { defaultCountrySettings } from "../config/countrySettings.ts";
 import { emptyDispatchBook, liveRules } from "../dispatch/rules.ts";
 import { defaultDoc, wireDocument } from "../drivers/onboardingSettings.ts";
 import { defaultZoneBook } from "../pricing/zonePricing.ts";
-import { COUNTRY_RULES_DRAFT_STANDARD_ONLY, COUNTRY_RULES_PANEL_KEYS, COUNTRY_RULES_STANDARD_ONLY_KEPT, OWNED, countryRulesOf, dispatchDocumentOf, patchChanged, pricingDocumentOf, type Doc } from "./configDocs.ts";
+import { COUNTRY_RULES_DRAFT_STANDARD_ONLY, COUNTRY_RULES_PANEL_KEYS, COUNTRY_RULES_STANDARD_ONLY_KEPT, OWNED, countryRulesOf, dispatchDocumentOf, patchChanged, pricingDocumentOf, withoutRemovedPricingKeys, type Doc } from "./configDocs.ts";
 
 /**
  * SCS U5 (Rules audits/impact/safe-config-saves.md "U5", ledger row "SCS U5"; closes SF-F1-1): every contract field of
@@ -133,7 +133,9 @@ const ENTRIES: Entry[] = [
     schema: "PricingDocument",
     built: pricingDocumentOf(defaultZoneBook(ZONE), ZONE, null),
     ownedWhenSet: ["minTripMeters"],
-    kept: ["surge.maxMultiplier", "surge.notifyDrivers"],
+    // v0.18.222 (contract.json#pickupLock, configDocs.keptKeys.pricing): the admin has no pickup-circle control yet, so a
+    // pricing save keeps the stored pickupLock (meters, and the served-only source) exactly as the server sent it.
+    kept: ["surge.maxMultiplier", "surge.notifyDrivers", "pickupLock", "pickupLock.meters", "pickupLock.source"],
     save: merge,
   },
   {
@@ -256,4 +258,19 @@ for (const entry of ENTRIES) {
 test("SCS U5 CountryRules: the top level is exactly the panel keys + the Standard-only kept keys (the F1 by-hand count 17 + 4 = 21)", () => {
   const top = contractPaths("CountryRules").filter((path) => !path.includes("."));
   assert.deepEqual([...top].sort(), [...new Set([...COUNTRY_RULES_PANEL_KEYS, ...COUNTRY_RULES_STANDARD_ONLY_KEPT, ...COUNTRY_RULES_DRAFT_STANDARD_ONLY])].sort());
+});
+
+test("v0.18.222 pickupLock (Fable 2 M11): a pricing save of a changed zone round-trips pickupLock.meters and .source unchanged", () => {
+  const stored = { ...pricingDocumentOf(defaultZoneBook(ZONE), ZONE, null), pickupLock: { meters: 150, source: "standard" } } as Doc;
+  const before = pricingDocumentOf(defaultZoneBook(ZONE), ZONE, stored);
+  const after = edit(before) as Doc;
+  // The real publish path (liveSettings.ts publishPricing): only what the admin changed goes over the stored document.
+  const sent = withoutRemovedPricingKeys(patchChanged(stored, before, after));
+  assert.notDeepEqual(sent["categories"], stored["categories"], "the admin's price change is sent");
+  assert.deepEqual(sent["pickupLock"], { meters: 150, source: "standard" });
+  // Off (0) is kept as 0, never replaced by the default 300; a document without it gets none written.
+  const off = { ...stored, pickupLock: { meters: 0, source: "own" } } as Doc;
+  assert.deepEqual(withoutRemovedPricingKeys(patchChanged(off, before, after))["pickupLock"], { meters: 0, source: "own" });
+  const none = pricingDocumentOf(defaultZoneBook(ZONE), ZONE, null);
+  assert.equal("pickupLock" in withoutRemovedPricingKeys(patchChanged(none, before, after)), false);
 });
