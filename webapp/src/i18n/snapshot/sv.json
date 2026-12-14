@@ -10439,4 +10439,16 @@
 ["Leave out of offers without position: must be 20 to 120 whole seconds.","Ta ur erbjudanden utan position: måste vara 20 till 120 hela sekunder."],
 ["Remind by push without position: must be 40 to 300 whole seconds.","Påminn med push utan position: måste vara 40 till 300 hela sekunder."],
 ["Remind by push without position: must be later than leaving the driver out of offers.","Påminn med push utan position: måste vara senare än när föraren tas ur erbjudanden."],
-[" · no position for under a minute"," · ingen position på under en minut"]]
+[" · no position for under a minute"," · ingen position på under en minut"],
+["Weekly payouts","Veckoutbetalningar"],
+["Rides and tips","Körningar och dricks"],
+["Add or take money","Lägg till eller dra pengar"],
+["Goes into the driver's next payout and shows in his wallet under Other, with your reason.","Går in i förarens nästa utbetalning och visas i hans plånbok under Övrigt, med din anledning."],
+["Add or take","Lägg till eller dra"],
+["Add money (+)","Lägg till pengar (+)"],
+["Take money (−)","Dra pengar (−)"],
+["Trip (optional)","Resa (valfritt)"],
+["Dispute","Tvist"],
+["Correction","Rättelse"],
+["Saved. It is in the driver's next payout.","Sparat. Det ingår i förarens nästa utbetalning."],
+["Write a reason (3 to 300 characters).","Skriv en anledning (3 till 300 tecken)."]]

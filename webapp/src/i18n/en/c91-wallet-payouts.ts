@@ -1,0 +1,16 @@
+/** en dictionary, area c91-wallet-payouts: driver page "Weekly payouts" and "Add or take money" (DRIVER-WALLET-PAYOUT-DETAILS, owner 2026-12-14). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+export const enC91WalletPayouts = {
+  "Weekly payouts": "Weekly payouts",
+  "Rides and tips": "Rides and tips",
+  "Add or take money": "Add or take money",
+  "Goes into the driver's next payout and shows in his wallet under Other, with your reason.": "Goes into the driver's next payout and shows in his wallet under Other, with your reason.",
+  "Add or take": "Add or take",
+  "Add money (+)": "Add money (+)",
+  "Take money (−)": "Take money (−)",
+  "Trip (optional)": "Trip (optional)",
+  "Dispute": "Dispute",
+  "Correction": "Correction",
+  "Saved. It is in the driver's next payout.": "Saved. It is in the driver's next payout.",
+  "Type an amount above 0.": "Type an amount above 0.",
+  "Write a reason (3 to 300 characters).": "Write a reason (3 to 300 characters).",
+};

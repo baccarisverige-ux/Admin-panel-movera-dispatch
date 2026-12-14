@@ -1,0 +1,111 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Wallet } from "lucide-react";
+import { tr, trx, uiLocale } from "../i18n";
+import { liveMoney, shortDate } from "./format";
+import { useLiveSessionMaybe } from "./LiveSessionContext";
+import { DecisionDialog, ErrorLine } from "./ui";
+import {
+  ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, adjustmentBody, adjustmentPath, driverPayoutsKey, driverPayoutsPath,
+  type AdjustmentBody, type AdjustmentDraft, type WeeklyPayout,
+} from "./payoutAdjustments";
+
+/**
+ * DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): the driver page lists his weekly payouts with the server's lines
+ * (rides and tips, other, cash, Movera gets, payout, paid date) and "Add or take money" with a reason, sent after a
+ * confirm dialog (POST /admin/drivers/{driverId}/payout-adjustments, finance.edit, audited, idempotent). The money goes
+ * into his next payout and shows in his wallet under "Other".
+ */
+export function LiveDriverPayouts({ driverId, currency }: { driverId: string; currency: string }) {
+  const live = useLiveSessionMaybe();
+  const queryClient = useQueryClient();
+  const canRead = live?.can("finance.read") ?? false;
+  const canEdit = live?.can("finance.edit") ?? false;
+  const [draft, setDraft] = useState<AdjustmentDraft>({ sign: "add", amount: "", currency, type: "correction", reason: "", tripId: "" });
+  const [asking, setAsking] = useState<AdjustmentBody | null>(null);
+  const [problem, setProblem] = useState("");
+  const [notice, setNotice] = useState("");
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const payouts = useQuery({
+    queryKey: driverPayoutsKey(driverId),
+    enabled: Boolean(live) && canRead,
+    queryFn: () => live!.client.json<{ items: WeeklyPayout[] }>(driverPayoutsPath(driverId)),
+  });
+  if (!live || !canRead) return null;
+  const set = (patch: Partial<AdjustmentDraft>) => { setDraft((d) => ({ ...d, ...patch })); setProblem(""); setNotice(""); };
+  function ask() {
+    const body = adjustmentBody(draft);
+    if ("problem" in body) { setProblem(trx(body.problem)); return; }
+    setAsking(body);
+  }
+  async function send() {
+    await live!.client.json(adjustmentPath(driverId), { method: "POST", body: JSON.stringify(asking), idempotencyKey: key });
+    setKey(crypto.randomUUID());
+    setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
+    setNotice(tr("Saved. It is in the driver's next payout."));
+    await queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) });
+  }
+  const items = payouts.data?.items ?? [];
+  const day = (iso: string) => shortDate(iso, uiLocale());
+  const lastDay = (iso: string) => shortDate(new Date(Date.parse(iso) - 1000).toISOString(), uiLocale());
+  return (
+    <section className="fd-box" data-testid="driver-payouts">
+      <h3><Wallet size={15} aria-hidden="true" /> {tr("Weekly payouts")}</h3>
+      {payouts.error ? <ErrorLine error={payouts.error} /> : null}
+      {items.length === 0 && payouts.isSuccess ? <p className="fine">{tr("No payouts yet.")}</p> : null}
+      {items.length ? (
+        <table className="dx-table" data-testid="driver-payouts-table">
+          <thead><tr>
+            <th scope="col">{tr("Week")}</th><th scope="col">{tr("Status")}</th>
+            <th scope="col" className="num">{tr("Rides and tips")}</th><th scope="col" className="num">{tr("Other")}</th>
+            <th scope="col" className="num">{tr("Cash received")}</th><th scope="col" className="num">{tr("Movera gets")}</th>
+            <th scope="col" className="num">{tr("Payout")}</th>
+          </tr></thead>
+          <tbody>
+            {items.map((p) => (
+              <tr key={p.payoutId}>
+                <td>{day(p.periodStart)} – {lastDay(p.periodEnd)}</td>
+                <td>{p.status === "paid" ? `${tr("Paid")}${p.paidAt ? ` ${day(p.paidAt)}` : ""}` : tr("Waiting")}</td>
+                <td className="num">{liveMoney(p.breakdown?.ridesAndTips)}</td>
+                <td className={`num${(p.breakdown?.other?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={(p.adjustments ?? []).map((a) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label} ${liveMoney(a.amount)}`).join("\n") || undefined}>{p.breakdown?.other ? liveMoney(p.breakdown.other) : "—"}</td>
+                <td className="num">{liveMoney(p.breakdown?.cashReceived)}</td>
+                <td className="num">{liveMoney(p.breakdown?.moveraGets)}</td>
+                <td className="num"><strong>{liveMoney(p.amount)}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      <h4>{tr("Add or take money")}</h4>
+      <p className="fine">{tr("Goes into the driver's next payout and shows in his wallet under Other, with your reason.")}</p>
+      <div className="fd-action-row" data-testid="payout-adjust-form">
+        <label><span>{tr("Add or take")}</span>
+          <select aria-label={tr("Add or take")} value={draft.sign} disabled={!canEdit} onChange={(e) => set({ sign: e.target.value as AdjustmentDraft["sign"] })}>
+            <option value="add">{tr("Add money (+)")}</option><option value="take">{tr("Take money (−)")}</option>
+          </select></label>
+        <label><span>{tr("Amount")} ({draft.currency})</span><input inputMode="decimal" aria-label={tr("Amount")} value={draft.amount} disabled={!canEdit} onChange={(e) => set({ amount: e.target.value })} /></label>
+        <label><span>{tr("Type")}</span>
+          <select aria-label={tr("Type")} value={draft.type} disabled={!canEdit} onChange={(e) => set({ type: e.target.value as AdjustmentDraft["type"] })}>
+            {ADJUSTMENT_TYPES.map((t) => <option key={t} value={t}>{trx(ADJUSTMENT_TYPE_LABEL[t])}</option>)}
+          </select></label>
+        <label className="fd-reason"><span>{tr("Reason")}</span><input type="text" maxLength={300} aria-label={tr("Reason")} value={draft.reason} disabled={!canEdit} onChange={(e) => set({ reason: e.target.value })} /></label>
+        <label><span>{tr("Trip (optional)")}</span><input type="text" aria-label={tr("Trip (optional)")} value={draft.tripId} disabled={!canEdit} onChange={(e) => set({ tripId: e.target.value })} /></label>
+        <button type="button" className="dash-btn" data-command="admin.server.payoutAdjustment" disabled={!canEdit} title={canEdit ? undefined : tr("Your role cannot change this.")} onClick={ask}>{tr("Save")}</button>
+      </div>
+      {problem ? <p role="alert" className="pl-warn">{problem}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
+      <DecisionDialog
+        open={asking !== null}
+        command="admin.server.payoutAdjustment"
+        title={tr("Add or take money")}
+        summary={asking ? <>{trx(ADJUSTMENT_TYPE_LABEL[asking.type])} · <strong>{liveMoney(asking.amount)}</strong> · {asking.reason}{asking.tripId ? ` · ${asking.tripId}` : ""}</> : null}
+        money={asking ? liveMoney(asking.amount) : undefined}
+        confirmLabel={tr("Save")}
+        note="none"
+        danger={(asking?.amount.amountMinor ?? 0) < 0}
+        onClose={() => setAsking(null)}
+        onConfirm={send}
+      />
+    </section>
+  );
+}

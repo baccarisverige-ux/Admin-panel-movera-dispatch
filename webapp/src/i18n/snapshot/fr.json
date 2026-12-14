@@ -10439,4 +10439,16 @@
 ["Leave out of offers without position: must be 20 to 120 whole seconds.","Retirer des offres sans position : doit être de 20 à 120 secondes entières."],
 ["Remind by push without position: must be 40 to 300 whole seconds.","Rappel par notification sans position : doit être de 40 à 300 secondes entières."],
 ["Remind by push without position: must be later than leaving the driver out of offers.","Rappel par notification sans position : doit être plus tard que le retrait des offres."],
-[" · no position for under a minute"," · aucune position depuis moins d'une minute"]]
+[" · no position for under a minute"," · aucune position depuis moins d'une minute"],
+["Weekly payouts","Versements hebdomadaires"],
+["Rides and tips","Courses et pourboires"],
+["Add or take money","Ajouter ou retirer de l'argent"],
+["Goes into the driver's next payout and shows in his wallet under Other, with your reason.","Entre dans le prochain versement du chauffeur et s'affiche dans son portefeuille sous Autres, avec votre motif."],
+["Add or take","Ajouter ou retirer"],
+["Add money (+)","Ajouter de l'argent (+)"],
+["Take money (−)","Retirer de l'argent (−)"],
+["Trip (optional)","Course (facultatif)"],
+["Dispute","Litige"],
+["Correction","Correction"],
+["Saved. It is in the driver's next payout.","Enregistré. C'est dans le prochain versement du chauffeur."],
+["Write a reason (3 to 300 characters).","Écrivez un motif (3 à 300 caractères)."]]
