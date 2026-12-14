@@ -13,4 +13,8 @@ export const svC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.": "Slå på kort och Apple Pay i den här zonen? Efter publicering kan resenärer här betala med kort och Apple Pay.",
   // v0.18.223 (contract.json#cardPayments.googlePay): Google Pay is back (Android), a name, not translated.
   "Google Pay": "Google Pay",
+  // v0.18.223 (cardPayments.googlePay): the payment-method explanation lines name Google Pay.
+  "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).": "Betalsätt ställs in per land i Inställningar › Betalsätt (Betala i bilen, kort, Apple Pay, Google Pay).",
+  "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "Vad resenären kan betala med, och vilket språk varje app startar på. Betala i bilen (kontant), kort, Apple Pay och Google Pay; avmarkera ett för att stänga av det i det landet. Plånboken finns kvar: ett saldo per valuta, används först (Funktioner › Plånbok).",
+  "Today Movera takes only Pay in car. Card, Apple Pay and Google Pay show as “Coming soon” in the rider app until a payment company is connected.": "I dag tar Movera bara Betala i bilen. Kort, Apple Pay och Google Pay visas som ”Kommer snart” i resenärsappen tills ett betalföretag är anslutet.",
 };

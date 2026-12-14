@@ -50,7 +50,7 @@ function LivePaymentsTab({ tab }: { tab: string }) {
   }
   return (
     <article className="panel" data-testid="live-payments-tools">
-      <p>{tr("Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay).")} <Link to="/settings#country-apps">{tr("Open Settings")}</Link></p>
+      <p>{tr("Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).")} <Link to="/settings#country-apps">{tr("Open Settings")}</Link></p>
       <p>{tr("Refunds to send by Swish or bank are in Finance › Payouts.")}</p>
     </article>
   );

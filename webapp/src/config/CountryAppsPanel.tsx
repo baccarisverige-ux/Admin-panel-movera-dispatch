@@ -61,8 +61,8 @@ export function CountryAppsPanel({ editable, onDirty }: { editable: boolean; onD
   return (
     <article className="panel" id="country-apps" data-testid="country-apps">
       <h3>{tr("Payment methods and languages per country")}</h3>
-      <p className="state-line">{tr("What the rider can pay with, and the language each app starts in. Pay in car (cash), card and Apple Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).")}</p>
-      <p className="dx-note">{tr("Today Movera takes only Pay in car. Card and Apple Pay show as “Coming soon” in the rider app until a payment company is connected.")}</p>
+      <p className="state-line">{tr("What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).")}</p>
+      <p className="dx-note">{tr("Today Movera takes only Pay in car. Card, Apple Pay and Google Pay show as “Coming soon” in the rider app until a payment company is connected.")}</p>
       <div className="table-wrap">
       <table className="cx-country-table" aria-label={tr("Payment methods and languages per country")}>
         <thead>
