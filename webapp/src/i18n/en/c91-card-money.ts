@@ -58,4 +58,7 @@ export const enC91CardMoney = {
   "Card refund refused by Stripe": "Card refund refused by Stripe",
   "The server sends the card refund itself; it shows as sent only when Stripe has it.": "The server sends the card refund itself; it shows as sent only when Stripe has it.",
   "The card gets it back when the server sends it: see Card payment.": "The card gets it back when the server sends it: see Card payment.",
+  // v0.18.223 (contract.json#cardPayments.served): Settings › Payment methods: card methods are per zone, never “Coming soon”.
+  "Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only.": "Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only.",
+  "only where Card & Apple Pay is on in the zone": "only where Card & Apple Pay is on in the zone",
 } as const;

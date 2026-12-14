@@ -60,4 +60,7 @@ export const frC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "Card refund refused by Stripe": "Remboursement carte refusé par Stripe",
   "The server sends the card refund itself; it shows as sent only when Stripe has it.": "Le serveur envoie lui-même le remboursement carte ; il apparaît envoyé seulement quand Stripe l'a.",
   "The card gets it back when the server sends it: see Card payment.": "La carte le récupère quand le serveur l'envoie : voir Paiement par carte.",
+  // v0.18.223 (contract.json#cardPayments.served): Settings › Payment methods: card methods are per zone, never “Coming soon”.
+  "Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only.": "Le paiement dans la voiture fonctionne toujours. Carte, Apple Pay et Google Pay (Android) ne sont proposés aux passagers que dans les zones où Dispatch › Courses et arrêts › Carte et Apple Pay est activé, le moyen est coché ici et le serveur l'accepte ; ailleurs l'application passager ne les affiche pas. La Tunisie est uniquement en espèces.",
+  "only where Card & Apple Pay is on in the zone": "seulement là où Carte et Apple Pay est activé dans la zone",
 };

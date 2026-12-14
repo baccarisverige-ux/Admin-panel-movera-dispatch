@@ -128,3 +128,24 @@ test("owner rule: no card-ride text offers paying in the car (contract.json#card
   const offers = cardTexts.filter((key) => /(switch|change|move)[^.]*to (pay in (the )?car|cash)|pay in (the )?car instead|cash instead/i.test(key));
   assert.deepEqual(offers, []);
 });
+
+test("stale texts: Settings › Payment methods follows contract.json#cardPayments.served (per zone switch, never 'Coming soon' / 'only Pay in car')", () => {
+  const served = (CONTRACT.cardPayments["served"] ?? "") as string;
+  assert.match(served, /only when the zone's cardPayments\.on is true AND the admin turned the method on in paymentMethods AND the server takes it/);
+  assert.match(served, /never shown greyed while cardPayments\.on is false/);
+  const panel = src("config/CountryAppsPanel.tsx");
+  const info = src("ui/settingInfo/settings.ts");
+  for (const [name, text] of [["CountryAppsPanel.tsx", panel], ["settingInfo/settings.ts", info]] as const) {
+    assert.doesNotMatch(text, /Today Movera takes only Pay in car|Coming soon/, name);
+  }
+  for (const dict of [en, sv, fr] as Record<string, string>[]) {
+    assert.ok(!Object.keys(dict).some((key) => key.startsWith("Today Movera takes only Pay in car")), "the old 'only Pay in car / Coming soon' note is gone");
+  }
+  const NOTE = "Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only.";
+  const MARK = "only where Card & Apple Pay is on in the zone";
+  assert.ok(panel.includes(`tr("${NOTE}")`) && panel.includes(`tr("${MARK}")`));
+  for (const key of [NOTE, MARK]) {
+    assert.ok(key in en, key);
+    for (const dict of [sv, fr] as Record<string, string>[]) assert.ok(dict[key] && dict[key] !== key, `${key} translated`);
+  }
+});

@@ -718,7 +718,6 @@ export const frC1ContractV072Part3: Record<keyof typeof enC1ContractV072Part3, s
   "Booked for later (also Exclusive reservations): free until a set time before pickup, then the late fee.": "Réservée pour plus tard (aussi les réservations Exclusif) : gratuite jusqu’à une heure fixée avant la prise en charge, puis les frais d’annulation tardive.",
   "Payment methods published to every zone.": "Moyens de paiement publiés dans toutes les zones.",
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card and Apple Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "Ce avec quoi le passager peut payer, et la langue de démarrage de chaque application. Payer à bord (espèces), carte et Apple Pay ; décochez-en un pour le désactiver dans ce pays. Le solde reste : un solde par devise, utilisé en premier (Fonctions › Solde).",
-  "Today Movera takes only Pay in car. Card and Apple Pay show as “Coming soon” in the rider app until a payment company is connected.": "Aujourd’hui Movera accepte seulement Payer à bord. Carte et Apple Pay s’affichent « Bientôt disponible » dans l’application passager jusqu’à ce qu’un prestataire de paiement soit connecté.",
   "Pay in car": "Payer à bord",
   "Coming soon": "Bientôt disponible",
   "Changed by Movera": "Modifié par Movera",

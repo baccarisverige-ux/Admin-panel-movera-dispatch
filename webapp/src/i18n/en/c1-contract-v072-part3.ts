@@ -716,7 +716,6 @@ export const enC1ContractV072Part3 = {
   "Booked for later (also Exclusive reservations): free until a set time before pickup, then the late fee.": "Booked for later (also Exclusive reservations): free until a set time before pickup, then the late fee.",
   "Payment methods published to every zone.": "Payment methods published to every zone.",
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card and Apple Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "What the rider can pay with, and the language each app starts in. Pay in car (cash), card and Apple Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).",
-  "Today Movera takes only Pay in car. Card and Apple Pay show as “Coming soon” in the rider app until a payment company is connected.": "Today Movera takes only Pay in car. Card and Apple Pay show as “Coming soon” in the rider app until a payment company is connected.",
   "Pay in car": "Pay in car",
   "Coming soon": "Coming soon",
   "Changed by Movera": "Changed by Movera",
