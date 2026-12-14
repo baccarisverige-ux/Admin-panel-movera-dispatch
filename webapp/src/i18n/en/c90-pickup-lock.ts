@@ -1,7 +1,7 @@
-/** en dictionary, area c90-pickup-lock: Pricing › Fees "Pin move before booking" (contract 0.18.222, contract.json#pickupLock). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+/** en dictionary, area c90-pickup-lock: Pricing › Fees "Set pickup circle" (was "Pin move before booking") (contract 0.18.222, contract.json#pickupLock). Add new keys at the end of this file. Merged in ../en.ts in this order. */
 export const enC90PickupLock = {
-  "Pin move before booking: price never higher within": "Pin move before booking: price never higher within",
-  "Within this distance of the first pin (same zone, same airport fee) the rider never pays more than the first price, and pays less if the new one is lower. 0 = off.": "Within this distance of the first pin (same zone, same airport fee) the rider never pays more than the first price, and pays less if the new one is lower. 0 = off.",
+  "Set pickup circle: price kept, no new lookup within": "Set pickup circle: price kept, no new lookup within",
+  "The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.": "The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.",
   "Follows the country standard after Publish": "Follows the country standard after Publish",
   "Own value": "Own value",
   "Country standard": "Country standard",

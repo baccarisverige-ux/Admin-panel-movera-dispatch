@@ -1,5 +1,6 @@
 /**
- * v0.18.222 (contract.json#pickupLock; owner rules 2026-12-13): "Pin move before booking: price never higher within X m".
+ * v0.18.222 (contract.json#pickupLock; owner rules 2026-12-13): "Set pickup circle: price kept, no new lookup within X m" (owner order 2026-12-14:
+ * a circle on Set pickup; inside it no new price and no Google call; was "Pin move before booking: price never higher").
  * PricingDocument.pickupLock { meters } (0-1000 whole metres, default 300, 0 = off): when the rider moves the pickup pin
  * on the confirm sheet within this distance (same zone, same airport fee) they never pay more than the first price.
  *
@@ -47,7 +48,7 @@ export function pickupLockOf(doc: Record<string, unknown> | null | undefined): P
 export function pickupLockProblem(state: PickupLockState | null | undefined): string | null {
   if (!state || state.useStandard) return null;
   const m = state.meters;
-  return Number.isInteger(m) && m >= PICKUP_LOCK.min && m <= PICKUP_LOCK.max ? null : `Pin move before booking must be whole metres from ${PICKUP_LOCK.min} to ${PICKUP_LOCK.max}.`;
+  return Number.isInteger(m) && m >= PICKUP_LOCK.min && m <= PICKUP_LOCK.max ? null : `Set pickup circle must be whole metres from ${PICKUP_LOCK.min} to ${PICKUP_LOCK.max}.`;
 }
 
 /** What one publish sends for the setting: the key to write (or none) and whether to name it in removeKeys. */

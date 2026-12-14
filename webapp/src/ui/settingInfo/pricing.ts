@@ -206,12 +206,12 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
     "0: any drop-off is accepted, even the pickup itself; 5 000 m refuses every ride shorter than 5 km in a straight line.",
   ),
   "pricing.fee.pickupLock": t(
-    "When the rider moves the pickup pin before booking, within this distance of the first pin (same zone, same airport fee) they never pay more than the first price shown, and pay less if the new price is lower.",
+    "The rider app draws a circle of this radius around the pickup of the price shown. Inside it a pin move asks no new price and no new address (no Google call); the ride is booked at the price shown with the final pin as pickup (same zone and airport fee). Outside it: a new address and price.",
     "Pricing › Fees, for the country Standard or a zone with its own value (a zone without one follows its country); riders get it after Publish.",
     "Metres, 0 to 1 000, whole metres. 0 = off.",
     "300.",
-    "300 m: the rider drags the pin 150 m to the next corner and keeps the first price, or pays less if the new one is lower.",
-    "0: every pin move is priced fresh, as before; 1 000 m: moves up to 1 km keep at most the first price (same zone and airport fee only).",
+    "300 m: the rider drags the pin 150 m to the next corner: same price, no new lookup; a pin 400 m away gets a new price.",
+    "0: no circle, every pin move is priced fresh, as before; 1 000 m: moves up to 1 km keep the price shown (same zone and airport fee only).",
   ),
   "pricing.route.places": t(
     "The two places of a fixed-price route, written as the admin wants them shown.",

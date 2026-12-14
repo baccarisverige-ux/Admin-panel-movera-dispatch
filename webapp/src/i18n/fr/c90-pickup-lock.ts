@@ -1,7 +1,7 @@
-/** fr dictionary, area c90-pickup-lock: Pricing › Fees "Pin move before booking" (contract 0.18.222, contract.json#pickupLock). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
+/** fr dictionary, area c90-pickup-lock: Pricing › Fees "Set pickup circle" (was "Pin move before booking") (contract 0.18.222, contract.json#pickupLock). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
 export const frC90PickupLock = {
-  "Pin move before booking: price never higher within": "Épingle déplacée avant réservation : prix jamais plus élevé dans un rayon de",
-  "Within this distance of the first pin (same zone, same airport fee) the rider never pays more than the first price, and pays less if the new one is lower. 0 = off.": "Dans ce rayon autour de la première épingle (même zone, même frais aéroport), le passager ne paie jamais plus que le premier prix, et paie moins si le nouveau est plus bas. 0 = désactivé.",
+  "Set pickup circle: price kept, no new lookup within": "Cercle de prise en charge : prix conservé, aucune nouvelle recherche dans un rayon de",
+  "The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.": "L’application passager dessine un cercle de ce rayon autour du point de prise en charge du prix affiché. Tant que l’épingle reste dedans : pas de nouveau prix ni de nouvelle recherche d’adresse (aucun appel Google), le prix affiché est conservé (même zone, mêmes frais aéroport). En dehors : un nouveau prix. 0 = désactivé.",
   "Follows the country standard after Publish": "Suit le standard du pays après Publier",
   "Own value": "Valeur propre",
   "Country standard": "Standard du pays",

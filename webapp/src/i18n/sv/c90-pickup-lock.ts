@@ -1,7 +1,7 @@
-/** sv dictionary, area c90-pickup-lock: Pricing › Fees "Pin move before booking" (contract 0.18.222, contract.json#pickupLock). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
+/** sv dictionary, area c90-pickup-lock: Pricing › Fees "Set pickup circle" (was "Pin move before booking") (contract 0.18.222, contract.json#pickupLock). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
 export const svC90PickupLock = {
-  "Pin move before booking: price never higher within": "Flytt av upphämtning före bokning: priset blir aldrig högre inom",
-  "Within this distance of the first pin (same zone, same airport fee) the rider never pays more than the first price, and pays less if the new one is lower. 0 = off.": "Inom detta avstånd från den första nålen (samma zon, samma flygplatsavgift) betalar resenären aldrig mer än det första priset, och mindre om det nya är lägre. 0 = av.",
+  "Set pickup circle: price kept, no new lookup within": "Upphämtningscirkel: priset behålls, ingen ny sökning inom",
+  "The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.": "Resenärsappen ritar en cirkel med denna radie runt upphämtningen för det visade priset. Så länge nålen är inom den: inget nytt pris och ingen ny adressökning (inget Google-anrop), det visade priset behålls (samma zon, samma flygplatsavgift). Utanför: ett nytt pris. 0 = av.",
   "Follows the country standard after Publish": "Följer landsstandarden efter Publicera",
   "Own value": "Eget värde",
   "Country standard": "Landsstandard",

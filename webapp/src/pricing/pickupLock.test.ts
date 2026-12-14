@@ -10,7 +10,7 @@ import { bookOfPricing, pricingDocumentOf, savePublish, type ConfigHttp } from "
 
 /**
  * v0.18.222 (contract.json#pickupLock; PICKUP-LOCK-A, mockup docs/mockups/pickup-lock-0.18.222.png): Pricing › Fees
- * "Pin move before booking: price never higher within X m". Fails before this change (the module did not exist).
+ * "Set pickup circle: price kept, no new lookup within X m" (owner order 2026-12-14; was "Pin move before booking: price never higher within X m"). Fails before this change (the module did not exist).
  */
 const here = fileURLToPath(new URL(".", import.meta.url));
 const lock = (o: Partial<PickupLockState> = {}): PickupLockState => ({ meters: 300, source: "default", served: 300, ...o });
@@ -95,7 +95,10 @@ export const draw = (p) => renderToStaticMarkup(createElement(MemoryRouter, null
     assert.match(own, /data-source="own"/);
     assert.match(own, /Own value/);
     assert.match(own, /data-testid="pickup-lock-use-standard"/);
-    assert.match(own, /Pin move before booking: price never higher within/);
+    assert.match(own, /Set pickup circle: price kept, no new lookup within/);
+    // Owner order 2026-12-14: a circle on Set pickup, no new price and no Google call inside it.
+    assert.match(own, /no new address lookup \(no Google call\)/);
+    assert.doesNotMatch(own, /price never higher/);
     assert.match(own, /0 = off\./);
     assert.match(own, /href="\/dispatch\/rules\?tab=rides&amp;zone=Z002"/);
     const std = draw({ ...base, lock: lock({ meters: 500, source: "standard", served: 500 }) });

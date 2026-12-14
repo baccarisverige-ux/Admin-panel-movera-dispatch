@@ -54,7 +54,7 @@ export type ZoneFees = {
   rounding: number;
   /** v0.18.44 §67 (contract.json#sameAddress.minTripMeters): the shortest trip, straight-line metres pickup → drop-off (0 = off). */
   minTripMeters: number;
-  /** v0.18.222 (contract.json#pickupLock): pin move before booking, price never higher within X m; null = an older server (read-only). */
+  /** v0.18.222 (contract.json#pickupLock): Set pickup circle (owner 2026-12-14): price kept, no new lookup within X m; null = an older server (read-only). */
   pickupLock?: PickupLockState | null;
 };
 

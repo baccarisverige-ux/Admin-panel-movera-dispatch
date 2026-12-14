@@ -5,7 +5,8 @@ import { PICKUP_LOCK, type PickupLockState } from "./pickupLock";
 
 /**
  * v0.18.222 (contract.json#pickupLock; mockup docs/mockups/pickup-lock-0.18.222.png, OK'd 2026-12-13): Pricing › Fees,
- * "Pin move before booking: price never higher within X m", under "Shortest trip". Country standard: own or default.
+ * "Set pickup circle: price kept, no new lookup within X m" (owner order 2026-12-14; was "Pin move before booking: price
+ * never higher within X m"), under "Shortest trip". Country standard: own or default.
  * A zone: its own value ("Own value", "Use country standard") or the country's (source standard). An older server
  * serves no pickupLock: read-only "Needs the server update (0.18.222)" and nothing is sent. Linked to Dispatch ›
  * Booking "Pickup move after accept" (the move AFTER booking, a separate rule).
@@ -19,7 +20,7 @@ export function PickupLockCard({ lock, isStandard, canEdit, changed, invalid, di
   dispatchHref: string;
   onChange: (next: PickupLockState) => void;
 }) {
-  const title = tr("Pin move before booking: price never higher within");
+  const title = tr("Set pickup circle: price kept, no new lookup within");
   const badge = !lock ? null
     : lock.useStandard ? tr("Follows the country standard after Publish")
     : lock.source === "own" ? (isStandard ? null : tr("Own value"))
@@ -29,7 +30,7 @@ export function PickupLockCard({ lock, isStandard, canEdit, changed, invalid, di
     <div className="fee-card" data-testid="fees-pickup-lock" data-source={lock ? (lock.useStandard ? "use-standard" : lock.source) : "not-served"}>
       <div>
         <strong>{title}</strong>
-        <small>{tr("Within this distance of the first pin (same zone, same airport fee) the rider never pays more than the first price, and pays less if the new one is lower. 0 = off.")}</small>
+        <small>{tr("The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.")}</small>
         {badge ? <small className="fine-print" data-testid="pickup-lock-badge">{badge}</small> : null}
         <small className="fine-print" data-testid="pickup-lock-after-booking">
           {tr("After booking:")} <Link to={dispatchHref}>{tr("Dispatch › Rides & stops › “Pickup move after accept”")}</Link>{" "}{tr("is a separate rule, for moves once a driver has accepted.")}
