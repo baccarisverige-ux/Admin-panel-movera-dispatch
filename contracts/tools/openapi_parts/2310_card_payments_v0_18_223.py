@@ -26,6 +26,6 @@ op("get", "/driver/payout-account", "getDriverPayoutAccount", "The driver's bank
 op("post", "/driver/payout-account/onboarding-link", "createDriverPayoutOnboardingLink", "Start or continue adding the bank (Stripe Connect Express onboarding link)", ["driver"], "Driver · Money",
    ok=(200, "DriverPayoutOnboardingLink"), mutation=True, desc=_V223 + "503 payout_onboarding_unavailable when Stripe is not configured on this server.")
 _TP = PATHS["/trips"]["post"]
-_TP["description"] = (_TP.get("description", "") + " " + _V223 + _CP["hold"]).strip()
+_TP["description"] = (_TP.get("description", "") + " " + _V223 + _CP["hold"] + " " + _CP["replaces"] + " " + _CP["debtNoBlock"]).strip()
 _PS = S["TripProjection"]["properties"]["paymentStatus"]
 _PS["description"] = (_PS.get("description", "") + " " + _V223 + _CP["capture"] + " " + _CP["debt"]).strip()

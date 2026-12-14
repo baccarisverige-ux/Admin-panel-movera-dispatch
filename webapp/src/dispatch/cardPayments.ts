@@ -45,3 +45,14 @@ export function clampHoldPercent(value: number): number {
 export function holdAmountMinor(priceMinor: number, holdPercent: number): number {
   return Math.ceil((priceMinor * (100 + holdPercent)) / 100);
 }
+
+/** Fable review 2026-12-14: the question asked before card is switched ON (an i18n key, translated by the card). */
+export const CARD_ON_QUESTION = "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.";
+
+/**
+ * Switching card ON asks first (riders in the zone see card and Apple Pay at the next publish); OFF needs no question.
+ * The question is the browser's own confirm; no browser (tests) = not confirmed.
+ */
+export function confirmCardOn(text: string, ask: ((text: string) => boolean) | undefined = globalThis.confirm?.bind(globalThis)): boolean {
+  return ask ? ask(text) : false;
+}

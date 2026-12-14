@@ -836,7 +836,12 @@ paths:
         (now and booked rides alike) the server places a Stripe manual-capture hold of holdAmount = ceil(price × (100 + holdPercent)
         / 100) in minor units on the rider''s chosen card or Apple Pay (PaymentIntent capture_method manual). Trip.paymentStatus
         held. A booked ride is held at booking; a hold that would expire before the ride is renewed by the server. A hold
-        refused at booking = POST /trips 402 payment_declined, nothing is booked, the rider can pick another method.'
+        refused at booking = POST /trips 402 payment_declined, nothing is booked, the rider can pick another method. REPLACES
+        the v0.18.17 Q4 ''Charge at booking'' rule (contract.json bookLater card text, openapi POST /trips): a booked (scheduled)
+        ride paid by card or apple_pay is now HELD at booking (manual capture, Trip.paymentStatus held), NOT captured; the
+        final price is captured at finish, a free cancel releases the hold. A card debt (a capture or extra charge declined
+        after the ride) does NOT count toward CountryRules.maxRiderDebt and never makes POST /trips answer rider_debt_above_max;
+        it never blocks booking (owner 2026-12-14: debt, no block). Only the older pay-in-car debts count there, as before.'
   /trips/{tripId}:
     get:
       operationId: getTrip
@@ -54740,14 +54745,14 @@ components:
     CardPaymentsSettings:
       type: object
       description: 'v0.18.223 (contract.json#cardPayments): RiderAppConfig.cardPayments and DriverAppConfig.cardPayments {
-        on, holdPercent } of the zone, else the country standard, else configDefaults (on false, holdPercent 20). Admin ›
-        Payments › Card & Apple Pay, per country standard and per zone: a switch (default OFF) and ''Hold extra %'' (integer
-        0-100, default 20, editable). Turning it on asks to confirm and is audited (settings.publish). Countries in cashOnlyCountries
-        never turn on: the admin shows the switch locked and the server refuses on true with 400 card_payments_cash_only.
-        card and apple_pay are listed in paymentOptions as available only when the zone''s cardPayments.on is true AND the
-        admin turned the method on in paymentMethods AND the server takes it; otherwise they are not listed (never shown greyed
-        while cardPayments.on is false). Cash (pay in car) is always listed. The server is the only one that decides; the
-        apps read paymentOptions and cardPayments.'
+        on, holdPercent } of the zone, written by the admin''s Dispatch publish of that zone; missing = configDefaults (on
+        false, holdPercent 20). Admin › Dispatch › Rides & stops › Card & Apple Pay, per zone: a switch (default OFF; turning
+        it ON asks to confirm) and ''Hold extra %'' (integer 0-100, default 20, editable); saved with the Dispatch publish
+        (reason + audit). Countries in cashOnlyCountries never turn on: the admin shows the switch locked and the server refuses
+        on true with 400 card_payments_cash_only. card and apple_pay are listed in paymentOptions as available only when the
+        zone''s cardPayments.on is true AND the admin turned the method on in paymentMethods AND the server takes it; otherwise
+        they are not listed (never shown greyed while cardPayments.on is false). Cash (pay in car) is always listed. The server
+        is the only one that decides; the apps read paymentOptions and cardPayments.'
       properties:
         'on':
           type: boolean

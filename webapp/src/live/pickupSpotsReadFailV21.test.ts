@@ -81,7 +81,8 @@ test("the Dispatch publish leaves booking.pickupSpots out when the rider documen
   assert.ok(unread.rider.includes("booking"), "the other booking parts (stops, pickup move, shortest ride) are still published");
   assert.deepEqual(unread.riderServerKeeps, ["booking.pickupSpots"]);
   assert.ok(!unread.rider.includes("shareTrip"), "S10 SF-A1 unchanged");
-  assert.deepEqual(unread.driver, OWNED.dispatch.driver);
+  // v0.18.223 (Fable review): Card & Apple Pay is read from the rider document only, so it is left out of the driver write too.
+  assert.deepEqual(unread.driver, OWNED.dispatch.driver.filter((key) => key !== "cardPayments"));
 });
 
 test("read failed: the page's guess (on) is never published — a zone with the chips off stays off", async () => {

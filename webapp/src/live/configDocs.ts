@@ -304,9 +304,11 @@ export function writePaths(document: Doc, built: Doc, paths: readonly string[]):
  * (`riderRead` false) the page only shows the browser's own values, so `shareTrip` is left out and
  * `booking.pickupSpots` stays the server's (the rest of `booking` is still written): a zone switched off cannot come
  * back on. (S10 admin rebase over V21: before, pickupSpots was still published after a failed read.)
+ * v0.18.223 (Fable review 2026-12-14): Card & Apple Pay is read from the rider document only, so after a failed read
+ * it is written to neither document (the driver document never gets the browser's default).
  */
 export function dispatchOwnedFor(riderRead: boolean): OwnedParts {
-  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "cardPayments" && key !== "driverProfile" && key !== "crashReports"), riderServerKeeps: ["booking.pickupSpots"] };
+  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "cardPayments" && key !== "driverProfile" && key !== "crashReports"), driver: OWNED.dispatch.driver.filter((key) => key !== "cardPayments"), riderServerKeeps: ["booking.pickupSpots"] };
 }
 
 /**
