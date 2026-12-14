@@ -559,6 +559,11 @@ export type ZoneDispatch = {
    */
   busyLabel?: import("../busyLabel.ts").BusyLabel;
   /**
+   * v0.18.223 (owner 2026-12-14; contract.json#cardPayments): card + Apple Pay for ride fares in the zone (default OFF) and
+   * the extra % held at booking (default 20). Dispatch › Rides & stops. Sent as the rider and driver documents' cardPayments.
+   */
+  cardPayments?: import("../cardPayments.ts").CardPayments;
+  /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.
    */

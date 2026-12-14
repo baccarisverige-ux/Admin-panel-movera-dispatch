@@ -3,6 +3,7 @@ import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, 
 import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
+import { CardPaymentsCard } from "./CardPaymentsCard";
 import { LivePickupEtaCard } from "./LivePickupEtaCard";
 import { GuestBookingCard } from "./GuestBookingCard";
 import type { ReactNode } from "react";
@@ -353,6 +354,8 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
 
       {/* v0.18.205 (contract.json#guestBooking.admin; Fable guest booking admin step): "Book for someone else", default on. */}
       <GuestBookingCard zone={zone} onChange={onChange} disabled={disabled} />
+      {/* v0.18.223 (owner 2026-12-14; contract.json#cardPayments.zoneSwitch): card + Apple Pay switch (default OFF) and the hold extra %. */}
+      <CardPaymentsCard zone={zone} onChange={onChange} disabled={disabled} country={countryId} />
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />
 

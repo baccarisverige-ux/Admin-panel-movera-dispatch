@@ -217,6 +217,10 @@
       "en": "Busy"
     }
   },
+  "cardPayments": {
+    "on": false,
+    "holdPercent": 20
+  },
   "driverProfile": {
     "on": true,
     "reviews": false

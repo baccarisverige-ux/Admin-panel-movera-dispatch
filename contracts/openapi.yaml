@@ -1,11 +1,11 @@
-# Movera API v0.18.220 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
+# Movera API v0.18.223 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
 openapi: 3.1.0
 info:
   title: Movera API
-  version: 0.18.220
+  version: 0.18.223
   description: '**Proposed contract — no backend exists yet.** One future backend serves the Rider (Flutter), Driver (Flutter)
     and Admin (React/TS) apps. Source of truth for names, enums, transitions, realtime and errors is `contract.json` + `CONTRACT.md`
-    v0.18.220 in this folder; this file must agree with them.
+    v0.18.223 in this folder; this file must agree with them.
 
 
     Wire rules: ids match `^[A-Za-z0-9_-]{1,64}$`; times are RFC 3339 UTC with `Z`; durations are integer seconds; money is
@@ -84,7 +84,7 @@ tags:
 - name: Admin · Finance
 x-contract:
   name: movera
-  version: 0.18.220
+  version: 0.18.223
   source: contract.json
 paths:
   /auth/otp/request:
@@ -832,7 +832,11 @@ paths:
         account deletion, config, content, legal and every read. v0.18.213 (contract.json#promotions.wiring): v0.18.213 wiring
         (server movera-server#388, claude/promotions-wire-s, 2026-12-11): POST /trips answers 409 conflict reason discount_not_available
         when the quote''s discount can no longer be held (promotion paused or ended, budget or the rider''s rides used, a
-        switch went off, not pay-in-car). The app asks for new quotes.'
+        switch went off, not pay-in-car). The app asks for new quotes. v0.18.223 (contract.json#cardPayments): At booking
+        (now and booked rides alike) the server places a Stripe manual-capture hold of holdAmount = ceil(price × (100 + holdPercent)
+        / 100) in minor units on the rider''s chosen card or Apple Pay (PaymentIntent capture_method manual). Trip.paymentStatus
+        held. A booked ride is held at booking; a hold that would expire before the ride is renewed by the server. A hold
+        refused at booking = POST /trips 402 payment_declined, nothing is booked, the rider can pick another method.'
   /trips/{tripId}:
     get:
       operationId: getTrip
@@ -26317,6 +26321,87 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /driver/payout-account:
+    get:
+      operationId: getDriverPayoutAccount
+      summary: The driver's bank for card rides (Stripe Connect Express) and the money kept for him
+      description: 'v0.18.223 (contract.json#cardPayments): On a trip whose paymentMethod is card or apple_pay the driver
+        sees ''Paid by card – collect nothing'' (cashToCollect 0, finish rules as v0.18.99) on the collect sheet, the finished
+        ride and the ride list. A driver without a payout account still gets card rides: his share is kept (heldBalance) and
+        everything kept is paid out when he adds his bank. Money › Bank shows ''Add bank to get paid'' (GET /driver/payout-account,
+        POST /driver/payout-account/onboarding-link opens Stripe Connect Express onboarding in the browser).'
+      tags:
+      - Driver · Money
+      x-actor:
+      - driver
+      x-read-only: true
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverPayoutAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /driver/payout-account/onboarding-link:
+    post:
+      operationId: createDriverPayoutOnboardingLink
+      summary: Start or continue adding the bank (Stripe Connect Express onboarding link)
+      description: 'v0.18.223 (contract.json#cardPayments): 503 payout_onboarding_unavailable when Stripe is not configured
+        on this server.'
+      tags:
+      - Driver · Money
+      x-actor:
+      - driver
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverPayoutOnboardingLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -27866,6 +27951,14 @@ components:
           $ref: '#/components/schemas/Id'
         paymentStatus:
           $ref: '#/components/schemas/PaymentStatus'
+          description: 'v0.18.223 (contract.json#cardPayments): At finish the server captures the final price. Final ≤ holdAmount:
+            capture final, the rest is released. Final > holdAmount: capture the hold and charge the difference on the same
+            card off-session; if that fails, the difference is a debt. Cancel or no-show: capture only the owed fee (0 = cancel
+            the hold). Trip.paymentStatus captured | released | debt. If the card declines after the ride the rider owes the
+            amount (debtModel) but is NOT blocked: she can still book. The server retries the card automatically (after 1
+            h, 24 h, 72 h) and otherwise adds the owed amount to her next payment (card: captured with the next ride; pay
+            in car: completePreview.cashDueSplit as today). The rider app shows a notice with ''Pay now'' (another card) and
+            ''Later''.'
         ratingStatus:
           $ref: '#/components/schemas/RatingStatus'
         driver:
@@ -34853,6 +34946,15 @@ components:
           $ref: '#/components/schemas/SearchingSheetSettings'
         busyLabel:
           $ref: '#/components/schemas/BusyLabelSettings'
+        cardPayments:
+          allOf:
+          - $ref: '#/components/schemas/CardPaymentsSettings'
+          description: 'v0.18.223 (contract.json#cardPayments): No new screen design (owner 2026-12-14). The EXISTING Payment
+            tab is used: Payment defaults › Select default payment; Payment methods › Add payment method. Add payment method
+            opens a list: Apple Pay, Add new card. Add new card opens Stripe''s own PaymentSheet card form (card number, MM/YY,
+            CVC, scan card, save card) with Stripe Link kept ON. Saved cards: yes (SavedPaymentMethod). On an iPhone that
+            can pay with Apple Pay, Apple Pay is shown and is the DEFAULT. Without Apple Pay: two choices, pay in car or add
+            card; pay in car is the default until a card is added. Only methods in paymentOptions are shown.'
     DriverAppConfig:
       type: object
       description: Per-zone driver document built by Admin exporters. Unknown keys are ignored; missing keys fall back to
@@ -35345,6 +35447,14 @@ components:
               description: The zone's switch.
               default: true
           additionalProperties: false
+        cardPayments:
+          allOf:
+          - $ref: '#/components/schemas/CardPaymentsSettings'
+          description: 'v0.18.223 (contract.json#cardPayments): On a trip whose paymentMethod is card or apple_pay the driver
+            sees ''Paid by card – collect nothing'' (cashToCollect 0, finish rules as v0.18.99) on the collect sheet, the
+            finished ride and the ride list. A driver without a payout account still gets card rides: his share is kept (heldBalance)
+            and everything kept is paid out when he adds his bank. Money › Bank shows ''Add bank to get paid'' (GET /driver/payout-account,
+            POST /driver/payout-account/onboarding-link opens Stripe Connect Express onboarding in the browser).'
     CategoryPricingWaiting:
       type: object
       description: Waiting at pickup for one category; RiderAppConfig / DriverAppConfig waiting.byCategory carry the same
@@ -51407,7 +51517,22 @@ components:
           description: 'v0.18.201 (contract.json#sentryTest): GET /telemetry/sentry-switch answers { on, netErrors?, testId?
             }. netErrors is true only while on AND the app''s "Send network errors" setting is on; testId is there only while
             on and the app''s newest test request has not expired. Old apps read only on (additive). Only while Sentry is
-            started for that app AND the switch answered netErrors true; the answer off or netErrors false stops it at once.'
+            started for that app AND the switch answered netErrors true; the answer off or netErrors false stops it at once.
+            v0.18.221 (contract.json#sentryTest.netErrors.held): Applies to the DRIVER app now (lib/core/logging/sentry_extras.dart,
+            sentry_allow.dart). The rider app MAY adopt the same rule later with the same texts; no rider change is required
+            by this version. The admin panel is a web app and is not affected. A handled network failure with NO answer (kind
+            connection or timeout, netErrors.kindRule) that happens while the app is not on screen (Flutter lifecycle not
+            resumed; no binding or no state yet counts as on screen) is NOT sent as an event: it is counted ("held"), and
+            the app keeps the method and route template of the last held call. Failures WITH an answer (kind server, HTTP
+            5xx) and the other kinds (tls, other), and every failure while the app is on screen, are sent exactly as before
+            (event, rateLimit). When the app is next on screen (resume), or right before the next network-error event the
+            app sends while on screen, it sends ONE Sentry message event for all held failures: message = the bucket''s fixed
+            text (messages), level warning, with ONE breadcrumb category http { method, url as the route template of the last
+            held call } and no status_code (there was no answer). Then the count starts again from 0. Nothing else is added
+            to the event (no count, no age, no ids). The summary counts inside netErrors.rateLimit with its own kind "held":
+            at most 1 summary per 5 minutes, and it is one of the at most 10 network-error events per hour. Over the limit
+            the summary is NOT dropped: the count keeps growing and is sent at the next chance (next resume or next network-error
+            event in front) when the limit allows. This is the one exception to "everything over the limit is dropped".'
         testId:
           type: string
           pattern: ^[0-9a-f]{16}$
@@ -54611,4 +54736,71 @@ components:
             ends or their rides on {name} are used." Counts only, never rider ids. GET /admin/rider-groups/{groupId} only
             (RiderGroupDetail.heldByPromotions: always present there, [] when the group is no promotion''s audience or no
             member is held); the list GET does not include it.'
+      additionalProperties: false
+    CardPaymentsSettings:
+      type: object
+      description: 'v0.18.223 (contract.json#cardPayments): RiderAppConfig.cardPayments and DriverAppConfig.cardPayments {
+        on, holdPercent } of the zone, else the country standard, else configDefaults (on false, holdPercent 20). Admin ›
+        Payments › Card & Apple Pay, per country standard and per zone: a switch (default OFF) and ''Hold extra %'' (integer
+        0-100, default 20, editable). Turning it on asks to confirm and is audited (settings.publish). Countries in cashOnlyCountries
+        never turn on: the admin shows the switch locked and the server refuses on true with 400 card_payments_cash_only.
+        card and apple_pay are listed in paymentOptions as available only when the zone''s cardPayments.on is true AND the
+        admin turned the method on in paymentMethods AND the server takes it; otherwise they are not listed (never shown greyed
+        while cardPayments.on is false). Cash (pay in car) is always listed. The server is the only one that decides; the
+        apps read paymentOptions and cardPayments.'
+      properties:
+        'on':
+          type: boolean
+          description: Card + Apple Pay offered in this zone. Default OFF.
+          default: false
+        holdPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 20
+          description: Extra % held on the card at booking above the price (hold = ceil(price x (100 + holdPercent) / 100)).
+      additionalProperties: false
+    DriverPayoutAccount:
+      type: object
+      description: 'v0.18.223 (contract.json#cardPayments): Stripe Connect Express, separate charges and transfers: Movera
+        charges the rider; weekly the server transfers to each driver with an active account the sum of his card rides (fare
+        minus commission, minus any cash commission he owes, drivers.owes). Movera pays the Stripe fee (never taken from the
+        driver). No account or not yet active: the amount is kept in heldBalance and paid in the first weekly payout after
+        the account is active.'
+      required:
+      - status
+      - heldBalance
+      - nextPayoutAt
+      properties:
+        status:
+          type: string
+          enum:
+          - none
+          - pending
+          - active
+          description: none = no bank added; pending = Stripe onboarding not finished; active = payouts are sent.
+        heldBalance:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Card-ride money kept for the driver until his account is active (paid in full in the first weekly payout
+            after).
+        nextPayoutAt:
+          oneOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+          description: Next weekly payout; null while status is not active.
+      additionalProperties: false
+    DriverPayoutOnboardingLink:
+      type: object
+      description: 'v0.18.223 (contract.json#cardPayments): the driver adds his bank on Stripe''s own pages.'
+      required:
+      - url
+      - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Stripe Connect Express onboarding link; open in the browser. Short-lived, ask again when expired.
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
       additionalProperties: false

@@ -1282,6 +1282,10 @@
   "crashReports": {
     "on": true
   },
+  "cardPayments": {
+    "on": false,
+    "holdPercent": 20
+  },
   "sourceRevisions": {
     "dispatch": 1,
     "pricing": 1,

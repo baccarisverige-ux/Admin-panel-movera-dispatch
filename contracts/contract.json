@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.220",
+  "version": "0.18.223",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -4459,7 +4459,11 @@
     "staleFixMaxMinutes": 20,
     "oldPositionSeconds": 8,
     "silentExcludeSeconds": 35,
-    "silentPushSeconds": 75
+    "silentPushSeconds": 75,
+    "cardPayments": {
+      "on": false,
+      "holdPercent": 20
+    }
   },
   "realtime": {
     "envelope": [
@@ -13578,7 +13582,10 @@
         "Network error: connection",
         "Network error: tls",
         "Network error: server",
-        "Network error: other"
+        "Network error: other",
+        "Network errors held in background: 1-9",
+        "Network errors held in background: 10-99",
+        "Network errors held in background: 100+"
       ],
       "exceptionType": "an identifier ([A-Za-z_$][\\w$.<>]{0,80}), else Error",
       "frames": "filename, abs_path, function, module, package (query and fragment cut; else [frame]), lineno, colno, in_app; at most 60 frames; never vars, context_line, pre_context or post_context; file names and line numbers are never redacted",
@@ -13647,7 +13654,30 @@
       "event": "One Sentry message event, message = the kind's fixed text (allow.messages), level warning, with ONE breadcrumb category http { method, status_code (when there was an answer), url as the route template of the existing allowlist (no host, query or fragment, ids as :x) } sent just before it. Never the full URL, ids, query parameters, headers, request or response bodies, or the error text.",
       "rateLimit": "Client side, per app run: at most 1 event per kind per 5 minutes and at most 10 network-error events per hour; everything over the limit is dropped (not queued).",
       "sendsOnly": "Only while Sentry is started for that app AND the switch answered netErrors true; the answer off or netErrors false stops it at once.",
-      "permission": "v0.18.203 (owner 2026-12-05): changing \"Send network errors\" is super only. PUT /admin/sentry/settings with a netErrors value that differs from the stored one answers 403 forbidden reason super_only for any other role (settings.publish alone is not enough), and nothing in that request is saved (apps and keepDays in the same body neither); a netErrors value equal to the stored one is accepted (no change). The app switches (apps) and keepDays keep settings.publish. The admin panel shows the switch disabled for any role but super and, under it, the texts.adminSentryNetErrorsHelp text."
+      "permission": "v0.18.203 (owner 2026-12-05): changing \"Send network errors\" is super only. PUT /admin/sentry/settings with a netErrors value that differs from the stored one answers 403 forbidden reason super_only for any other role (settings.publish alone is not enough), and nothing in that request is saved (apps and keepDays in the same body neither); a netErrors value equal to the stored one is accepted (no change). The app switches (apps) and keepDays keep settings.publish. The admin panel shows the switch disabled for any role but super and, under it, the texts.adminSentryNetErrorsHelp text.",
+      "held": {
+        "since": "0.18.221",
+        "note": "v0.18.221 (NETERR-HELD; review 2026-12-12 of driver PR Movera-driver-app#754 @0af2628, the locked-iPhone 401 storm; Sentry MOVERA-DRIVER-1: 63 events from one phone; Rule 0; X-Api-Version stays `0.5`; additive; no migration): network failures with no answer while the app is not on screen are held and summarised, not sent one by one. iOS cuts or suspends a backgrounded app's sockets: that is expected, not a fault.",
+        "scope": "Applies to the DRIVER app now (lib/core/logging/sentry_extras.dart, sentry_allow.dart). The rider app MAY adopt the same rule later with the same texts; no rider change is required by this version. The admin panel is a web app and is not affected.",
+        "holdKinds": [
+          "connection",
+          "timeout"
+        ],
+        "rule": "A handled network failure with NO answer (kind connection or timeout, netErrors.kindRule) that happens while the app is not on screen (Flutter lifecycle not resumed; no binding or no state yet counts as on screen) is NOT sent as an event: it is counted (\"held\"), and the app keeps the method and route template of the last held call. Failures WITH an answer (kind server, HTTP 5xx) and the other kinds (tls, other), and every failure while the app is on screen, are sent exactly as before (event, rateLimit).",
+        "summary": "When the app is next on screen (resume), or right before the next network-error event the app sends while on screen, it sends ONE Sentry message event for all held failures: message = the bucket's fixed text (messages), level warning, with ONE breadcrumb category http { method, url as the route template of the last held call } and no status_code (there was no answer). Then the count starts again from 0. Nothing else is added to the event (no count, no age, no ids).",
+        "messages": {
+          "1-9": "Network errors held in background: 1-9",
+          "10-99": "Network errors held in background: 10-99",
+          "100+": "Network errors held in background: 100+"
+        },
+        "buckets": "count 1-9 -> \"1-9\", 10-99 -> \"10-99\", 100 or more -> \"100+\". A count of 0 sends nothing.",
+        "rateLimit": "The summary counts inside netErrors.rateLimit with its own kind \"held\": at most 1 summary per 5 minutes, and it is one of the at most 10 network-error events per hour. Over the limit the summary is NOT dropped: the count keeps growing and is sent at the next chance (next resume or next network-error event in front) when the limit allows. This is the one exception to \"everything over the limit is dropped\".",
+        "bugLog": "The exact count and the age (ms since the first held failure) go only to the app's own bug log (net.error result=held_background count ms), never to Sentry.",
+        "sendsOnly": "The same as netErrors.sendsOnly: only while Sentry is started for the app and the switch answered netErrors true. With the switch off nothing is held or sent (the bug log still records).",
+        "server": "The server relay keeps a Sentry issue title only when it is an allow.messages text (sentry.allow.relay). movera-server keeps its own copy of that list (src/telemetry/sentryAllow.ts ALLOWED_MESSAGES), so it must add the three texts; until then the admin Sentry tab shows these issues as \"[message removed]\" (nothing unsafe is shown). No other server change.",
+        "admin": "No admin change: the panel shows the titles the server relays; its own allowlist (sentryAllow.ts) only covers the panel's own events.",
+        "rider": "No rider change now. If the rider app adopts the rule, its sentry_allow.dart must carry the same three texts."
+      }
     },
     "dsnCheck": "Release workflows (rider and driver ios-testflight.yml, every Android or web release workflow that passes SENTRY_DSN, the admin production build with VITE_SENTRY_DSN) trim the secret (spaces, tabs and line breaks) and FAIL the build unless it matches ^https://[0-9a-f]{32}@o[0-9]+\\.ingest\\.(de\\.)?sentry\\.io/[0-9]+$ ; an empty DSN fails a release build. Non-release builds (pull-request and test builds) may leave it empty; a non-empty one must still match. The DSN is never printed.",
     "texts": {
@@ -15027,5 +15057,33 @@
     "driverApp": "No change needed now: the push opens the app's Home (the existing deep link); an opened app sends positions again and the driver is back at once. Android keep-alive and the iPhone wake-up are later steps.",
     "riderApp": "No change.",
     "cases": "fixtures/silent_while_online.json"
+  },
+  "cardPayments": {
+    "since": "0.18.223",
+    "note": "v0.18.223 (CARD-APPLEPAY, owner 2026-12-14 \"I want Stripe and Apple Pay works for everything, all payments, normal payment. The rider can pay by card, by Apple Pay, anytime.\" and Fable answers Q1-Q9, Rules decisions/session-2026-12-08-answers.md 2026-12-14, audits/payments/FABLE-CARD-APPLEPAY-2026-12-14.md; changes Rule D: card + Apple Pay are IN the launch next to pay in car; Rule 0; X-Api-Version stays 0.5; additive, optional; server migration later (after PICKUP-CIRCLE-300); openapi part 2310; follows v0.18.222 (PICKUP-CIRCLE-300, unmerged)). Ride fares are paid by card or Apple Pay through Stripe, next to pay in car, per zone. Off by default in every zone. Stripe TEST mode only until the owner connects the real Stripe account at the end (stripeFees.keys rules stand: never live keys on staging).",
+    "zoneSwitch": "RiderAppConfig.cardPayments and DriverAppConfig.cardPayments { on, holdPercent } of the zone, else the country standard, else configDefaults (on false, holdPercent 20). Admin › Payments › Card & Apple Pay, per country standard and per zone: a switch (default OFF) and 'Hold extra %' (integer 0-100, default 20, editable). Turning it on asks to confirm and is audited (settings.publish). Countries in cashOnlyCountries never turn on: the admin shows the switch locked and the server refuses on true with 400 card_payments_cash_only.",
+    "cashOnlyCountries": [
+      "TN"
+    ],
+    "defaults": {
+      "on": false,
+      "holdPercent": 20,
+      "holdPercentMin": 0,
+      "holdPercentMax": 100
+    },
+    "served": "card and apple_pay are listed in paymentOptions as available only when the zone's cardPayments.on is true AND the admin turned the method on in paymentMethods AND the server takes it; otherwise they are not listed (never shown greyed while cardPayments.on is false). Cash (pay in car) is always listed. The server is the only one that decides; the apps read paymentOptions and cardPayments.",
+    "hold": "At booking (now and booked rides alike) the server places a Stripe manual-capture hold of holdAmount = ceil(price × (100 + holdPercent) / 100) in minor units on the rider's chosen card or Apple Pay (PaymentIntent capture_method manual). Trip.paymentStatus held. A booked ride is held at booking; a hold that would expire before the ride is renewed by the server. A hold refused at booking = POST /trips 402 payment_declined, nothing is booked, the rider can pick another method.",
+    "capture": "At finish the server captures the final price. Final ≤ holdAmount: capture final, the rest is released. Final > holdAmount: capture the hold and charge the difference on the same card off-session; if that fails, the difference is a debt. Cancel or no-show: capture only the owed fee (0 = cancel the hold). Trip.paymentStatus captured | released | debt.",
+    "debt": "If the card declines after the ride the rider owes the amount (debtModel) but is NOT blocked: she can still book. The server retries the card automatically (after 1 h, 24 h, 72 h) and otherwise adds the owed amount to her next payment (card: captured with the next ride; pay in car: completePreview.cashDueSplit as today). The rider app shows a notice with 'Pay now' (another card) and 'Later'.",
+    "riderApp": "No new screen design (owner 2026-12-14). The EXISTING Payment tab is used: Payment defaults › Select default payment; Payment methods › Add payment method. Add payment method opens a list: Apple Pay, Add new card. Add new card opens Stripe's own PaymentSheet card form (card number, MM/YY, CVC, scan card, save card) with Stripe Link kept ON. Saved cards: yes (SavedPaymentMethod). On an iPhone that can pay with Apple Pay, Apple Pay is shown and is the DEFAULT. Without Apple Pay: two choices, pay in car or add card; pay in car is the default until a card is added. Only methods in paymentOptions are shown.",
+    "driverApp": "On a trip whose paymentMethod is card or apple_pay the driver sees 'Paid by card – collect nothing' (cashToCollect 0, finish rules as v0.18.99) on the collect sheet, the finished ride and the ride list. A driver without a payout account still gets card rides: his share is kept (heldBalance) and everything kept is paid out when he adds his bank. Money › Bank shows 'Add bank to get paid' (GET /driver/payout-account, POST /driver/payout-account/onboarding-link opens Stripe Connect Express onboarding in the browser).",
+    "payout": "Stripe Connect Express, separate charges and transfers: Movera charges the rider; weekly the server transfers to each driver with an active account the sum of his card rides (fare minus commission, minus any cash commission he owes, drivers.owes). Movera pays the Stripe fee (never taken from the driver). No account or not yet active: the amount is kept in heldBalance and paid in the first weekly payout after the account is active.",
+    "refunds": "Admin only (existing refund flow); a card refund reverses the driver transfer of that ride.",
+    "testMode": "Built and tested with Stripe test keys only (sk_test_ / pk_test_). Live keys, Connect platform approval, Apple merchant id + certificate, DPA, lawyer, Radar and VAT (O6) are owner steps at the end.",
+    "errors": {
+      "card_payments_cash_only": "400: cardPayments.on true in a cash-only country",
+      "payment_declined": "402: the hold at booking was refused",
+      "payout_onboarding_unavailable": "503: Stripe is not configured on this server"
+    }
   }
 }

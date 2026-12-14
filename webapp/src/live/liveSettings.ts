@@ -1,6 +1,7 @@
 import { LIVE_ETA_LABEL, livePickupEtaServerError } from "../dispatch/rules/livePickupEta.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
+import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
 /**
  * The demo's Pricing, Dispatch, Settings and Tips & limits against the Movera server (contract v0.8.0 settings flow).
  * Reading a slice loads the server's drafts of every zone and of each country's Standard into the demo store;
@@ -726,6 +727,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (JSON.stringify(searchingSheetOf(next.searchingSheet)) !== JSON.stringify(searchingSheetOf(was.searchingSheet))) throw new Error("Searching sheet cards could not be read from the server for this zone. Reload the page and try again.");
       // v0.18.200: the same for the busy pill setting (rider document).
       if (JSON.stringify(busyLabelOf(next.busyLabel)) !== JSON.stringify(busyLabelOf(was.busyLabel))) throw new Error("Busy on Choose your ride could not be read from the server for this zone. Reload the page and try again.");
+      // v0.18.223: the same for Card & Apple Pay (rider document): a zone switched off can never come back on by itself.
+      if (JSON.stringify(cardPaymentsOf(next.cardPayments)) !== JSON.stringify(cardPaymentsOf(was.cardPayments))) throw new Error("Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.");
     }
     slices.set(DISPATCH_KEY, book);
     const state = stateWith({ dispatch: book });
