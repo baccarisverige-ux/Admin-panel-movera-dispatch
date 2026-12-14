@@ -29,3 +29,40 @@ _TP = PATHS["/trips"]["post"]
 _TP["description"] = (_TP.get("description", "") + " " + _V223 + _CP["hold"] + " " + _CP["replaces"] + " " + _CP["debtNoBlock"]).strip()
 _PS = S["TripProjection"]["properties"]["paymentStatus"]
 _PS["description"] = (_PS.get("description", "") + " " + _V223 + _CP["capture"] + " " + _CP["debt"]).strip()
+
+# Fable review (rebased on v0.18.222): 3-D Secure, 402 reasons, status, saved cards, card debts.
+_TP["description"] += " " + _V223 + _CP["errorsHttp"] + " " + _CP["status"] + " " + _CP["savedCards"]
+_TP["responses"]["402"] = {"description": _V223 + "payment_declined | payment_action_required (code conflict; decide by reason). " + _CP["errorsHttp"],
+                           "headers": HDR_REQ, "content": {"application/json": {"schema": ref("Error")}}}
+S["PaymentStatus"]["description"] = (S["PaymentStatus"].get("description", "") + " " + _V223 + _CP["status"]).strip()
+S["SavedCard"] = obj(OrderedDict([
+    ("paymentMethodId", s("Stripe PaymentMethod id (pm_...).", minLength=1, maxLength=255)),
+    ("brand", s("visa, mastercard, amex, ...")),
+    ("last4", s(pattern="^[0-9]{4}$")),
+    ("expMonth", i(minimum=1, maximum=12)), ("expYear", i(minimum=2000)),
+    ("createdAt", ref("Timestamp")),
+]), ["paymentMethodId", "brand", "last4", "expMonth", "expYear", "createdAt"], _V223 + _CP["savedCards"], addl=False)
+S["SavedCardList"] = obj({"cards": arr(ref("SavedCard"))}, ["cards"], _V223 + "active cards only; a deleted card is kept on the server but not listed.", addl=False)
+S["CardSetupIntent"] = obj(OrderedDict([
+    ("setupIntentId", s(minLength=1)), ("clientSecret", s(minLength=1)), ("customerId", s(minLength=1)), ("ephemeralKey", s(minLength=1)),
+]), ["setupIntentId", "clientSecret", "customerId", "ephemeralKey"], _V223 + "for Stripe's PaymentSheet in setup mode (Link ON).", addl=False)
+S["SaveCardRequest"] = obj({"paymentMethodId": s("The confirmed pm_ from the PaymentSheet.", minLength=1, maxLength=255)}, ["paymentMethodId"], _V223 + "save a confirmed card.", addl=False)
+S["CardDebt"] = obj(OrderedDict([
+    ("amount", money("What is owed (minor units, > 0).")),
+    ("tripId", ref("Id")),
+    ("status", s("open = automatic retries (1 h, 24 h, 72 h) running; next_payment = taken with the next card ride.", enum=["open", "next_payment"])),
+    ("createdAt", ref("Timestamp")),
+    ("nextRetryAt", {"oneOf": [ref("Timestamp"), {"type": "null"}], "description": "null when next_payment."}),
+]), ["amount", "tripId", "status", "createdAt", "nextRetryAt"], _V223 + _CP["debt"] + " " + _CP["debtNoBlock"], addl=False)
+S["CardDebtList"] = obj({"debts": arr(ref("CardDebt"))}, ["debts"], _V223 + _CP["cardDebts"], addl=False)
+op("post", "/rider/cards/setup-intent", "createRiderCardSetupIntent", "Start adding a card (Stripe PaymentSheet, setup mode)", ["rider"], "Rider · Payments",
+   ok=(200, "CardSetupIntent"), mutation=True, desc=_V223 + _CP["savedCards"])
+op("post", "/rider/cards", "saveRiderCard", "Save a confirmed card", ["rider"], "Rider · Payments",
+   body="SaveCardRequest", ok=(201, "SavedCard"), mutation=True, desc=_V223 + _CP["savedCards"])
+op("get", "/rider/cards", "listRiderCards", "The rider's saved cards", ["rider"], "Rider · Payments",
+   ok=(200, "SavedCardList"), read_only=True, desc=_V223 + _CP["savedCards"])
+op("delete", "/rider/cards/{paymentMethodId}", "removeRiderCard", "Remove a saved card (the row is kept)", ["rider"], "Rider · Payments",
+   params=[{"name": "paymentMethodId", "in": "path", "required": True, "schema": s(minLength=1, maxLength=255), "description": "Stripe PaymentMethod id (pm_...)."}], ok=(204, None), mutation=True, desc=_V223 + _CP["savedCards"])
+op("get", "/rider/card-debts", "listRiderCardDebts", "The rider's open card debts", ["rider"], "Rider · Payments",
+   ok=(200, "CardDebtList"), read_only=True, desc=_V223 + _CP["cardDebts"] + " " + _CP["debtNoBlock"])
+S["DriverPayoutAccount"]["description"] += " " + _CP["refunds"]
