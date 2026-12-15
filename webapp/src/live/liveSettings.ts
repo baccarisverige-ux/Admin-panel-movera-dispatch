@@ -1026,23 +1026,49 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // value its riders get, so it never turns card on and the two documents always agree.
     const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])].filter((key) => key !== "cardPayments");
     const zones = copyTargets(sourceId).filter((id) => !unknownZones.has(id));
+    const skipped: string[] = [];
     for (const id of zones) {
       const current = await draft("driver_app_config", id, true);
-      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...source.document, zoneId: id }), await riderCardOf(id));
+      if (unknownZones.has(id)) continue; // a zone the server does not have is not written (as copyTargets' filter)
+      // Fable 2 follow-up E2: the riders' card value could not be read: the zone is skipped and named, never given the
+      // Standard's card value in its place (that could turn card on for its drivers while its riders have it off).
+      const riderCard = await riderCardOf(id);
+      if (!riderCard) {
+        skipped.push(zoneById(id)?.name ?? id);
+        continue;
+      }
+      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...source.document, zoneId: id }), riderCard);
       await savePublishLive(http, "driver_app_config", id, current ? { ...current, usesStandard: false } : null, document, current ? await liveDocumentOf(http, "driver_app_config", id) : null);
       drafts.delete(key("driver_app_config", id));
       unpublishedMarks.set("driver_app_config", id, []);
       standardMarks.set("driver_app_config", id, false);
     }
-    return "Copied to every zone and published to their drivers.";
+    const done = tr("Copied to every zone and published to their drivers.");
+    return skipped.length ? `${done} ${tr("Not copied to {0}: its rider settings could not be read. Try again.", [skipped.join(", ")])}` : done;
   }
 
-  /** The zone's riders' cardPayments document value (its own rider document, else its Standard's); null = not read. */
+  /**
+   * The zone's riders' cardPayments document value (its own rider document, else its Standard's); null = not read.
+   * E2: a failed read of the zone's own rider document is null (never the Standard's value in its place).
+   */
   async function riderCardOf(zoneId: string): Promise<{ value: unknown } | null> {
     const country = marketOfZone(zoneId)?.id;
-    const own = await draft("rider_app_config", zoneId, true).catch(() => null);
-    const served = own && !own.usesStandard ? own : country ? await draft("rider_app_config", standardKey(country), true).catch(() => null) : null;
-    return served ? { value: served.document["cardPayments"] } : null;
+    try {
+      const own = await draft("rider_app_config", zoneId, true);
+      if (unknownZones.has(zoneId)) return null;
+      const served = own && !own.usesStandard ? own : country ? await draft("rider_app_config", standardKey(country), true) : null;
+      return served ? { value: served.document["cardPayments"] } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** E1: the scope's newest PUBLISHED document (History, limit 1; a zone or a country's Standard); null = none. Throws when unreadable. */
+  async function publishedDocumentOf(doc: ConfigDocName, id: string): Promise<Doc | null> {
+    const standardOf = countryOfStandard(id);
+    const scope = standardOf ? `country=${standardOf}` : `zoneId=${encodeURIComponent(id)}`;
+    const page = await http.json<{ items?: HistoryEntry[] }>(`/admin/config/${doc}/history?${scope}&limit=1`);
+    return page.items?.[0]?.document ?? null;
   }
 
   async function backToStandard(zoneId: string, docs: readonly ConfigDocName[]): Promise<string> {
@@ -1053,8 +1079,13 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     for (const doc of (["rider_app_config", "driver_app_config"] as const).filter((name) => docs.includes(name))) {
       const own = await draft(doc, zoneId, true);
       if (!own || own.usesStandard || !country) continue;
-      const standard = await draft(doc, standardKey(country), true);
-      changes.push({ before: own.document["cardPayments"], after: standard?.document["cardPayments"] });
+      // E1: what riders are served (the live documents), never a draft: an unpublished draft is what nobody gets.
+      const [zoneLive, standardLive] = await Promise.all([publishedDocumentOf(doc, zoneId), publishedDocumentOf(doc, standardKey(country))]).catch((error: unknown) => {
+        throw new Error(tr("Not changed: the published settings could not be read. Try again."), { cause: error });
+      });
+      const after = standardLive?.["cardPayments"];
+      // A zone that never published its own document serves the Standard: going back changes nothing for its riders.
+      changes.push({ before: zoneLive ? zoneLive["cardPayments"] : after, after });
     }
     if (!confirmCardChanges(changes, country, tr(CARD_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
     for (const doc of docs) {

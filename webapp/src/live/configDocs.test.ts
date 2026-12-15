@@ -404,6 +404,10 @@ test("G3-D8: Copy to all zones copies the driver app settings to every zone of t
     "driver_app_config:Z001": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z001", { offers: { source: true }, features: { wallet: false } }) },
     "driver_app_config:Z002": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z002") },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("Z003") },
+    // E2: each zone's riders' document is read for its card value (a zone whose riders cannot be read is skipped).
+    "rider_app_config:Z002": { version: 2, liveVersion: 1, usesStandard: false, document: { ...sample("rider_app_config"), zoneId: "Z002" } },
+    "rider_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: { ...sample("rider_app_config"), zoneId: "" } },
+    "rider_app_config:standard-SE": { version: 1, liveVersion: 1, document: { ...sample("rider_app_config"), zoneId: "" } },
   });
   const settings = createLiveSettings(server.http, () => "2026-10-30T10:00:00Z");
   assert.ok(live.copyTargets("Z001").includes("Z002") && !live.copyTargets("Z001").includes("Z001") && !live.copyTargets("Z001").includes("FR-PC"));

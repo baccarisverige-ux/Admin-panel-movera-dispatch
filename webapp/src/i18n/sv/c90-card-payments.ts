@@ -18,4 +18,7 @@ export const svC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "Vad resenären kan betala med, och vilket språk varje app startar på. Betala i bilen (kontant), kort, Apple Pay och Google Pay; avmarkera ett för att stänga av det i det landet. Plånboken finns kvar: ett saldo per valuta, används först (Funktioner › Plånbok).",
   // Fable 2 follow-up A: Go back to Standard declined at the card question.
   "Not changed: the zone keeps its own settings.": "Inget ändrades: zonen behåller sina egna inställningar.",
+  // Fable 2 follow-up E: Go back to Standard reads the live documents; Copy to all zones names a skipped zone.
+  "Not changed: the published settings could not be read. Try again.": "Inget ändrades: de publicerade inställningarna kunde inte läsas. Försök igen.",
+  "Not copied to {0}: its rider settings could not be read. Try again.": "Inte kopierat till {0}: zonens resenärsinställningar kunde inte läsas. Försök igen.",
 };

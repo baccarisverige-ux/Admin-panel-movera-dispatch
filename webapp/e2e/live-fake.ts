@@ -926,10 +926,12 @@ export async function fakeSettings(page: Page) {
     sent.push({ method: request.method(), path: url.pathname + url.search, body });
     const scope = (q: { zoneId?: unknown; country?: unknown }) => (q.zoneId ? String(q.zoneId) : `standard-${String(q.country)}`);
     if (request.method() === "GET" && action === "history") {
-      // G3: History is per zone; its newest row is what the apps have (live). A Standard has no history read.
-      const zone = url.searchParams.get("zoneId") ?? "";
+      // G3: History is per zone; its newest row is what the apps have (live). v0.18.118 (configDocs.scope): a country's
+      // Standard has a history too, read with ?country= (Go back to Standard compares the live documents, E1).
+      const country = url.searchParams.get("country");
+      const zone = url.searchParams.get("zoneId") ?? (country ? `standard-${country}` : "");
       const entry = docs.get(`${doc}:${zone}`);
-      if (zone.startsWith("standard-")) return configJson(route, 404, { code: "not_found", message: "No such zone.", requestId: "r-404", retryable: false, reason: "zone_not_found" });
+      if (!country && zone.startsWith("standard-")) return configJson(route, 404, { code: "not_found", message: "No such zone.", requestId: "r-404", retryable: false, reason: "zone_not_found" });
       if (entry?.staleHistory) return configJson(route, 200, { items: [{ version: 9, publishedAt: "2026-10-20T10:00:00Z", publishedBy: "seed", action: "publish", document: entry.staleHistory }], nextCursor: null });
       return configJson(route, 200, { items: entry && entry.liveVersion > 0 && !entry.usesStandard ? [{ version: entry.liveVersion, publishedAt: "2026-10-25T23:13:11Z", publishedBy: "seed", action: "publish", document: entry.live ?? entry.document }] : [], nextCursor: null });
     }
