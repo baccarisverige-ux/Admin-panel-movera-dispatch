@@ -65,4 +65,12 @@ export const svC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "only where Card & Apple Pay is on in the zone": "bara där Kort och Apple Pay är på i zonen",
   // Fable security C1 (contract.json#cardPayments.refundDestinationCard): a refund row with destination card.
   "Back to card": "Tillbaka till kortet",
+  // Fable security H1 (contract.json#cardPayments.transferRefused): Mark as paid of a refused transfer, its alert.
+  "Why mark it paid? (how it was paid)": "Varför markeras den som betald? (hur den betalades)",
+  "Write {0} to {1} characters.": "Skriv {0} till {1} tecken.",
+  "Stripe refused the transfer of this payout. Write how it was paid to mark it paid.": "Stripe nekade överföringen av den här utbetalningen. Skriv hur den betalades för att markera den som betald.",
+  "This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.": "Den här utbetalningen betalas med kortöverföringen (Stripe). Den kan markeras som betald för hand bara när Stripe har nekat överföringen.",
+  "Stripe refused the transfer to the driver: payout {0}": "Stripe nekade överföringen till föraren: utbetalning {0}",
+  "Stripe refused the release of a held share: payout {0}, trip {1}": "Stripe nekade utbetalningen av en innehållen del: utbetalning {0}, resa {1}",
+  "Open payout": "Öppna utbetalningen",
 };

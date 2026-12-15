@@ -21,6 +21,9 @@ import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLin
 import { payoutShown, heldLine, type PayoutAdjustment, type PayoutBreakdown } from "./payoutAdjustments";
 import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from "./payoutRunGuard";
 import { RefundToSendItem, type RefundToSend } from "./RefundToSendItem";
+import { CARD_MONEY_KEY } from "./LiveCardMoney";
+import { loadCardMoney } from "./cardMoney";
+import { PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, needsPaidReason, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -94,10 +97,17 @@ export function LivePayouts() {
   const payouts = useQuery({ queryKey: ["live", "payouts", zoneQuery], queryFn: () => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as Page<LivePayout>) : readUncounted<Page<LivePayout>>(client, `/admin/payouts?limit=100${zoneQuery ? `&${zoneQuery}` : ""}`)) });
   const refunds = useQuery({ queryKey: ["live", "refund-payouts"], queryFn: () => client.json<Page<RefundToSend>>("/admin/refunds/payouts?payoutStatus=pending") });
   const drivers = useQuery({ queryKey: ["live", "payout-drivers"], queryFn: () => readUncounted<Page<Driver>>(client, "/admin/drivers?limit=200") });
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Fable security H1: the open card alerts say which payouts Stripe refused (the same read as Payments › card money).
+  const cardMoney = useQuery({ queryKey: CARD_MONEY_KEY, enabled: can("finance.read"), retry: false, queryFn: () => loadCardMoney(client) });
+  // ?payout=<id> (a transfer_refused card alert's link) picks that payout.
+  const [selectedId, setSelectedId] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("payout")));
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // Fable security H1: payouts the server answered 400 reason_required for, and the reason typed (how it was paid).
+  const [reasonAsked, setReasonAsked] = useState<ReadonlySet<string>>(() => new Set());
+  const [paidReason, setPaidReason] = useState("");
+  const [paidError, setPaidError] = useState<unknown>(null);
   const [form, setForm] = useState({ driverId: "", from: "", to: "", note: "" });
   // BQ-V38 (owner 105 "Refresh, approve again"): the server's fresh card of a run whose Approve was refused (run_changed).
   const [freshCards, setFreshCards] = useState<Record<string, PayoutRunCard>>({});
@@ -125,6 +135,27 @@ export function LivePayouts() {
       refresh();
     } catch (failure) {
       setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const refusedIds = refusedPayoutIds(cardMoney.data?.alerts);
+  const needsReason = selected ? reasonAsked.has(selected.payoutId) || refusedIds.has(selected.payoutId) : false;
+  const reasonIssue = needsReason ? paidReasonIssue(paidReason) : null;
+  async function markPaid(payoutId: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setPaidError(null);
+    try {
+      await postPayoutPaid(client, payoutId, needsReason ? paidReason : null);
+      setNotice(tr("Payout marked as paid."));
+      setPaidReason("");
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: CARD_MONEY_KEY });
+    } catch (failure) {
+      if (needsPaidReason(failure)) setReasonAsked((all) => new Set(all).add(payoutId));
+      setPaidError(failure);
     } finally {
       setBusy(false);
     }
@@ -168,7 +199,7 @@ export function LivePayouts() {
             <thead><tr><th scope="col">{tr("Period")}</th><th scope="col">{tr("Driver")}</th><th scope="col">{tr("Trips")}</th><th scope="col">{tr("Amount")}</th><th scope="col">{tr("Status")}</th><th scope="col">{tr("Made by")}</th></tr></thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.payoutId} className={item.payoutId === selected?.payoutId ? "selected" : undefined} onClick={() => setSelectedId(item.payoutId)} data-payout={item.payoutId}>
+                <tr key={item.payoutId} className={item.payoutId === selected?.payoutId ? "selected" : undefined} onClick={() => { if (item.payoutId !== selected?.payoutId) { setPaidReason(""); setPaidError(null); } setSelectedId(item.payoutId); }} data-payout={item.payoutId}>
                   <td>{day(item.periodStart)} – {day(item.periodEnd)}</td>
                   <td>{item.driverName ?? item.driverId}</td>
                   <td>{item.tripCount}</td>
@@ -206,7 +237,16 @@ export function LivePayouts() {
           <LivePayoutParts payout={selected} />
           <p className="op-help">{selected.status === "paid" ? tr("Paid {0}.", [selected.paidAt ? day(selected.paidAt) : ""]) : tr("Not paid yet.")} {selected.note ?? ""}</p>
           <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
-          <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval"} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void run(() => client.post(`/admin/payouts/${encodeURIComponent(selected.payoutId)}/paid`, {}), tr("Payout marked as paid."))}>{tr("Mark as paid")}</button>
+          {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
+              required reason (5-500 characters, how it was paid); every other payout's Mark as paid sends {} as before. */}
+          {needsReason && selected.status !== "paid" ? (
+            <label className="po-paid-reason" data-testid="payout-paid-reason">{tr(PAID_REASON_LABEL)}
+              <textarea aria-label={tr(PAID_REASON_LABEL)} required minLength={5} maxLength={PAID_REASON_MAX} rows={2} value={paidReason} onChange={(event) => setPaidReason(event.target.value)} />
+              {reasonIssue ? <small className="op-help">{reasonIssue}</small> : null}
+            </label>
+          ) : null}
+          {paidError ? <p className="state-line live-error" role="alert" data-testid="payout-paid-error">{markPaidErrorText(paidError)}</p> : null}
+          <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button>
         </article>
       ) : null}
 

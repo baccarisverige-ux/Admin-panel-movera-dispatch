@@ -248,6 +248,8 @@ export function errorText(error: unknown): string {
   if (error.reason === "pin_not_now") return tr("The PIN can only be checked while the driver is at the pickup.");
   if (error.reason === "pin_blocked") return tr("Too many wrong codes: the PIN is blocked until an admin unlocks it.");
   if (error.reason === "reason_required") return tr("Write a reason.");
+  // Fable security H1 (contract.json#cardPayments.transferRefused): a payout Stripe pays by card transfer, not refused.
+  if (error.status === 409 && error.reason === "paid_by_card_transfer") return tr("This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.");
   // Driver payouts (Fable 2 follow-up D): the same type, amount, reason and trip is already waiting for the next payout.
   if (error.status === 409 && error.reason === "duplicate_adjustment") return tr("This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.");
   // v0.18.29 A2 (fix job 0) (contract.json#walletCredit): Add money to wallet.

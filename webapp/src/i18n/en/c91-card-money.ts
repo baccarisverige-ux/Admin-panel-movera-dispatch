@@ -63,4 +63,12 @@ export const enC91CardMoney = {
   "only where Card & Apple Pay is on in the zone": "only where Card & Apple Pay is on in the zone",
   // Fable security C1 (contract.json#cardPayments.refundDestinationCard): a refund row with destination card.
   "Back to card": "Back to card",
+  // Fable security H1 (contract.json#cardPayments.transferRefused): Mark as paid of a refused transfer, its alert.
+  "Why mark it paid? (how it was paid)": "Why mark it paid? (how it was paid)",
+  "Write {0} to {1} characters.": "Write {0} to {1} characters.",
+  "Stripe refused the transfer of this payout. Write how it was paid to mark it paid.": "Stripe refused the transfer of this payout. Write how it was paid to mark it paid.",
+  "This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.": "This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.",
+  "Stripe refused the transfer to the driver: payout {0}": "Stripe refused the transfer to the driver: payout {0}",
+  "Stripe refused the release of a held share: payout {0}, trip {1}": "Stripe refused the release of a held share: payout {0}, trip {1}",
+  "Open payout": "Open payout",
 } as const;

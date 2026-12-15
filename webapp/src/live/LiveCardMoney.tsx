@@ -6,6 +6,7 @@ import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
+import { cardAlertTitle, transferRefusedOf } from "./transferRefused";
 import { ACCOUNT_STATUS_LABEL, CARD_REFUND_RULE, DEBT_STATUS_LABEL, HELD_OUTCOME_LABEL, HELD_REASON_LABEL, LOST_DISPUTE_RULE, closeCardAlert, loadCardMoney, type CardAlert, type CardMoneyOverview } from "./cardMoney";
 
 /**
@@ -173,7 +174,9 @@ function Alerts({ alerts }: { alerts: readonly CardAlert[] }) {
         <ul className="pm-list" aria-label={tr("Card alerts")}>
           {alerts.map((a) => (
             <li key={a.alertKey} data-testid="card-alert">
-              <b>{a.title}</b>{a.detail ? <> · {a.detail}</> : null} · {when(a.createdAt)}
+              {/* Fable security H1: a transfer_refused alert names its payout and links to it (Mark as paid with a reason). */}
+              <b>{cardAlertTitle(a)}</b>{a.detail ? <> · {a.detail}</> : null} · {when(a.createdAt)}
+              {transferRefusedOf(a.alertKey) ? <> · <Link to={`/payouts?payout=${encodeURIComponent(transferRefusedOf(a.alertKey)!.payoutId)}`} data-testid="card-alert-payout">{tr("Open payout")}</Link></> : null}
               {a.tripId ? <> · {tr("Trip")} {tripLink(a.tripId)}</> : null}
               {a.driverId ? <> · {tr("Driver")} {driverLink(a.driverId)}</> : null}
               {a.closedAt ? <> · {tr("Closed {0}", [when(a.closedAt)])}</> : canEdit ? (

@@ -65,4 +65,12 @@ export const frC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "only where Card & Apple Pay is on in the zone": "seulement là où Carte et Apple Pay est activé dans la zone",
   // Fable security C1 (contract.json#cardPayments.refundDestinationCard): a refund row with destination card.
   "Back to card": "Retour sur la carte",
+  // Fable security H1 (contract.json#cardPayments.transferRefused): Mark as paid of a refused transfer, its alert.
+  "Why mark it paid? (how it was paid)": "Pourquoi la marquer payée ? (comment elle a été payée)",
+  "Write {0} to {1} characters.": "Écrivez {0} à {1} caractères.",
+  "Stripe refused the transfer of this payout. Write how it was paid to mark it paid.": "Stripe a refusé le virement de ce versement. Écrivez comment il a été payé pour le marquer comme payé.",
+  "This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.": "Ce versement est payé par le virement carte (Stripe). Il ne peut être marqué comme payé à la main que si Stripe a refusé le virement.",
+  "Stripe refused the transfer to the driver: payout {0}": "Stripe a refusé le virement au chauffeur : versement {0}",
+  "Stripe refused the release of a held share: payout {0}, trip {1}": "Stripe a refusé le versement d'une part retenue : versement {0}, course {1}",
+  "Open payout": "Ouvrir le versement",
 };
