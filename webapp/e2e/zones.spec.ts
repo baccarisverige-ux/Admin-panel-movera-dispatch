@@ -298,9 +298,13 @@ test("zone page: launch checklist, settings, prices in the country's money, ride
   await expect(page.locator("[data-zone-status]")).toContainText("Status: Published");
   await expect(page.getByLabel("Launch checklist")).toContainText("Ready to go live");
   await page.getByRole("tab", { name: "Settings" }).click();
-  await page.locator(".zd-chips").filter({ hasText: "Payment methods" }).locator("label").first().click();
-  // Q7 FINAL + G8: four methods (card, Apple Pay, cash, wallet; no Google Pay); switch them all off.
-  for (let index = 0; index < 3; index += 1) await page.locator(".zd-chips").filter({ hasText: "Payment methods" }).locator("label.on").first().click();
+  const payments = page.locator(".zd-chips").filter({ hasText: "Payment methods" });
+  // Q7 FINAL; v0.18.223 (owner 2026-12-14): Google Pay is back, shown wherever Apple Pay is (right after it).
+  await expect(payments.locator("label")).toHaveText(["Card", "Apple Pay", "Google Pay", "Cash", "Movera wallet"]);
+  await expect(payments.getByRole("checkbox", { name: "Payment methods Google Pay" })).toBeChecked();
+  await payments.locator("label").first().click();
+  // Five methods (card, Apple Pay, Google Pay, cash, wallet); switch them all off.
+  for (let index = 0; index < 4; index += 1) await payments.locator("label.on").first().click();
   await expect(page.getByLabel("Launch checklist")).toContainText("Not ready to go live");
   await page.getByRole("tab", { name: "Prices and fees" }).click();
   await expect(page.locator(".num-field").filter({ has: page.getByLabel("Zone fee") })).toContainText("kr");

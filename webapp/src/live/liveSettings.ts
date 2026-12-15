@@ -34,7 +34,7 @@ import {
   countryRulesOf,
   dispatchDocumentOf,
   pricingDocumentOf,
-  withoutRemovedPricingKeys,
+  pricingPublishOf,
   readDraft,
   rulesOfDispatch,
   restoreVersion,
@@ -217,7 +217,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const zones = { ...store.zones };
     await Promise.all(readScopes().map(async (id) => {
       const found = await draft("pricing", id, true);
-      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id));
+      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id), found.usesStandard === true);
     }));
     // v0.7.1: the car type catalog, the running manual surges and the pricing history come from the server too.
     const known = readScopes().filter((id) => !unknownZones.has(id) && drafts.get(key("pricing", id)));
@@ -604,7 +604,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     for (const id of zoneIds) {
       const current = await draft("pricing", id, true);
       const built = pricingDocumentOf(zoneBook(store, id), id, current?.document ?? null);
-      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built));
+      // Fable 2 M11: pickupLock is sent only when the admin changed it in this save (never the served value back).
+      const sent = pricingPublishOf(current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built, zoneBook(prior, id), zoneBook(store, id), current);
+      await savePublish(http, "pricing", id, sent.server, sent.document, undefined, sent.removeKeys);
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
       drafts.delete(key("pricing", id));
