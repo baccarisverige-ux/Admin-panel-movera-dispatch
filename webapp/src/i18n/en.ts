@@ -111,7 +111,8 @@ import { enC88PromotionForm } from "./en/c88-promotion-form.ts";
 import { enC89PromotionsWire } from "./en/c89-promotions-wire.ts";
 import { enC90CardPayments } from "./en/c90-card-payments.ts";
 import { enC91CardMoney } from "./en/c91-card-money.ts";
-import { enC92PickupCircle } from "./en/c92-pickup-circle.ts";
+import { enC90PickupLock } from "./en/c90-pickup-lock.ts";
+import { enC91AirportPickup } from "./en/c91-airport-pickup.ts";
 import { enC86StaleFix } from "./en/c86-stale-fix.ts";
 import { enC87OldPositionOffers } from "./en/c87-old-position-offers.ts";
 import { enC88SilentWhileOnline } from "./en/c88-silent-while-online.ts";
@@ -234,7 +235,8 @@ export const en = {
   ...enC89PromotionsWire,
   ...enC90CardPayments,
   ...enC91CardMoney,
-  ...enC92PickupCircle,
+  ...enC90PickupLock,
+  ...enC91AirportPickup,
   ...enC86StaleFix,
   ...enC87OldPositionOffers,
   ...enC88SilentWhileOnline,

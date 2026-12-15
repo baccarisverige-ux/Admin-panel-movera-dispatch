@@ -34,7 +34,7 @@ import {
   countryRulesOf,
   dispatchDocumentOf,
   pricingDocumentOf,
-  pricingPublishOf,
+  withoutRemovedPricingKeys,
   readDraft,
   rulesOfDispatch,
   restoreVersion,
@@ -63,6 +63,7 @@ import { COUNTRY_LABEL } from "../i18n/countries.ts";
 import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePaymentMethod } from "../config/zoneDefaults.ts";
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
+import { withPickupLock } from "../pricing/pickupLock.ts";
 import { readDispatchTools, sendToolCalls, toolCalls, toolRefusal, toolsOf, type DispatchTools } from "./dispatchTools.ts";
 
 /** Every zone of the admin's markets and each country's Standard. */
@@ -217,7 +218,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const zones = { ...store.zones };
     await Promise.all(readScopes().map(async (id) => {
       const found = await draft("pricing", id, true);
-      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id), found.usesStandard === true);
+      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id));
     }));
     // v0.7.1: the car type catalog, the running manual surges and the pricing history come from the server too.
     const known = readScopes().filter((id) => !unknownZones.has(id) && drafts.get(key("pricing", id)));
@@ -604,9 +605,11 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     for (const id of zoneIds) {
       const current = await draft("pricing", id, true);
       const built = pricingDocumentOf(zoneBook(store, id), id, current?.document ?? null);
-      // Fable 2 M11: pickupLock is sent only when the admin changed it in this save (never the served value back).
-      const sent = pricingPublishOf(current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built, zoneBook(prior, id), zoneBook(store, id), current);
-      await savePublish(http, "pricing", id, sent.server, sent.document, undefined, sent.removeKeys);
+      // v0.18.222 (contract.json#pickupLock): the served pickupLock (with its source) is never sent back as is; it is
+      // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
+      const lock = zoneBook(store, id).fees.pickupLock;
+      const merged = current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built;
+      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys);
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
       drafts.delete(key("pricing", id));

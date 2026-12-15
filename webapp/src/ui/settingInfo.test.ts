@@ -25,8 +25,8 @@ import { defaultCategoryPrice } from "../pricing/zonePricing.ts";
 export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Pricing": [
     "pages/PricingPage.tsx", "pricing/CategoryManager.tsx", "pricing/CommissionPanel.tsx", "pricing/CommissionSteps.tsx", "pricing/CopyZones.tsx",
-    "pricing/FeesPanel.tsx", "pricing/HistoryPanel.tsx", "pricing/PickupPayPanel.tsx", "pricing/PriceTable.tsx", "pricing/SurgePanel.tsx",
-    "pricing/SurgeQuickPopup.tsx", "pricing/SurgeSlider.tsx", "pricing/TestRide.tsx", "pricing/PickupLockCard.tsx",
+    "pricing/FeesPanel.tsx", "pricing/PickupLockCard.tsx", "pricing/HistoryPanel.tsx", "pricing/PickupPayPanel.tsx", "pricing/PriceTable.tsx", "pricing/SurgePanel.tsx",
+    "pricing/SurgeQuickPopup.tsx", "pricing/SurgeSlider.tsx", "pricing/TestRide.tsx",
   ],
   "Tips & limits": ["pricing/CountryExtrasPanel.tsx", "pricing/ChatSettingsCard.tsx", "pricing/EmergencyNumbersEditor.tsx", "pricing/SmsSignInCard.tsx", "pricing/SmsOtherCountriesCard.tsx", "pricing/BiometricSignInCard.tsx", "pricing/StaleFixCard.tsx"],
   "Settings": ["pages/ConfigPage.tsx", "config/CountryAppsPanel.tsx", "config/RequestLimitsPanel.tsx", "config/AppUpdatePanel.tsx", "platform/SettingsParts.tsx"],

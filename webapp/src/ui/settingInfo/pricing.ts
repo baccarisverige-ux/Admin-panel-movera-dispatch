@@ -205,22 +205,13 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
     "300 m: a drop-off 200 m from the pickup cannot be booked.",
     "0: any drop-off is accepted, even the pickup itself; 5 000 m refuses every ride shorter than 5 km in a straight line.",
   ),
-  // v0.18.222 Fable 2 M11 (contract.json#pickupLock): the pickup circle of the pricing document.
-  "pricing.pickupLock.meters": t(
-    "Set pickup circle: price kept, no new lookup within this many metres. On Set pickup the rider sees a circle around the point the price was given for; moving the pin inside it keeps the price and makes no new address lookup.",
-    ZONE,
-    "Metres, 0 to 1 000. 0 = off.",
-    "300 m (the country standard's value when the zone follows the country).",
-    "300 m: the rider moves the pin 150 m down the street and keeps the price shown.",
-    "0: every pin move asks a new price as before; 1 000 m: the rider can move the pin up to 1 km and keep the first price (a lower fresh price is still used).",
-  ),
-  "pricing.pickupLock.follow": t(
-    "Follow country: this zone has no pickup circle of its own and uses its country standard's value. Off: the zone keeps its own value below.",
-    "Pricing › Fees, for a zone (not the country Standard); riders see it in the rider app after Publish.",
-    "On or off.",
-    "On for a zone that never set its own value.",
-    "On in Norrmalm: when Sweden's standard is set to 200 m, Norrmalm uses 200 m too.",
-    "On: the zone's own value is removed at Publish and the country value applies; Off: the zone's own value applies even when the country changes.",
+  "pricing.fee.pickupLock": t(
+    "The rider app draws a circle of this radius around the pickup of the price shown. Inside it a pin move asks no new price and no new address (no Google call); the ride is booked at the price shown with the final pin as pickup (same zone and airport fee). Outside it: a new address and price.",
+    "Pricing › Fees, for the country Standard or a zone with its own value (a zone without one follows its country); riders get it after Publish.",
+    "Metres, 0 to 1 000, whole metres. 0 = off.",
+    "300.",
+    "300 m: the rider drags the pin 150 m to the next corner: same price, no new lookup; a pin 400 m away gets a new price.",
+    "0: no circle, every pin move is priced fresh, as before; 1 000 m: moves up to 1 km keep the price shown (same zone and airport fee only).",
   ),
   "pricing.route.places": t(
     "The two places of a fixed-price route, written as the admin wants them shown.",
