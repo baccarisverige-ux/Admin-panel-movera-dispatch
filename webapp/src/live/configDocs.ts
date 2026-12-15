@@ -18,6 +18,7 @@ import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
 import type { ZoneDispatch } from "../dispatch/rules.ts";
 import { staleFixPart } from "../config/staleFix.ts";
+import { pickupLockOf, pickupLockOutgoing } from "../pricing/pickupLock.ts";
 import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
 
 export type ConfigDocName = "rider_app_config" | "driver_app_config" | "pricing" | "dispatch" | "country_rules" | "onboarding";
@@ -110,6 +111,8 @@ export function pricingDocumentOf(book: ZoneBook, id: string, base: Doc | null):
     // v0.18.44 §67: written only when the server document has it or the admin changed it from the contract default, so
     // an untouched zone republishes the same document (the server reads a missing value as 0 = off, owner Q9).
     ...(base && "minTripMeters" in base) || book.fees.minTripMeters !== MIN_TRIP_METERS.default ? { minTripMeters: book.fees.minTripMeters } : {},
+    // v0.18.222 (contract.json#pickupLock): only when edited or already the document's own; never `source`.
+    ...(pickupLockOutgoing(book.fees.pickupLock).write ? { pickupLock: pickupLockOutgoing(book.fees.pickupLock).write } : {}),
   };
 }
 
@@ -177,6 +180,8 @@ export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
     rounding: toMajor(doc["priceStep"], f, book.fees.rounding),
     minTripMeters: wholeIn(doc["minTripMeters"], MIN_TRIP_METERS.min, MIN_TRIP_METERS.max) ?? book.fees.minTripMeters,
   };
+  // v0.18.222 (contract.json#pickupLock.adminRead): what the server serves, with its source; none = an older server.
+  book.fees.pickupLock = pickupLockOf(doc);
   const routes = doc["fixedRoutes"] as Array<{ id: string; from: string; to: string; categoryId: string; price: Money }> | undefined;
   if (Array.isArray(routes)) book.routes = routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: route.price.amountMinor / f }));
   const surge = doc["surge"] as { smart?: ZoneBook["smart"]; scheduled?: ZoneBook["scheduled"] } | undefined;
@@ -616,11 +621,12 @@ export async function readDraft(http: ConfigHttp, doc: ConfigDocName, id: string
  * already has the same live document. A 409 becomes SettingsChanged. `note` goes into the publish (History and the
  * audit keep it): a Tips & limits save names itself there, so its documents can be undone together (live/tipsUndo.ts).
  */
-export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string): Promise<{ version: number } | null> {
-  if (draft && draft.liveVersion > 0 && !draft.usesStandard && sameDocument(draft.document, document)) return null;
+export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string, removeKeys: readonly string[] = []): Promise<{ version: number } | null> {
+  if (draft && draft.liveVersion > 0 && !draft.usesStandard && !removeKeys.length && sameDocument(draft.document, document)) return null;
   const scope = scopeOf(id);
   try {
-    const saved = await http.put<Draft>(`/admin/config/${doc}`, { expectedVersion: draft?.version ?? 1, ...scope, document });
+    // v0.18.222 (configDocs.keptKeys.removeKeys): a kept key the admin really removes ("Use country standard").
+    const saved = await http.put<Draft>(`/admin/config/${doc}`, { expectedVersion: draft?.version ?? 1, ...scope, document, ...(removeKeys.length ? { removeKeys: [...removeKeys] } : {}) });
     return await http.post<{ version: number }>(`/admin/config/${doc}/publish`, { expectedVersion: saved.version, ...scope, ...(note ? { note } : {}) });
   } catch (error) {
     if (isStatus(error, 409)) throw new SettingsChanged();

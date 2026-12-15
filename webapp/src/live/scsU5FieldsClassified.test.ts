@@ -93,7 +93,8 @@ function withSentinels(doc: Doc, paths: readonly string[]): Doc {
 }
 const at = (doc: Doc, path: string) => path.split(".").reduce<unknown>((value, part) => (plain(value) ? value[part] : undefined), doc);
 
-const STAMPS = ["version", "publishedAt", "usesStandard", "zoneId"] as const;
+// v0.18.222 (contract.json#pickupLock.adminRead): pickupLock.source is served only (own | standard | default), never stored.
+const STAMPS = ["version", "publishedAt", "usesStandard", "zoneId", "pickupLock.source"] as const;
 const ZONE = "Z001";
 const NOW = "2026-10-19T08:00:00Z";
 const appState = appConfigState({ now: NOW });
@@ -132,7 +133,8 @@ const ENTRIES: Entry[] = [
   {
     schema: "PricingDocument",
     built: pricingDocumentOf(defaultZoneBook(ZONE), ZONE, null),
-    ownedWhenSet: ["minTripMeters"],
+    // v0.18.222 (contract.json#pickupLock): written only when edited or already the document's own (pricing/pickupLock.ts).
+    ownedWhenSet: ["minTripMeters", "pickupLock", "pickupLock.meters"],
     kept: ["surge.maxMultiplier", "surge.notifyDrivers"],
     save: merge,
   },
