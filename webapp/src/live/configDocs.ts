@@ -131,7 +131,7 @@ export function withoutRemovedPricingKeys(doc: Doc): Doc {
 }
 
 /** The book the Pricing page shows for a server pricing document: the document's values over `fallback`. */
-export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
+export function bookOfPricing(doc: Doc, fallback: ZoneBook, usesStandard = false): ZoneBook {
   const facts = zoneFacts(fallback.zoneId);
   const f = facts.factor;
   const categories = (doc["categories"] ?? {}) as Record<string, Doc>;
@@ -181,7 +181,8 @@ export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
     minTripMeters: wholeIn(doc["minTripMeters"], MIN_TRIP_METERS.min, MIN_TRIP_METERS.max) ?? book.fees.minTripMeters,
   };
   // v0.18.222 (contract.json#pickupLock.adminRead): what the server serves, with its source; none = an older server.
-  book.fees.pickupLock = pickupLockOf(doc);
+  // A zone on its country standard (usesStandard; never the standard itself) follows the country: never its own value.
+  book.fees.pickupLock = pickupLockOf(doc, usesStandard && !countryOfStandard(fallback.zoneId));
   const routes = doc["fixedRoutes"] as Array<{ id: string; from: string; to: string; categoryId: string; price: Money }> | undefined;
   if (Array.isArray(routes)) book.routes = routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: route.price.amountMinor / f }));
   const surge = doc["surge"] as { smart?: ZoneBook["smart"]; scheduled?: ZoneBook["scheduled"] } | undefined;

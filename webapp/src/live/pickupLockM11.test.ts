@@ -24,7 +24,7 @@ type Put = { scope: string; document: Doc; removeKeys?: string[] };
  * default 300 (none at all with served: false, an older server); a PUT drops source, keeps the stored value when the
  * key is left out, and removes it on removeKeys.
  */
-function circleServer(rows: Record<string, Row>, stored: Record<string, { meters: number } | null>, { served: serves = true } = {}) {
+function circleServer(rows: Record<string, Row>, stored: Record<string, { meters: number } | null>, { served: serves = true, standardAsOwn = false } = {}) {
   const puts: Put[] = [];
   const scopeOf = (path: string) => {
     const url = new URL(`http://x${path}`);
@@ -32,6 +32,8 @@ function circleServer(rows: Record<string, Row>, stored: Record<string, { meters
   };
   const served = (scope: string, usesStandard: boolean): { meters: number; source: string } => {
     if (!usesStandard && stored[scope]) return { meters: stored[scope]!.meters, source: "own" };
+    // standardAsOwn: a zone on its country standard is served the standard document as it is (its own value, "own").
+    if (usesStandard && standardAsOwn && stored["standard-SE"]) return { meters: stored["standard-SE"]!.meters, source: "own" };
     const standard = scope.startsWith("standard-") ? null : stored["standard-SE"];
     return standard ? { meters: standard.meters, source: "standard" } : { meters: 300, source: "default" };
   };
@@ -75,7 +77,7 @@ const ZONE = "Z002";
 const withFee = (book: ZoneBook, pct: number): ZoneBook => ({ ...book, prices: { ...book.prices, economy: { ...book.prices["economy"]!, appFeePct: pct } } });
 const withLock = (book: ZoneBook, lock: PickupLockState | null): ZoneBook => ({ ...book, fees: { ...book.fees, pickupLock: lock } });
 
-async function open(zoneStored: { meters: number } | null, standardStored: { meters: number } | null, options: { usesStandard?: boolean; served?: boolean } = {}) {
+async function open(zoneStored: { meters: number } | null, standardStored: { meters: number } | null, options: { usesStandard?: boolean; served?: boolean; standardAsOwn?: boolean } = {}) {
   setLiveMarketZones([{ id: ZONE, name: "Södermalm", city: "Stockholm", kind: "operating", center: [0, 0], country: "SE" }]);
   const doc = pricingDocumentOf(zoneBook(emptyPricingStore(), ZONE), ZONE, null);
   const server = circleServer(
@@ -84,7 +86,7 @@ async function open(zoneStored: { meters: number } | null, standardStored: { met
       "standard-SE": { version: 2, liveVersion: 1, usesStandard: false, document: pricingDocumentOf(zoneBook(emptyPricingStore(), "standard-SE"), "standard-SE", null) },
     },
     { [ZONE]: zoneStored, "standard-SE": standardStored },
-    { served: options.served ?? true },
+    { served: options.served ?? true, standardAsOwn: options.standardAsOwn ?? false },
   );
   const settings = createLiveSettings(server.http, () => "2026-12-15T10:00:00Z");
   const read = (await settings.readSlice("zonePricing", null)) as PricingStore;
@@ -229,4 +231,24 @@ test("M11: what a save does with pickupLock per state, and the contract's served
     assert.deepEqual(pickupLockOf({ pickupLock: { meters: item.meters, source: item.source } }), { meters: item.meters, source: item.source, served: item.meters }, item.name);
   }
   assert.equal(pickupLockOf({}), null);
+});
+
+/**
+ * Hardening (admin 2026-12-15): a zone on its country standard (usesStandard) follows the country and is never shown
+ * as its own value, even when a server serves it the standard document's own pickupLock as "own" (the real server
+ * serves "standard" there). Before: read as "own" and re-sent on any whole save, storing the country's value as the
+ * zone's own.
+ */
+test("M11: a zone on its country standard follows the country (never its own value), even when served as own; a save sends no pickupLock", async () => {
+  try {
+    const { read, publish, puts, stored } = await open(null, { meters: 250 }, { usesStandard: true, standardAsOwn: true });
+    assert.deepEqual(zoneBook(read, ZONE).fees.pickupLock, { meters: 250, source: "standard", served: 250 });
+    await publish(withFee(zoneBook(read, ZONE), 12));
+    const put = zonePut(puts)!;
+    assert.equal("pickupLock" in put.document, false, "the country's value is not stored as the zone's own");
+    assert.equal(put.removeKeys, undefined);
+    assert.equal(stored[ZONE], null);
+  } finally {
+    setLiveMarketZones(null);
+  }
 });

@@ -33,15 +33,19 @@ export type PickupLockState = {
 
 const SOURCES: readonly PickupLockSource[] = ["own", "standard", "default"];
 
-/** The served pickupLock of a pricing document, or null when the server serves none (older server). */
-export function pickupLockOf(doc: Record<string, unknown> | null | undefined): PickupLockState | null {
+/**
+ * The served pickupLock of a pricing document, or null when the server serves none (older server). `onStandard`: the
+ * zone uses its country standard (draft usesStandard), so a served "own" is the standard's own value, read as
+ * "standard" (the zone follows the country and never re-sends it as its own; Fable 2 M11 hardening).
+ */
+export function pickupLockOf(doc: Record<string, unknown> | null | undefined, onStandard = false): PickupLockState | null {
   const raw = doc?.["pickupLock"];
   if (!raw || typeof raw !== "object") return null;
   const { meters, source } = raw as { meters?: unknown; source?: unknown };
   const value = typeof meters === "number" && Number.isInteger(meters) && meters >= PICKUP_LOCK.min && meters <= PICKUP_LOCK.max ? meters : PICKUP_LOCK.default;
   // A document that stores it but a server that did not mark the source (never expected): treat as the document's own.
   const from = SOURCES.includes(source as PickupLockSource) ? (source as PickupLockSource) : "own";
-  return { meters: value, source: from, served: value };
+  return { meters: value, source: onStandard && from === "own" ? "standard" : from, served: value };
 }
 
 /** The validation problem of the field, or null: whole metres from 0 to 1000. */

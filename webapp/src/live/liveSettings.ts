@@ -218,7 +218,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const zones = { ...store.zones };
     await Promise.all(readScopes().map(async (id) => {
       const found = await draft("pricing", id, true);
-      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id));
+      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id), found.usesStandard === true);
     }));
     // v0.7.1: the car type catalog, the running manual surges and the pricing history come from the server too.
     const known = readScopes().filter((id) => !unknownZones.has(id) && drafts.get(key("pricing", id)));
