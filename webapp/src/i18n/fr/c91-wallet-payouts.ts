@@ -15,4 +15,11 @@ export const frC91WalletPayouts: Record<keyof typeof enC91WalletPayouts, string>
   "Saved. It is in the driver's next payout.": "Enregistré. C'est dans le prochain versement du chauffeur.",
   "Type an amount above 0.": "Saisissez un montant supérieur à 0.",
   "Write a reason (3 to 300 characters).": "Écrivez un motif (3 à 300 caractères).",
+  // Fable 2 D/E: debt column, the next payout before its run.
+  "Debt": "Dette",
+  "Carried to next payout": "Reportée au prochain versement",
+  "From last week": "De la semaine dernière",
+  "Next payout": "Prochain versement",
+  "Not run yet": "Pas encore effectué",
+  "Saved, not in a payout yet: it goes into the next payout run.": "Enregistré, pas encore dans un versement : il sera inclus au prochain calcul des versements.",
 };

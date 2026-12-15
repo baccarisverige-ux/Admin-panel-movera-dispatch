@@ -6,8 +6,9 @@ import { liveMoney, shortDate } from "./format";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { DecisionDialog, ErrorLine } from "./ui";
 import {
-  ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, adjustmentBody, adjustmentPath, driverPayoutsKey, driverPayoutsPath,
-  type AdjustmentBody, type AdjustmentDraft, type WeeklyPayout,
+  ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
+  savedAdjustment, waitingAdjustments, waitingAdjustmentsKey,
+  type AdjustmentBody, type AdjustmentDraft, type PayoutAdjustment, type WeeklyPayout,
 } from "./payoutAdjustments";
 
 /**
@@ -26,6 +27,8 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
+  // E: what was saved here and is not in a payout yet (kept for the session, like the list's cache).
+  const [saved, setSaved] = useState<PayoutAdjustment[]>(() => queryClient.getQueryData<PayoutAdjustment[]>(waitingAdjustmentsKey(driverId)) ?? []);
   const payouts = useQuery({
     queryKey: driverPayoutsKey(driverId),
     enabled: Boolean(live) && canRead,
@@ -39,42 +42,67 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
     setAsking(body);
   }
   async function send() {
-    await live!.client.json(adjustmentPath(driverId), { method: "POST", body: JSON.stringify(asking), idempotencyKey: key });
+    const answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify(asking), idempotencyKey: key });
+    // E: shown at once under "Next payout"; the payout run puts it in a payout later (payoutId null until then).
+    const line = savedAdjustment(answer, asking!, `local-${key}`, new Date().toISOString());
+    const next = [...saved.filter((item) => item.adjustmentId !== line.adjustmentId), line];
+    queryClient.setQueryData(waitingAdjustmentsKey(driverId), next);
+    setSaved(next);
     setKey(crypto.randomUUID());
     setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
     setNotice(tr("Saved. It is in the driver's next payout."));
     await queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) });
   }
   const items = payouts.data?.items ?? [];
+  const waiting = waitingAdjustments(saved, items);
+  const waitingTotal = waiting.length && waiting.every((a) => a.amount.currency === waiting[0]!.amount.currency) ? { amountMinor: waiting.reduce((sum, a) => sum + a.amount.amountMinor, 0), currency: waiting[0]!.amount.currency } : null;
+  const lineText = (a: PayoutAdjustment) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label}${a.tripId ? ` · ${a.tripId}` : ""} ${a.amount.amountMinor > 0 ? "+" : ""}${liveMoney(a.amount)}`;
   const day = (iso: string) => shortDate(iso, uiLocale());
   const lastDay = (iso: string) => shortDate(new Date(Date.parse(iso) - 1000).toISOString(), uiLocale());
   return (
     <section className="fd-box" data-testid="driver-payouts">
       <h3><Wallet size={15} aria-hidden="true" /> {tr("Weekly payouts")}</h3>
       {payouts.error ? <ErrorLine error={payouts.error} /> : null}
-      {items.length === 0 && payouts.isSuccess ? <p className="fine">{tr("No payouts yet.")}</p> : null}
-      {items.length ? (
+      {items.length === 0 && waiting.length === 0 && payouts.isSuccess ? <p className="fine">{tr("No payouts yet.")}</p> : null}
+      {items.length || waiting.length ? (
         <table className="dx-table" data-testid="driver-payouts-table">
           <thead><tr>
             <th scope="col">{tr("Week")}</th><th scope="col">{tr("Status")}</th>
             <th scope="col" className="num">{tr("Rides and tips")}</th><th scope="col" className="num">{tr("Other")}</th>
-            <th scope="col" className="num">{tr("Cash received")}</th><th scope="col" className="num">{tr("Movera gets")}</th>
+            <th scope="col" className="num">{tr("Cash received")}</th><th scope="col" className="num">{tr("Debt")}</th><th scope="col" className="num">{tr("Movera gets")}</th>
             <th scope="col" className="num">{tr("Payout")}</th>
           </tr></thead>
           <tbody>
+            {waiting.length ? (
+              <tr data-testid="driver-payouts-next">
+                <td>{tr("Next payout")}</td>
+                <td>{tr("Not run yet")}</td>
+                <td className="num">—</td>
+                <td className={`num${(waitingTotal?.amountMinor ?? 0) < 0 ? " minus" : ""}`}>{waitingTotal ? liveMoney(waitingTotal) : "—"}</td>
+                <td className="num">—</td><td className="num">—</td><td className="num">—</td><td className="num">—</td>
+              </tr>
+            ) : null}
             {items.map((p) => (
               <tr key={p.payoutId}>
                 <td>{day(p.periodStart)} – {lastDay(p.periodEnd)}</td>
                 <td>{p.status === "paid" ? `${tr("Paid")}${p.paidAt ? ` ${day(p.paidAt)}` : ""}` : tr("Waiting")}</td>
                 <td className="num">{liveMoney(p.breakdown?.ridesAndTips)}</td>
                 <td className={`num${(p.breakdown?.other?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={(p.adjustments ?? []).map((a) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label} ${liveMoney(a.amount)}`).join("\n") || undefined}>{p.breakdown?.other ? liveMoney(p.breakdown.other) : "—"}</td>
-                <td className="num">{liveMoney(p.breakdown?.cashReceived)}</td>
+                {/* D: cash he already has and his debt are taken off the payout: shown with a minus (settled debt is +). */}
+                <td className={`num${(p.breakdown?.cashReceived?.amountMinor ?? 0) > 0 ? " minus" : ""}`}>{liveMoney(cashShown(p.breakdown?.cashReceived))}</td>
+                <td className={`num${(debtShown(p.breakdown?.debt)?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={p.breakdown?.debt ? trx(DEBT_STATE_LABEL[p.breakdown.debt.state]) : undefined}>{p.breakdown?.debt ? `${liveMoney(debtShown(p.breakdown.debt))} · ${trx(DEBT_STATE_LABEL[p.breakdown.debt.state])}` : "—"}</td>
                 <td className="num">{liveMoney(p.breakdown?.moveraGets)}</td>
                 <td className="num"><strong>{liveMoney(p.amount)}</strong></td>
               </tr>
             ))}
           </tbody>
         </table>
+      ) : null}
+      {waiting.length ? (
+        <div data-testid="waiting-adjustments">
+          <p className="fine">{tr("Saved, not in a payout yet: it goes into the next payout run.")}</p>
+          <ul>{waiting.map((a) => <li key={a.adjustmentId} className={a.amount.amountMinor < 0 ? "minus" : undefined}>{lineText(a)}</li>)}</ul>
+        </div>
       ) : null}
       <h4>{tr("Add or take money")}</h4>
       <p className="fine">{tr("Goes into the driver's next payout and shows in his wallet under Other, with your reason.")}</p>

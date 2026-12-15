@@ -10514,4 +10514,10 @@
 ["Trip (optional)","Course (facultatif)"],
 ["Correction","Correction"],
 ["Saved. It is in the driver's next payout.","Enregistré. C'est dans le prochain versement du chauffeur."],
-["Write a reason (3 to 300 characters).","Écrivez un motif (3 à 300 caractères)."]]
+["Write a reason (3 to 300 characters).","Écrivez un motif (3 à 300 caractères)."],
+["Debt","Dette"],
+["Carried to next payout","Reportée au prochain versement"],
+["From last week","De la semaine dernière"],
+["Next payout","Prochain versement"],
+["Not run yet","Pas encore effectué"],
+["Saved, not in a payout yet: it goes into the next payout run.","Enregistré, pas encore dans un versement : il sera inclus au prochain calcul des versements."]]

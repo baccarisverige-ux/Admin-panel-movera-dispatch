@@ -15,4 +15,11 @@ export const svC91WalletPayouts: Record<keyof typeof enC91WalletPayouts, string>
   "Saved. It is in the driver's next payout.": "Sparat. Det ingår i förarens nästa utbetalning.",
   "Type an amount above 0.": "Skriv ett belopp över 0.",
   "Write a reason (3 to 300 characters).": "Skriv en anledning (3 till 300 tecken).",
+  // Fable 2 D/E: debt column, the next payout before its run.
+  "Debt": "Skuld",
+  "Carried to next payout": "Flyttas till nästa utbetalning",
+  "From last week": "Från förra veckan",
+  "Next payout": "Nästa utbetalning",
+  "Not run yet": "Inte körd än",
+  "Saved, not in a payout yet: it goes into the next payout run.": "Sparat, inte i en utbetalning än: det kommer med i nästa utbetalningskörning.",
 };

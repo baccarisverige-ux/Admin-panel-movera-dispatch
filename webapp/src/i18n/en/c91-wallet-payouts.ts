@@ -13,4 +13,11 @@ export const enC91WalletPayouts = {
   "Saved. It is in the driver's next payout.": "Saved. It is in the driver's next payout.",
   "Type an amount above 0.": "Type an amount above 0.",
   "Write a reason (3 to 300 characters).": "Write a reason (3 to 300 characters).",
+  // Fable 2 D/E: debt column, the next payout before its run.
+  "Debt": "Debt",
+  "Carried to next payout": "Carried to next payout",
+  "From last week": "From last week",
+  "Next payout": "Next payout",
+  "Not run yet": "Not run yet",
+  "Saved, not in a payout yet: it goes into the next payout run.": "Saved, not in a payout yet: it goes into the next payout run.",
 };

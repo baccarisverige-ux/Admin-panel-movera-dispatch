@@ -73,3 +73,42 @@ export function adjustmentBody(draft: AdjustmentDraft): AdjustmentBody | { probl
     ...(trip ? { tripId: trip } : {}),
   };
 }
+
+/**
+ * D (contract.json#driverPayoutDetails.breakdown): cashReceived is 0 or above and is money he already has, taken off the
+ * payout: shown with a minus (0 stays 0).
+ */
+export function cashShown(cash: MoneyMinor | undefined): MoneyMinor | undefined {
+  return cash ? { amountMinor: cash.amountMinor === 0 ? 0 : -Math.abs(cash.amountMinor), currency: cash.currency } : undefined;
+}
+
+export const DEBT_STATE_LABEL: Record<NonNullable<PayoutBreakdown["debt"]>["state"], string> = { carried: "Carried to next payout", fromLastWeek: "From last week", settled: "Settled" };
+
+/**
+ * D (driverPayoutDetails.debt): carried and fromLastWeek are money taken off the payout: always shown with a minus
+ * (the contract sends them negative); settled is the money he paid Movera that brought the payout up: shown as sent (+).
+ */
+export function debtShown(debt: PayoutBreakdown["debt"]): MoneyMinor | undefined {
+  if (!debt) return undefined;
+  const minor = debt.state === "settled" ? debt.amount.amountMinor : -Math.abs(debt.amount.amountMinor);
+  return { amountMinor: minor, currency: debt.amount.currency };
+}
+
+/**
+ * E: the adjustments saved here that no payout lists yet. The server puts one into the NEXT payout (payoutId null until
+ * the payout run makes it), so GET /admin/payouts does not show it before the run: the driver view shows it at once
+ * from the save's answer (201 PayoutAdjustment), under "Next payout", until a payout lists the same adjustmentId.
+ */
+export function waitingAdjustments(saved: readonly PayoutAdjustment[], items: readonly WeeklyPayout[]): PayoutAdjustment[] {
+  const listed = new Set(items.flatMap((item) => (item.adjustments ?? []).map((adjustment) => adjustment.adjustmentId)));
+  return saved.filter((adjustment) => !listed.has(adjustment.adjustmentId));
+}
+
+/** The line the save made: the server's answer, or (an answer without the item) the sent body as a line of its own. */
+export function savedAdjustment(answer: unknown, body: AdjustmentBody, localId: string, now: string): PayoutAdjustment {
+  const item = answer as Partial<PayoutAdjustment> | null;
+  if (item && typeof item.adjustmentId === "string" && item.amount && typeof item.amount.amountMinor === "number") return item as PayoutAdjustment;
+  return { adjustmentId: localId, type: body.type, label: body.reason, ...(body.tripId ? { tripId: body.tripId } : {}), amount: body.amount, createdAt: now, payoutId: null };
+}
+
+export const waitingAdjustmentsKey = (driverId: string) => ["live", "driver-payout-adjustments-waiting", driverId] as const;
