@@ -5,9 +5,10 @@ import { tr, trx, uiLocale } from "../i18n";
 import { liveMoney, shortDate } from "./format";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { DecisionDialog, ErrorLine } from "./ui";
+import { ApiError } from "../api/httpClient";
 import {
   ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
-  savedAdjustment, waitingAdjustments, waitingAdjustmentsKey,
+  payoutShown, readWaitingAdjustments, savedAdjustment, waitingAdjustments, waitingAdjustmentsKey, withJustSaved,
   type AdjustmentBody, type AdjustmentDraft, type PayoutAdjustment, type WeeklyPayout,
 } from "./payoutAdjustments";
 
@@ -27,12 +28,17 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
-  // E: what was saved here and is not in a payout yet (kept for the session, like the list's cache).
-  const [saved, setSaved] = useState<PayoutAdjustment[]>(() => queryClient.getQueryData<PayoutAdjustment[]>(waitingAdjustmentsKey(driverId)) ?? []);
   const payouts = useQuery({
     queryKey: driverPayoutsKey(driverId),
     enabled: Boolean(live) && canRead,
     queryFn: () => live!.client.json<{ items: WeeklyPayout[] }>(driverPayoutsPath(driverId)),
+  });
+  // D: the adjustments not in a payout yet are the server's (GET payout-adjustments, finance.read): a reload or another
+  // admin sees them too.
+  const pending = useQuery({
+    queryKey: waitingAdjustmentsKey(driverId),
+    enabled: Boolean(live) && canRead,
+    queryFn: () => readWaitingAdjustments(live!.client, driverId),
   });
   if (!live || !canRead) return null;
   const set = (patch: Partial<AdjustmentDraft>) => { setDraft((d) => ({ ...d, ...patch })); setProblem(""); setNotice(""); };
@@ -42,19 +48,24 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
     setAsking(body);
   }
   async function send() {
-    const answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify(asking), idempotencyKey: key });
-    // E: shown at once under "Next payout"; the payout run puts it in a payout later (payoutId null until then).
+    let answer: unknown;
+    try {
+      answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify(asking), idempotencyKey: key });
+    } catch (error) {
+      // D: 409 duplicate_adjustment = the same one is already waiting: the dialog says so; the list is read again.
+      if (error instanceof ApiError && error.reason === "duplicate_adjustment") void queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) });
+      throw error;
+    }
+    // E/D: shown at once under "Next payout", then confirmed from the server (payoutId null until the payout run).
     const line = savedAdjustment(answer, asking!, `local-${key}`, new Date().toISOString());
-    const next = [...saved.filter((item) => item.adjustmentId !== line.adjustmentId), line];
-    queryClient.setQueryData(waitingAdjustmentsKey(driverId), next);
-    setSaved(next);
+    queryClient.setQueryData<PayoutAdjustment[]>(waitingAdjustmentsKey(driverId), (server) => withJustSaved(server, line));
     setKey(crypto.randomUUID());
     setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
     setNotice(tr("Saved. It is in the driver's next payout."));
-    await queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) });
+    await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
   }
   const items = payouts.data?.items ?? [];
-  const waiting = waitingAdjustments(saved, items);
+  const waiting = waitingAdjustments(pending.data ?? [], items);
   const waitingTotal = waiting.length && waiting.every((a) => a.amount.currency === waiting[0]!.amount.currency) ? { amountMinor: waiting.reduce((sum, a) => sum + a.amount.amountMinor, 0), currency: waiting[0]!.amount.currency } : null;
   const lineText = (a: PayoutAdjustment) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label}${a.tripId ? ` · ${a.tripId}` : ""} ${a.amount.amountMinor > 0 ? "+" : ""}${liveMoney(a.amount)}`;
   const day = (iso: string) => shortDate(iso, uiLocale());
@@ -63,6 +74,7 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
     <section className="fd-box" data-testid="driver-payouts">
       <h3><Wallet size={15} aria-hidden="true" /> {tr("Weekly payouts")}</h3>
       {payouts.error ? <ErrorLine error={payouts.error} /> : null}
+      {pending.error ? <ErrorLine error={pending.error} /> : null}
       {items.length === 0 && waiting.length === 0 && payouts.isSuccess ? <p className="fine">{tr("No payouts yet.")}</p> : null}
       {items.length || waiting.length ? (
         <table className="dx-table" data-testid="driver-payouts-table">
@@ -92,7 +104,8 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
                 <td className={`num${(p.breakdown?.cashReceived?.amountMinor ?? 0) > 0 ? " minus" : ""}`}>{liveMoney(cashShown(p.breakdown?.cashReceived))}</td>
                 <td className={`num${(debtShown(p.breakdown?.debt)?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={p.breakdown?.debt ? trx(DEBT_STATE_LABEL[p.breakdown.debt.state]) : undefined}>{p.breakdown?.debt ? `${liveMoney(debtShown(p.breakdown.debt))} · ${trx(DEBT_STATE_LABEL[p.breakdown.debt.state])}` : "—"}</td>
                 <td className="num">{liveMoney(p.breakdown?.moveraGets)}</td>
-                <td className="num"><strong>{liveMoney(p.amount)}</strong></td>
+                {/* C: what he gets: the debt from last week is not inside Payout.amount, so it is taken off here. */}
+                <td className="num"><strong>{liveMoney(payoutShown(p))}</strong></td>
               </tr>
             ))}
           </tbody>

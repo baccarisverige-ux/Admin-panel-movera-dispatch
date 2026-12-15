@@ -6,6 +6,9 @@ import { ADMIN, API, fakeTripServer, signIn } from "./live-fake";
  * D: cash he already has and his carried / last week's debt are taken off the payout: shown with a minus.
  * E: an adjustment saved with "Add or take money" goes into the NEXT payout (payoutId null until the payout run): the
  *    driver view shows it at once under "Next payout", while GET /admin/payouts does not list it yet.
+ * Follow-up C: the payout shown takes off breakdown.debt fromLastWeek (not inside Payout.amount: the transfer is
+ *    Payout.amount - fromLastWeek). Follow-up D: the waiting adjustments are the server's (GET payout-adjustments), so a
+ *    reload shows them; 409 duplicate_adjustment is said clearly.
  */
 const FINANCE_ADMIN = { permissions: [...ADMIN.permissions, "finance.read", "finance.edit"] };
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-expose-headers": "*" };
@@ -13,28 +16,36 @@ const json = (route: Route, status: number, body: unknown) => route.fulfill({ st
 const SEK = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
 
 const PAYOUT = {
-  payoutId: "po_1", driverId: "D1001", zoneId: "Z001", amount: SEK(85000), status: "paid", periodStart: "2026-12-01T00:00:00Z", periodEnd: "2026-12-08T00:00:00Z", paidAt: "2026-12-09T08:00:00Z",
+  payoutId: "po_1", driverId: "D1001", zoneId: "Z001", amount: SEK(93000), status: "paid", periodStart: "2026-12-01T00:00:00Z", periodEnd: "2026-12-08T00:00:00Z", paidAt: "2026-12-09T08:00:00Z",
   breakdown: { rides: SEK(100000), tips: SEK(5000), ridesAndTips: SEK(105000), cashReceived: SEK(12000), debt: { amount: SEK(-8000), state: "fromLastWeek" }, moveraGets: SEK(20000) },
   adjustments: [],
 };
 
-async function open(page: Page) {
+type Adjustment = { adjustmentId: string; type: string; label: string; amount: { amountMinor: number; currency: string }; createdAt: string; payoutId: null };
+
+async function open(page: Page, options: { waiting?: Adjustment[]; refuse?: string } = {}) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: FINANCE_ADMIN });
   const posts: unknown[] = [];
+  // D: the server's adjustments not in a payout yet (newest first); a saved one is added to it.
+  const waiting: Adjustment[] = [...(options.waiting ?? [])];
   await page.route(`${API}/api/v1/admin/payouts?**`, (route) => (route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, { items: [PAYOUT], nextCursor: null })));
   await page.route(`${API}/api/v1/admin/drivers/D1001/payout-adjustments`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    if (route.request().method() === "GET") return json(route, 200, { items: waiting });
     const body = route.request().postDataJSON() as { type: string; amount: { amountMinor: number; currency: string }; reason: string };
     posts.push(body);
-    return json(route, 201, { adjustmentId: "adj_1", type: body.type, label: body.reason, amount: body.amount, createdAt: "2026-12-15T10:00:00Z", payoutId: null });
+    if (options.refuse) return json(route, 409, { code: "conflict", message: "Conflict", reason: options.refuse });
+    const saved: Adjustment = { adjustmentId: `adj_${posts.length}`, type: body.type, label: body.reason, amount: body.amount, createdAt: "2026-12-15T10:00:00Z", payoutId: null };
+    waiting.unshift(saved);
+    return json(route, 201, saved);
   });
   await signIn(page);
   await page.goto("/drivers/D1001");
   const box = page.getByTestId("driver-payouts");
   const table = box.getByTestId("driver-payouts-table");
   await expect(table).toBeVisible();
-  return { posts, box, table };
+  return { posts, box, table, waiting };
 }
 
 test("D: cash received and debt are shown with a minus (money taken off the payout)", async ({ page }) => {
@@ -59,4 +70,30 @@ test("E: a saved adjustment shows at once under Next payout, before the payout r
   const next = table.getByTestId("driver-payouts-next");
   await expect(next).toContainText("Next payout");
   await expect(next.locator("td").nth(3)).toHaveText("50,00 kr");
+});
+
+test("C: the payout shown already takes off the debt from last week (what the driver gets)", async ({ page }) => {
+  const { table } = await open(page);
+  const row = table.locator("tbody tr").first();
+  await expect(row.locator("td").nth(5)).toHaveText("-80,00 kr · From last week");
+  await expect(row.locator("td").nth(7)).toHaveText("850,00 kr");
+});
+
+test("D: the waiting adjustments come from the server: shown on open and again after a reload", async ({ page }) => {
+  const { box, table } = await open(page, { waiting: [{ adjustmentId: "adj_7", type: "correction", label: "Fel tur", amount: SEK(-3000), createdAt: "2026-12-14T09:00:00Z", payoutId: null }] });
+  await expect(box.getByTestId("waiting-adjustments")).toContainText("Correction: Fel tur -30,00 kr");
+  await expect(table.getByTestId("driver-payouts-next").locator("td").nth(3)).toHaveText("-30,00 kr");
+  await page.reload();
+  await expect(page.getByTestId("driver-payouts").getByTestId("waiting-adjustments")).toContainText("Correction: Fel tur -30,00 kr");
+});
+
+test("D: an identical unpaid adjustment (409 duplicate_adjustment) is said clearly", async ({ page }) => {
+  const { box } = await open(page, { refuse: "duplicate_adjustment" });
+  const form = box.getByTestId("payout-adjust-form");
+  await form.getByLabel("Amount").fill("50");
+  await form.getByLabel("Reason").fill("Helgbonus");
+  await form.getByRole("button", { name: "Save" }).click();
+  const modal = page.locator(".modal.open").last();
+  await modal.getByRole("button", { name: "Save" }).click();
+  await expect(modal.getByRole("alert")).toHaveText("This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.");
 });

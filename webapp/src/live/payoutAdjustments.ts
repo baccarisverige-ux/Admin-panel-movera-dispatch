@@ -95,6 +95,32 @@ export function debtShown(debt: PayoutBreakdown["debt"]): MoneyMinor | undefined
 }
 
 /**
+ * C (driverPayoutDetails.debt fromLastWeek): the older debt this payout pays is NOT inside Payout.amount (the transfer
+ * is Payout.amount - fromLastWeek): the payout shown is what the driver gets, so that debt is taken off here. carried
+ * and settled are already inside Payout.amount (the contract's sum): shown as the server's amount.
+ */
+export function payoutShown(payout: WeeklyPayout): MoneyMinor {
+  const debt = payout.breakdown?.debt;
+  if (debt?.state !== "fromLastWeek" || debt.amount.currency !== payout.amount.currency) return payout.amount;
+  return { amountMinor: payout.amount.amountMinor - Math.abs(debt.amount.amountMinor), currency: payout.amount.currency };
+}
+
+/**
+ * D (server being added; the PayoutAdjustment shape of openapi): GET /admin/drivers/{driverId}/payout-adjustments
+ * (finance.read) = { items } this driver's adjustments not yet paid in a payout (payoutId null), newest first. A reload
+ * or another admin sees them. An item that already names a payout is not waiting (left out).
+ */
+export async function readWaitingAdjustments(client: { json<T>(path: string): Promise<T> }, driverId: string): Promise<PayoutAdjustment[]> {
+  const answer = await client.json<{ items?: PayoutAdjustment[] } | null>(adjustmentPath(driverId));
+  return (Array.isArray(answer?.items) ? answer.items : []).filter((item) => item && !item.payoutId);
+}
+
+/** D: the line just saved, shown at once on top of the server's list until the server's re-read lists it. */
+export function withJustSaved(server: readonly PayoutAdjustment[] | undefined, line: PayoutAdjustment): PayoutAdjustment[] {
+  return [line, ...(server ?? []).filter((item) => item.adjustmentId !== line.adjustmentId)];
+}
+
+/**
  * E: the adjustments saved here that no payout lists yet. The server puts one into the NEXT payout (payoutId null until
  * the payout run makes it), so GET /admin/payouts does not show it before the run: the driver view shows it at once
  * from the save's answer (201 PayoutAdjustment), under "Next payout", until a payout lists the same adjustmentId.

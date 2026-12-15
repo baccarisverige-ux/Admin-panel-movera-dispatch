@@ -22,4 +22,6 @@ export const svC91WalletPayouts: Record<keyof typeof enC91WalletPayouts, string>
   "Next payout": "Nästa utbetalning",
   "Not run yet": "Inte körd än",
   "Saved, not in a payout yet: it goes into the next payout run.": "Sparat, inte i en utbetalning än: det kommer med i nästa utbetalningskörning.",
+  // Fable 2 follow-up D: the POST refuses an identical unpaid adjustment (409 duplicate_adjustment).
+  "This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.": "Den här justeringen är redan sparad och väntar på nästa utbetalning (samma typ, belopp, orsak och resa). Inget nytt sparades.",
 };

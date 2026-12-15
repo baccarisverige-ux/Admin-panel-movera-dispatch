@@ -22,4 +22,6 @@ export const frC91WalletPayouts: Record<keyof typeof enC91WalletPayouts, string>
   "Next payout": "Prochain versement",
   "Not run yet": "Pas encore effectué",
   "Saved, not in a payout yet: it goes into the next payout run.": "Enregistré, pas encore dans un versement : il sera inclus au prochain calcul des versements.",
+  // Fable 2 follow-up D: the POST refuses an identical unpaid adjustment (409 duplicate_adjustment).
+  "This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.": "Cet ajustement est déjà enregistré et attend le prochain versement (même type, montant, motif et course). Rien de nouveau n'a été enregistré.",
 };

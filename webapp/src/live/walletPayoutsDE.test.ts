@@ -54,8 +54,9 @@ test("E: the line comes from the save's answer (201 PayoutAdjustment), else from
 test("E: the driver view keeps the saved line and shows it under Next payout right after the save", () => {
   const send = UI.slice(UI.indexOf("async function send()"), UI.indexOf("const items ="));
   assert.match(send, /savedAdjustment\(answer, asking!/);
-  assert.match(send, /setSaved\(next\)/);
-  assert.match(UI, /waitingAdjustments\(saved, items\)/);
+  // Fable 2 follow-up D: the waiting list is the server's (walletPayoutsCD.test.ts); the saved line goes on top of it at once.
+  assert.match(send, /setQueryData<PayoutAdjustment\[\]>\(waitingAdjustmentsKey\(driverId\), \(server\) => withJustSaved\(server, line\)\)/);
+  assert.match(UI, /waitingAdjustments\(pending\.data \?\? \[\], items\)/);
   assert.match(UI, /data-testid="driver-payouts-next"/);
   assert.match(UI, /data-testid="waiting-adjustments"/);
 });

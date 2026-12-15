@@ -20,4 +20,6 @@ export const enC91WalletPayouts = {
   "Next payout": "Next payout",
   "Not run yet": "Not run yet",
   "Saved, not in a payout yet: it goes into the next payout run.": "Saved, not in a payout yet: it goes into the next payout run.",
+  // Fable 2 follow-up D: the POST refuses an identical unpaid adjustment (409 duplicate_adjustment).
+  "This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.": "This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.",
 };
