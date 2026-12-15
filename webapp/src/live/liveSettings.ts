@@ -1048,16 +1048,19 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   }
 
   /**
-   * The zone's riders' cardPayments document value (its own rider document, else its Standard's); null = not read.
-   * E2: a failed read of the zone's own rider document is null (never the Standard's value in its place).
+   * The cardPayments value the zone's riders are SERVED: its own LIVE (published) rider document, else (on the
+   * Standard, or never published its own) the Standard's live rider document. Never a draft (item 3: an unpublished
+   * draft is what nobody gets). null = not read: ANY failed read (the zone's row, its History, the Standard's
+   * History) is null, never the Standard's value in its place (E2).
    */
   async function riderCardOf(zoneId: string): Promise<{ value: unknown } | null> {
     const country = marketOfZone(zoneId)?.id;
     try {
       const own = await draft("rider_app_config", zoneId, true);
-      if (unknownZones.has(zoneId)) return null;
-      const served = own && !own.usesStandard ? own : country ? await draft("rider_app_config", standardKey(country), true) : null;
-      return served ? { value: served.document["cardPayments"] } : null;
+      if (unknownZones.has(zoneId) || !country) return null;
+      const ownLive = own && !own.usesStandard ? await publishedDocumentOf("rider_app_config", zoneId) : null;
+      const served = ownLive ?? (await publishedDocumentOf("rider_app_config", standardKey(country)));
+      return { value: served?.["cardPayments"] };
     } catch {
       return null;
     }
