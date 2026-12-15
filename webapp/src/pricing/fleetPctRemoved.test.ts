@@ -67,7 +67,9 @@ test("no screen shows or edits a fleet-owner % (Commission card, Payouts, trip m
   const docs = source("../live/configDocs.ts");
   assert.equal(docs.match(/fleetCommissionPct/g)?.length, 1);
   assert.match(docs, /REMOVED_PRICING_KEYS = \["fleetCommissionPct"\]/);
-  assert.match(source("../live/liveSettings.ts"), /savePublish\(http, "pricing", id, current, withoutRemovedPricingKeys\(/);
+  // Fable 2 M11: the pricing publish goes through pricingPublishOf, which drops the removed keys first.
+  assert.match(source("../live/liveSettings.ts"), /const sent = pricingPublishOf\([^\n]*\n\s*await savePublish\(http, "pricing", id, sent\.server, sent\.document,/);
+  assert.match(docs, /withPickupLockChange\(withoutRemovedPricingKeys\(merged\), change\)/);
 });
 
 test("the commission card's result lines are amounts only: Driver gets / Movera gets (commission + app fee), no %", () => {

@@ -8,6 +8,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { Modal } from "../ui/Modal";
 import { beforeAfter, zoneResults } from "./demo";
 import { ZoneSettings } from "./ZoneSettings";
+import { CARD_ON_QUESTION, confirmCardChanges } from "./cardPayments";
 import type { WaitBaseRow } from "./PickupWaitCard";
 import type { CancelFeeKind, FeeCategory } from "./cancelFees";
 import { DriverOfferPreview, ReservationDriverPreview, ReservationRiderPreview, RiderWaitingPreview } from "./Previews";
@@ -234,11 +235,16 @@ export function RulesView(props: Props) {
       </div>
 
       <CopyDialog open={copyOpen} tabs={tabs} onClose={() => setCopyOpen(false)} from={rules} zones={zones.filter((item) => item.id !== zone.id && canEdit(item.id))} rulesOf={rulesOf} onApply={(ids, parts) => {
-        for (const id of ids) onRules(id, copyParts(rules, rulesOf(id), parts));
+        const copies = ids.map((id) => ({ id, before: rulesOf(id), after: copyParts(rules, rulesOf(id), parts) }));
+        // Fable 2 C: turning card ON in another zone asks the Card & Apple Pay switch's question first; No = nothing copied.
+        if (!confirmCardChanges(copies.map((copy) => ({ before: copy.before.cardPayments, after: copy.after.cardPayments })), market.id, tr(CARD_ON_QUESTION))) return;
+        for (const copy of copies) onRules(copy.id, copy.after);
         props.onNotice(tr("Copied {0} part{1} from {2} to {3} zone{4}. Not live yet.", [parts.length, parts.length === 1 ? "" : "s", zone.name, ids.length, ids.length === 1 ? "" : "s"]));
         setCopyOpen(false);
       }} />
       <PresetDialog open={presetOpen} onClose={() => setPresetOpen(false)} book={book} zone={rules} zoneName={zone.name} countryId={market.id} agentId={props.agentId} canEdit={editable} onUse={(next, name) => {
+        // Fable 2 C: a preset that turns card ON asks the Card & Apple Pay switch's question first; No = the preset is not used.
+        if (!confirmCardChanges([{ before: rules.cardPayments, after: next.cardPayments }], market.id, tr(CARD_ON_QUESTION))) return;
         onRules(zone.id, next);
         props.onNotice(tr("Preset {0} used for {1}. Not live yet.", [name, zone.name]));
         setPresetOpen(false);

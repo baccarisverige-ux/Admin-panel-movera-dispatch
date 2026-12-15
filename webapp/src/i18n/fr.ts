@@ -112,6 +112,7 @@ import { frC88PromotionForm } from "./fr/c88-promotion-form.ts";
 import { frC89PromotionsWire } from "./fr/c89-promotions-wire.ts";
 import { frC90CardPayments } from "./fr/c90-card-payments.ts";
 import { frC91CardMoney } from "./fr/c91-card-money.ts";
+import { frC92PickupCircle } from "./fr/c92-pickup-circle.ts";
 import { frC86StaleFix } from "./fr/c86-stale-fix.ts";
 import { frC87OldPositionOffers } from "./fr/c87-old-position-offers.ts";
 import { frC88SilentWhileOnline } from "./fr/c88-silent-while-online.ts";
@@ -234,6 +235,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC89PromotionsWire,
   ...frC90CardPayments,
   ...frC91CardMoney,
+  ...frC92PickupCircle,
   ...frC86StaleFix,
   ...frC87OldPositionOffers,
   ...frC88SilentWhileOnline,

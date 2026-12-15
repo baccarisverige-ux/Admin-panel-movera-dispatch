@@ -115,6 +115,8 @@ export type ZoneBook = {
   draft: ZoneShape[];
   published: ZoneShape[];
   versions: ZoneShape[][];
+  /** v0.18.223: the stored lists were brought up to Google Pay once (withGooglePayNextToApple); later choices are kept as made. */
+  googlePayBack?: true;
 };
 
 export type ZoneIssue = { level: "error" | "warn"; zoneId: string; message: string };
@@ -132,8 +134,18 @@ export type ActivityPoint = {
 
 export const RIDE_CATEGORIES = ["economy", "comfort", "premium", "priority", "xl", "electric", "pet"];
 export const RIDE_OPTIONS = ["baby_seat", "child_seat", "booster_seat", "extra_bags", "pet"];
-/** Owner Q7 FINAL: no Swish, Klarna or PayPal; owner G8 (driver-g8.md:4): no Google Pay. */
-export const ZONE_PAYMENT_METHODS = ["card", "apple", "cash", "wallet"];
+/**
+ * Owner Q7 FINAL: no Swish, Klarna or PayPal. v0.18.223 (owner 2026-12-14, contract.json#cardPayments.googlePay): Google
+ * Pay is back (it was removed by owner G8), shown wherever Apple Pay is shown, right after it.
+ */
+export const ZONE_PAYMENT_METHODS = ["card", "apple", "google", "cash", "wallet"];
+
+/** A zone list saved before Google Pay came back: Google Pay is added right after Apple Pay where Apple Pay is on. */
+export function withGooglePayNextToApple(methods: readonly string[]): string[] {
+  if (!methods.includes("apple") || methods.includes("google")) return [...methods];
+  const at = methods.indexOf("apple") + 1;
+  return [...methods.slice(0, at), "google", ...methods.slice(at)];
+}
 
 const DEFAULT_PRIORITY: Record<ZoneKind, number> = {
   service: 10,
@@ -302,7 +314,7 @@ function cloneZones(zones: ZoneShape[]): ZoneShape[] {
 
 export function emptyBook(authorId = "nora"): ZoneBook {
   const seed = seedZones();
-  return { authorId, status: "draft", draft: seed, published: cloneZones(seed), versions: [cloneZones(seed)] };
+  return { authorId, status: "draft", draft: seed, published: cloneZones(seed), versions: [cloneZones(seed)], googlePayBack: true };
 }
 
 function normalizePickup(raw: Partial<PickupPoint>): PickupPoint {
@@ -331,13 +343,16 @@ function normalizeZone(raw: ZoneShape): ZoneShape {
 }
 
 export function normalizeZoneBook(raw: ZoneBook): ZoneBook {
-  const normalize = (zones: ZoneShape[]) => zones.map((item) => normalizeZone(item));
+  // v0.18.223 (cardPayments.googlePay): a book saved before Google Pay came back gets it wherever Apple Pay is on, once.
+  const upgrade = raw.googlePayBack !== true;
+  const normalize = (zones: ZoneShape[]) => zones.map((item) => normalizeZone(item)).map((item) => (upgrade ? { ...item, paymentMethods: withGooglePayNextToApple(item.paymentMethods) } : item));
   return {
     ...raw,
     status: raw.status === "in_review" ? "in_review" : "draft",
     draft: normalize(raw.draft ?? []),
     published: normalize(raw.published ?? []),
     versions: (raw.versions ?? []).map((version) => normalize(version)),
+    googlePayBack: true,
   };
 }
 

@@ -56,3 +56,18 @@ export const CARD_ON_QUESTION = "Turn on card and Apple Pay in this zone? After 
 export function confirmCardOn(text: string, ask: ((text: string) => boolean) | undefined = globalThis.confirm?.bind(globalThis)): boolean {
   return ask ? ask(text) : false;
 }
+
+/** True when `after` has card ON in a zone where `before` had it off (a cash-only country is always off: never). */
+export function turnsCardOn(before: unknown, after: unknown, country?: string): boolean {
+  return !cardPaymentsOf(before, country).on && cardPaymentsOf(after, country).on;
+}
+
+/**
+ * Fable 2 C: "Copy to other zones" and the Dispatch presets ask the same question as the Card & Apple Pay switch before
+ * they turn card ON in a zone (one question for the whole copy); declined = nothing is changed. No card turned ON = no
+ * question.
+ */
+export function confirmCardChanges(changes: ReadonlyArray<{ before: unknown; after: unknown }>, country: string | undefined, text: string, ask: ((text: string) => boolean) | undefined = globalThis.confirm?.bind(globalThis)): boolean {
+  if (!changes.some((change) => turnsCardOn(change.before, change.after, country))) return true;
+  return confirmCardOn(text, ask);
+}

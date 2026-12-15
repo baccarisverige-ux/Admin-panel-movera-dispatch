@@ -16,6 +16,7 @@ import { marketOfZone } from "../markets/markets.ts";
 import type { CategoryPrice, ZoneBook } from "../pricing/zonePricing.ts";
 import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
+import { pickupLockChange, pickupLockOfServed, withPickupLockChange } from "../pricing/pickupLock.ts";
 import type { ZoneDispatch } from "../dispatch/rules.ts";
 import { staleFixPart } from "../config/staleFix.ts";
 import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
@@ -127,8 +128,23 @@ export function withoutRemovedPricingKeys(doc: Doc): Doc {
   return next;
 }
 
+/**
+ * v0.18.222 Fable 2 M11 (contract.json#pickupLock.adminRead, configDocs.keptKeys.pricing): the pricing document a publish
+ * sends. `merged` is the server's document with the admin's changes over it, so it still holds the SERVED pickupLock
+ * { meters, source }; sent back, the server would store that value as the zone's own (an inherited country value
+ * becomes the zone's). pickupLock goes out only when the admin changed it in this save: a value = { meters }, "Follow
+ * country" = left out with removeKeys ["pickupLock"]; untouched = left out (the server keeps what it stores).
+ * `server` (the draft read) is returned for the "nothing changed" check, without the served key when it is untouched.
+ */
+export function pricingPublishOf(merged: Doc, before: ZoneBook, after: ZoneBook, server: Draft | null): { document: Doc; removeKeys?: string[]; server: Draft | null } {
+  const change = pickupLockChange(before.pickupLock, after.pickupLock);
+  const { document, removeKeys } = withPickupLockChange(withoutRemovedPricingKeys(merged), change);
+  const compare = server && change === null && "pickupLock" in server.document ? { ...server, document: withPickupLockChange(server.document, null).document } : server;
+  return { document, ...(removeKeys ? { removeKeys } : {}), server: compare };
+}
+
 /** The book the Pricing page shows for a server pricing document: the document's values over `fallback`. */
-export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
+export function bookOfPricing(doc: Doc, fallback: ZoneBook, usesStandard = false): ZoneBook {
   const facts = zoneFacts(fallback.zoneId);
   const f = facts.factor;
   const categories = (doc["categories"] ?? {}) as Record<string, Doc>;
@@ -184,6 +200,10 @@ export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
   if (surge?.scheduled) book.scheduled = structuredClone(surge.scheduled);
   // contract v0.18.88 fleetPayoutWhole: an old document's fleet-owner % key is ignored (never read, never written back).
   if (typeof doc["version"] === "number") book.version = doc["version"];
+  // v0.18.222 Fable 2 M11 (contract.json#pickupLock.adminRead): the served pickup circle; none served = no control.
+  const lock = pickupLockOfServed(doc["pickupLock"], usesStandard && !countryOfStandard(fallback.zoneId));
+  if (lock) book.pickupLock = lock;
+  else delete book.pickupLock;
   return book;
 }
 
@@ -618,11 +638,12 @@ export async function readDraft(http: ConfigHttp, doc: ConfigDocName, id: string
  * already has the same live document. A 409 becomes SettingsChanged. `note` goes into the publish (History and the
  * audit keep it): a Tips & limits save names itself there, so its documents can be undone together (live/tipsUndo.ts).
  */
-export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string): Promise<{ version: number } | null> {
-  if (draft && draft.liveVersion > 0 && !draft.usesStandard && sameDocument(draft.document, document)) return null;
+export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string, removeKeys?: readonly string[]): Promise<{ version: number } | null> {
+  if (draft && draft.liveVersion > 0 && !draft.usesStandard && !removeKeys?.length && sameDocument(draft.document, document)) return null;
   const scope = scopeOf(id);
   try {
-    const saved = await http.put<Draft>(`/admin/config/${doc}`, { expectedVersion: draft?.version ?? 1, ...scope, document });
+    // configDocs.keptKeys.removeKeys: a kept key really removed (pricing "Follow country" for the pickup circle).
+    const saved = await http.put<Draft>(`/admin/config/${doc}`, { expectedVersion: draft?.version ?? 1, ...scope, document, ...(removeKeys?.length ? { removeKeys: [...removeKeys] } : {}) });
     return await http.post<{ version: number }>(`/admin/config/${doc}/publish`, { expectedVersion: saved.version, ...scope, ...(note ? { note } : {}) });
   } catch (error) {
     if (isStatus(error, 409)) throw new SettingsChanged();
