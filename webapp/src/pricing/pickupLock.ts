@@ -1,74 +1,77 @@
-import contract from "../../../contracts/contract.json" with { type: "json" };
-
 /**
- * v0.18.222 (contract.json#pickupLock, Fable 2 M11): the pickup circle of a pricing document, PricingDocument.pickupLock
- * { meters, source }. The server always serves it to the admin (pickupLock.adminRead): meters = the radius that applies,
- * source = own (this document stores it) | standard (a zone without its own value follows its country standard) |
- * default (nobody stores it, 300). source is served only and never sent.
+ * v0.18.222 (contract.json#pickupLock; owner rules 2026-12-13): "Set pickup circle: price kept, no new lookup within X m" (owner order 2026-12-14:
+ * a circle on Set pickup; inside it no new price and no Google call; was "Pin move before booking: price never higher").
+ * PricingDocument.pickupLock { meters } (0-1000 whole metres, default 300, 0 = off): when the rider moves the pickup pin
+ * on the confirm sheet within this distance (same zone, same airport fee) they never pay more than the first price.
  *
- * A save writes the key ONLY when the admin changed it in that save (configDocs.keptKeys.pricing keeps a stored value
- * the save leaves out, and with none stored none is written): sending the served value back would turn a zone's
- * inherited country value into its own. "Follow country" on a zone = the key left out and removeKeys ["pickupLock"]
- * (pickupLock.radius.useStandard).
+ * What the server serves (pickupLock.adminRead): every GET /admin/config/pricing from v0.18.222 carries
+ * pickupLock { meters, source }: source own (this document stores it) | standard (a zone document without it; its
+ * country standard stores it) | default (neither: 300). An older server serves no pickupLock: the setting is then
+ * shown read-only and never sent (an older schema could refuse an unknown key).
+ *
+ * What the admin sends (radius.useStandard, configDocs.keptKeys.pricing): { meters } only when the admin edited it or
+ * the document already stores its own; never `source`; a zone's "Use country standard" sends the document without the
+ * key plus removeKeys ["pickupLock"]. Leaving the key out otherwise keeps whatever the server stores.
  */
-export type PickupLockSource = "own" | "standard" | "default";
-export type PickupLock = { meters: number; source: PickupLockSource };
 
-type Range = { min: number; max: number; default: number };
-const RANGE = (contract as unknown as { pickupLock?: { meterRange?: Range } }).pickupLock?.meterRange ?? { min: 0, max: 1000, default: 300 };
-export const PICKUP_LOCK_METERS: Readonly<Range> = RANGE;
+export const PICKUP_LOCK = { default: 300, min: 0, max: 1000 } as const;
+
+export type PickupLockSource = "own" | "standard" | "default";
+
+/** The setting as the page holds it. In a zone book, null = the server does not serve it (older server); kept as null, not
+ * deleted, so the store normaliser (which fills missing fees from the demo defaults) cannot bring the default back. */
+export type PickupLockState = {
+  /** The value shown and edited. */
+  meters: number;
+  /** Where the served value came from. */
+  source: PickupLockSource;
+  /** The value as served, to tell an edit from an untouched field. */
+  served: number;
+  /** A zone's "Use country standard" was pressed: the next publish removes the zone's own value. */
+  useStandard?: boolean;
+};
+
 const SOURCES: readonly PickupLockSource[] = ["own", "standard", "default"];
 
-const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= RANGE.min && value <= RANGE.max;
-
 /**
- * The served pickupLock as the page holds it; undefined when the server did not serve it (an older server: the page
- * then shows no control and never sends the key). On a zone that uses its country standard the value is the
- * country's, so it is never the zone's own.
+ * The served pickupLock of a pricing document, or null when the server serves none (older server). `onStandard`: the
+ * zone uses its country standard (draft usesStandard), so a served "own" is the standard's own value, read as
+ * "standard" (the zone follows the country and never re-sends it as its own; Fable 2 M11 hardening).
  */
-export function pickupLockOfServed(raw: unknown, onStandard = false): PickupLock | undefined {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
-  const meters = (raw as { meters?: unknown }).meters;
-  if (!isWhole(meters)) return undefined;
-  const served = (raw as { source?: unknown }).source;
-  const source: PickupLockSource = SOURCES.includes(served as PickupLockSource) ? (served as PickupLockSource) : "own";
-  return { meters, source: onStandard && source === "own" ? "standard" : source };
+export function pickupLockOf(doc: Record<string, unknown> | null | undefined, onStandard = false): PickupLockState | null {
+  const raw = doc?.["pickupLock"];
+  if (!raw || typeof raw !== "object") return null;
+  const { meters, source } = raw as { meters?: unknown; source?: unknown };
+  const value = typeof meters === "number" && Number.isInteger(meters) && meters >= PICKUP_LOCK.min && meters <= PICKUP_LOCK.max ? meters : PICKUP_LOCK.default;
+  // A document that stores it but a server that did not mark the source (never expected): treat as the document's own.
+  const from = SOURCES.includes(source as PickupLockSource) ? (source as PickupLockSource) : "own";
+  return { meters: value, source: onStandard && from === "own" ? "standard" : from, served: value };
 }
 
-/** What a save must do with pickupLock: nothing (left out), write { meters }, or follow the country (removeKeys). */
-export type PickupLockChange = null | { meters: number } | "follow";
-
-/**
- * Compares the page's value before and after the admin's edit (the server's read vs the draft being published).
- * Fable 2 follow-up B: a typed value is compared with the SERVED one: when it equals what the zone (or Standard) already
- * gets (its country's value, or the built-in 300), nothing is sent and the zone keeps following.
- */
-export function pickupLockChange(before: PickupLock | undefined, after: PickupLock | undefined): PickupLockChange {
-  if (!after) return null;
-  const wasOwn = before?.source === "own";
-  if (after.source === "own") return before?.meters !== after.meters ? { meters: after.meters } : null;
-  return wasOwn ? "follow" : null;
+/** The validation problem of the field, or null: whole metres from 0 to 1000. */
+export function pickupLockProblem(state: PickupLockState | null | undefined): string | null {
+  if (!state || state.useStandard) return null;
+  const m = state.meters;
+  return Number.isInteger(m) && m >= PICKUP_LOCK.min && m <= PICKUP_LOCK.max ? null : `Set pickup circle must be whole metres from ${PICKUP_LOCK.min} to ${PICKUP_LOCK.max}.`;
 }
 
-/** The document to send for a change: pickupLock left out unless the admin set a value; follow adds removeKeys. */
-export function withPickupLockChange(document: Record<string, unknown>, change: PickupLockChange): { document: Record<string, unknown>; removeKeys?: string[] } {
+/** What one publish sends for the setting: the key to write (or none) and whether to name it in removeKeys. */
+export function pickupLockOutgoing(state: PickupLockState | null | undefined): { write: { meters: number } | null; remove: boolean } {
+  if (!state) return { write: null, remove: false };
+  if (state.useStandard) return { write: null, remove: true };
+  if (state.source === "own" || state.meters !== state.served) return { write: { meters: state.meters }, remove: false };
+  return { write: null, remove: false };
+}
+
+/**
+ * The pricing document to PUT, with the setting decided here whatever the rest of the save carried over from the
+ * served document (which includes the served pickupLock with its source): the key is written exactly as
+ * pickupLockOutgoing says, never with `source`, and removeKeys names it for "Use country standard".
+ */
+export function withPickupLock(document: Record<string, unknown>, state: PickupLockState | null | undefined): { document: Record<string, unknown>; removeKeys: string[] } {
   const next = { ...document };
   delete next["pickupLock"];
-  if (change === "follow") return { document: next, removeKeys: ["pickupLock"] };
-  if (change) next["pickupLock"] = { meters: change.meters };
-  return { document: next };
-}
-
-/** A whole number of metres in the contract's range, or the problem text. */
-export function pickupLockProblem(lock: PickupLock | undefined): string | null {
-  if (!lock || lock.source !== "own") return null;
-  return isWhole(lock.meters) ? null : "Set pickup circle must be whole metres from 0 to 1000.";
-}
-
-/** The History line of a change, or null. */
-export function pickupLockLine(before: PickupLock | undefined, after: PickupLock | undefined): string | null {
-  const change = pickupLockChange(before, after);
-  if (change === null) return null;
-  if (change === "follow") return "Set pickup circle: follows the country";
-  return `Set pickup circle (m) ${before ? (before.source === "own" ? String(before.meters) : `country ${before.meters}`) : "-"} → ${change.meters}`;
+  const out = pickupLockOutgoing(state);
+  if (out.write) next["pickupLock"] = { ...out.write };
+  return { document: next, removeKeys: out.remove ? ["pickupLock"] : [] };
 }

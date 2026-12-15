@@ -69,8 +69,10 @@ test("PricingDocument from the Pricing page: minor units, ONE seat fee on Child 
   // J5b (contract v0.18.86, supervisor must-fix 3): commissionSteps is optional in the contract sample; the admin always writes it ([] = none).
   assert.deepEqual(categories["economy"]!["commissionSteps"], []);
   assert.deepEqual(Object.keys(categories["economy"]!).filter((k) => k !== "commissionSteps").sort(), Object.keys((fixture["categories"] as Record<string, Doc>)["economy"]!).filter((k) => !seat.has(k)).sort());
-  // Back to the page: the same book.
-  assert.deepEqual(bookOfPricing(doc, zoneBook(emptyPricingStore(), "Z001")), { ...book, version: 1 });
+  // Back to the page: the same book. v0.18.222 (contract.json#pickupLock): an untouched default pickupLock is not written,
+  // and a document without it reads as "the server does not serve it" (an older server): pickupLock null.
+  assert.equal("pickupLock" in doc, false);
+  assert.deepEqual(bookOfPricing(doc, zoneBook(emptyPricingStore(), "Z001")), { ...book, fees: { ...book.fees, pickupLock: null }, version: 1 });
 });
 
 test("v0.18.33 (fix job 5, owner Q7): Dispatch › Exclusive 'Booked ride for a driver on a trip' (on, 60 min) goes to DispatchDocument.bookedNext and back (fail-before: not sent)", () => {

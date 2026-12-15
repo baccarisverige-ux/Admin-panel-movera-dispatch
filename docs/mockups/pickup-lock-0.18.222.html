@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f5f7;color:#111}
+.wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:18px}
+.col{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:18px}
+.lang{font-size:12px;font-weight:700;letter-spacing:.08em;color:#6b7280;margin-bottom:6px}
+h2{margin:0 0 10px;font-size:20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{font-size:12px;padding:5px 10px;border-radius:999px;background:#f3f4f6}.tab.on{background:#111;color:#fff}
+.scope{font-size:12px;margin-bottom:12px;color:#374151}.scope b{background:#eef2ff;padding:3px 8px;border-radius:8px}
+.card{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:10px}
+.card.new{border:2px solid #2563eb;box-shadow:0 0 0 4px #dbeafe}
+.card strong{display:block;font-size:14px}.card small{display:block;color:#6b7280;font-size:12px;margin:4px 0 8px;line-height:1.35}
+.field{display:flex;align-items:center;gap:8px}.field input{width:80px;padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:14px}.unit{color:#374151}.range{font-size:11px;color:#6b7280}
+.badge{font-size:11px;background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:6px;margin-left:6px}
+.link{border-left:4px solid #7c3aed;background:#f5f3ff;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.4}
+.link a{color:#6d28d9;font-weight:600;text-decoration:none}
+.zone{margin-top:10px;border-top:1px dashed #d1d5db;padding-top:10px}
+.btn{font-size:12px;border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:4px 10px}
+.note{grid-column:1/-1;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;font-size:12px;color:#374151;line-height:1.5}
+.muted{color:#9ca3af}
+</style></head><body><div class="wrap">
+<div class="col"><div class="lang">EN</div><h2>Pricing</h2><div class="tabs"><span class="tab">Prices</span><span class="tab on">Fees</span><span class="tab">Surge</span><span class="tab">Commission</span><span class="tab">Pickup pay</span><span class="tab">Tips & limits</span><span class="tab">History</span></div><div class="scope">Scope: <b>Sweden · Country standard</b></div>
+<div class="card"><strong>Shortest trip</strong><small>A drop-off closer than this to the pickup is refused. 0 = off.</small><div class="field"><input value="0"><span class="unit">m</span></div></div>
+<div class="card new"><strong>Pin move before booking: price never higher within</strong><small>When the rider moves the pickup pin on the confirm sheet, within this distance (same zone, same airport fee) they never pay more than the first price shown, and pay less if the new price is lower. 0 = off.</small><div class="field"><input value="300"><span class="unit">m</span><span class="range">0–1000 m · default 300</span></div>
+<div class="link" style="margin-top:10px">After booking: <a>Dispatch › Booking › “Pickup move after accept”</a> = 300 m. A separate rule: how far the rider may move the pickup once a driver has accepted.</div>
+<div class="zone"><div class="scope">Zone: <b>Stockholm South</b><span class="badge">Own value</span></div><div class="field"><input value="150"><span class="unit">m</span><button class="btn">Use country standard</button></div><small class="muted">Country standard: 300 m</small></div></div>
+</div><div class="col"><div class="lang">SV</div><h2>Priser</h2><div class="tabs"><span class="tab">Priser</span><span class="tab on">Avgifter</span><span class="tab">Prishöjning</span><span class="tab">Provision</span><span class="tab">Upphämtningsersättning</span><span class="tab">Dricks & gränser</span><span class="tab">Historik</span></div><div class="scope">Omfång: <b>Sverige · Landsstandard</b></div>
+<div class="card"><strong>Kortaste resa</strong><small>En avlämning närmare upphämtningen än detta nekas. 0 = av.</small><div class="field"><input value="0"><span class="unit">m</span></div></div>
+<div class="card new"><strong>Flytt av upphämtning före bokning: priset blir aldrig högre inom</strong><small>När resenären flyttar upphämtningsnålen på bekräftelsesidan, inom detta avstånd (samma zon, samma flygplatsavgift), betalar hen aldrig mer än det första visade priset, och mindre om det nya priset är lägre. 0 = av.</small><div class="field"><input value="300"><span class="unit">m</span><span class="range">0–1000 m · standard 300</span></div>
+<div class="link" style="margin-top:10px">Efter bokning: <a>Dispatch › Bokning › ”Flytt av upphämtning efter accept”</a> = 300 m. En separat regel: hur långt resenären får flytta upphämtningen när en förare har accepterat.</div>
+<div class="zone"><div class="scope">Zon: <b>Stockholm Syd</b><span class="badge">Eget värde</span></div><div class="field"><input value="150"><span class="unit">m</span><button class="btn">Använd landsstandard</button></div><small class="muted">Landsstandard: 300 m</small></div></div>
+</div><div class="col"><div class="lang">FR</div><h2>Tarifs</h2><div class="tabs"><span class="tab">Prix</span><span class="tab on">Frais</span><span class="tab">Majoration</span><span class="tab">Commission</span><span class="tab">Prise en charge</span><span class="tab">Pourboires & limites</span><span class="tab">Historique</span></div><div class="scope">Portée : <b>Suède · Standard du pays</b></div>
+<div class="card"><strong>Course la plus courte</strong><small>Une dépose plus proche que cela de la prise en charge est refusée. 0 = désactivé.</small><div class="field"><input value="0"><span class="unit">m</span></div></div>
+<div class="card new"><strong>Épingle déplacée avant réservation : prix jamais plus élevé dans un rayon de</strong><small>Si le passager déplace l’épingle de prise en charge sur l’écran de confirmation, dans ce rayon (même zone, même frais aéroport), il ne paie jamais plus que le premier prix affiché, et paie moins si le nouveau prix est plus bas. 0 = désactivé.</small><div class="field"><input value="300"><span class="unit">m</span><span class="range">0–1000 m · par défaut 300</span></div>
+<div class="link" style="margin-top:10px">Après réservation : <a>Dispatch › Réservation › « Déplacement après acceptation »</a> = 300 m. Une règle distincte : jusqu’où le passager peut déplacer la prise en charge une fois qu’un chauffeur a accepté.</div>
+<div class="zone"><div class="scope">Zone : <b>Stockholm Sud</b><span class="badge">Valeur propre</span></div><div class="field"><input value="150"><span class="unit">m</span><button class="btn">Utiliser le standard du pays</button></div><small class="muted">Standard du pays : 300 m</small></div></div>
+</div>
+<div class="note"><b>Mockup – PICKUP-LOCK (contract 0.18.222, PricingDocument.pickupLock.meters, 0–1000, default 300, 0 = off).</b> Placement: Pricing › Fees, a new card under "Shortest trip" (same distance-type cards). Top row: the country standard (Sweden / Suède). Bottom row: a zone with its own value (badge "Own value" + "Use country standard"); a zone without its own value shows the country's 300 m and an "Edit for this zone" link, as every pricing value. Purple box: the after-booking rule (Dispatch › Booking › "Pickup move after accept", booking.maxPickupMoveMeters), linked both ways. Saved with the zone's pricing draft → Publish (history, Undo / Restore). Old server (its pricing document has no <code>pickupLock</code>): the card shows "Needs the server update (0.18.222)" read-only and nothing is sent.</div>
+</div></body></html>

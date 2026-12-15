@@ -6,10 +6,15 @@ import type { MarketId } from "../markets/markets";
 import { NumberField } from "./NumberField";
 import { MIN_TRIP_METERS, currencySymbol, feeMax, inputStep, money, roundingOptions, routeMax, type CategoryDef, type FixedRoute, type Problem, type ZoneBook, type ZoneFees } from "./zonePricing";
 import { tr, trn, trx } from "../i18n";
+import { PickupLockCard } from "./PickupLockCard";
+import { standardZoneId } from "../markets/markets";
+import { FEATURE_INDEX, featureTarget } from "../dispatch/featureIndex";
 import { SettingInfo } from "../ui/SettingInfo";
 
 type FeesProps = {
   zoneName: string;
+  /** v0.18.222: the zone id of the page (the country standard shows no "Own value" / "Use country standard"). */
+  zoneId?: string;
   airport: boolean;
   currency: MarketId;
   book: ZoneBook;
@@ -27,7 +32,7 @@ const FEE_ROWS: { key: "airportPickup" | "airportDropoff" | "reservationFee" | "
 ];
 
 /** Zone fees that apply to every category. */
-export function FeesPanel({ zoneName, airport, currency, book, published, problems, canEdit, onChange }: FeesProps) {
+export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, published, problems, canEdit, onChange }: FeesProps) {
   const symbol = currencySymbol(currency);
   const bad = new Set(problems.map((problem) => problem.path));
   // Q5/Q6: tips are one list per country (Pricing › Tips & limits); the zone's old tip presets are no longer used.
@@ -69,6 +74,10 @@ export function FeesPanel({ zoneName, airport, currency, book, published, proble
         </div>
         <NumberField info="pricing.fee.minTrip" label={tr("Shortest trip")} value={book.fees.minTripMeters} unit="m" step={10} min={MIN_TRIP_METERS.min} max={MIN_TRIP_METERS.max} disabled={!canEdit} changed={book.fees.minTripMeters !== published.fees.minTripMeters} invalid={bad.has("fees.minTripMeters")} onChange={(value) => onChange({ minTripMeters: Math.round(value) })} />
       </div>
+      <PickupLockCard lock={book.fees.pickupLock} isStandard={zoneId === standardZoneId(currency)} canEdit={canEdit}
+        changed={JSON.stringify(book.fees.pickupLock ?? null) !== JSON.stringify(published.fees.pickupLock ?? null)} invalid={bad.has("fees.pickupLock")}
+        dispatchHref={featureTarget(FEATURE_INDEX.find((entry) => entry.id === "pickup-move")!, zoneId === standardZoneId(currency) ? "" : zoneId)}
+        onChange={(pickupLock) => onChange({ pickupLock })} />
     </div>
   );
 }
