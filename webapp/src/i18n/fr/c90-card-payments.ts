@@ -16,4 +16,6 @@ export const frC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   // v0.18.223 (cardPayments.googlePay): the payment-method explanation lines name Google Pay.
   "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).": "Les moyens de paiement se règlent par pays dans Réglages › Moyens de paiement (Payer à bord, carte, Apple Pay, Google Pay).",
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "Ce avec quoi le passager peut payer, et la langue de départ de chaque app. Payer à bord (espèces), carte, Apple Pay et Google Pay ; décochez-en un pour le désactiver dans ce pays. Le portefeuille reste : un solde par devise, utilisé en premier (Fonctionnalités › Portefeuille).",
+  // Fable 2 follow-up A: Go back to Standard declined at the card question.
+  "Not changed: the zone keeps its own settings.": "Rien n'a changé : la zone garde ses propres réglages.",
 };

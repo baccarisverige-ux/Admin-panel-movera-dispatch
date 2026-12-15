@@ -1,7 +1,7 @@
 import { LIVE_ETA_LABEL, livePickupEtaServerError } from "../dispatch/rules/livePickupEta.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
-import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
+import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges } from "../dispatch/cardPayments.ts";
 /**
  * The demo's Pricing, Dispatch, Settings and Tips & limits against the Movera server (contract v0.8.0 settings flow).
  * Reading a slice loads the server's drafts of every zone and of each country's Standard into the demo store;
@@ -1021,11 +1021,14 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (!country) throw new Error("Choose a zone first.");
     const source = await readDraft(http, "driver_app_config", sourceId);
     if (!source) throw new Error("Nothing to copy.");
-    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])];
+    // Fable 2 follow-up A: Card & Apple Pay is not copied. It is the zone's own (rider and driver documents together,
+    // written by the Dispatch publish after the card question): the copy keeps each zone's driver value equal to the
+    // value its riders get, so it never turns card on and the two documents always agree.
+    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])].filter((key) => key !== "cardPayments");
     const zones = copyTargets(sourceId).filter((id) => !unknownZones.has(id));
     for (const id of zones) {
       const current = await draft("driver_app_config", id, true);
-      const document = current ? withOwned(current.document, source.document, keys) : { ...source.document, zoneId: id };
+      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...source.document, zoneId: id }), await riderCardOf(id));
       await savePublishLive(http, "driver_app_config", id, current ? { ...current, usesStandard: false } : null, document, current ? await liveDocumentOf(http, "driver_app_config", id) : null);
       drafts.delete(key("driver_app_config", id));
       unpublishedMarks.set("driver_app_config", id, []);
@@ -1034,7 +1037,26 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     return "Copied to every zone and published to their drivers.";
   }
 
+  /** The zone's riders' cardPayments document value (its own rider document, else its Standard's); null = not read. */
+  async function riderCardOf(zoneId: string): Promise<{ value: unknown } | null> {
+    const country = marketOfZone(zoneId)?.id;
+    const own = await draft("rider_app_config", zoneId, true).catch(() => null);
+    const served = own && !own.usesStandard ? own : country ? await draft("rider_app_config", standardKey(country), true).catch(() => null) : null;
+    return served ? { value: served.document["cardPayments"] } : null;
+  }
+
   async function backToStandard(zoneId: string, docs: readonly ConfigDocName[]): Promise<string> {
+    // Fable 2 follow-up A: the zone's app documents take the Standard's Card & Apple Pay: when that turns card ON here,
+    // the Card & Apple Pay switch's question is asked first; No = nothing changes.
+    const country = marketOfZone(zoneId)?.id;
+    const changes: { before: unknown; after: unknown }[] = [];
+    for (const doc of (["rider_app_config", "driver_app_config"] as const).filter((name) => docs.includes(name))) {
+      const own = await draft(doc, zoneId, true);
+      if (!own || own.usesStandard || !country) continue;
+      const standard = await draft(doc, standardKey(country), true);
+      changes.push({ before: own.document["cardPayments"], after: standard?.document["cardPayments"] });
+    }
+    if (!confirmCardChanges(changes, country, tr(CARD_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
     for (const doc of docs) {
       const current = await draft(doc, zoneId, true);
       if (!current || current.usesStandard) continue;
@@ -1123,6 +1145,21 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (action === "admin.config.useStandard") return backToStandard(input.targetId, ((input.value as { docs?: string[] } | undefined)?.docs ?? ["pricing"]) as ConfigDocName[]);
     return null;
   }
+}
+
+/** `document` without Card & Apple Pay. */
+function withoutCard(document: Doc): Doc {
+  const next = { ...document };
+  delete next["cardPayments"];
+  return next;
+}
+
+/** `document` with the riders' Card & Apple Pay value (none = left out); not read (null) = the document as it is. */
+function withRiderCard(document: Doc, rider: { value: unknown } | null): Doc {
+  if (!rider) return document;
+  const next = withoutCard(document);
+  if (rider.value !== undefined) next["cardPayments"] = structuredClone(rider.value);
+  return next;
 }
 
 export { SettingsChanged };

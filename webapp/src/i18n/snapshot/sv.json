@@ -10418,6 +10418,7 @@
 ["Google Pay","Google Pay"],
 ["Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).","Betalsätt ställs in per land i Inställningar › Betalsätt (Betala i bilen, kort, Apple Pay, Google Pay)."],
 ["What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).","Vad resenären kan betala med, och vilket språk varje app startar på. Betala i bilen (kontant), kort, Apple Pay och Google Pay; avmarkera ett för att stänga av det i det landet. Plånboken finns kvar: ett saldo per valuta, används först (Funktioner › Plånbok)."],
+["Not changed: the zone keeps its own settings.","Inget ändrades: zonen behåller sina egna inställningar."],
 ["Card money","Kortpengar"],
 ["Card alerts","Kortlarm"],
 ["Failed refunds, disputes, reversed or failed transfers and a low Stripe balance. Close an alert when it is handled.","Misslyckade återbetalningar, tvister, återförda eller misslyckade överföringar och lågt Stripe-saldo. Stäng ett larm när det är hanterat."],

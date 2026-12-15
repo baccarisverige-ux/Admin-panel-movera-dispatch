@@ -14,4 +14,6 @@ export const enC90CardPayments = {
   // v0.18.223 (cardPayments.googlePay): the payment-method explanation lines name Google Pay.
   "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).": "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).",
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).",
+  // Fable 2 follow-up A: Go back to Standard declined at the card question.
+  "Not changed: the zone keeps its own settings.": "Not changed: the zone keeps its own settings.",
 } as const;
