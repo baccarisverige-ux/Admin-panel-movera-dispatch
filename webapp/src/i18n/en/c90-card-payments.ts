@@ -16,4 +16,7 @@ export const enC90CardPayments = {
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).",
   // Fable 2 follow-up A: Go back to Standard declined at the card question.
   "Not changed: the zone keeps its own settings.": "Not changed: the zone keeps its own settings.",
+  // Fable 2 follow-up E: Go back to Standard reads the live documents; Copy to all zones names a skipped zone.
+  "Not changed: the published settings could not be read. Try again.": "Not changed: the published settings could not be read. Try again.",
+  "Not copied to {0}: its rider settings could not be read. Try again.": "Not copied to {0}: its rider settings could not be read. Try again.",
 } as const;

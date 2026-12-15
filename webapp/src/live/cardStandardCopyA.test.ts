@@ -28,6 +28,8 @@ function fakeServer(rows: Record<string, Row>) {
       calls.push({ method: "GET", path });
       const found = rows[keyOf(path)];
       if (!found) throw Object.assign(new Error("not found"), { status: 404 });
+      // E1: Go back to Standard reads the published documents (History, limit 1): here the live document = the row's.
+      if (new URL(`http://x${path}`).pathname.endsWith("/history")) return { items: found.liveVersion > 0 ? [{ version: found.liveVersion, publishedAt: "2026-12-14T10:00:00Z", action: "publish", document: structuredClone(found.document) }] : [] } as T;
       return structuredClone(found) as T;
     },
     put: async <T,>(path: string, body: unknown) => {
