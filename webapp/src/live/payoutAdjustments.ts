@@ -94,15 +94,31 @@ export function debtShown(debt: PayoutBreakdown["debt"]): MoneyMinor | undefined
   return { amountMinor: minor, currency: debt.amount.currency };
 }
 
+/** The fields payoutShown reads: a driver page WeeklyPayout and a Payments › Payouts LivePayout both fit. */
+export type PayoutShownSource = {
+  amount: MoneyMinor;
+  breakdown?: { debt?: PayoutBreakdown["debt"] } | null;
+  adjustments?: readonly { adjustmentId: string; amount: MoneyMinor }[] | null;
+};
+
+/** The adjustmentId of a lost dispute's held part ("dsp_" + disputeId + "_held", contract.json#driverPayoutDetails.disputes). */
+export const isHeldPart = (adjustmentId: string) => adjustmentId.endsWith("_held");
+
 /**
- * C (driverPayoutDetails.debt fromLastWeek): the older debt this payout pays is NOT inside Payout.amount (the transfer
- * is Payout.amount - fromLastWeek): the payout shown is what the driver gets, so that debt is taken off here. carried
- * and settled are already inside Payout.amount (the contract's sum): shown as the server's amount.
+ * C (contract.json#driverPayoutDetails.debt / .sum / .disputes): what the driver gets from this payout, the ONE number
+ * the driver page's Payout column and Payments › Payouts "Driver gets" both show (the driver app uses the same rule).
+ * The transfer is Payout.amount - fromLastWeek - held shares:
+ * - debt fromLastWeek (older debt this payout pays) is NOT inside Payout.amount: taken off (sent negative);
+ * - a lost dispute's held part (adjustments[] "…_held", negative) was inside Payout.amount but never sent: taken off.
+ * carried and settled debt are already inside Payout.amount (the contract's sum): nothing more is taken. A part in
+ * another currency than the payout is not mixed in. A sign a server sent the wrong way is read as money taken off.
  */
-export function payoutShown(payout: WeeklyPayout): MoneyMinor {
+export function payoutShown(payout: PayoutShownSource): MoneyMinor {
+  const currency = payout.amount.currency;
   const debt = payout.breakdown?.debt;
-  if (debt?.state !== "fromLastWeek" || debt.amount.currency !== payout.amount.currency) return payout.amount;
-  return { amountMinor: payout.amount.amountMinor - Math.abs(debt.amount.amountMinor), currency: payout.amount.currency };
+  const fromLastWeek = debt?.state === "fromLastWeek" && debt.amount.currency === currency ? Math.abs(debt.amount.amountMinor) : 0;
+  const held = (payout.adjustments ?? []).filter((item) => isHeldPart(item.adjustmentId) && item.amount.currency === currency).reduce((sum, item) => sum + Math.abs(item.amount.amountMinor), 0);
+  return { amountMinor: payout.amount.amountMinor - fromLastWeek - held, currency };
 }
 
 /**

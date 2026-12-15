@@ -486,7 +486,7 @@ export function DriverDetailPage() {
             </section>
             {liveData ? <LivePayoutHold driverId={driver.id} hold={liveFacts?.payoutHold ?? null} /> : null}
             {/* DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): his weekly payouts and "Add or take money". */}
-            {liveData ? <LiveDriverPayouts driverId={driver.id} currency={market.currency} /> : null}
+            {liveData ? <LiveDriverPayouts driverId={driver.id} currency={market.currency} firstName={driver.liveAccount?.firstName ?? driver.name.split(" ")[0] ?? driver.name} /> : null}
             {liveData ? <LiveUnlockSignIn kind="driver" id={driver.id} phone={revealed?.phone ?? null} /> : null}
             {/* v0.18.149 (owner G12 Q6): the driver's signed-in phones, signed out one or all with a reason. */}
             {liveData ? <LiveSessions kind="driver" id={driver.id} /> : null}

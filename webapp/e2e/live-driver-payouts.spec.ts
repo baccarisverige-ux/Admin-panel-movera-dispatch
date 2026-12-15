@@ -23,14 +23,14 @@ const PAYOUT = {
 
 type Adjustment = { adjustmentId: string; type: string; label: string; amount: { amountMinor: number; currency: string }; createdAt: string; payoutId: null };
 
-async function open(page: Page, options: { waiting?: Adjustment[]; refuse?: string } = {}) {
+async function open(page: Page, options: { waiting?: Adjustment[]; refuse?: string; payout?: Record<string, unknown> } = {}) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: FINANCE_ADMIN });
   const posts: unknown[] = [];
   // D: the server's adjustments not in a payout yet (newest first); a saved one is added to it.
   const waiting: Adjustment[] = [...(options.waiting ?? [])];
-  await page.route(`${API}/api/v1/admin/payouts?**`, (route) => (route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, { items: [PAYOUT], nextCursor: null })));
-  await page.route(`${API}/api/v1/admin/drivers/D1001/payout-adjustments`, (route) => {
+  await page.route(`${API}/api/v1/admin/payouts?**`, (route) => (route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, { items: [options.payout ?? PAYOUT], nextCursor: null })));
+  await page.route(`${API}/api/v1/admin/drivers/*/payout-adjustments`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     if (route.request().method() === "GET") return json(route, 200, { items: waiting });
     const body = route.request().postDataJSON() as { type: string; amount: { amountMinor: number; currency: string }; reason: string };
@@ -96,4 +96,53 @@ test("D: an identical unpaid adjustment (409 duplicate_adjustment) is said clear
   const modal = page.locator(".modal.open").last();
   await modal.getByRole("button", { name: "Save" }).click();
   await expect(modal.getByRole("alert")).toHaveText("This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.");
+});
+
+test("B: the confirm dialog names the driver (first name)", async ({ page }) => {
+  const { box } = await open(page);
+  const form = box.getByTestId("payout-adjust-form");
+  await form.getByLabel("Amount").fill("77");
+  await form.getByLabel("Reason").fill("Fel tur");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".modal.open").last()).toContainText("Add or take money for Anna");
+});
+
+const goTo = (page: Page, path: string) => page.evaluate((to) => { history.pushState({}, "", to); dispatchEvent(new PopStateEvent("popstate")); }, path);
+
+test("B: the Add or take money form is each driver's own: nothing typed for Anna shows on Bo's page", async ({ page }) => {
+  await open(page);
+  // Both drivers read once (as an admin going back and forth): the page then stays mounted between them.
+  await goTo(page, "/drivers/D1000");
+  await expect(page.locator("h2", { hasText: "Bo Nord" })).toBeVisible();
+  await goTo(page, "/drivers/D1001");
+  await expect(page.locator("h2", { hasText: "Anna Berg" })).toBeVisible();
+  const form = page.getByTestId("driver-payouts").getByTestId("payout-adjust-form");
+  await form.getByLabel("Add or take").selectOption("take");
+  await form.getByLabel("Amount").fill("77");
+  await form.getByLabel("Reason").fill("Fel tur");
+  // Another driver's page in the same tab (the router keeps the page mounted): his form starts empty.
+  await goTo(page, "/drivers/D1000");
+  await expect(page.locator("h2", { hasText: "Bo Nord" })).toBeVisible();
+  const next = page.getByTestId("driver-payouts").getByTestId("payout-adjust-form");
+  await expect(next.getByLabel("Amount")).toHaveValue("");
+  await expect(next.getByLabel("Reason")).toHaveValue("");
+  await expect(next.getByLabel("Add or take")).toHaveValue("add");
+});
+
+// Follow-up C: the lost-dispute part held out of the transfer ("dsp_…_held", negative) is taken off too, and Payments ›
+// Payouts "Driver gets" is the same number as the driver page's Payout (one helper, payoutShown).
+const HELD_PAYOUT = {
+  ...PAYOUT, status: "pending", paidAt: null, driverName: "Anna Berg", createdAt: "2026-12-08T01:00:00Z", source: "weekly", tripCount: 4, lines: [],
+  summary: { driverGets: SEK(105000), moveraGets: SEK(20000) },
+  breakdown: { ...PAYOUT.breakdown, other: SEK(-2000) },
+  adjustments: [{ adjustmentId: "dsp_77_held", type: "dispute", label: "Card payment disputed", tripId: "T2001", amount: SEK(-2000), createdAt: "2026-12-05T10:00:00Z", payoutId: "po_1" }],
+};
+
+test("C: the payout shown takes off the held dispute share too; Payments › Payouts Driver gets shows the same number", async ({ page }) => {
+  const { table } = await open(page, { payout: HELD_PAYOUT });
+  // 930,00 − 80,00 (from last week) − 20,00 (held dispute share) = 830,00 kr
+  await expect(table.locator("tbody tr").first().locator("td").nth(7)).toHaveText("830,00 kr");
+  await page.goto("/payouts");
+  await expect(page.getByTestId("live-payout-summary").locator('[data-line="driverGets"]')).toContainText("830,00 kr");
+  await expect(page.getByTestId("live-payout-row-summary").first()).toContainText("830,00 kr");
 });

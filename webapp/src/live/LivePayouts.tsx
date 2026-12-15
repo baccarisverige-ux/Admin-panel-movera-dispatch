@@ -18,6 +18,7 @@ import { LivePayoutParts } from "./LivePayoutParts";
 import { CommandButton } from "../ui/CommandButton";
 import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
+import { payoutShown, type PayoutAdjustment, type PayoutBreakdown } from "./payoutAdjustments";
 import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from "./payoutRunGuard";
 
 /**
@@ -46,6 +47,9 @@ export type LivePayout = {
   summary?: PayoutSummary;
   /** v0.18.209 (contract.json#moveraCredit.payoutParts): each trip's Movera part (signed); absent without credits. */
   moveraParts?: unknown;
+  /** v0.18.225 (contract.json#driverPayoutDetails): read by payoutShown ("Driver gets" = the driver page's Payout). */
+  breakdown?: PayoutBreakdown;
+  adjustments?: PayoutAdjustment[];
 };
 
 /** The payout card's two lines (owner 2026-11-14 "how much driver get and how much movera get thats all no details"). */
@@ -66,7 +70,7 @@ const day = (iso: string) => iso.slice(0, 10);
 /** The payout list's money cell: the summary's 2 lines when sent, else Payout.amount (an older server). */
 function payoutCell(item: LivePayout) {
   const lines = payoutSummaryLines(item);
-  if (!lines) return liveMoney(item.amount);
+  if (!lines) return liveMoney(payoutShown(item));
   return <span className="po-summary-cell" data-testid="live-payout-row-summary">{lines.map((line) => <span key={line.key} data-line={line.key}>{line.label} {line.text}<br /></span>)}</span>;
 }
 
@@ -191,7 +195,7 @@ export function LivePayouts() {
                   <dd>{liveMoney(line.amount)}</dd>
                 </div>
               ))}
-              <div className="total"><dt>{selected.amount.amountMinor < 0 ? tr("The driver owes Movera") : tr("Driver gets")}</dt><dd>{liveMoney(selected.amount)}</dd></div>
+              <div className="total"><dt>{payoutShown(selected).amountMinor < 0 ? tr("The driver owes Movera") : tr("Driver gets")}</dt><dd>{liveMoney(payoutShown(selected))}</dd></div>
             </dl>
           )}
           {/* Owner 2026-12-11: only on a payout that has Movera's line (live/moveraCredit.ts hasCreditLine); otherwise nothing is added. */}

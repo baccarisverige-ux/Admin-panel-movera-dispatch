@@ -206,6 +206,8 @@ export type LiveTripFacts = {
 };
 export type LiveAccountFacts = {
   accountStatus: string;
+  /** The driver's own first name (Driver.firstName), for texts that name him (Add or take money's confirm). */
+  firstName?: string;
   accountType?: "driver" | "fleet";
   country?: string;
   fleetRole?: "owner" | "member";

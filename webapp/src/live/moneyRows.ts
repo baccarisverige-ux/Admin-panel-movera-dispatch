@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { liveMoney } from "./format.ts";
+import { payoutShown, type PayoutShownSource } from "./payoutAdjustments.ts";
 
 /**
  * BQ-M24 / BQ-M22 (contract v0.18.92; owner 2026-11-13 23:42 UTC "Movera commission is how much movera keep",
@@ -31,12 +32,16 @@ export type SummaryLine = { key: "driverGets" | "moveraGets"; label: string; tex
 /**
  * contract.json#priceDisplay.payoutSummary.display: exactly two lines on every payout card — "Driver gets" /
  * "Movera gets", amounts only (no %), the server's own numbers. null (an older server) → the card shows Payout.amount only.
+ * Wallet follow-up C (driverPayoutDetails, v0.18.225): a payout with its breakdown says "Driver gets" = payoutShown, the
+ * same number as the driver page's Payout (what is sent to him); an older server's payout (no breakdown) keeps
+ * summary.driverGets.
  */
-export function payoutSummaryLines(payout: { summary?: PayoutSummary | null }): SummaryLine[] | null {
+export function payoutSummaryLines(payout: { summary?: PayoutSummary | null } & Partial<PayoutShownSource>): SummaryLine[] | null {
   const summary = payout.summary;
   if (!summary || !real(summary.driverGets) || !real(summary.moveraGets)) return null;
+  const driverGets = payout.breakdown && payout.amount ? payoutShown(payout as PayoutShownSource) : summary.driverGets;
   return [
-    { key: "driverGets", label: tr("Driver gets"), text: liveMoney(summary.driverGets), amount: summary.driverGets },
+    { key: "driverGets", label: tr("Driver gets"), text: liveMoney(driverGets), amount: driverGets },
     { key: "moveraGets", label: tr("Movera gets"), text: liveMoney(summary.moveraGets), amount: summary.moveraGets },
   ];
 }

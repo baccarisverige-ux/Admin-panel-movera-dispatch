@@ -12,35 +12,16 @@ import {
   type AdjustmentBody, type AdjustmentDraft, type PayoutAdjustment, type WeeklyPayout,
 } from "./payoutAdjustments";
 
-/**
- * DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): the driver page lists his weekly payouts with the server's lines
- * (rides and tips, other, cash, Movera gets, payout, paid date) and "Add or take money" with a reason, sent after a
- * confirm dialog (POST /admin/drivers/{driverId}/payout-adjustments, finance.edit, audited, idempotent). The money goes
- * into his next payout and shows in his wallet under "Other".
- */
-export function LiveDriverPayouts({ driverId, currency }: { driverId: string; currency: string }) {
+/** B: "Add or take money" for ONE driver; its parent gives it key={driverId}, so a typed draft never moves to another driver. */
+function AdjustmentForm({ driverId, currency, firstName }: { driverId: string; currency: string; firstName: string }) {
   const live = useLiveSessionMaybe();
   const queryClient = useQueryClient();
-  const canRead = live?.can("finance.read") ?? false;
   const canEdit = live?.can("finance.edit") ?? false;
   const [draft, setDraft] = useState<AdjustmentDraft>({ sign: "add", amount: "", currency, type: "correction", reason: "", tripId: "" });
   const [asking, setAsking] = useState<AdjustmentBody | null>(null);
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const payouts = useQuery({
-    queryKey: driverPayoutsKey(driverId),
-    enabled: Boolean(live) && canRead,
-    queryFn: () => live!.client.json<{ items: WeeklyPayout[] }>(driverPayoutsPath(driverId)),
-  });
-  // D: the adjustments not in a payout yet are the server's (GET payout-adjustments, finance.read): a reload or another
-  // admin sees them too.
-  const pending = useQuery({
-    queryKey: waitingAdjustmentsKey(driverId),
-    enabled: Boolean(live) && canRead,
-    queryFn: () => readWaitingAdjustments(live!.client, driverId),
-  });
-  if (!live || !canRead) return null;
   const set = (patch: Partial<AdjustmentDraft>) => { setDraft((d) => ({ ...d, ...patch })); setProblem(""); setNotice(""); };
   function ask() {
     const body = adjustmentBody(draft);
@@ -64,6 +45,65 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
     setNotice(tr("Saved. It is in the driver's next payout."));
     await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
   }
+  return (
+    <>
+      <h4>{tr("Add or take money")}</h4>
+      <p className="fine">{tr("Goes into the driver's next payout and shows in his wallet under Other, with your reason.")}</p>
+      <div className="fd-action-row" data-testid="payout-adjust-form">
+        <label><span>{tr("Add or take")}</span>
+          <select aria-label={tr("Add or take")} value={draft.sign} disabled={!canEdit} onChange={(e) => set({ sign: e.target.value as AdjustmentDraft["sign"] })}>
+            <option value="add">{tr("Add money (+)")}</option><option value="take">{tr("Take money (−)")}</option>
+          </select></label>
+        <label><span>{tr("Amount")} ({draft.currency})</span><input inputMode="decimal" aria-label={tr("Amount")} value={draft.amount} disabled={!canEdit} onChange={(e) => set({ amount: e.target.value })} /></label>
+        <label><span>{tr("Type")}</span>
+          <select aria-label={tr("Type")} value={draft.type} disabled={!canEdit} onChange={(e) => set({ type: e.target.value as AdjustmentDraft["type"] })}>
+            {ADJUSTMENT_TYPES.map((t) => <option key={t} value={t}>{trx(ADJUSTMENT_TYPE_LABEL[t])}</option>)}
+          </select></label>
+        <label className="fd-reason"><span>{tr("Reason")}</span><input type="text" maxLength={300} aria-label={tr("Reason")} value={draft.reason} disabled={!canEdit} onChange={(e) => set({ reason: e.target.value })} /></label>
+        <label><span>{tr("Trip (optional)")}</span><input type="text" aria-label={tr("Trip (optional)")} value={draft.tripId} disabled={!canEdit} onChange={(e) => set({ tripId: e.target.value })} /></label>
+        <button type="button" className="dash-btn" data-command="admin.server.payoutAdjustment" disabled={!canEdit} title={canEdit ? undefined : tr("Your role cannot change this.")} onClick={ask}>{tr("Save")}</button>
+      </div>
+      {problem ? <p role="alert" className="pl-warn">{problem}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
+      <DecisionDialog
+        open={asking !== null}
+        command="admin.server.payoutAdjustment"
+        title={tr("Add or take money for {0}", [firstName])}
+        who={firstName}
+        summary={asking ? <>{trx(ADJUSTMENT_TYPE_LABEL[asking.type])} · <strong>{liveMoney(asking.amount)}</strong> · {asking.reason}{asking.tripId ? ` · ${asking.tripId}` : ""}</> : null}
+        money={asking ? liveMoney(asking.amount) : undefined}
+        confirmLabel={tr("Save")}
+        note="none"
+        danger={(asking?.amount.amountMinor ?? 0) < 0}
+        onClose={() => setAsking(null)}
+        onConfirm={send}
+      />
+    </>
+  );
+}
+
+/**
+ * DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): the driver page lists his weekly payouts with the server's lines
+ * (rides and tips, other, cash, Movera gets, payout, paid date) and "Add or take money" with a reason, sent after a
+ * confirm dialog (POST /admin/drivers/{driverId}/payout-adjustments, finance.edit, audited, idempotent). The money goes
+ * into his next payout and shows in his wallet under "Other".
+ */
+export function LiveDriverPayouts({ driverId, currency, firstName }: { driverId: string; currency: string; firstName: string }) {
+  const live = useLiveSessionMaybe();
+  const canRead = live?.can("finance.read") ?? false;
+  const payouts = useQuery({
+    queryKey: driverPayoutsKey(driverId),
+    enabled: Boolean(live) && canRead,
+    queryFn: () => live!.client.json<{ items: WeeklyPayout[] }>(driverPayoutsPath(driverId)),
+  });
+  // D: the adjustments not in a payout yet are the server's (GET payout-adjustments, finance.read): a reload or another
+  // admin sees them too.
+  const pending = useQuery({
+    queryKey: waitingAdjustmentsKey(driverId),
+    enabled: Boolean(live) && canRead,
+    queryFn: () => readWaitingAdjustments(live!.client, driverId),
+  });
+  if (!live || !canRead) return null;
   const items = payouts.data?.items ?? [];
   const waiting = waitingAdjustments(pending.data ?? [], items);
   const waitingTotal = waiting.length && waiting.every((a) => a.amount.currency === waiting[0]!.amount.currency) ? { amountMinor: waiting.reduce((sum, a) => sum + a.amount.amountMinor, 0), currency: waiting[0]!.amount.currency } : null;
@@ -117,36 +157,8 @@ export function LiveDriverPayouts({ driverId, currency }: { driverId: string; cu
           <ul>{waiting.map((a) => <li key={a.adjustmentId} className={a.amount.amountMinor < 0 ? "minus" : undefined}>{lineText(a)}</li>)}</ul>
         </div>
       ) : null}
-      <h4>{tr("Add or take money")}</h4>
-      <p className="fine">{tr("Goes into the driver's next payout and shows in his wallet under Other, with your reason.")}</p>
-      <div className="fd-action-row" data-testid="payout-adjust-form">
-        <label><span>{tr("Add or take")}</span>
-          <select aria-label={tr("Add or take")} value={draft.sign} disabled={!canEdit} onChange={(e) => set({ sign: e.target.value as AdjustmentDraft["sign"] })}>
-            <option value="add">{tr("Add money (+)")}</option><option value="take">{tr("Take money (−)")}</option>
-          </select></label>
-        <label><span>{tr("Amount")} ({draft.currency})</span><input inputMode="decimal" aria-label={tr("Amount")} value={draft.amount} disabled={!canEdit} onChange={(e) => set({ amount: e.target.value })} /></label>
-        <label><span>{tr("Type")}</span>
-          <select aria-label={tr("Type")} value={draft.type} disabled={!canEdit} onChange={(e) => set({ type: e.target.value as AdjustmentDraft["type"] })}>
-            {ADJUSTMENT_TYPES.map((t) => <option key={t} value={t}>{trx(ADJUSTMENT_TYPE_LABEL[t])}</option>)}
-          </select></label>
-        <label className="fd-reason"><span>{tr("Reason")}</span><input type="text" maxLength={300} aria-label={tr("Reason")} value={draft.reason} disabled={!canEdit} onChange={(e) => set({ reason: e.target.value })} /></label>
-        <label><span>{tr("Trip (optional)")}</span><input type="text" aria-label={tr("Trip (optional)")} value={draft.tripId} disabled={!canEdit} onChange={(e) => set({ tripId: e.target.value })} /></label>
-        <button type="button" className="dash-btn" data-command="admin.server.payoutAdjustment" disabled={!canEdit} title={canEdit ? undefined : tr("Your role cannot change this.")} onClick={ask}>{tr("Save")}</button>
-      </div>
-      {problem ? <p role="alert" className="pl-warn">{problem}</p> : null}
-      {notice ? <p role="status">{notice}</p> : null}
-      <DecisionDialog
-        open={asking !== null}
-        command="admin.server.payoutAdjustment"
-        title={tr("Add or take money")}
-        summary={asking ? <>{trx(ADJUSTMENT_TYPE_LABEL[asking.type])} · <strong>{liveMoney(asking.amount)}</strong> · {asking.reason}{asking.tripId ? ` · ${asking.tripId}` : ""}</> : null}
-        money={asking ? liveMoney(asking.amount) : undefined}
-        confirmLabel={tr("Save")}
-        note="none"
-        danger={(asking?.amount.amountMinor ?? 0) < 0}
-        onClose={() => setAsking(null)}
-        onConfirm={send}
-      />
+      {/* B: the form is the driver's own (key = driverId): nothing typed for one driver shows on another. */}
+      <AdjustmentForm key={driverId} driverId={driverId} currency={currency} firstName={firstName} />
     </section>
   );
 }
