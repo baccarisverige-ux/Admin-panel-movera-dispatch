@@ -69,6 +69,19 @@ test("M11: Follow country on a zone with its own value sends no pickupLock and r
   expect(body!["removeKeys"]).toEqual(["pickupLock"]);
 });
 
+test("B: a zone that types its country's own value (150) sends no pickupLock: it keeps following the country", async ({ page }) => {
+  const { settings, card } = await open(page, { meters: 150, source: "standard" });
+  await card.locator("label.mini-switch").click();
+  await card.getByLabel("Set pickup circle").fill("400");
+  await card.getByLabel("Set pickup circle").fill("150");
+  await page.getByLabel("Shortest trip").fill("100");
+  await publish(page);
+  await expect.poll(() => pricingPuts(settings.sent).length).toBe(1);
+  const [body] = pricingPuts(settings.sent);
+  expect("pickupLock" in (body!["document"] as Record<string, unknown>)).toBe(false);
+  expect(body!["removeKeys"]).toBeUndefined();
+});
+
 test("M11: the country Standard has the circle without Follow country", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: PRICING_ADMIN, trips: [] as never });

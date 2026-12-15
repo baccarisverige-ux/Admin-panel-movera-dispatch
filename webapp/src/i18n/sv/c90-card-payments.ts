@@ -16,4 +16,6 @@ export const svC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   // v0.18.223 (cardPayments.googlePay): the payment-method explanation lines name Google Pay.
   "Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).": "Betalsätt ställs in per land i Inställningar › Betalsätt (Betala i bilen, kort, Apple Pay, Google Pay).",
   "What the rider can pay with, and the language each app starts in. Pay in car (cash), card, Apple Pay and Google Pay; untick one to turn it off in that country. The wallet stays: one balance per currency, used first (Features › Wallet).": "Vad resenären kan betala med, och vilket språk varje app startar på. Betala i bilen (kontant), kort, Apple Pay och Google Pay; avmarkera ett för att stänga av det i det landet. Plånboken finns kvar: ett saldo per valuta, används först (Funktioner › Plånbok).",
+  // Fable 2 follow-up A: Go back to Standard declined at the card question.
+  "Not changed: the zone keeps its own settings.": "Inget ändrades: zonen behåller sina egna inställningar.",
 };

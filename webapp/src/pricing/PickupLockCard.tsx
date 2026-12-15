@@ -2,7 +2,7 @@ import { CircleDot } from "lucide-react";
 import { tr, trn } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
 import { NumberField } from "./NumberField";
-import { PICKUP_LOCK_METERS, type PickupLock } from "./pickupLock";
+import { PICKUP_LOCK_METERS, pickupLockChange, type PickupLock } from "./pickupLock";
 
 type Props = {
   /** The draft's value; undefined = the server did not serve it (an older server): no control. */
@@ -41,7 +41,7 @@ export function PickupLockCard({ lock, published, onStandard, canEdit, invalid, 
       {follows ? (
         <small className="dx-note" data-testid="pickup-lock-follows">{countryMeters !== null ? trn("This zone follows the country: {0} m.", countryMeters) : tr("This zone will follow the country after you publish.")}</small>
       ) : (
-        <NumberField info="pricing.pickupLock.meters" label={tr("Set pickup circle")} value={lock.meters} unit="m" step={10} min={PICKUP_LOCK_METERS.min} max={PICKUP_LOCK_METERS.max} disabled={!canEdit} changed={published?.source !== lock.source || published?.meters !== lock.meters} invalid={invalid} onChange={(value) => onChange({ meters: Math.round(value), source: "own" })} />
+        <NumberField info="pricing.pickupLock.meters" label={tr("Set pickup circle")} value={lock.meters} unit="m" step={10} min={PICKUP_LOCK_METERS.min} max={PICKUP_LOCK_METERS.max} disabled={!canEdit} changed={pickupLockChange(published, lock) !== null} invalid={invalid} onChange={(value) => onChange({ meters: Math.round(value), source: "own" })} />
       )}
     </div>
   );

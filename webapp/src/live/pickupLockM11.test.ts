@@ -165,7 +165,9 @@ test("M11: what a save does with pickupLock (no change / value / follow), and th
   const own = (meters: number): PickupLock => ({ meters, source: "own" });
   assert.equal(pickupLockChange(own(150), own(150)), null);
   assert.equal(pickupLockChange({ meters: 150, source: "standard" }, { meters: 150, source: "standard" }), null);
-  assert.deepEqual(pickupLockChange({ meters: 150, source: "standard" }, own(150)), { meters: 150 }, "making the inherited value the zone's own is a change");
+  // B (Fable 2 follow-up): typing the value the zone already gets from its country is NOT a change (compared with the served value).
+  assert.equal(pickupLockChange({ meters: 150, source: "standard" }, own(150)), null, "the inherited value typed again stays inherited");
+  assert.deepEqual(pickupLockChange({ meters: 150, source: "standard" }, own(200)), { meters: 200 }, "a different value becomes the zone's own");
   assert.deepEqual(pickupLockChange(own(150), own(0)), { meters: 0 });
   assert.equal(pickupLockChange(own(150), { meters: 150, source: "standard" }), "follow");
   assert.equal(pickupLockChange(undefined, undefined), null, "an older server: nothing sent");
@@ -173,4 +175,31 @@ test("M11: what a save does with pickupLock (no change / value / follow), and th
   for (const item of fixtures.radius.cases) assert.deepEqual(pickupLockOfServed({ meters: item.meters, source: item.source }), { meters: item.meters, source: item.source }, item.name);
   assert.equal(pickupLockOfServed(undefined), undefined);
   assert.equal(pickupLockOfServed({ meters: 1001, source: "own" }), undefined, "out of the contract's range");
+});
+
+/**
+ * Fable 2 follow-up B: a value the admin "typed back" to what the zone (or the Standard) already gets was sent as the
+ * zone's own: a zone following its country's 150 m stored 150 as its own, and a Standard on the built-in 300 stored 300.
+ * The typed value is now compared with the SERVED one: equal = nothing sent, the zone keeps following.
+ */
+test("B: a zone that types its country's served value (150) sends no pickupLock and keeps following the country", async () => {
+  try {
+    const { read, publish, puts, stored, settings } = await open(null, { meters: 150 });
+    const store = await publish({ ...withFee(zoneBook(read, ZONE), 12), pickupLock: { meters: 150, source: "own" } });
+    const [put] = zonePuts(puts);
+    assert.ok(put, "the price change was saved");
+    assert.equal("pickupLock" in put!.document, false, "the typed value equals the served one: not sent");
+    assert.equal(put!.removeKeys, undefined);
+    assert.equal(stored[ZONE], null, "the zone still follows the country");
+    const again = (await settings.readSlice("zonePricing", store)) as PricingStore;
+    assert.deepEqual(zoneBook(again, ZONE).pickupLock, { meters: 150, source: "standard" });
+  } finally {
+    setLiveMarketZones(null);
+  }
+});
+
+test("B: a Standard on the built-in 300 typed back to 300 is no change (nothing stored); 300 → 250 is", () => {
+  const served: PickupLock = { meters: 300, source: "default" };
+  assert.equal(pickupLockChange(served, { meters: 300, source: "own" }), null);
+  assert.deepEqual(pickupLockChange(served, { meters: 250, source: "own" }), { meters: 250 });
 });

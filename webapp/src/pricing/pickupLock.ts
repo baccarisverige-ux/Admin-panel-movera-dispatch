@@ -38,11 +38,15 @@ export function pickupLockOfServed(raw: unknown, onStandard = false): PickupLock
 /** What a save must do with pickupLock: nothing (left out), write { meters }, or follow the country (removeKeys). */
 export type PickupLockChange = null | { meters: number } | "follow";
 
-/** Compares the page's value before and after the admin's edit (the server's read vs the draft being published). */
+/**
+ * Compares the page's value before and after the admin's edit (the server's read vs the draft being published).
+ * Fable 2 follow-up B: a typed value is compared with the SERVED one: when it equals what the zone (or Standard) already
+ * gets (its country's value, or the built-in 300), nothing is sent and the zone keeps following.
+ */
 export function pickupLockChange(before: PickupLock | undefined, after: PickupLock | undefined): PickupLockChange {
   if (!after) return null;
   const wasOwn = before?.source === "own";
-  if (after.source === "own") return !wasOwn || before?.meters !== after.meters ? { meters: after.meters } : null;
+  if (after.source === "own") return before?.meters !== after.meters ? { meters: after.meters } : null;
   return wasOwn ? "follow" : null;
 }
 
