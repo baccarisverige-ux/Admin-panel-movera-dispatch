@@ -6,7 +6,8 @@ import { ADMIN, COMPLETED_TRIP, RIDERS, fakeSettings, fakeTripServer, signIn, ty
  * admin parts on live against a faked server — every action is a real server call, never a local save:
  * - Trip page: who gets what from TripProjection.moneySplit (an earlier unpaid fee on its own line, never Movera's),
  *   ended early, Give money back (with "take it from the driver's share"), Change the driver's pay (reason), Resend receipt.
- * - Payments: no "demo ledger" on live; tabs without a server source say so plainly.
+ * - Payments: no "demo ledger" on live; tabs without a server source say so plainly; v0.18.223 M8: Failed, Disputes and
+ *   Card money show the server's card money (GET /admin/payments/card) with the card-alert Close.
  */
 
 const G8_ADMIN = { permissions: [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit", "trips.intervene", "payments.refund", "finance.read", "finance.edit"] };
@@ -47,6 +48,28 @@ test("trip page: who gets what from the server, the old fee on its own line, end
   await expect(page.getByText("Not connected yet.")).toHaveCount(0);
 });
 
+test("trip page (v0.18.223 M8): a card ride shows its card state from the trip read and from the receipt", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const card = { state: "captured", hold: SEK(38160), captured: SEK(31800), availableOn: "2026-12-21T00:00:00Z", refundQueued: SEK(2000), refundSent: SEK(0), refundRefused: SEK(0), debt: null, openDisputes: 1 };
+  await fakeTripServer(page, { admin: G8_ADMIN, trips: [{ ...structuredClone(FINISHED), paymentMethod: "card", paymentStatus: "captured", cardPayment: card }] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
+  await fakeSettings(page);
+  const receipts: string[] = [];
+  await page.route("**/admin/trips/T2008/receipt", (route) => {
+    receipts.push(route.request().method());
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" }, body: JSON.stringify({ tripId: "T2008", cardPayment: { ...card, refundQueued: SEK(0), refundSent: SEK(2000) } }) });
+  });
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  const trip = page.getByTestId("trip-card-payment");
+  await expect(trip).toContainText("Paid by card");
+  await expect(trip).toContainText("Card refund waiting to be sent");
+  await expect(trip).not.toContainText("Card refund sent");
+  await expect(trip).toContainText("Open disputes");
+  const receipt = page.getByTestId("receipt-card-payment");
+  await expect(receipt).toContainText("Card refund sent");
+  expect(receipts).toContain("GET");
+});
+
 test("trip page: give money back from the driver's share, change pay with a reason, resend the receipt — each a server call", async ({ page }) => {
   const state = await open(page, "/trips/T2008");
   const money = page.getByTestId("live-trip-money");
@@ -66,13 +89,47 @@ test("trip page: give money back from the driver's share, change pay with a reas
   await expect(money.getByRole("status")).toContainText("Receipt sent again");
 });
 
-test("payments on live: no demo ledger; failed and disputes say why they are empty", async ({ page }) => {
+test("payments on live: no demo ledger; failed, disputes and card money are the server's card money (v0.18.223 M8)", async ({ page }) => {
   await open(page, "/payments");
+  // v0.18.223 Fable 2 M8 (contract.json#cardPayments.adminViews): GET /admin/payments/card and the alert Close.
+  const closes: Array<{ url: string; body: unknown; key: string | undefined }> = [];
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-expose-headers": "*" };
+  const alert = { alertKey: "refund_failed:T2008", zoneId: "Z001", tripId: "T2008", driverId: null, title: "Card refund refused", detail: "card_declined", createdAt: "2026-12-14T09:00:00Z", closedAt: null };
+  let alertOpen = true;
+  await page.route("**/admin/payments/card", (route) => route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({
+    debts: [{ tripId: "T2008", riderId: "R1", amount: SEK(4500), status: "open", retries: 2, nextRetryAt: null, createdAt: "2026-12-14T08:00:00Z", paidAt: null }],
+    disputes: [{ disputeId: "dp_1", tripId: "T2008", amount: SEK(3000), reason: "fraudulent", status: "lost", createdAt: "2026-12-10T08:00:00Z", closedAt: "2026-12-12T08:00:00Z", driverShareTaken: SEK(2400) }],
+    heldShares: [], transfers: [], accounts: [{ driverId: "D1", firstName: "Ali", status: "pending", createdAt: "2026-12-01T08:00:00Z", updatedAt: "2026-12-01T08:00:00Z" }],
+    alerts: alertOpen ? [alert] : [],
+  }) }));
+  await page.route("**/admin/payments/card-alerts/*/close", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    closes.push({ url: route.request().url(), body: route.request().postDataJSON(), key: route.request().headers()["idempotency-key"] });
+    alertOpen = false;
+    return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ ...alert, closedAt: "2026-12-14T10:00:00Z" }) });
+  });
   await expect(page.getByTestId("payment-count")).not.toContainText("demo ledger");
   await page.getByRole("tab", { name: "Failed and retries" }).click();
-  await expect(page.getByTestId("live-payments-failed")).toContainText("Pay in car");
+  const failed = page.getByTestId("live-payments-failed");
+  await expect(failed).not.toContainText("no card payment can fail");
+  await expect(failed).not.toContainText("Not connected yet");
+  await expect(failed.getByTestId("card-debt")).toContainText("T2008");
+  await expect(failed.getByTestId("card-debt")).toContainText("45");
+  await failed.getByLabel("Note (optional)").fill("Called the bank");
+  await failed.getByRole("button", { name: "Close alert" }).click();
+  await expect.poll(() => closes.length).toBe(1);
+  expect(closes[0]!.url).toContain("/admin/payments/card-alerts/refund_failed%3AT2008/close");
+  expect(closes[0]!.body).toEqual({ note: "Called the bank" });
+  expect(closes[0]!.key).toBeTruthy();
+  await expect(failed.getByRole("status")).toContainText("Alert closed.");
+  await expect(failed.getByTestId("card-alert")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Disputes" }).click();
+  await expect(page.getByTestId("card-dispute-rule")).toContainText("ONLY his share of the disputed amount");
+  await expect(page.getByTestId("card-dispute")).toContainText("24");
+  await page.getByRole("tab", { name: "Card money" }).click();
+  await expect(page.getByTestId("card-account")).toContainText("Ali");
   // BQ-V45 (owner rule 1, admin-fake-by-group.md:30 Q2): no "Not connected yet" line and no voucher tools on live Payments.
-  await expect(page.getByTestId("live-payments-failed")).not.toContainText("Not connected yet");
+  await expect(page.getByTestId("live-payments-card")).not.toContainText("Not connected yet");
   await page.getByRole("tab", { name: "Rules" }).click();
   await expect(page.getByTestId("live-payments-rules")).toContainText("One admin is enough");
   await expect(page.getByTestId("live-payments-rules")).not.toContainText("Not connected yet");

@@ -9,6 +9,8 @@ import { TRIP_ENDED, driverPayBox } from "../trips/driverPayBox";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { NotConnected } from "./NotConnected";
 import { lostDriverRow, moveraCommissionRow } from "./moneyRows";
+import { cardPaymentStateOf } from "./cardMoney";
+import { LiveCardPaymentState } from "./LiveCardPaymentState";
 
 /**
  * v0.18.10 (driver group 8 "Finish & cash", contract.json#finish; Rules decisions/admin-fake-by-group.md G8): the trip
@@ -39,7 +41,11 @@ type MoneyTrip = {
   commission?: M;
   tip?: { amount: M; method: string; at: string };
   finish?: { endedEarly: boolean; endedBy?: string; reasonCode?: string; repriced?: boolean };
+  /** v0.18.223 Fable 2 M8 (contract.json#cardPayments.adminViews): CardPaymentState on a ride ever held on a card. */
+  cardPayment?: unknown;
 };
+/** The admin receipt (GET /admin/trips/{tripId}/receipt): only its cardPayment is read here. */
+type ReceiptRead = { cardPayment?: unknown };
 
 
 function lineLabel(code: string): string {
@@ -62,6 +68,11 @@ function Money({ tripId }: { tripId: string }) {
   const queryClient = useQueryClient();
   const path = `/admin/trips/${encodeURIComponent(tripId)}`;
   const trip = useQuery({ queryKey: ["live", "trip", tripId], queryFn: () => client.json<MoneyTrip>(path) });
+  const card = cardPaymentStateOf(trip.data?.cardPayment);
+  // M8: the receipt's card state, read only for an ended, paid card ride (else the server answers 409 receipt_not_ready).
+  const receiptOn = Boolean(card) && TRIP_ENDED.includes(trip.data?.status ?? "") && ["captured", "partially_refunded", "refunded"].includes(trip.data?.paymentStatus ?? "");
+  const receipt = useQuery({ queryKey: ["live", "trip-receipt", tripId], enabled: receiptOn, queryFn: () => client.json<ReceiptRead>(`${path}/receipt`) });
+  const receiptCard = cardPaymentStateOf(receipt.data?.cardPayment);
   const [refund, setRefund] = useState("");
   const [refundWhy, setRefundWhy] = useState("");
   const [fromDriver, setFromDriver] = useState(false);
@@ -92,6 +103,7 @@ function Money({ tripId }: { tripId: string }) {
     try {
       setNotice(await work());
       void queryClient.invalidateQueries({ queryKey: ["live", "trip", tripId] });
+      void queryClient.invalidateQueries({ queryKey: ["live", "trip-receipt", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["records"] });
     } catch (caught) {
       setError(caught);
@@ -131,6 +143,10 @@ function Money({ tripId }: { tripId: string }) {
         ) : null}
       </div>
 
+      {card ? <LiveCardPaymentState state={card} title={tr("Card payment")} testId="trip-card-payment" /> : null}
+      {receiptCard ? <LiveCardPaymentState state={receiptCard} title={tr("Card payment on the receipt")} testId="receipt-card-payment" /> : null}
+      {receipt.error ? <ErrorLine error={receipt.error} onRetry={() => void receipt.refetch()} /> : null}
+
       <div className="op-action green">
         <h4><RotateCcw size={15} aria-hidden="true" /> {tr("Give money back")}</h4>
         <div className="op-inline wrap">
@@ -143,7 +159,9 @@ function Money({ tripId }: { tripId: string }) {
             onClick={() => void run(async () => {
               await client.post(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), ...(fromDriver ? { fromDriver: true } : {}) });
               setRefund(""); setRefundWhy(""); setFromDriver(false);
-              return tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
+              const made = tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
+              // contract.json#cardPayments.refunds: a card refund is queued and sent by the server, never shown as sent here.
+              return card ? `${made} ${tr("The card gets it back when the server sends it: see Card payment.")}` : made;
             })}>{tr("Give money back")}</button>
         </div>
       </div>
