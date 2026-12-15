@@ -55,14 +55,14 @@ test("C: one helper for both places (driver page Payout column and Payments › 
   assert.match(PAYOUTS_UI, /if \(!lines\) return liveMoney\(payoutShown\(item\)\)/);
 });
 
-test("B: the Add or take money form is keyed by the driver, and the page passes his first name", () => {
+test("B: the Add or take money form is keyed by the driver, and the page passes his name (full name since follow-up 4a)", () => {
   assert.match(DRIVER_UI, /<AdjustmentForm key=\{driverId\}/);
-  assert.match(DRIVER_UI, /title=\{tr\("Add or take money for \{0\}", \[firstName\]\)\}/);
+  assert.match(DRIVER_UI, /title=\{tr\("Add or take money for \{0\}", \[driverName\]\)\}/);
   // The draft lives in the keyed form only (never in the page-level component).
   const page = DRIVER_UI.slice(DRIVER_UI.indexOf("export function LiveDriverPayouts"));
   assert.ok(page.length > 0 && DRIVER_UI.indexOf("function AdjustmentForm") < DRIVER_UI.indexOf("export function LiveDriverPayouts"));
   assert.doesNotMatch(page, /useState<AdjustmentDraft>/);
-  assert.match(PAGE, /<LiveDriverPayouts driverId=\{driver\.id\} currency=\{market\.currency\} firstName=\{/);
+  assert.match(PAGE, /<LiveDriverPayouts driverId=\{driver\.id\} currency=\{adjustmentCurrency\(driver\.liveAccount\?\.country, country\)\} driverName=\{adjustmentDriverName\(driver\)\} \/>/);
 });
 
 test("B: the confirm's title names the driver in en, sv and fr", () => {

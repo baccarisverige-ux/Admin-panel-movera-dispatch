@@ -26,4 +26,7 @@ export const svC91WalletPayouts: Record<keyof typeof enC91WalletPayouts, string>
   "This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.": "Den här justeringen är redan sparad och väntar på nästa utbetalning (samma typ, belopp, orsak och resa). Inget nytt sparades.",
   // Wallet follow-up B: the Add or take money confirm names the driver (his first name).
   "Add or take money for {0}": "Lägg till eller dra pengar för {0}",
+  // Wallet follow-up 2 (movera-contracts #255 breakdown.held): the part of the card transfer held out and sent later.
+  "Held, sent later: {0}": "Hålls inne, skickas senare: {0}",
+  "Sent later: {0}": "Skickades senare: {0}",
 };

@@ -4,6 +4,8 @@
  * optional trip). The adjustment goes into the driver's next payout ("Övrigt" in his wallet). Every amount is the
  * server's; the panel only turns the typed amount into signed minor units.
  */
+import { MARKETS } from "../markets/markets.ts";
+
 export type MoneyMinor = { amountMinor: number; currency: string };
 export type AdjustmentType = "dispute" | "bonus" | "correction";
 export const ADJUSTMENT_TYPES: readonly AdjustmentType[] = ["correction", "bonus", "dispute"];
@@ -28,6 +30,12 @@ export type PayoutBreakdown = {
   cashReceived: MoneyMinor;
   debt?: { amount: MoneyMinor; state: "settled" | "carried" | "fromLastWeek" };
   moveraGets: MoneyMinor;
+  /**
+   * movera-contracts #255 (server being added): the part of a paid payout's card transfer held out (an open dispute or
+   * money not settled yet) and sent in a later transfer. "held" = some is still held (amount = what is still held);
+   * "sent" = all of it went out later (amount = what was sent later). Absent when nothing was held.
+   */
+  held?: { amount: MoneyMinor; state: "held" | "sent" };
 };
 
 export type WeeklyPayout = {
@@ -97,7 +105,7 @@ export function debtShown(debt: PayoutBreakdown["debt"]): MoneyMinor | undefined
 /** The fields payoutShown reads: a driver page WeeklyPayout and a Payments › Payouts LivePayout both fit. */
 export type PayoutShownSource = {
   amount: MoneyMinor;
-  breakdown?: { debt?: PayoutBreakdown["debt"] } | null;
+  breakdown?: { debt?: PayoutBreakdown["debt"]; held?: PayoutBreakdown["held"] } | null;
   adjustments?: readonly { adjustmentId: string; amount: MoneyMinor }[] | null;
 };
 
@@ -112,13 +120,40 @@ export const isHeldPart = (adjustmentId: string) => adjustmentId.endsWith("_held
  * - a lost dispute's held part (adjustments[] "…_held", negative) was inside Payout.amount but never sent: taken off.
  * carried and settled debt are already inside Payout.amount (the contract's sum): nothing more is taken. A part in
  * another currency than the payout is not mixed in. A sign a server sent the wrong way is read as money taken off.
+ * Wallet follow-up 2 (#255 breakdown.held): a part of the card transfer still held (state "held") is taken off too, so
+ * "Paid X" is what reached the bank; once sent later (state "sent") nothing more is taken off.
  */
 export function payoutShown(payout: PayoutShownSource): MoneyMinor {
   const currency = payout.amount.currency;
   const debt = payout.breakdown?.debt;
   const fromLastWeek = debt?.state === "fromLastWeek" && debt.amount.currency === currency ? Math.abs(debt.amount.amountMinor) : 0;
   const held = (payout.adjustments ?? []).filter((item) => isHeldPart(item.adjustmentId) && item.amount.currency === currency).reduce((sum, item) => sum + Math.abs(item.amount.amountMinor), 0);
-  return { amountMinor: payout.amount.amountMinor - fromLastWeek - held, currency };
+  const heldOut = payout.breakdown?.held;
+  const stillHeld = heldOut?.state === "held" && heldOut.amount.currency === currency ? Math.abs(heldOut.amount.amountMinor) : 0;
+  return { amountMinor: payout.amount.amountMinor - fromLastWeek - held - stillHeld, currency };
+}
+
+/** Wallet follow-up 2: the payout's details line for breakdown.held (English key, translated by the page); null when absent. */
+export function heldLine(held: PayoutBreakdown["held"] | undefined): { text: "Held, sent later: {0}" | "Sent later: {0}"; amount: MoneyMinor } | null {
+  if (!held?.amount || typeof held.amount.amountMinor !== "number") return null;
+  const amount = { amountMinor: Math.abs(held.amount.amountMinor), currency: held.amount.currency };
+  if (held.state === "held") return { text: "Held, sent later: {0}", amount };
+  if (held.state === "sent") return { text: "Sent later: {0}", amount };
+  return null;
+}
+
+/** Wallet follow-up 4a: the driver named in Add or take money's confirm: his full name (first + last, as the record has them). */
+export function adjustmentDriverName(driver: { name: string; liveAccount?: { firstName?: string } | null }): string {
+  return driver.name.trim() || driver.liveAccount?.firstName || "";
+}
+
+/**
+ * Wallet follow-up 4b: the adjustment's currency is the driver's home currency (his country: SE SEK, FR EUR, TN TND);
+ * the country of his zone only when he has no (known) country.
+ */
+export function adjustmentCurrency(driverCountry: string | null | undefined, zoneCountry: string): string {
+  const home = MARKETS.find((item) => item.id === driverCountry) ?? MARKETS.find((item) => item.id === zoneCountry);
+  return home?.currency ?? "SEK";
 }
 
 /**

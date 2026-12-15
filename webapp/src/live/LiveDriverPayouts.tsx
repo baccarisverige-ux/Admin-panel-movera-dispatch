@@ -8,12 +8,12 @@ import { DecisionDialog, ErrorLine } from "./ui";
 import { ApiError } from "../api/httpClient";
 import {
   ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
-  payoutShown, readWaitingAdjustments, savedAdjustment, waitingAdjustments, waitingAdjustmentsKey, withJustSaved,
+  heldLine, payoutShown, readWaitingAdjustments, savedAdjustment, waitingAdjustments, waitingAdjustmentsKey, withJustSaved,
   type AdjustmentBody, type AdjustmentDraft, type PayoutAdjustment, type WeeklyPayout,
 } from "./payoutAdjustments";
 
 /** B: "Add or take money" for ONE driver; its parent gives it key={driverId}, so a typed draft never moves to another driver. */
-function AdjustmentForm({ driverId, currency, firstName }: { driverId: string; currency: string; firstName: string }) {
+function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; currency: string; driverName: string }) {
   const live = useLiveSessionMaybe();
   const queryClient = useQueryClient();
   const canEdit = live?.can("finance.edit") ?? false;
@@ -68,8 +68,8 @@ function AdjustmentForm({ driverId, currency, firstName }: { driverId: string; c
       <DecisionDialog
         open={asking !== null}
         command="admin.server.payoutAdjustment"
-        title={tr("Add or take money for {0}", [firstName])}
-        who={firstName}
+        title={tr("Add or take money for {0}", [driverName])}
+        who={driverName}
         summary={asking ? <>{trx(ADJUSTMENT_TYPE_LABEL[asking.type])} · <strong>{liveMoney(asking.amount)}</strong> · {asking.reason}{asking.tripId ? ` · ${asking.tripId}` : ""}</> : null}
         money={asking ? liveMoney(asking.amount) : undefined}
         confirmLabel={tr("Save")}
@@ -88,7 +88,7 @@ function AdjustmentForm({ driverId, currency, firstName }: { driverId: string; c
  * confirm dialog (POST /admin/drivers/{driverId}/payout-adjustments, finance.edit, audited, idempotent). The money goes
  * into his next payout and shows in his wallet under "Other".
  */
-export function LiveDriverPayouts({ driverId, currency, firstName }: { driverId: string; currency: string; firstName: string }) {
+export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId: string; currency: string; driverName: string }) {
   const live = useLiveSessionMaybe();
   const canRead = live?.can("finance.read") ?? false;
   const payouts = useQuery({
@@ -109,6 +109,11 @@ export function LiveDriverPayouts({ driverId, currency, firstName }: { driverId:
   const waitingTotal = waiting.length && waiting.every((a) => a.amount.currency === waiting[0]!.amount.currency) ? { amountMinor: waiting.reduce((sum, a) => sum + a.amount.amountMinor, 0), currency: waiting[0]!.amount.currency } : null;
   const lineText = (a: PayoutAdjustment) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label}${a.tripId ? ` · ${a.tripId}` : ""} ${a.amount.amountMinor > 0 ? "+" : ""}${liveMoney(a.amount)}`;
   const day = (iso: string) => shortDate(iso, uiLocale());
+  // Wallet follow-up 2 (#255 breakdown.held): the part of the card transfer held out and sent in a later transfer.
+  const heldText = (p: WeeklyPayout) => {
+    const line = heldLine(p.breakdown?.held);
+    return line ? <small className="fine" data-testid="payout-held" style={{ display: "block" }}>{tr(line.text, [liveMoney(line.amount)])}</small> : null;
+  };
   const lastDay = (iso: string) => shortDate(new Date(Date.parse(iso) - 1000).toISOString(), uiLocale());
   return (
     <section className="fd-box" data-testid="driver-payouts">
@@ -145,7 +150,7 @@ export function LiveDriverPayouts({ driverId, currency, firstName }: { driverId:
                 <td className={`num${(debtShown(p.breakdown?.debt)?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={p.breakdown?.debt ? trx(DEBT_STATE_LABEL[p.breakdown.debt.state]) : undefined}>{p.breakdown?.debt ? `${liveMoney(debtShown(p.breakdown.debt))} · ${trx(DEBT_STATE_LABEL[p.breakdown.debt.state])}` : "—"}</td>
                 <td className="num">{liveMoney(p.breakdown?.moveraGets)}</td>
                 {/* C: what he gets: the debt from last week is not inside Payout.amount, so it is taken off here. */}
-                <td className="num"><strong>{liveMoney(payoutShown(p))}</strong></td>
+                <td className="num"><strong>{liveMoney(payoutShown(p))}</strong>{heldText(p)}</td>
               </tr>
             ))}
           </tbody>
@@ -158,7 +163,7 @@ export function LiveDriverPayouts({ driverId, currency, firstName }: { driverId:
         </div>
       ) : null}
       {/* B: the form is the driver's own (key = driverId): nothing typed for one driver shows on another. */}
-      <AdjustmentForm key={driverId} driverId={driverId} currency={currency} firstName={firstName} />
+      <AdjustmentForm key={driverId} driverId={driverId} currency={currency} driverName={driverName} />
     </section>
   );
 }

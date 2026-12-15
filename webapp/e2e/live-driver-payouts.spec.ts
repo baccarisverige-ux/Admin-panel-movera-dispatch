@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { ADMIN, API, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, API, DRIVER, OWNER, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * Fable 2 D/E, driver page › Weekly payouts (contract.json#driverPayoutDetails) against the faked server:
@@ -23,9 +23,9 @@ const PAYOUT = {
 
 type Adjustment = { adjustmentId: string; type: string; label: string; amount: { amountMinor: number; currency: string }; createdAt: string; payoutId: null };
 
-async function open(page: Page, options: { waiting?: Adjustment[]; refuse?: string; payout?: Record<string, unknown> } = {}) {
+async function open(page: Page, options: { waiting?: Adjustment[]; refuse?: string; payout?: Record<string, unknown>; driver?: Record<string, unknown> } = {}) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await fakeTripServer(page, { admin: FINANCE_ADMIN });
+  await fakeTripServer(page, { admin: FINANCE_ADMIN, ...(options.driver ? { drivers: [{ ...DRIVER, ...options.driver }, { ...OWNER }] as never } : {}) });
   const posts: unknown[] = [];
   // D: the server's adjustments not in a payout yet (newest first); a saved one is added to it.
   const waiting: Adjustment[] = [...(options.waiting ?? [])];
@@ -98,13 +98,13 @@ test("D: an identical unpaid adjustment (409 duplicate_adjustment) is said clear
   await expect(modal.getByRole("alert")).toHaveText("This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.");
 });
 
-test("B: the confirm dialog names the driver (first name)", async ({ page }) => {
+test("4a: the confirm dialog names the driver by his full name (first + last)", async ({ page }) => {
   const { box } = await open(page);
   const form = box.getByTestId("payout-adjust-form");
   await form.getByLabel("Amount").fill("77");
   await form.getByLabel("Reason").fill("Fel tur");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator(".modal.open").last()).toContainText("Add or take money for Anna");
+  await expect(page.locator(".modal.open").last()).toContainText("Add or take money for Anna Berg");
 });
 
 const goTo = (page: Page, path: string) => page.evaluate((to) => { history.pushState({}, "", to); dispatchEvent(new PopStateEvent("popstate")); }, path);
@@ -145,4 +145,41 @@ test("C: the payout shown takes off the held dispute share too; Payments › Pay
   await page.goto("/payouts");
   await expect(page.getByTestId("live-payout-summary").locator('[data-line="driverGets"]')).toContainText("830,00 kr");
   await expect(page.getByTestId("live-payout-row-summary").first()).toContainText("830,00 kr");
+});
+
+// Wallet follow-up 4b: the adjustment's currency is the driver's home currency (his country), not his zone's.
+test("4b: a French driver in a Stockholm zone: Add or take money is in EUR and the POST sends EUR", async ({ page }) => {
+  const { posts, box } = await open(page, { driver: { country: "FR" } });
+  const form = box.getByTestId("payout-adjust-form");
+  await expect(form).toContainText("Amount (EUR)");
+  await form.getByLabel("Amount").fill("12,50");
+  await form.getByLabel("Reason").fill("Fel tur");
+  await form.getByRole("button", { name: "Save" }).click();
+  await page.locator(".modal.open").last().getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect((posts[0] as { amount: unknown }).amount).toEqual({ amountMinor: 1250, currency: "EUR" });
+});
+
+// Wallet follow-up 2 (movera-contracts #255 breakdown.held): the part of a paid payout's card transfer held out and sent
+// later. Still held: taken off "Paid X" (what reached the bank) and said in the details; sent: said, nothing taken off.
+const HELD_LATER = (state: "held" | "sent") => ({ ...HELD_PAYOUT, status: "paid", paidAt: "2026-12-09T08:00:00Z", adjustments: [], breakdown: { ...PAYOUT.breakdown, held: { amount: SEK(15000), state } } });
+
+test("2: a part still held: Payout and Driver gets take it off; the details say Held, sent later", async ({ page }) => {
+  const { table } = await open(page, { payout: HELD_LATER("held") });
+  const row = table.locator("tbody tr").first();
+  // 930,00 − 80,00 (from last week) − 150,00 (still held) = 700,00 kr
+  await expect(row.locator("td").nth(7)).toContainText("700,00 kr");
+  await expect(row.getByTestId("payout-held")).toHaveText("Held, sent later: 150,00 kr");
+  await page.goto("/payouts");
+  await expect(page.getByTestId("live-payout-summary").locator('[data-line="driverGets"]')).toContainText("700,00 kr");
+  await expect(page.getByTestId("live-payout-detail").getByTestId("payout-held")).toHaveText("Held, sent later: 150,00 kr");
+});
+
+test("2: all of it sent later: nothing more taken off; the details say Sent later", async ({ page }) => {
+  const { table } = await open(page, { payout: HELD_LATER("sent") });
+  const row = table.locator("tbody tr").first();
+  await expect(row.locator("td").nth(7)).toContainText("850,00 kr");
+  await expect(row.getByTestId("payout-held")).toHaveText("Sent later: 150,00 kr");
+  await page.goto("/payouts");
+  await expect(page.getByTestId("live-payout-detail").getByTestId("payout-held")).toHaveText("Sent later: 150,00 kr");
 });

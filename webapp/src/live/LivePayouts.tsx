@@ -18,7 +18,7 @@ import { LivePayoutParts } from "./LivePayoutParts";
 import { CommandButton } from "../ui/CommandButton";
 import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
-import { payoutShown, type PayoutAdjustment, type PayoutBreakdown } from "./payoutAdjustments";
+import { payoutShown, heldLine, type PayoutAdjustment, type PayoutBreakdown } from "./payoutAdjustments";
 import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from "./payoutRunGuard";
 
 /**
@@ -198,6 +198,8 @@ export function LivePayouts() {
               <div className="total"><dt>{payoutShown(selected).amountMinor < 0 ? tr("The driver owes Movera") : tr("Driver gets")}</dt><dd>{liveMoney(payoutShown(selected))}</dd></div>
             </dl>
           )}
+          {/* Wallet follow-up 2 (#255 breakdown.held): the part of the card transfer held out and sent in a later transfer. */}
+          {heldLine(selected.breakdown?.held) ? <p className="op-help" data-testid="payout-held">{tr(heldLine(selected.breakdown?.held)!.text, [liveMoney(heldLine(selected.breakdown?.held)!.amount)])}</p> : null}
           {/* Owner 2026-12-11: only on a payout that has Movera's line (live/moveraCredit.ts hasCreditLine); otherwise nothing is added. */}
           {hasCreditLine(selected.lines) ? <p className="op-help" data-testid="payout-credit-lines-help">{trx(CREDIT_LINES_HELP)}</p> : null}
           {/* v0.18.209 (contract.json#moveraCredit.payoutParts): each trip's Movera part and its CSV; nothing without parts. */}
