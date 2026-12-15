@@ -10481,6 +10481,7 @@
 ["The card gets it back when the server sends it: see Card payment.","The card gets it back when the server sends it: see Card payment."],
 ["Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only.","Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only."],
 ["only where Card & Apple Pay is on in the zone","only where Card & Apple Pay is on in the zone"],
+["Back to card","Back to card"],
 ["{0} Set pickup circle","{0} Set pickup circle"],
 ["Set pickup circle","Set pickup circle"],
 ["Price kept, no new lookup within this many metres: the rider moves the pickup pin inside the circle without a new price or address lookup. 0 = off.","Price kept, no new lookup within this many metres: the rider moves the pickup pin inside the circle without a new price or address lookup. 0 = off."],

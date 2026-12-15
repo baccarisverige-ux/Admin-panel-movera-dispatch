@@ -11,6 +11,7 @@ import { NotConnected } from "./NotConnected";
 import { lostDriverRow, moveraCommissionRow } from "./moneyRows";
 import { cardPaymentStateOf } from "./cardMoney";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
+import { refundMadeNote } from "./refundDestination";
 
 /**
  * v0.18.10 (driver group 8 "Finish & cash", contract.json#finish; Rules decisions/admin-fake-by-group.md G8): the trip
@@ -157,11 +158,12 @@ function Money({ tripId }: { tripId: string }) {
           {fromDriver ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
           <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || !refundWhy.trim()} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
             onClick={() => void run(async () => {
-              await client.post(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), ...(fromDriver ? { fromDriver: true } : {}) });
+              const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), ...(fromDriver ? { fromDriver: true } : {}) });
               setRefund(""); setRefundWhy(""); setFromDriver(false);
               const made = tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
               // contract.json#cardPayments.refunds: a card refund is queued and sent by the server, never shown as sent here.
-              return card ? `${made} ${tr("The card gets it back when the server sends it: see Card payment.")}` : made;
+              // Fable security C1: an answer with destination card says Back to card.
+              return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null);
             })}>{tr("Give money back")}</button>
         </div>
       </div>

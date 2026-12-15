@@ -63,4 +63,6 @@ export const svC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   // v0.18.223 (contract.json#cardPayments.served): Settings › Payment methods: card methods are per zone, never “Coming soon”.
   "Pay in car always works. Card, Apple Pay and Google Pay (Android) are offered to riders only in zones where Dispatch › Rides & stops › Card & Apple Pay is on, the method is ticked here and the server takes it; elsewhere the rider app does not show them. Tunisia is cash only.": "Betala i bilen fungerar alltid. Kort, Apple Pay och Google Pay (Android) erbjuds resenärer bara i zoner där Dispatch › Resor och stopp › Kort och Apple Pay är på, betalsättet är ikryssat här och servern tar emot det; annars visar resenärsappen dem inte. Tunisien har bara kontant betalning.",
   "only where Card & Apple Pay is on in the zone": "bara där Kort och Apple Pay är på i zonen",
+  // Fable security C1 (contract.json#cardPayments.refundDestinationCard): a refund row with destination card.
+  "Back to card": "Tillbaka till kortet",
 };

@@ -20,6 +20,7 @@ import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
 import { payoutShown, heldLine, type PayoutAdjustment, type PayoutBreakdown } from "./payoutAdjustments";
 import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from "./payoutRunGuard";
+import { RefundToSendItem, type RefundToSend } from "./RefundToSendItem";
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -60,7 +61,6 @@ function SummaryLines({ lines, testId }: { lines: SummaryLine[]; testId: string 
     </dl>
   );
 }
-type RefundToSend = { refundId: string; tripId?: string; amount: LiveMoney; reason?: string; createdAt?: string; riderName: string; riderPhone: string; payoutTo?: unknown };
 
 // S5 J9: the line words moved to payoutLines.ts (+ paid_to_movera "Paid to Movera"); kept exported from here.
 export { PAYOUT_LINE_LABEL, payoutLineLabel };
@@ -236,10 +236,8 @@ export function LivePayouts() {
         {refunds.isLoading ? <p className="state-line">{tr("Loading.")}</p> : refunds.error ? <ErrorLine error={refunds.error} onRetry={() => void refunds.refetch()} /> : (refunds.data?.items ?? []).length === 0 ? <p className="dx-calm">{tr("No refund waits to be sent.")}</p> : (
           <ul className="pm-list">
             {(refunds.data?.items ?? []).map((item) => (
-              <li key={item.refundId} data-refund={item.refundId}>
-                <span className="pm-main"><b>{item.riderName} · {liveMoney(item.amount)}</b><small>{payoutTo(item.payoutTo)} · {item.reason ?? ""}{item.tripId ? ` · ${item.tripId}` : ""}</small></span>
-                <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => void run(() => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, {}), tr("Refund marked as paid."))}>{tr("Mark as paid")}</button>
-              </li>
+              // Fable security C1: a card refund (destination card) says Back to card and has no Mark as paid.
+              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(() => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, {}), tr("Refund marked as paid."))} />
             ))}
           </ul>
         )}
