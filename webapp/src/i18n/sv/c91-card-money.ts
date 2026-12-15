@@ -68,9 +68,12 @@ export const svC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   // Fable security H1 (contract.json#cardPayments.transferRefused): Mark as paid of a refused transfer, its alert.
   "Why mark it paid? (how it was paid)": "Varför markeras den som betald? (hur den betalades)",
   "Write {0} to {1} characters.": "Skriv {0} till {1} tecken.",
-  "Stripe refused the transfer of this payout. Write how it was paid to mark it paid.": "Stripe nekade överföringen av den här utbetalningen. Skriv hur den betalades för att markera den som betald.",
-  "This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.": "Den här utbetalningen betalas med kortöverföringen (Stripe). Den kan markeras som betald för hand bara när Stripe har nekat överföringen.",
+  "Stripe refused this payout's transfer. Write how it was paid to mark it paid.": "Stripe nekade överföringen för den här utbetalningen. Skriv hur den betalades för att markera den som betald.",
+  "This payout is paid by card transfer and cannot be marked paid by hand.": "Den här utbetalningen görs med kortöverföring och kan inte markeras som betald för hand.",
   "Stripe refused the transfer to the driver: payout {0}": "Stripe nekade överföringen till föraren: utbetalning {0}",
   "Stripe refused the release of a held share: payout {0}, trip {1}": "Stripe nekade utbetalningen av en innehållen del: utbetalning {0}, resa {1}",
   "Open payout": "Öppna utbetalningen",
+  // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running, transferRefused): busy card job; full amount.
+  "Card payouts are being sent right now. Try again in a minute.": "Kortutbetalningar skickas just nu. Försök igen om en minut.",
+  "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Markerad som betald för hand räknas hela utbetalningen som betald: äldre kontantprovision som föraren är skyldig dras inte av som kortöverföringen skulle göra.",
 };

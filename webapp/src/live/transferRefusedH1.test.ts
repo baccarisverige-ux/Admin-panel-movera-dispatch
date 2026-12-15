@@ -144,7 +144,7 @@ test("H1 wiring: LivePayouts posts through postPayoutPaid with the reason field;
   assert.ok(!PAYOUTS_UI.includes("client.post(`/admin/payouts/${encodeURIComponent(selected.payoutId)}/paid`, {})"), "no second path that drops the reason");
   assert.ok(PAYOUTS_UI.includes("tr(PAID_REASON_LABEL)"), "the reason field label");
   assert.ok(PAYOUTS_UI.includes("maxLength={PAID_REASON_MAX}"), "max 500 on the field");
-  assert.ok(PAYOUTS_UI.includes("needsPaidReason("), "400 reason_required opens the field");
+  assert.ok(PAYOUTS_UI.includes("markPaidOutcome("), "400 reason_required opens the field (markPaidOutcome, tested in transferRefusedH1b.test.ts)");
   assert.ok(PAYOUTS_UI.includes("refusedPayoutIds("), "a known transfer_refused alert opens the field");
   assert.ok(CARD_UI.includes("cardAlertTitle(a)"), "card alert title");
   assert.ok(CARD_UI.includes("/payouts?payout="), "links the payout");

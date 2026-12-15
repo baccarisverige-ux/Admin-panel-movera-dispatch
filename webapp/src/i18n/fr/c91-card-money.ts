@@ -68,9 +68,12 @@ export const frC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   // Fable security H1 (contract.json#cardPayments.transferRefused): Mark as paid of a refused transfer, its alert.
   "Why mark it paid? (how it was paid)": "Pourquoi la marquer payée ? (comment elle a été payée)",
   "Write {0} to {1} characters.": "Écrivez {0} à {1} caractères.",
-  "Stripe refused the transfer of this payout. Write how it was paid to mark it paid.": "Stripe a refusé le virement de ce versement. Écrivez comment il a été payé pour le marquer comme payé.",
-  "This payout is paid by the card transfer (Stripe). It can be marked paid by hand only when Stripe refused the transfer.": "Ce versement est payé par le virement carte (Stripe). Il ne peut être marqué comme payé à la main que si Stripe a refusé le virement.",
+  "Stripe refused this payout's transfer. Write how it was paid to mark it paid.": "Stripe a refusé le virement de ce versement. Indiquez comment il a été payé pour le marquer payé.",
+  "This payout is paid by card transfer and cannot be marked paid by hand.": "Ce versement est payé par virement carte et ne peut pas être marqué payé à la main.",
   "Stripe refused the transfer to the driver: payout {0}": "Stripe a refusé le virement au chauffeur : versement {0}",
   "Stripe refused the release of a held share: payout {0}, trip {1}": "Stripe a refusé le versement d'une part retenue : versement {0}, course {1}",
   "Open payout": "Ouvrir le versement",
+  // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running, transferRefused): busy card job; full amount.
+  "Card payouts are being sent right now. Try again in a minute.": "Les versements par carte sont en cours d'envoi. Réessayez dans une minute.",
+  "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Marqué payé à la main, le montant entier du versement compte comme payé : l'ancienne commission en espèces due par le chauffeur n'en est pas déduite comme le ferait le virement par carte.",
 };

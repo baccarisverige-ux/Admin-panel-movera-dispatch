@@ -23,7 +23,7 @@ import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from
 import { RefundToSendItem, type RefundToSend } from "./RefundToSendItem";
 import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
-import { PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, needsPaidReason, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
+import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -140,21 +140,28 @@ export function LivePayouts() {
     }
   }
   const refusedIds = refusedPayoutIds(cardMoney.data?.alerts);
-  const needsReason = selected ? reasonAsked.has(selected.payoutId) || refusedIds.has(selected.payoutId) : false;
+  const needsReason = needsReasonFor(selected, reasonAsked, refusedIds);
   const reasonIssue = needsReason ? paidReasonIssue(paidReason) : null;
   async function markPaid(payoutId: string) {
     if (busy) return;
     setBusy(true);
     setError(null);
     setPaidError(null);
+    // Fable H1 re-check: success forgets the ask and the text; card_job_running (or any refusal) keeps the typed reason.
+    const apply = (result: Parameters<typeof markPaidOutcome>[2]) => {
+      const next = markPaidOutcome({ reasonAsked, reason: paidReason }, payoutId, result);
+      setReasonAsked(next.reasonAsked);
+      setPaidReason(next.reason);
+    };
     try {
       await postPayoutPaid(client, payoutId, needsReason ? paidReason : null);
+      apply({ ok: true });
       setNotice(tr("Payout marked as paid."));
-      setPaidReason("");
       refresh();
-      void queryClient.invalidateQueries({ queryKey: CARD_MONEY_KEY });
+      // The server closed the transfer_refused alert (solved): re-read the open card alerts so the field is not asked again.
+      await queryClient.invalidateQueries({ queryKey: CARD_MONEY_KEY });
     } catch (failure) {
-      if (needsPaidReason(failure)) setReasonAsked((all) => new Set(all).add(payoutId));
+      apply({ ok: false, error: failure });
       setPaidError(failure);
     } finally {
       setBusy(false);
@@ -239,9 +246,10 @@ export function LivePayouts() {
           <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
           {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
               required reason (5-500 characters, how it was paid); every other payout's Mark as paid sends {} as before. */}
-          {needsReason && selected.status !== "paid" ? (
+          {needsReason ? (
             <label className="po-paid-reason" data-testid="payout-paid-reason">{tr(PAID_REASON_LABEL)}
               <textarea aria-label={tr(PAID_REASON_LABEL)} required minLength={5} maxLength={PAID_REASON_MAX} rows={2} value={paidReason} onChange={(event) => setPaidReason(event.target.value)} />
+              <small className="op-help" data-testid="payout-paid-reason-help">{tr(PAID_REASON_HELP)}</small>
               {reasonIssue ? <small className="op-help">{reasonIssue}</small> : null}
             </label>
           ) : null}
