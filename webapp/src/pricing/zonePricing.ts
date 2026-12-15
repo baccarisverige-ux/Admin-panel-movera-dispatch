@@ -2,8 +2,8 @@ import { MARKETS, formatMoney as formatMarketMoney, market, marketOfZone, zoneBy
 import { completePickupPay, convertPickupPay, defaultPickupPay, diffPickupPay, riderPickupFee, validatePickupPay, type PickupPay } from "./pickupPay.ts";
 import { defaultFreeWaitMin } from "../config/zoneDefaults.ts";
 import { cleanPoints, curveIssue, curvePeak, type CurvePoint, type SurgeCurve } from "./surgeCurve.ts";
+import { PICKUP_LOCK, pickupLockProblem, type PickupLockState } from "./pickupLock.ts";
 import { appFeeHalfUp, baseMinorOf, convertSteps, resultLines, sameSteps, splitRidePart, STEPS_CONTRACT, validateSteps, type CommissionStep } from "./commissionSteps.ts";
-import { pickupLockLine, pickupLockProblem, type PickupLock } from "./pickupLock.ts";
 
 /**
  * Prices, fees, surge settings, commission and driver pickup pay, one full set per zone.
@@ -54,6 +54,8 @@ export type ZoneFees = {
   rounding: number;
   /** v0.18.44 §67 (contract.json#sameAddress.minTripMeters): the shortest trip, straight-line metres pickup → drop-off (0 = off). */
   minTripMeters: number;
+  /** v0.18.222 (contract.json#pickupLock): Set pickup circle (owner 2026-12-14): price kept, no new lookup within X m; null = an older server (read-only). */
+  pickupLock?: PickupLockState | null;
 };
 
 /** v0.18.44 §67: the contract's default and range for minTripMeters. */
@@ -121,11 +123,6 @@ export type ZoneBook = {
   commissionSteps: Record<string, CommissionStep[]>;
   /** Driver pickup pay, paid by Movera from its commission. */
   pickupPay: PickupPay;
-  /**
-   * v0.18.222 (contract.json#pickupLock, Fable 2 M11): the pickup circle as the server served it (meters, source);
-   * absent when the server did not serve it (no control then, never sent). See pricing/pickupLock.ts.
-   */
-  pickupLock?: PickupLock;
 };
 
 export type ManualSurge = {
@@ -399,6 +396,8 @@ export function defaultZoneBook(zoneId: string, categories: readonly CategoryDef
       tips: [...tips],
       rounding: step,
       minTripMeters: MIN_TRIP_METERS.default,
+      // v0.18.222: the demo book has the contract default; a live book takes what the server serves (pricing/pickupLock.ts).
+      pickupLock: { meters: PICKUP_LOCK.default, source: "default", served: PICKUP_LOCK.default },
     },
     routes: [],
     smart: defaultSmartSurge(),
@@ -535,10 +534,10 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
     if (stepProblem) add(`commissionSteps.${category.id}${stepProblem.step === null ? "" : `.${stepProblem.step}`}`, `${category.label}: ${stepProblemText(stepProblem.problem)}`);
   }
   problems.push(...validatePickupPay(book.pickupPay, categories));
-  const lockProblem = pickupLockProblem(book.pickupLock);
-  if (lockProblem) add("pickupLock.meters", lockProblem);
   const minTrip = book.fees.minTripMeters;
   if (!Number.isInteger(minTrip) || minTrip < MIN_TRIP_METERS.min || minTrip > MIN_TRIP_METERS.max) add("fees.minTripMeters", `Shortest trip must be whole metres from ${MIN_TRIP_METERS.min} to ${MIN_TRIP_METERS.max}.`);
+  const lockProblem = pickupLockProblem(book.fees.pickupLock);
+  if (lockProblem) add("fees.pickupLock", lockProblem);
   for (const [key, value] of Object.entries(book.fees)) {
     if (key === "minTripMeters") continue;
     if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) add(`fees.${key}`, "Fees must be 0 or more.");
@@ -690,8 +689,6 @@ export function diffBooks(before: ZoneBook, after: ZoneBook, categories: readonl
   if (JSON.stringify(before.smart) !== JSON.stringify(after.smart)) lines.push(before.smart.enabled !== after.smart.enabled ? `Smart surge turned ${after.smart.enabled ? "on" : "off"}` : "Smart surge settings changed");
   if (JSON.stringify(before.scheduled) !== JSON.stringify(after.scheduled)) lines.push(`Scheduled surges: ${after.scheduled.length}`);
   lines.push(...diffPickupPay(before.pickupPay, after.pickupPay, categories));
-  const lock = pickupLockLine(before.pickupLock, after.pickupLock);
-  if (lock) lines.push(lock);
   return lines;
 }
 

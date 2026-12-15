@@ -38,7 +38,6 @@ import { CategoryManager } from "../pricing/CategoryManager";
 import { CommissionPanel } from "../pricing/CommissionPanel";
 import { CopyZones } from "../pricing/CopyZones";
 import { CountryExtrasPanel } from "../pricing/CountryExtrasPanel";
-import { PickupLockCard } from "../pricing/PickupLockCard";
 import { FeesPanel, FixedRoutes } from "../pricing/FeesPanel";
 import { HistoryPanel } from "../pricing/HistoryPanel";
 import { PickupPayPanel } from "../pricing/PickupPayPanel";
@@ -356,11 +355,7 @@ export function PricingPage() {
                 <h3 id="fees-title">{trn("{0} Fees · {1}", <Receipt size={16} aria-hidden="true" />, zone?.name)}</h3>
                 <span className="fine-print">{tr("Same for every category")}</span>
               </div>
-              <FeesPanel zoneName={zone?.name ?? zoneId} airport={zone?.kind === "airport"} currency={currency} book={book} published={published} problems={problems} canEdit={canPublish} onChange={(patch) => update((draft) => { draft.fees = { ...draft.fees, ...patch }; })} />
-              {/* v0.18.222 Fable 2 M11 (contract.json#pickupLock.admin): the pickup circle; shown only when the server serves it. */}
-              <div className="fee-grid">
-                <PickupLockCard lock={book.pickupLock} published={published.pickupLock} onStandard={zoneId.startsWith("standard-")} canEdit={canPublish} invalid={problems.some((problem) => problem.path === "pickupLock.meters")} onChange={(next) => update((draft) => { draft.pickupLock = next; })} />
-              </div>
+              <FeesPanel zoneName={zone?.name ?? zoneId} zoneId={zoneId} airport={zone?.kind === "airport"} currency={currency} book={book} published={published} problems={problems} canEdit={canPublish} onChange={(patch) => update((draft) => { draft.fees = { ...draft.fees, ...patch }; })} />
             </section>
           ) : null}
 

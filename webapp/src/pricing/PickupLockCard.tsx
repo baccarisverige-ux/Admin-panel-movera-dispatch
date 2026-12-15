@@ -1,48 +1,51 @@
-import { CircleDot } from "lucide-react";
-import { tr, trn } from "../i18n";
-import { SettingInfo } from "../ui/SettingInfo";
+import { Link } from "react-router";
+import { tr } from "../i18n";
 import { NumberField } from "./NumberField";
-import { PICKUP_LOCK_METERS, pickupLockChange, type PickupLock } from "./pickupLock";
-
-type Props = {
-  /** The draft's value; undefined = the server did not serve it (an older server): no control. */
-  lock: PickupLock | undefined;
-  /** The value the server served (what a publish compares with). */
-  published: PickupLock | undefined;
-  /** The country standard itself: no "Follow country" there. */
-  onStandard: boolean;
-  canEdit: boolean;
-  invalid: boolean;
-  onChange: (next: PickupLock) => void;
-};
+import { PICKUP_LOCK, type PickupLockState } from "./pickupLock";
 
 /**
- * v0.18.222 Fable 2 M11 (contract.json#pickupLock.admin, circle.admin): Pricing › Fees "Set pickup circle: price kept,
- * no new lookup within X m" (0 to 1000 m, default 300, 0 = off). On a zone: "Follow country" (no own value, the zone
- * uses its country standard's circle) or the zone's own value. Published with the pricing document; only a change made
- * here is sent (pricing/pickupLock.ts).
+ * v0.18.222 (contract.json#pickupLock; mockup docs/mockups/pickup-lock-0.18.222.png, OK'd 2026-12-13): Pricing › Fees,
+ * "Set pickup circle: price kept, no new lookup within X m" (owner order 2026-12-14; was "Pin move before booking: price
+ * never higher within X m"), under "Shortest trip". Country standard: own or default.
+ * A zone: its own value ("Own value", "Use country standard") or the country's (source standard). An older server
+ * serves no pickupLock: read-only "Needs the server update (0.18.222)" and nothing is sent. Linked to Dispatch ›
+ * Booking "Pickup move after accept" (the move AFTER booking, a separate rule).
  */
-export function PickupLockCard({ lock, published, onStandard, canEdit, invalid, onChange }: Props) {
-  if (!lock) return null;
-  const follows = !onStandard && lock.source !== "own";
-  // The country's value is known only when the server served the zone as following it.
-  const countryMeters = published && published.source !== "own" ? published.meters : null;
+export function PickupLockCard({ lock, isStandard, canEdit, changed, invalid, dispatchHref, onChange }: {
+  lock: PickupLockState | null | undefined;
+  isStandard: boolean;
+  canEdit: boolean;
+  changed: boolean;
+  invalid: boolean;
+  dispatchHref: string;
+  onChange: (next: PickupLockState) => void;
+}) {
+  const title = tr("Set pickup circle: price kept, no new lookup within");
+  const badge = !lock ? null
+    : lock.useStandard ? tr("Follows the country standard after Publish")
+    : lock.source === "own" ? (isStandard ? null : tr("Own value"))
+    : lock.source === "standard" ? tr("Country standard")
+    : tr("Default");
   return (
-    <div className="fee-card" data-testid="pickup-lock">
+    <div className="fee-card" data-testid="fees-pickup-lock" data-source={lock ? (lock.useStandard ? "use-standard" : lock.source) : "not-served"}>
       <div>
-        <strong>{trn("{0} Set pickup circle", <CircleDot size={14} aria-hidden="true" />)}</strong>
-        <small>{tr("Price kept, no new lookup within this many metres: the rider moves the pickup pin inside the circle without a new price or address lookup. 0 = off.")}</small>
+        <strong>{title}</strong>
+        <small>{tr("The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.")}</small>
+        {badge ? <small className="fine-print" data-testid="pickup-lock-badge">{badge}</small> : null}
+        <small className="fine-print" data-testid="pickup-lock-after-booking">
+          {tr("After booking:")} <Link to={dispatchHref}>{tr("Dispatch › Rides & stops › “Pickup move after accept”")}</Link>{" "}{tr("is a separate rule, for moves once a driver has accepted.")}
+        </small>
+        {!lock ? <small className="fine-print" role="note" data-testid="pickup-lock-old-server">{tr("Needs the server update (0.18.222)")}</small> : null}
       </div>
-      {onStandard ? null : (
-        <div className="pickup-lock-follow">
-          <label className="mini-switch"><input type="checkbox" aria-label={tr("Follow country")} data-testid="pickup-lock-follow" checked={follows} disabled={!canEdit} onChange={(event) => onChange(event.target.checked ? { meters: countryMeters ?? lock.meters, source: "standard" } : { meters: lock.meters, source: "own" })} /><span aria-hidden="true"><i /></span>{tr("Follow country")}</label><SettingInfo id="pricing.pickupLock.follow" label={tr("Follow country")} />
-        </div>
-      )}
-      {follows ? (
-        <small className="dx-note" data-testid="pickup-lock-follows">{countryMeters !== null ? trn("This zone follows the country: {0} m.", countryMeters) : tr("This zone will follow the country after you publish.")}</small>
-      ) : (
-        <NumberField info="pricing.pickupLock.meters" label={tr("Set pickup circle")} value={lock.meters} unit="m" step={10} min={PICKUP_LOCK_METERS.min} max={PICKUP_LOCK_METERS.max} disabled={!canEdit} changed={pickupLockChange(published, lock) !== null} invalid={invalid} onChange={(value) => onChange({ meters: Math.round(value), source: "own" })} />
-      )}
+      <div>
+        <NumberField info="pricing.fee.pickupLock" label={title} value={lock ? lock.meters : PICKUP_LOCK.default} unit="m" step={10} min={PICKUP_LOCK.min} max={PICKUP_LOCK.max}
+          disabled={!canEdit || !lock || Boolean(lock.useStandard)} changed={changed} invalid={invalid}
+          onChange={(meters) => lock && onChange({ ...lock, meters, useStandard: false })} />
+        {lock && !isStandard && lock.source === "own" && !lock.useStandard && canEdit ? (
+          <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" data-testid="pickup-lock-use-standard"
+            onClick={() => onChange({ ...lock, useStandard: true })}>{tr("Use country standard")}</button>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -57,6 +57,7 @@ import { ErrorLine } from "../live/ui";
 import { liveIssues } from "../zones/liveIssues";
 import { LiveOpenClose, LiveZoneFields } from "./LiveZoneActions";
 import { LiveQueueArea } from "../live/LiveQueueArea";
+import { LiveAirportPickup } from "../live/LiveAirportPickup";
 import { DateInput } from "../ui/DateInput";
 import ZoneAreasPanel from "../zones/ZoneAreasPanel";
 
@@ -298,6 +299,8 @@ export function ZoneDetailPage() {
                 <p className="fine">{tr("The outline is drawn on the map: Edit on the map, draw, then Save outline.")}</p>
                 {/* Fix job 9 (§60): an airport zone's real queue area (server), not the demo's queue settings. */}
                 {server ? <LiveQueueArea zone={server} disabled={!canEdit} /> : null}
+                {/* AIRPORT-TERMINAL (v0.18.224): the terminal pickup points and airlines the rider app shows. */}
+                {server ? <LiveAirportPickup zone={server} disabled={!canEdit} /> : null}
               </div>
             ) : (
             <div className="zd-col">
