@@ -2,8 +2,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { ADMIN, API, fakeSettings, fakeTripServer, signIn } from "./live-fake";
 
 /**
- * v0.18.222 (contract.json#pickupLock; PICKUP-LOCK-A): Pricing › Fees "Pin move before booking: price never higher
- * within X m". The fake pricing server below behaves as the contract says for this key (adminRead, radius.useStandard,
+ * v0.18.222 (contract.json#pickupLock; PICKUP-LOCK-A): Pricing › Fees "Set pickup circle: price kept, no new lookup
+ * within X m" (PICKUP-CIRCLE-300, owner 2026-12-14; was "Pin move before booking: price never higher within X m"). The fake pricing server below behaves as the contract says for this key (adminRead, radius.useStandard,
  * keptKeys.pricing): GET serves pickupLock { meters, source } (own | standard | default), a PUT drops `source`, keeps a
  * stored value the document leaves out, and removes it when the request names it in removeKeys.
  */
@@ -89,7 +89,7 @@ const confirm = async (page: Page) => {
   await modal.getByRole("button", { name: /^(Confirm|Bekräfta)$/ }).click();
 };
 
-const field = (page: Page) => page.getByTestId("fees-pickup-lock").getByLabel("Pin move before booking: price never higher within");
+const field = (page: Page) => page.getByTestId("fees-pickup-lock").getByLabel("Set pickup circle: price kept, no new lookup within");
 
 async function publish(page: Page) {
   await page.getByRole("region", { name: "Unpublished changes" }).getByRole("button", { name: "Publish changes" }).click();
