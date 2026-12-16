@@ -10576,4 +10576,6 @@
 ["This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.","Cet ajustement est déjà enregistré et attend le prochain versement (même type, montant, motif et course). Rien de nouveau n'a été enregistré."],
 ["Add or take money for {0}","Ajouter ou retirer de l'argent pour {0}"],
 ["Held, sent later: {0}","Retenu, envoyé plus tard : {0}"],
-["Sent later: {0}","Envoyé plus tard : {0}"]]
+["Sent later: {0}","Envoyé plus tard : {0}"],
+["Card hold lasts about 7 days; a new hold is placed 1 day before pickup.","L’empreinte bancaire dure environ 7 jours ; une nouvelle empreinte est faite 1 jour avant la prise en charge."],
+["Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead.","Exemple : une prise en charge à 10:00 se réserve au plus tard à 09:45, et jusqu’à 6 jours à l’avance."]]

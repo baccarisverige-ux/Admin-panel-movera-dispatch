@@ -10576,4 +10576,6 @@
 ["This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.","Den här justeringen är redan sparad och väntar på nästa utbetalning (samma typ, belopp, orsak och resa). Inget nytt sparades."],
 ["Add or take money for {0}","Lägg till eller dra pengar för {0}"],
 ["Held, sent later: {0}","Hålls inne, skickas senare: {0}"],
-["Sent later: {0}","Skickades senare: {0}"]]
+["Sent later: {0}","Skickades senare: {0}"],
+["Card hold lasts about 7 days; a new hold is placed 1 day before pickup.","Kortreservationen gäller i cirka 7 dagar; en ny reservation görs 1 dag före upphämtningen."],
+["Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead.","Exempel: upphämtning kl. 10:00 kan bokas senast kl. 09:45, och upp till 6 dagar fram."]]

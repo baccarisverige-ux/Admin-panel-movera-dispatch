@@ -239,7 +239,7 @@ test("v0.18.17: the booking policy per zone is published in DriverAppConfig.rese
     assert.deepEqual([rider.minAheadMin, rider.maxAheadDays, rider.freeChangeBeforeMin], [30, 30, 120], zoneId);
   }
   const defaults = driverAppConfig("Z001", base).reservations;
-  assert.deepEqual([defaults.minAheadMin, defaults.maxAheadDays, defaults.soonBeforeMin, defaults.noDriverAlertMin, defaults.riderReminderMin, defaults.freeChangeBeforeMin, defaults.rideTypes.normal.onlineBeforeMin, defaults.rideTypes.normal.reminderMin[0]], [15, 90, 30, 10, 60, 60, 60, 120], "owner defaults");
+  assert.deepEqual([defaults.minAheadMin, defaults.maxAheadDays, defaults.soonBeforeMin, defaults.noDriverAlertMin, defaults.riderReminderMin, defaults.freeChangeBeforeMin, defaults.rideTypes.normal.onlineBeforeMin, defaults.rideTypes.normal.reminderMin[0]], [15, 6, 30, 10, 60, 60, 60, 120], "owner defaults (v0.18.227: 6 days, was 90)");
 });
 
 test("the legacy rules file is unchanged in shape", () => {
