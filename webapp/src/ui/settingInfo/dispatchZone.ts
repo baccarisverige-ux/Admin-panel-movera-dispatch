@@ -414,7 +414,7 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Off.", "On in Stockholm: the rider sees Apple Pay, saved cards and Pay in car.",
     "On before Stripe is connected: riders cannot pay by card; keep it off until then.",
   ),
-  "dispatch.cardPayments.holdPercent": t("At booking the rider's card is held for the price plus this %; at the end only the final price is charged and the rest is released.", ZONE_RIDER, "0 to 100 %.",
+  "dispatch.cardPayments.holdPercent": t("At booking the rider's card is held for the price plus this %; at the end only the final price is charged and the rest is released. The rider sees the amount held on the card before confirming (above the confirm button, on an added stop and on a switch).", ZONE_RIDER, "0 to 100 %.",
     "20 %.", "20 %: a 100 kr ride holds 120 kr; a final price of 104 kr charges 104 kr.",
     "0 %: a longer ride needs a second charge that can fail; 100 %: a large hold can block the rider's card.",
   ),
