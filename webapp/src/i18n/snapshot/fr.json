@@ -10621,4 +10621,7 @@
 ["no e-mail on file","pas d'e-mail enregistré"],
 ["Release a bank change pause early","Lever plus tôt une suspension après changement de banque"],
 ["Change the pause after a bank change","Modifier la suspension après changement de banque"],
-["Mark paid anyway","Marquer payé quand même"]]
+["Mark paid anyway","Marquer payé quand même"],
+["Stripe payouts: being set to manual (paused)…","Versements Stripe : passage en manuel (suspendus)…"],
+["Stripe payouts: manual (paused) while the pause runs.","Versements Stripe : manuels (suspendus) pendant la suspension."],
+["Stripe payouts: still manual; the usual schedule is being set back.","Versements Stripe : encore manuels ; le calendrier habituel est en cours de rétablissement."]]

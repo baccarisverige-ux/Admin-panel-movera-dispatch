@@ -107,3 +107,18 @@ test("Q4: wiring and permissions: driver page apart from the manual hold; Paymen
   assert.deepEqual(COMMANDS.find((c) => c.id === "admin.server.bankHoldRelease")?.permission, "finance.edit");
   assert.deepEqual(COMMANDS.find((c) => c.id === "admin.server.bankHoldSetting")?.permission, "settings.publish");
 });
+
+test("2b: the driver page says when Stripe's own payouts are held (manual) or being set back; absent = nothing shown", async () => {
+  assert.equal(bh.stripePayoutsOf({ stripePayouts: { state: "manual" } }), "manual");
+  assert.equal(bh.stripePayoutsOf({ stripePayouts: { state: "restoring" } }), "restoring");
+  assert.equal(bh.stripePayoutsOf({ stripePayouts: { state: "weird" } }), null);
+  assert.equal(bh.stripePayoutsOf({}), null);
+  const read = await bh.loadBankHold(fakeClient({ stripePayouts: { state: "restoring" } }).client, "d1");
+  assert.deepEqual(read, { hold: null, stripePayouts: "restoring" });
+  assert.match(UI, /data-testid="stripe-payouts"/);
+  assert.match(BC_TEXT(), /pausing \| manual \| restoring/);
+  for (const dict of [sv, fr] as Array<Record<string, string>>) for (const text of Object.values(bh.STRIPE_PAYOUTS_TEXT)) assert.ok(dict[text], text);
+});
+function BC_TEXT(): string {
+  return (CONTRACT.payoutHold.bankChange as unknown as { stripePayouts: string }).stripePayouts;
+}

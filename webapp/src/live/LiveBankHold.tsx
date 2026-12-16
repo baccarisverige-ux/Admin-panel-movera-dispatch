@@ -5,7 +5,7 @@ import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
-import { NOTICE_LABEL, NOTICE_STATE_LABEL, bankHoldErrorText, hoursProblem, loadBankHold, loadBankHoldSetting, releaseBankHold, saveBankHoldSetting } from "./bankHold";
+import { NOTICE_LABEL, NOTICE_STATE_LABEL, STRIPE_PAYOUTS_TEXT, bankHoldErrorText, hoursProblem, loadBankHold, loadBankHoldSetting, releaseBankHold, saveBankHoldSetting } from "./bankHold";
 
 /**
  * v0.18.226 (contract.json#payoutHold.bankChange): the driver page's bank change pause (apart from the manual "Payouts"
@@ -22,8 +22,9 @@ export function LiveBankHold({ driverId }: { driverId: string }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const inFlight = useRef(false);
-  const hold = read.data;
-  if (!session || !hold) return null;
+  const hold = read.data?.hold ?? null;
+  const stripePayouts = read.data?.stripePayouts ?? null;
+  if (!session || (!hold && !stripePayouts)) return null;
   const release = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -41,6 +42,8 @@ export function LiveBankHold({ driverId }: { driverId: string }) {
     }
   };
   const when = (iso: string) => shortDateTime(iso, uiLocale());
+  // Fable step 2b: Stripe's own payouts after the pause ended, until the schedule is set back.
+  if (!hold) return <section className="fd-box" data-testid="bank-hold"><p className="fd-banner" role="status" data-testid="stripe-payouts">{trx(STRIPE_PAYOUTS_TEXT[stripePayouts!])}</p></section>;
   return (
     <section className="fd-box" data-testid="bank-hold">
       <h3><Landmark size={15} aria-hidden="true" /> {tr("Bank account changed")}</h3>
@@ -50,6 +53,7 @@ export function LiveBankHold({ driverId }: { driverId: string }) {
           : tr("Payouts paused until {0}: first bank account •••• {1} on an active payout account.", [when(hold.until), hold.newLast4])}
         {hold.bankName ? <> · {hold.bankName}</> : null}
       </p>
+      {stripePayouts ? <p data-testid="stripe-payouts">{trx(STRIPE_PAYOUTS_TEXT[stripePayouts])}</p> : null}
       <ul className="rd-owed-trips">{hold.notices.map((n) => <li key={n.channel}>{trx(NOTICE_LABEL[n.channel])}: {trx(NOTICE_STATE_LABEL[n.status])}</li>)}</ul>
       {canEdit ? (
         <>

@@ -19,4 +19,7 @@ export const enC93BankHold = {
   "Release a bank change pause early": "Release a bank change pause early",
   "Change the pause after a bank change": "Change the pause after a bank change",
   "Mark paid anyway": "Mark paid anyway",
+  "Stripe payouts: being set to manual (paused)…": "Stripe payouts: being set to manual (paused)…",
+  "Stripe payouts: manual (paused) while the pause runs.": "Stripe payouts: manual (paused) while the pause runs.",
+  "Stripe payouts: still manual; the usual schedule is being set back.": "Stripe payouts: still manual; the usual schedule is being set back.",
 } as const;

@@ -31,6 +31,21 @@ export function bankHoldOf(driver: unknown): BankHold | null {
   return { since: h["since"], until: h["until"], newLast4, ...(old ? { oldLast4: old } : {}), ...(typeof h["bankName"] === "string" ? { bankName: h["bankName"] } : {}), notices };
 }
 
+/**
+ * Fable step 2b (contract.json#payoutHold.bankChange.stripePayouts): Driver.stripePayouts, only while Stripe's own
+ * payouts of the driver's Connect account are held (or not set back yet); null = Stripe pays out as usual.
+ */
+export type StripePayoutsState = "pausing" | "manual" | "restoring";
+export function stripePayoutsOf(driver: unknown): StripePayoutsState | null {
+  const state = (driver as { stripePayouts?: { state?: unknown } } | null)?.stripePayouts?.state;
+  return state === "pausing" || state === "manual" || state === "restoring" ? state : null;
+}
+export const STRIPE_PAYOUTS_TEXT: Record<StripePayoutsState, string> = {
+  pausing: "Stripe payouts: being set to manual (paused)…",
+  manual: "Stripe payouts: manual (paused) while the pause runs.",
+  restoring: "Stripe payouts: still manual; the usual schedule is being set back.",
+};
+
 export function bankHoldSettingOf(body: unknown): BankHoldSetting | null {
   const b = (body ?? {}) as Record<string, unknown>;
   const hours = b["hours"];
@@ -43,8 +58,9 @@ export function hoursProblem(raw: string): string | null {
   return raw.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= BANK_HOLD_HOURS_MAX ? null : tr("A whole number from {0} to {1}.", ["0", String(BANK_HOLD_HOURS_MAX)]);
 }
 
-export async function loadBankHold(client: LiveClient, driverId: string): Promise<BankHold | null> {
-  return bankHoldOf(await client.json(`/admin/drivers/${encodeURIComponent(driverId)}`));
+export async function loadBankHold(client: LiveClient, driverId: string): Promise<{ hold: BankHold | null; stripePayouts: StripePayoutsState | null }> {
+  const driver = await client.json(`/admin/drivers/${encodeURIComponent(driverId)}`);
+  return { hold: bankHoldOf(driver), stripePayouts: stripePayoutsOf(driver) };
 }
 
 export async function releaseBankHold(client: LiveClient, driverId: string, reason: string): Promise<void> {
