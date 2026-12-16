@@ -272,6 +272,8 @@ export type TripState = {
    * test sets it, or a number = that HTTP error). Not set = an older server without the route (404 No route).
    */
   workEmails?: Record<string, Record<string, unknown> | number>;
+  /** Payment screens D-1: GET /admin/riders/{id}/payment-defaults, the same way (not set = an older server without the route). */
+  paymentDefaults?: Record<string, Record<string, unknown> | number>;
   invitations: (typeof INVITATIONS)[number][];
   /** GET /admin/incidents and the incident feed (contract v0.7.0). */
   incidents: Incident[];
@@ -821,6 +823,13 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       if (typeof answer === "number") return json(route, answer, { code: answer === 403 ? "forbidden" : answer === 404 ? "not_found" : "internal", message: "No.", requestId: `r-${answer}w`, retryable: false });
       if (answer) return json(route, 200, answer);
       return json(route, 404, { code: "not_found", message: "No such rider.", requestId: "r-404w", retryable: false, reason: "rider_not_found" });
+    }
+    const payDefaults = /^\/api\/v1\/admin\/riders\/([^/]+)\/payment-defaults$/.exec(p);
+    if (payDefaults && method === "GET" && state.paymentDefaults) {
+      const answer = state.paymentDefaults[decodeURIComponent(payDefaults[1]!)];
+      if (typeof answer === "number") return json(route, answer, { code: answer === 403 ? "forbidden" : answer === 404 ? "not_found" : "internal", message: "No.", requestId: `r-${answer}d`, retryable: false });
+      if (answer) return json(route, 200, answer);
+      return json(route, 404, { code: "not_found", message: "No such rider.", requestId: "r-404d", retryable: false, reason: "rider_not_found" });
     }
     return json(route, 404, { code: "not_found", message: `No route ${method} ${p}`, requestId: "r-404", retryable: false });
   });

@@ -10577,4 +10577,5 @@
 ["Add or take money for {0}","Ajouter ou retirer de l'argent pour {0}"],
 ["Held, sent later: {0}","Retenu, envoyé plus tard : {0}"],
 ["Sent later: {0}","Envoyé plus tard : {0}"],
-["Work e-mail","E-mail professionnel"]]
+["Work e-mail","E-mail professionnel"],
+["Default payment","Paiement par défaut"]]
