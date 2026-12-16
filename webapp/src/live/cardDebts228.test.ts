@@ -86,7 +86,7 @@ test("dispute: reason 3-500 (trimmed); one Idempotency-Key per confirm, the same
       sent.push({ path, init });
       if (fail) {
         fail = false;
-        throw new ApiError(503, "busy", { code: "unavailable", reason: null });
+        throw new ApiError(503, "busy", { code: "unavailable" });
       }
       return { tripId: "trp_1", status: "disputed" };
     },

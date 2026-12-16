@@ -176,6 +176,8 @@ const ENTRIES: Entry[] = [
     schema: "RiderAppConfig",
     built: riderAppConfig(ZONE, appState) as unknown as Doc,
     writers: RIDER_WRITERS,
+    // v0.18.228 (contract.json#debtWallet.settings; P3 step 7): Dispatch › Card debt tries writes it once the zone has its own value (never set = not sent).
+    ownedWhenSet: ["cardDebtRetry"],
     kept: [
       // v0.18.204 (contract.json#livePickupEta.riderConfig): served by the server from the dispatch switch; a stored value is kept as is.
       "features.livePickupEta",

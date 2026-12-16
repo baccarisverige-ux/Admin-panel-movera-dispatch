@@ -6,6 +6,7 @@ import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
+import { CardDebts } from "./CardDebts";
 import { cardAlertTitle, transferRefusedOf } from "./transferRefused";
 import { ACCOUNT_STATUS_LABEL, CARD_REFUND_RULE, DEBT_STATUS_LABEL, HELD_OUTCOME_LABEL, HELD_REASON_LABEL, LOST_DISPUTE_RULE, closeCardAlert, loadCardMoney, type CardAlert, type CardMoneyOverview } from "./cardMoney";
 
@@ -44,7 +45,8 @@ function Empty({ children }: { children: string }) {
 function Section({ section, data }: { section: CardSection; data: CardMoneyOverview }) {
   if (section === "alerts") return <Alerts alerts={data.alerts} />;
   if (section === "debts") {
-    return (
+    // v0.18.228 (contract.json#debtWallet.admin): the debts with tries, negative balances and Pause; this older table stays for an older server.
+    return <CardDebts old={(
       <article className="panel" data-testid="card-debts">
         <h3><CreditCard size={16} aria-hidden="true" /> {tr("Card debts")}</h3>
         <p className="dx-note">{tr("A card ride the card could not pay in full. The server retries the card; what is left is taken with the rider's next card ride.")}</p>
@@ -60,7 +62,7 @@ function Section({ section, data }: { section: CardSection; data: CardMoneyOverv
           </table>
         )}
       </article>
-    );
+    )} />;
   }
   if (section === "disputes") {
     return (

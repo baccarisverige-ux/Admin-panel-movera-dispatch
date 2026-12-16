@@ -4,6 +4,7 @@ import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
 import { CardPaymentsCard } from "./CardPaymentsCard";
+import { CardDebtRetryCard } from "./CardDebtRetryCard";
 import { LivePickupEtaCard } from "./LivePickupEtaCard";
 import { GuestBookingCard } from "./GuestBookingCard";
 import type { ReactNode } from "react";
@@ -356,6 +357,8 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
       <GuestBookingCard zone={zone} onChange={onChange} disabled={disabled} />
       {/* v0.18.223 (owner 2026-12-14; contract.json#cardPayments.zoneSwitch): card + Apple Pay switch (default OFF) and the hold extra %. */}
       <CardPaymentsCard zone={zone} onChange={onChange} disabled={disabled} country={countryId} />
+      {/* v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone. */}
+      <CardDebtRetryCard zone={zone} onChange={onChange} disabled={disabled} />
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />
 

@@ -42,13 +42,16 @@ test("publish: the rider document carries cardDebtRetry, the driver document nev
   const changed = { ...zone, cardDebtRetry: { enabled: false, triesPerDay: 2, maxTries: 5 } };
   const before = riderAppConfig("Z001", appConfigState({ now: NOW })) as unknown as Doc;
   const after = riderAppConfig("Z001", appConfigState({ now: NOW, dispatch: { live: { Z001: changed } } } as never)) as unknown as Doc;
-  assert.deepEqual(before["cardDebtRetry"], { enabled: true, triesPerDay: 1, maxTries: 8 }, "never set = the defaults");
+  assert.equal(before["cardDebtRetry"], undefined, "never set = not sent: the server reads the defaults (older zones' documents unchanged)");
+  const set = riderAppConfig("Z001", appConfigState({ now: NOW, dispatch: { live: { Z001: { ...zone, cardDebtRetry: { enabled: true, triesPerDay: 9, maxTries: 8 } } } } } as never)) as unknown as Doc;
+  assert.deepEqual(set["cardDebtRetry"], { enabled: true, triesPerDay: 1, maxTries: 8 }, "a bad value is sent as the default");
   assert.deepEqual(patchChanged({ zoneId: "Z001" }, before, after, OWNED.dispatch.rider)["cardDebtRetry"], { enabled: false, triesPerDay: 2, maxTries: 5 });
   const driver = driverAppConfig("Z001", appConfigState({ now: NOW, dispatch: { live: { Z001: changed } } } as never)) as unknown as Doc;
   assert.equal(driver["cardDebtRetry"], undefined, "DriverAppConfig has no such field");
   const doc = dispatchDocumentOf(zone, "Z001", null);
   assert.deepEqual(rulesOfDispatch(doc, null, zone, { cardDebtRetry: { enabled: false, triesPerDay: 3, maxTries: 2 } }).cardDebtRetry, { enabled: false, triesPerDay: 3, maxTries: 2 });
   assert.deepEqual(rulesOfDispatch(doc, null, zone, { cardDebtRetry: { triesPerDay: 9 } }).cardDebtRetry, { enabled: true, triesPerDay: 1, maxTries: 8 }, "bad value = default, as the server");
+  assert.equal(rulesOfDispatch(doc, null, zone, {}).cardDebtRetry, undefined, "never saved = not set");
   const lines = changeLines({ ...zone, cardDebtRetry: CARD_DEBT_RETRY_DEFAULTS }, changed);
   for (const label of ["Card debt: daily tries on the card", "Card debt: tries per day", "Card debt: max tries"]) assert.ok(lines.some((l) => l.startsWith(label)), lines.join(" | "));
   assert.deepEqual(copyParts(changed, zone, ["rides"]).cardDebtRetry, changed.cardDebtRetry, "copied with Rides & stops");

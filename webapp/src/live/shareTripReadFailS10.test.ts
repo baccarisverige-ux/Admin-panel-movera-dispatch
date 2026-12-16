@@ -79,7 +79,8 @@ test("the Dispatch publish keys leave shareTrip out when the rider document was 
   // v0.18.144: Live location lives in the same rider document, so it is left out too.
   // v0.18.155: the driver profile switches live in the same rider document, so they are left out too; v0.18.158: the rider crash reports switch too.
   // v0.18.192: the searching sheet cards live in the same rider document, so they are left out too.
-  assert.deepEqual(dispatchOwnedFor(false).rider, OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "driverProfile" && key !== "crashReports" && key !== "searchingSheet" && key !== "busyLabel" && key !== "cardPayments"));
+  assert.deepEqual(dispatchOwnedFor(false).rider, OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "driverProfile" && key !== "crashReports" && key !== "searchingSheet" && key !== "busyLabel" && key !== "cardPayments" && key !== "cardDebtRetry"));
+  // v0.18.228 (P3 step 7, updated, not removed): Card debt tries live in the same rider document, so they are left out too.
   // v0.18.223: Card & Apple Pay lives in the same rider document, so it is left out too (a zone switched off never comes back on by itself).
   assert.deepEqual(dispatchOwnedFor(false).driver, OWNED.dispatch.driver.filter((key) => key !== "cardPayments"));
 });

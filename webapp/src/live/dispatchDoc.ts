@@ -1,6 +1,7 @@
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
 import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
+import { cardDebtRetryOf } from "../dispatch/cardDebtRetry.ts";
 import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only
@@ -165,6 +166,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.busyLabel = busyLabelOf(rider["busyLabel"]);
     // v0.18.223 (contract.json#cardPayments.zoneSwitch): never saved or a bad value = the default (off, 20 %), as the server.
     zone.cardPayments = cardPaymentsOf(rider["cardPayments"]);
+    // v0.18.228 (contract.json#debtWallet.settings): never saved = not set (the server's defaults); a bad value = the defaults (on, 1 a day, 8), as the server.
+    if (rider["cardDebtRetry"] !== undefined) zone.cardDebtRetry = cardDebtRetryOf(rider["cardDebtRetry"]);
     // v0.18.155 (contract.json#driverProfile.setting): never saved = the contract defaults (profile on, reviews off).
     const dp = rider["driverProfile"] as { on?: unknown; reviews?: unknown } | undefined;
     zone.driverProfile = { on: typeof dp?.on === "boolean" ? dp.on : true, reviews: typeof dp?.reviews === "boolean" ? dp.reviews : false };

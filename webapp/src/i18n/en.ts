@@ -111,6 +111,7 @@ import { enC88PromotionForm } from "./en/c88-promotion-form.ts";
 import { enC89PromotionsWire } from "./en/c89-promotions-wire.ts";
 import { enC90CardPayments } from "./en/c90-card-payments.ts";
 import { enC91WalletPayouts } from "./en/c91-wallet-payouts.ts";
+import { enC94CardDebts } from "./en/c94-card-debts.ts";
 import { enC91CardMoney } from "./en/c91-card-money.ts";
 import { enC90PickupLock } from "./en/c90-pickup-lock.ts";
 import { enC91AirportPickup } from "./en/c91-airport-pickup.ts";
@@ -242,6 +243,7 @@ export const en = {
   ...enC87OldPositionOffers,
   ...enC88SilentWhileOnline,
   ...enC91WalletPayouts,
+  ...enC94CardDebts,
 } as const;
 
 export type MessageKey = keyof typeof en;
