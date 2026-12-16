@@ -5,8 +5,7 @@ import { NotConnected } from "../live/NotConnected";
 import { LiveDriverDocuments } from "../live/LiveDriverDocuments";
 import { useEffect, useMemo, useState } from "react";
 import { LiveFleetPanel } from "../live/LiveFleetPanel";
-import { LicenceNumberDialog } from "../live/LicenceNumberDialog";
-import { useQueryClient } from "@tanstack/react-query";
+import { LiveLicenceNumber } from "../live/LiveLicenceNumber";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
 import { Link, useParams, useSearchParams } from "react-router";
 import { AlertTriangle, ArrowLeft, Building2, Car, Hash, Mail, MessageSquare, Phone, StickyNote, Users } from "lucide-react";
@@ -109,10 +108,6 @@ export function FleetOwnerDetailPage() {
     const report = driverPerformance({ id: driver.id, zoneId: driver.zoneId, status: driver.status, stars: ops.ratings.stars, acceptancePct: ops.ratings.acceptancePct, cancellationPct: ops.ratings.cancellationPct }, span, false);
     return { driver, counts: countHealth(docs, now, warnDaysFor(driver.zoneId)), total: docs.length, perf: report.current, prev: report.previous, rating: report.current.rating || null };
   }), [crew, driverStore.value, span, now, warnDaysFor, live]);
-
-  // v0.18.226 (contract.json#documentNumbers.read): the licence number edit (before the early returns: hooks).
-  const queryClient = useQueryClient();
-  const [editLicence, setEditLicence] = useState(false);
 
   if (owners.isLoading || store.loading) return <p className="state-line">{tr("Loading fleet owner.")}</p>;
   if (!owner) {
@@ -241,20 +236,13 @@ export function FleetOwnerDetailPage() {
             <Field label={tr("Email")}><Mail size={13} aria-hidden="true" /> {owner.email}</Field>
           )}
           <Field label={tr("Company number")}><Hash size={13} aria-hidden="true" /> {owner.orgNumber}</Field>
-          {/* v0.18.226 (contract.json#documentNumbers.read): the company's licence number (live), edited with a reason. */}
-          {live ? (
-            <Field label={tr("Licence number")}>
-              <span data-testid="owner-licence-number">{owner.licenceNumber ?? tr("No licence number yet")}</span>
-              {can(role, "drivers.activate") && ownFleets[0] ? <>{" · "}<button data-command="admin.server.licenceNumber" type="button" className="link-action" onClick={() => setEditLicence(true)}>{owner.licenceNumber ? tr("Edit licence number") : tr("Add licence number")}</button></> : null}
-            </Field>
-          ) : null}
+          {live ? <LiveLicenceNumber fleetId={ownFleets[0]?.id} value={owner.licenceNumber} layout="field" /> : null}
           <Field label={tr("Main zone")}>{zoneById(owner.zoneId)?.name ?? owner.zoneId}</Field>
           <Field label={tr("Fleets")}>{ownFleets.map((fleet) => fleet.name).join(", ") || tr("No fleet yet")}</Field>
           <Field label={tr("Vehicles")}><Car size={13} aria-hidden="true" /> {ownFleets.reduce((sum, fleet) => sum + carsOf(fleet.id).length, 0)}</Field>
           <Field label={tr("Joined")}>{joined}</Field>
           <Field label={tr("Payouts go to")}>{tr("The company account")}</Field>
         </dl>
-        {live && ownFleets[0] ? <LicenceNumberDialog open={editLicence} fleetId={ownFleets[0].id} current={owner.licenceNumber} onClose={() => setEditLicence(false)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: ["records"] }); void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] }); }} /> : null}
       </section>
 
       {notice || store.message ? <p className="fd-notice" role="status">{notice} {store.message}</p> : null}

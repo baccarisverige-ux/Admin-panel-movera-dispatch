@@ -6,7 +6,7 @@ import { useLiveSession } from "./LiveSessionContext";
 import { DecisionDialog, ErrorLine, Status } from "./ui";
 import { fleetCarLine } from "./fleetNeedsCar";
 import type { Fleet, FleetView } from "./types";
-import { LicenceNumberDialog } from "./LicenceNumberDialog";
+import { LiveLicenceNumber } from "./LiveLicenceNumber";
 
 /**
  * Contract v0.17.0 §25 (owner item 7: "his account become like fleet company account … and wait for admin approv"): a
@@ -19,7 +19,6 @@ export function LiveCompanyReview({ fleetId }: { fleetId: string }) {
   const key = ["live", "fleet", fleetId];
   const query = useQuery({ queryKey: key, queryFn: () => client.json<FleetView>(`/admin/fleets/${encodeURIComponent(fleetId)}`), enabled: Boolean(fleetId) });
   const [decision, setDecision] = useState<"approved" | "rejected" | null>(null);
-  const [editLicence, setEditLicence] = useState(false);
   if (query.isLoading) return <p className="state-line">{tr("Loading the company.")}</p>;
   if (query.error || !query.data) return <ErrorLine error={query.error ?? new Error(tr("Something failed."))} onRetry={() => void query.refetch()} />;
   const fleet = query.data.fleet;
@@ -33,12 +32,7 @@ export function LiveCompanyReview({ fleetId }: { fleetId: string }) {
         <Status code={fleet.status} />
       </div>
       <p className="fd-sub">{trn("Org. number {0}. Approve the company like a new fleet; the account is activated when its documents are approved.", fleet.orgNumber)}</p>
-      {/* v0.18.226 (contract.json#documentNumbers.read): the licence number, edited with a reason (drivers.activate). */}
-      <p className="fd-sub" data-testid="company-licence-number">
-        <strong>{fleet.licenceNumber ? tr("Licence number {0}", [fleet.licenceNumber]) : tr("No licence number yet")}</strong>
-        {can("drivers.activate") ? <>{" · "}<button data-command="admin.server.licenceNumber" type="button" className="link-action" onClick={() => setEditLicence(true)}>{fleet.licenceNumber ? tr("Edit licence number") : tr("Add licence number")}</button></> : null}
-      </p>
-      <LicenceNumberDialog open={editLicence} fleetId={fleet.fleetId} current={fleet.licenceNumber} onClose={() => setEditLicence(false)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: key }); void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] }); }} />
+      <LiveLicenceNumber fleetId={fleet.fleetId} value={fleet.licenceNumber} layout="line" />
       {pending ? <p className="fd-banner amber">{tr("Waiting for Movera: the company has not been approved yet.")}</p> : null}
       <p className={`fd-sub fleet-cars-line ${cars.tone}`} data-testid="fleet-cars-line" data-tone={cars.tone}><strong>{tr("Cars")}</strong> · {cars.text}</p>
       {cars.locked && mayDecide ? <p className="fd-banner red" data-testid="fleet-approve-locked">{cars.lockText}</p> : null}

@@ -1,7 +1,7 @@
-/** sv dictionary, area c94-document-numbers: Admin › document review: licence number typed at Approve, "matches the document" tick for the org number and the plate, "Numbers to check" (contract 0.18.226, contract.json#documentNumbers, P1d owner 2026-12-16). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
-import type { enC94DocumentNumbers } from "../en/c94-document-numbers.ts";
+/** sv dictionary, area c97-document-numbers: Admin › document review: licence number typed at Approve, "matches the document" tick for the org number and the plate, "Numbers to check" (contract 0.18.226, contract.json#documentNumbers, P1d owner 2026-12-16). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
+import type { enC97DocumentNumbers } from "../en/c97-document-numbers.ts";
 
-export const svC94DocumentNumbers: Record<keyof typeof enC94DocumentNumbers, string> = {
+export const svC97DocumentNumbers: Record<keyof typeof enC97DocumentNumbers, string> = {
   "Licence number": "Tillståndsnummer",
   "Type the licence number shown on the document.": "Skriv tillståndsnumret som står på dokumentet.",
   "Org. number typed by the company: {0}": "Org.nr som företaget skrev: {0}",

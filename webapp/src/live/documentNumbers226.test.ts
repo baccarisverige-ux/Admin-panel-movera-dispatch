@@ -123,7 +123,7 @@ test("errorText: the 10 new reasons in plain words, never the number", () => {
 });
 
 test("every new text exists in en, sv and fr", () => {
-  const source = readFileSync(new URL("../i18n/en/c94-document-numbers.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../i18n/en/c97-document-numbers.ts", import.meta.url), "utf8");
   const keys = [...source.matchAll(/^ {2}"(.+?)": /gm)].map((m) => m[1]!);
   assert.ok(keys.length >= 25, String(keys.length));
   for (const key of keys) {

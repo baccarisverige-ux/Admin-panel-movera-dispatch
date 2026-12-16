@@ -1,5 +1,5 @@
-/** en dictionary, area c94-document-numbers: Admin › document review: licence number typed at Approve, "matches the document" tick for the org number and the plate, "Numbers to check" (contract 0.18.226, contract.json#documentNumbers, P1d owner 2026-12-16). Add new keys at the end of this file. Merged in ../en.ts in this order. */
-export const enC94DocumentNumbers = {
+/** en dictionary, area c97-document-numbers: Admin › document review: licence number typed at Approve, "matches the document" tick for the org number and the plate, "Numbers to check" (contract 0.18.226, contract.json#documentNumbers, P1d owner 2026-12-16). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+export const enC97DocumentNumbers = {
   "Licence number": "Licence number",
   "Type the licence number shown on the document.": "Type the licence number shown on the document.",
   "Org. number typed by the company: {0}": "Org. number typed by the company: {0}",

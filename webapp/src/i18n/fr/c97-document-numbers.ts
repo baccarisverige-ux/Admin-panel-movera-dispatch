@@ -1,7 +1,7 @@
-/** fr dictionary, area c94-document-numbers: Admin › document review: licence number typed at Approve, "matches the document" tick for the org number and the plate, "Numbers to check" (contract 0.18.226, contract.json#documentNumbers, P1d owner 2026-12-16). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
-import type { enC94DocumentNumbers } from "../en/c94-document-numbers.ts";
+/** fr dictionary, area c97-document-numbers: Admin › document review: licence number typed at Approve, "matches the document" tick for the org number and the plate, "Numbers to check" (contract 0.18.226, contract.json#documentNumbers, P1d owner 2026-12-16). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
+import type { enC97DocumentNumbers } from "../en/c97-document-numbers.ts";
 
-export const frC94DocumentNumbers: Record<keyof typeof enC94DocumentNumbers, string> = {
+export const frC97DocumentNumbers: Record<keyof typeof enC97DocumentNumbers, string> = {
   "Licence number": "Numéro de licence",
   "Type the licence number shown on the document.": "Saisissez le numéro de licence indiqué sur le document.",
   "Org. number typed by the company: {0}": "Numéro SIREN saisi par la société : {0}",
