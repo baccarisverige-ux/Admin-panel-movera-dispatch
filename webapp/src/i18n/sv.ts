@@ -112,6 +112,7 @@ import { svC88PromotionForm } from "./sv/c88-promotion-form.ts";
 import { svC89PromotionsWire } from "./sv/c89-promotions-wire.ts";
 import { svC90CardPayments } from "./sv/c90-card-payments.ts";
 import { svC91WalletPayouts } from "./sv/c91-wallet-payouts.ts";
+import { svC92CardLimits } from "./sv/c92-card-limits.ts";
 import { svC91CardMoney } from "./sv/c91-card-money.ts";
 import { svC90PickupLock } from "./sv/c90-pickup-lock.ts";
 import { svC91AirportPickup } from "./sv/c91-airport-pickup.ts";
@@ -243,4 +244,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC87OldPositionOffers,
   ...svC88SilentWhileOnline,
   ...svC91WalletPayouts,
+  ...svC92CardLimits,
 };
