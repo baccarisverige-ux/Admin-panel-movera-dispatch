@@ -113,6 +113,7 @@ import { frC89PromotionsWire } from "./fr/c89-promotions-wire.ts";
 import { frC90CardPayments } from "./fr/c90-card-payments.ts";
 import { frC91WalletPayouts } from "./fr/c91-wallet-payouts.ts";
 import { frC92CardLimits } from "./fr/c92-card-limits.ts";
+import { frC93BankHold } from "./fr/c93-bank-hold.ts";
 import { frC91CardMoney } from "./fr/c91-card-money.ts";
 import { frC90PickupLock } from "./fr/c90-pickup-lock.ts";
 import { frC91AirportPickup } from "./fr/c91-airport-pickup.ts";
@@ -245,4 +246,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC88SilentWhileOnline,
   ...frC91WalletPayouts,
   ...frC92CardLimits,
+  ...frC93BankHold,
 };

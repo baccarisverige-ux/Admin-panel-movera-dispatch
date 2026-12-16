@@ -347,6 +347,9 @@ const RAW_COMMANDS: CommandSpec[] = [
   // The panel asks the reason itself (required by the server), as Close a card alert asks its note.
   { id: "admin.server.cardLimitsSave", label: "Change the card attempt limits", reason: false, permission: "settings.publish" },
   { id: "admin.server.riderCardUnblock", label: "Unblock card payments of a rider", reason: false, permission: "finance.edit" },
+  // v0.18.226 (contract.json#payoutHold.bankChange): release a bank change pause early; the pause hours (the panel asks the reason).
+  { id: "admin.server.bankHoldRelease", label: "Release a bank change pause early", reason: false, permission: "finance.edit" },
+  { id: "admin.server.bankHoldSetting", label: "Change the pause after a bank change", reason: false, permission: "settings.publish" },
   { id: "admin.rider.refund", label: "Refund rider", reason: true, permission: "payments.refund" },
   { id: "admin.rider.refundDecide", label: "Approve or reject refund", reason: true, permission: "approval.decide" },
   { id: "admin.rider.activate", label: "Activate rider", reason: true, permission: "riders.block" },
