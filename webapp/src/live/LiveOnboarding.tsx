@@ -138,7 +138,7 @@ function Selected({ account, kind, cars }: { account: Account; kind: string; car
         <h3>{name}</h3>
         <p>{kind} · <Link to={`/drivers/${encodeURIComponent(driver.driverId)}?tab=documents`}>{tr("Open the driver to activate")}</Link></p>
       </div>
-      {active ? (
+      {active && !hasRenewalWaiting(account.facts.documents) ? null : active ? (
         <p className="fd-banner amber" data-testid="queue-renewal-banner">{tr("Active account with a renewal waiting. Use Compare and review below; the current document stays valid until you decide.")}</p>
       ) : groups.driver.length + groups.fleet.length === 0 ? (
         <p className="fd-banner green"><CheckCircle2 size={16} aria-hidden="true" /> {tr("Every required document is approved. The account can be activated.")}</p>

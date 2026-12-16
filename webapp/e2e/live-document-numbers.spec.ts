@@ -297,6 +297,9 @@ test("Onboarding filter: one row per to-do item (an active company, a not-loaded
   await view.locator('button[data-driver-id="D1000"]').click();
   const panel = page.getByTestId("onboarding-selected");
   await expect(panel.locator('tr[data-document-type="taxi_traffic_permit"]').getByTestId("number-line")).toContainText("Licence number missing");
+  // An active company with no renewal waiting: no "renewal waiting" banner (and no "missing" banner).
+  await expect(panel.getByTestId("queue-renewal-banner")).toHaveCount(0);
+  await expect(panel.locator(".live-activation-refused")).toHaveCount(0);
   await shot(page, "p1d-onboarding-filter-view");
   // Saving the number re-reads the to-do list: the company leaves it and the count drops.
   todo.items = todo.items.filter((item) => item.driverId !== "D1000");
