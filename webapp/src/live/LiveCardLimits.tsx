@@ -5,7 +5,7 @@ import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
-import { CARD_LIMITS_RULE, SOURCE_LABEL, cardLimitsErrorText, limitProblem, loadCardLimits, loadRiderCardBlock, saveCardLimits, unblockRiderCards, type CardLimits } from "./cardLimits";
+import { CARD_LIMITS_RULE, SOURCE_LABEL, cardLimitsErrorText, limitProblem, limitsPairProblem, loadCardLimits, loadRiderCardBlock, saveCardLimits, unblockRiderCards, type CardLimits } from "./cardLimits";
 
 /**
  * v0.18.226 (Fable security H2, owner Q1; contract.json#cardPayments.cardTestingLimits): Payments › Card › Card attempt
@@ -36,7 +36,7 @@ export function LiveCardLimits() {
   const shown: CardLimits | null | undefined = read.data;
   if (!shown) return <article className="panel" data-testid="card-limits"><p className="state-line">{tr("Loading.")}</p></article>;
   const values: Record<Field, string> = draft ?? { perHour: String(shown.perHour), perDay: String(shown.perDay), blockHours: String(shown.blockHours) };
-  const problems = FIELDS.map((f) => limitProblem(f.key, values[f.key]));
+  const problems = FIELDS.map((f) => limitProblem(f.key, values[f.key]) ?? (f.key === "perDay" ? limitsPairProblem(values.perHour, values.perDay) : null));
   const save = async () => {
     if (inFlight.current) return;
     inFlight.current = true;

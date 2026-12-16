@@ -27,4 +27,5 @@ export const svC92CardLimits: Record<keyof typeof enC92CardLimits, string> = {
   "Apple Pay / Google Pay check failed": "Kontrollen av Apple Pay / Google Pay misslyckades",
   "Change the card attempt limits": "Ändra gränserna för kortförsök",
   "Unblock card payments of a rider": "Häv spärren för en resenärs kortbetalningar",
+  "Refused attempts per day must be at least the number per hour.": "Nekade försök per dygn måste vara minst lika många som per timme.",
 };

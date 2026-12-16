@@ -70,6 +70,13 @@ export function limitProblem(field: keyof typeof CARD_LIMIT_BOUNDS, raw: string)
   return raw.trim() !== "" && Number.isInteger(n) && n >= lo && n <= hi ? null : tr("A whole number from {0} to {1}.", [String(lo), String(hi)]);
 }
 
+/** Fable step 1 S1: the day limit is at least the hour limit (else the server answers 400 card_limits_invalid). */
+export function limitsPairProblem(perHour: string, perDay: string): string | null {
+  const h = Number(perHour.trim());
+  const d = Number(perDay.trim());
+  return Number.isInteger(h) && Number.isInteger(d) && d < h ? tr("Refused attempts per day must be at least the number per hour.") : null;
+}
+
 export async function loadCardLimits(client: LiveClient): Promise<CardLimits | null> {
   return cardLimitsOf(await client.json(CARD_LIMITS_PATH));
 }
@@ -94,6 +101,7 @@ export async function unblockRiderCards(client: LiveClient, riderId: string, rea
 export function cardLimitsErrorText(error: unknown): string {
   if (error instanceof ApiError && error.reason === "card_block_not_found") return tr("This rider is not blocked any more. The page was reloaded.");
   if (error instanceof ApiError && error.reason === "reason_required") return tr("Write a reason.");
+  if (error instanceof ApiError && error.reason === "card_limits_invalid") return tr("Refused attempts per day must be at least the number per hour.");
   if (error instanceof ApiError && error.status === 400) return tr("Check the numbers: each must be a whole number inside its limits.");
   if (error instanceof ApiError && error.status === 403) return tr("Your role cannot do that.");
   return error instanceof Error && error.message ? error.message : tr("Something failed.");

@@ -25,4 +25,5 @@ export const enC92CardLimits = {
   "Apple Pay / Google Pay check failed": "Apple Pay / Google Pay check failed",
   "Change the card attempt limits": "Change the card attempt limits",
   "Unblock card payments of a rider": "Unblock card payments of a rider",
+  "Refused attempts per day must be at least the number per hour.": "Refused attempts per day must be at least the number per hour.",
 } as const;

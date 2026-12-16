@@ -27,4 +27,5 @@ export const frC92CardLimits: Record<keyof typeof enC92CardLimits, string> = {
   "Apple Pay / Google Pay check failed": "La vérification Apple Pay / Google Pay a échoué",
   "Change the card attempt limits": "Modifier les limites de tentatives de carte",
   "Unblock card payments of a rider": "Débloquer les paiements par carte d'un passager",
+  "Refused attempts per day must be at least the number per hour.": "Les tentatives refusées par jour doivent être au moins égales à celles par heure.",
 };

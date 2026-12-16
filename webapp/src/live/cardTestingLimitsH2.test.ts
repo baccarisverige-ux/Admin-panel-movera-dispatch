@@ -69,6 +69,10 @@ test("H2: the form's numbers are checked against the bounds before Save", () => 
   assert.equal(limits.limitProblem("blockHours", "168"), null);
   for (const bad of ["0", "21", "2.5", "", "x"]) assert.ok(limits.limitProblem("perHour", bad), bad);
   assert.ok(limits.limitProblem("blockHours", "169"));
+  // Fable step 1 S1: the day limit is at least the hour limit.
+  assert.ok(limits.limitsPairProblem("5", "4"));
+  assert.equal(limits.limitsPairProblem("5", "5"), null);
+  assert.equal(limits.cardLimitsErrorText(new ApiError(400, "Server English", { code: "invalid_request", reason: "card_limits_invalid" })), "Refused attempts per day must be at least the number per hour.");
 });
 
 test("H2: the server's reasons read in en / sv / fr (never the server's English)", () => {
