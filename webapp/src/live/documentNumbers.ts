@@ -92,14 +92,6 @@ export function reasonValid(reason: string): boolean {
   return n >= 3 && n <= 300;
 }
 
-export const TODO_KINDS = ["licence_number_missing", "org_number_not_confirmed", "plate_not_confirmed"] as const;
-export type TodoKind = (typeof TODO_KINDS)[number];
-export type TodoItem = { kind: TodoKind; documentId: string; documentType: string; driverId: string; fleetId?: string; fleetName?: string; vehicleId?: string; country?: string };
-const TODO_LABEL: Record<TodoKind, MessageKey> = { licence_number_missing: "Licence number missing", org_number_not_confirmed: "Org number changed", plate_not_confirmed: "Plate changed" };
-export function todoKindLabel(kind: TodoKind): MessageKey {
-  return TODO_LABEL[kind];
-}
-
 /** The server's reasons of contract.json#documentNumbers (errorText has a text for each). */
 export const NUMBER_ERROR_REASONS = [
   "licence_number_required",

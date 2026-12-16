@@ -226,3 +226,102 @@ test("fleet page: the licence number with Edit (reason dialog)", async ({ page }
   await page.getByTestId("licence-number-dialog").getByRole("button", { name: "Save licence number" }).click();
   await expect.poll(() => sent.at(-1)).toEqual({ method: "PATCH", path: "/admin/fleets/F1/licence-number", body: { expectedVersion: 3, licenceNumber: "TT 123-4568", reason: "Typo on the first entry" } });
 });
+
+/* ---- owner 2026-12-16 "Ok do it so": the tag + filter "Licence number missing" inside the Onboarding list */
+
+/** The to-do answer (GET /admin/document-numbers/todo); `mode` fail = 503, old = 404 operation_not_enabled. */
+async function onboardingServer(page: Page, mode: "ready" | "fail" | "old" = "ready") {
+  const base = await numbersServer(page, { permitStatus: "approved" });
+  const todo = {
+    items: [
+      { kind: "licence_number_missing", documentId: "DOCA", documentType: "taxi_traffic_permit", driverId: "D1001", fleetId: "F9", fleetName: "Anna Taxi AB", country: "SE" },
+      { kind: "licence_number_missing", documentId: "DOCP", documentType: "taxi_traffic_permit", driverId: "D1000", fleetId: "F1", fleetName: "Taxi Nord AB", country: "SE" },
+      { kind: "licence_number_missing", documentId: "DOCZ", documentType: "taxi_traffic_permit", driverId: "D7777", fleetId: "F7", fleetName: "Långt Bort Taxi AB", country: "SE" },
+    ],
+  };
+  const reads: string[] = [];
+  await page.route(/\/api\/v1\/admin\/document-numbers\/todo(\?.*)?$/, async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    reads.push(new URL(request.url()).search);
+    const reply = (status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (mode === "old") return reply(404, { code: "not_found", message: "This operation is not enabled on this server.", requestId: "r-404n", retryable: false, reason: "operation_not_enabled" });
+    if (mode === "fail") return reply(503, { code: "unavailable", message: "The server is busy.", requestId: "r-503t", retryable: false });
+    return reply(200, { items: todo.items, total: todo.items.length });
+  });
+  return { ...base, todo, reads };
+}
+
+/** The queue rows (ids in order) and the "accounts not active yet" line, as the admin sees them. */
+async function queueFacts(page: Page) {
+  const ids = await page.locator("[data-testid=live-onboarding] button.link-button[data-driver-id]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-driver-id")));
+  const line = await page.locator(".dx-head-text p").first().innerText();
+  return { ids, line };
+}
+
+test("Onboarding default view: unchanged rows, order and count; a queue row in the to-do answer gets the red tag", async ({ page }) => {
+  await onboardingServer(page);
+  await signIn(page);
+  await page.goto("/onboarding");
+  await expect(page.getByTestId("licence-filter")).toContainText("Licence number missing");
+  const withTodo = await queueFacts(page);
+  // Anna (D1001, on hold) is in the queue and in the to-do answer: tagged. Bo (active) is not in the default queue.
+  await expect(page.locator('button[data-driver-id="D1001"]').locator("xpath=ancestor::tr").getByTestId("licence-tag")).toContainText("Licence number missing");
+  expect(withTodo.ids).not.toContain("D1000");
+  await shot(page, "p1d-onboarding-default-tagged");
+  // The same page against an older server: the same rows, order and count, no tag, no button.
+  const page2 = await page.context().newPage();
+  await onboardingServer(page2, "old");
+  await signIn(page2);
+  await page2.goto("/onboarding");
+  await expect(page2.locator("[data-testid=live-onboarding]")).toBeVisible();
+  await expect(page2.getByTestId("licence-filter")).toHaveCount(0);
+  await expect(page2.getByTestId("licence-tag")).toHaveCount(0);
+  expect(await queueFacts(page2)).toEqual(withTodo);
+});
+
+test("Onboarding filter: one row per to-do item (an active company, a not-loaded one with its link); saving the number drops the row", async ({ page }) => {
+  const { todo, reads } = await onboardingServer(page);
+  await signIn(page);
+  await page.goto("/onboarding");
+  await expect(page.getByTestId("licence-filter")).toContainText("3");
+  await page.getByTestId("licence-filter").click();
+  await expect(page).toHaveURL(/filter=licence/);
+  const view = page.getByTestId("licence-filter-view");
+  await expect(view.locator("[data-driver-id]")).toHaveCount(3);
+  await expect(view).toContainText("Taxi Nord AB");
+  await expect(view.locator('span[data-driver-id="D7777"]')).toContainText("Långt Bort Taxi AB");
+  await expect(view.locator('span[data-driver-id="D7777"]').getByRole("link", { name: "Open documents" })).toHaveAttribute("href", "/drivers/D7777?tab=documents");
+  expect(reads.at(-1)).toBe("?kind=licence_number_missing&country=SE");
+  // The active company opens today's panel with its company documents: the red line and "Add licence number".
+  await view.locator('button[data-driver-id="D1000"]').click();
+  const panel = page.getByTestId("onboarding-selected");
+  await expect(panel.locator('tr[data-document-type="taxi_traffic_permit"]').getByTestId("number-line")).toContainText("Licence number missing");
+  await shot(page, "p1d-onboarding-filter-view");
+  // Saving the number re-reads the to-do list: the company leaves it and the count drops.
+  todo.items = todo.items.filter((item) => item.driverId !== "D1000");
+  await panel.locator('tr[data-document-type="taxi_traffic_permit"]').getByRole("button", { name: "Add licence number" }).click();
+  await page.getByTestId("licence-number-input").fill("TT 1");
+  await page.getByTestId("licence-number-dialog").getByRole("button", { name: "Save licence number" }).click();
+  await expect(view.locator("[data-driver-id]")).toHaveCount(2);
+  await expect(page.getByTestId("licence-filter")).toContainText("2");
+});
+
+test("Onboarding against a failed to-do read (503): no button, no tag, the page as today; ?filter=licence is ignored", async ({ page }) => {
+  await onboardingServer(page, "fail");
+  await signIn(page);
+  await page.goto("/onboarding?filter=licence");
+  await expect(page.locator("[data-testid=live-onboarding]")).toBeVisible();
+  await expect(page.locator('button[data-driver-id="D1001"]')).toBeVisible();
+  await expect(page.getByTestId("licence-filter")).toHaveCount(0);
+  await expect(page.getByTestId("licence-tag")).toHaveCount(0);
+  await expect(page.getByTestId("licence-filter-view")).toHaveCount(0);
+});
+
+test("Onboarding steps view ignores ?filter=licence", async ({ page }) => {
+  await onboardingServer(page);
+  await signIn(page);
+  await page.goto("/onboarding?view=steps&filter=licence");
+  await expect(page.getByTestId("licence-filter")).toHaveCount(0);
+  await expect(page.getByTestId("licence-filter-view")).toHaveCount(0);
+});

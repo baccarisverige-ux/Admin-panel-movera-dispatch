@@ -62,7 +62,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const checks: ChecksState = !numbersWanted ? { kind: "off" } : numbersQuery.data ? { kind: "ready", items: numbersQuery.data.items } : numbersQuery.error ? checksFromError(numbersQuery.error) : { kind: "loading" };
   const [numbers, setNumbers] = useState<NumbersInput>({ licenceNumber: "", ticked: false });
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
-  const reloadNumbers = () => void queryClient.invalidateQueries({ queryKey: numbersKey });
+  // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
+  const reloadNumbers = () => void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] });
   // A new decision starts empty: the licence number prefilled with the company's stored one, the tick off.
   const decisionKey = decision ? `${decision.row.type}:${decision.kind}:${decision.renewal ? "r" : "d"}` : "";
   useEffect(() => {

@@ -17,6 +17,7 @@ import { DataTable } from "../ui/DataTable";
 import type { DemoRecord, LiveAccountFacts } from "../api/seed";
 import { documentCounts, documentTypeName, hasRenewalWaiting } from "./format";
 import { Status } from "./ui";
+import { LicenceFilterButton, LicenceFilterTable, LicenceTag, useLicenceTodo } from "./LiveOnboardingLicence";
 
 type Account = { id: string; name: string; fleetId: string | null; facts: LiveAccountFacts };
 
@@ -52,6 +53,7 @@ export function LiveOnboarding() {
     .sort((left, right) => Number(right.facts.accountType === "fleet") - Number(left.facts.accountType === "fleet") || left.id.localeCompare(right.id)), [inCountry]);
 
   const renewals = queue.filter((item) => hasRenewalWaiting(item.facts.documents)).length;
+  const licence = useLicenceTodo(country, steps); // v0.18.226: the "Licence number missing" tag and filter
   const header = (
     <header className="dx-head">
       {steps ? <button data-command="admin.onboarding.view" type="button" className="dash-btn ghost dx-back" onClick={() => view(null)}><ArrowLeft size={16} aria-hidden="true" />{" "}{tr("Back")}</button> : null}
@@ -60,6 +62,7 @@ export function LiveOnboarding() {
         <p>{steps ? tr("The steps new drivers go through, the papers they need, how long each step may take and the reminders they get.") : trn("{0} accounts not active yet in {1}. An account is activated when every required document is approved: a driver in a fleet needs their own documents, a fleet owner also the company's. No car is needed.", queue.filter((item) => item.facts.accountStatus !== "active").length, trx(COUNTRY_LABEL[country]))}</p>
         {!steps && renewals > 0 ? <p data-testid="queue-renewals">{tr("Renewals to review: {0}. The current documents stay valid until you decide.", [renewals])}</p> : null}
       </div>
+      {!steps ? <LicenceFilterButton state={licence} /> : null}
       {!steps ? <button data-command="admin.onboarding.view" type="button" className="dash-btn small ghost" onClick={() => view("steps")}><Settings2 size={14} aria-hidden="true" />{" "}{tr("Steps and papers")}</button> : null}
     </header>
   );
@@ -69,7 +72,8 @@ export function LiveOnboarding() {
 
   const funnelSteps = liveFunnel(inCountry.map((item) => asDriver(item.facts)));
   const top = funnelSteps[0]?.count ?? 0;
-  const selected = queue.find((item) => item.id === selectedId) ?? queue[0] ?? null;
+  const shownList = licence.filterOn ? inCountry.filter((item) => licence.todo.kind === "ready" && licence.todo.items.some((row) => row.driverId === item.id)) : queue;
+  const selected = shownList.find((item) => item.id === selectedId) ?? shownList[0] ?? null;
   const cars = selected ? (vehicles.data ?? []).filter((car) => (selected.facts.fleetRole === "owner" && selected.fleetId && car.fleetId === selected.fleetId) || car.driverId === selected.id || car.id === selected.facts.vehicleId) : [];
   const kindOf = (item: Account) => (item.facts.accountType === "fleet" ? tr("Fleet owner") : item.fleetId ? tr("Driver in a fleet") : tr("Driver"));
 
@@ -95,7 +99,8 @@ export function LiveOnboarding() {
 
       <div className="live-onboarding-grid">
         <section className="panel">
-          <DataTable
+          {licence.filterOn ? <LicenceFilterTable state={licence} accounts={inCountry} onSelect={setSelectedId} /> : null}
+          {!licence.filterOn ? <DataTable
             serverSearch="drivers"
             head={[tr("Name"), tr("Account"), tr("Status"), tr("Documents"), tr("Activation")]}
             rowIds={queue.map((item) => item.id)}
@@ -110,11 +115,11 @@ export function LiveOnboarding() {
                 kindOf(item),
                 <Status key="status" code={item.facts.accountStatus} />,
                 trn("{0} of {1} approved", counts.approved, counts.required),
-                <span key="activation" data-testid="queue-activation">{inactive ? (ready ? tr("Ready to activate") : tr("Documents missing")) : null}{inactive && renewal ? " · " : null}{renewal ? <span className="chip warn">{tr("Renewal waiting")}</span> : null}</span>,
+                <span key="activation" data-testid="queue-activation">{inactive ? (ready ? tr("Ready to activate") : tr("Documents missing")) : null}{inactive && renewal ? " · " : null}{renewal ? <span className="chip warn">{tr("Renewal waiting")}</span> : null}<LicenceTag state={licence} driverId={item.id} /></span>,
               ];
             })}
-          />
-          {queue.length === 0 ? <p className="state-line">{tr("No accounts are waiting for activation.")}</p> : null}
+          /> : null}
+          {queue.length === 0 && !licence.filterOn ? <p className="state-line">{tr("No accounts are waiting for activation.")}</p> : null}
         </section>
         {selected ? <Selected account={selected} kind={kindOf(selected)} cars={cars} /> : null}
       </div>

@@ -13,7 +13,6 @@ import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
 import {
   NUMBER_ERROR_REASONS,
-  TODO_KINDS,
   approveBlocked,
   checkFor,
   checksFromError,
@@ -22,7 +21,6 @@ import {
   numbersBody,
   prefillLicence,
   reasonValid,
-  todoKindLabel,
   type ChecksState,
   type NumberCheck,
 } from "./documentNumbers.ts";
@@ -102,11 +100,6 @@ test("reason of the licence number edit: 3 to 300 characters after trim", () => 
   assert.equal(reasonValid("   abc  "), true);
   assert.equal(reasonValid("x".repeat(300)), true);
   assert.equal(reasonValid("x".repeat(301)), false);
-});
-
-test("the to-do kinds and their labels", () => {
-  assert.deepEqual([...TODO_KINDS], ["licence_number_missing", "org_number_not_confirmed", "plate_not_confirmed"]);
-  assert.deepEqual(TODO_KINDS.map(todoKindLabel), ["Licence number missing", "Org number changed", "Plate changed"]);
 });
 
 test("errorText: the 10 new reasons in plain words, never the number", () => {
