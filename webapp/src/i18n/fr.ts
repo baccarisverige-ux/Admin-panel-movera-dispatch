@@ -119,6 +119,7 @@ import { frC86StaleFix } from "./fr/c86-stale-fix.ts";
 import { frC87OldPositionOffers } from "./fr/c87-old-position-offers.ts";
 import { frC88SilentWhileOnline } from "./fr/c88-silent-while-online.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
+import { frC94DocumentNumbers } from "./fr/c94-document-numbers.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./fr/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -243,4 +244,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC87OldPositionOffers,
   ...frC88SilentWhileOnline,
   ...frC91WalletPayouts,
+  ...frC94DocumentNumbers,
 };

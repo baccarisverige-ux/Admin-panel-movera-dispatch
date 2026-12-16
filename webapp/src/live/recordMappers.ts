@@ -154,6 +154,7 @@ export function ownerRecord(fleet: Fleet, zoneId: string): DemoRecord {
     status: FLEET_STATUS[fleet.status] ?? fleet.status,
     company: fleet.name,
     orgNumber: fleet.orgNumber,
+    ...(fleet.licenceNumber ? { licenceNumber: fleet.licenceNumber } : {}),
     joinedAt: fleet.createdAt,
     ...(fleet.code ? { liveFleetCode: fleet.code } : {}),
     ...(fleet.ownerEmail ? { email: fleet.ownerEmail } : {}),

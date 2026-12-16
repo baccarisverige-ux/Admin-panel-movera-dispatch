@@ -108,3 +108,10 @@ tr.live-open td { background: #f6f7fb; }
 /* v0.18.159 fleet needs a car: the fleet review sheet Cars line. */
 .fleet-cars-line.bad { color: #9b2020; }
 .fleet-cars-line.ok { color: #075f07; }
+
+/* v0.18.226 (contract.json#documentNumbers): the number line of a document row and the Approve tick. */
+.live-number-line .chip { background: #eef0f3; color: #3d4451; }
+.live-number-line .chip.bad { background: #fdecec; color: #9b2020; }
+.live-number-check { display: grid; gap: 4px; margin: 8px 0; padding: 8px 10px; border: 1px solid #e3e6ea; border-radius: 8px; }
+.live-number-check p { margin: 0; font-weight: 600; }
+.modal-card .live-number-check label.live-check { gap: 6px; font-size: 13px; color: inherit; }

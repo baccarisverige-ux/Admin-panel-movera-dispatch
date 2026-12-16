@@ -232,6 +232,17 @@ export function errorText(error: unknown): string {
   // v0.17.0 (owner item 1): approving a document that expires needs its date.
   if (error.status === 400 && error.reason === "expiry_required") return tr("This document expires: type the expiry date from the document (after today).");
   if (error.status === 400 && error.reason === "expiry_in_past") return tr("The expiry date must be after today.");
+  // v0.18.226 (contract.json#documentNumbers): the licence number typed and the "matches the document" tick at Approve.
+  if (error.reason === "licence_number_required") return tr("Type the licence number from the document to approve it.");
+  if (error.reason === "invalid_licence_number") return tr("The licence number is not valid: 1 to 30 letters, digits, spaces or hyphens.");
+  if (error.reason === "org_number_confirm_required") return tr("Tick that the org number matches the document.");
+  if (error.reason === "plate_confirm_required") return tr("Tick that the plate matches the document.");
+  if (error.reason === "org_number_changed") return tr("The org number changed since the page was loaded. Check it again.");
+  if (error.reason === "plate_changed") return tr("The plate changed since the page was loaded. Check it again.");
+  if (error.reason === "org_number_missing") return tr("The company has no org number stored. Have it added first.");
+  if (error.reason === "plate_missing") return tr("The car has no plate stored. Have it added first.");
+  if (error.reason === "no_company") return tr("This account has no company yet, so the licence number cannot be stored. Approve the company first.");
+  if (error.reason === "vehicle_not_found") return tr("The car of this document was not found.");
   // v0.18.8 (G6): Reverse no-show and Waive the fee.
   if (error.reason === "not_a_no_show") return tr("This trip is not a no-show.");
   if (error.reason === "fee_on_running_trip") return tr("The fee is part of a ride going on now. Try again when that ride has ended.");

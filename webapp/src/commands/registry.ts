@@ -61,6 +61,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   // v0.17.0 (owner items 8 and 13): the info session (an admin_check type) marked held.
   { id: "admin.server.documentCheck", label: "Mark a check held", reason: false, permission: "documents.approve" },
   { id: "admin.server.fleetReview", label: "Decide a fleet", reason: false, permission: "drivers.activate" },
+  // v0.18.226 (contract.json#documentNumbers.adminEdit): add or correct a company's licence number (the panel asks the reason).
+  { id: "admin.server.licenceNumber", label: "Add or correct a licence number", reason: false, permission: "drivers.activate" },
   { id: "admin.server.fleetCode", label: "Make a new fleet code", reason: false, permission: "drivers.activate" },
   { id: "admin.server.copyCode", label: "Copy fleet code", reason: false, permission: "drivers.read" },
   { id: "admin.server.removeDriver", label: "Remove driver from fleet", reason: false, permission: "drivers.activate" },
