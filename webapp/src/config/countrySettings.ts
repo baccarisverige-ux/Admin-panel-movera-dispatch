@@ -179,7 +179,7 @@ export const CHAIN_LATE_FREE_CANCEL_MIN_DEFAULT = 10;
 export const PRICING_FIELDS = ["tips", "raiseSteps", "promoCap", "driverBonusLimit", "tipRules", "mixedTipRules", "mixedCashInCar", "driverPayChangeMax", "personLimits", "onTripMinDonePct", "chainLateFreeCancelMin", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "smsSignInOther", "biometricSignIn", "maxRiderDebt", "driverOwesLimit", "riderFeeStripe", "driverPayRequest", "staleFixMaxMinutes"] as const satisfies readonly (keyof CountrySettings)[];
 export const SETTINGS_FIELDS = ["paymentMethods", "walletFirst", "languages", "mixedMethods"] as const satisfies readonly (keyof CountrySettings)[];
 
-export const PAYMENT_METHOD_LABEL: Record<ZonePaymentMethod, string> = { cash: "Pay in car", card: "Card", apple_pay: "Apple Pay" };
+export const PAYMENT_METHOD_LABEL: Record<ZonePaymentMethod, string> = { cash: "Pay in car", card: "Card", apple_pay: "Apple Pay", google_pay: "Google Pay" };
 export const LANGUAGE_LABEL: Record<AppLanguage, string> = { en: "English", fr: "French", sv: "Swedish" };
 export const APP_LABEL: Record<LanguageApp, string> = { rider: "Rider app", driver: "Driver app", admin: "Admin panel" };
 

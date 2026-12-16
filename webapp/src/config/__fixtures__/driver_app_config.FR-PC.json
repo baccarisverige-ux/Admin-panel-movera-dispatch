@@ -119,7 +119,8 @@
   "paymentMethods": [
     "cash",
     "card",
-    "apple_pay"
+    "apple_pay",
+    "google_pay"
   ],
   "booking": {
     "maxStops": 3,
@@ -1281,6 +1282,10 @@
   },
   "crashReports": {
     "on": true
+  },
+  "cardPayments": {
+    "on": false,
+    "holdPercent": 20
   },
   "sourceRevisions": {
     "dispatch": 1,

@@ -7,6 +7,7 @@ import { CURRENCIES, type CurrencyCode } from "../domain/money";
 import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, parseMinor } from "./format";
 import { ErrorLine, isVersionMismatch } from "./ui";
+import { refundMadeNote } from "./refundDestination";
 import type { Refund, Trip } from "./types";
 
 const TERMINAL = ["completed", "cancelled_by_rider", "cancelled_by_driver", "cancelled_by_admin", "cancelled_by_system", "no_show", "expired", "failed"];
@@ -47,9 +48,10 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
           onSend={async (amountMinor, reason) => {
             const current = trip.data!;
             try {
-              await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason });
+              const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason });
               // v0.7.2 (contract.json#auth.admin.oneAdmin): never waits for a second admin.
-              setNotice(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]));
+              // Fable security C1: an answer with destination card says Back to card.
+              setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null));
             } catch (error) {
               if (isVersionMismatch(error)) setNotice(tr("Someone else changed this record. It was reloaded; check it and try again."));
               throw error;

@@ -97,7 +97,10 @@ test("Q7 FINAL / Q49: payment methods and default languages per country in Setti
   await page.goto("/settings");
   const panel = page.getByTestId("country-apps");
   await expect(panel.getByRole("columnheader", { name: "Pay in car" })).toBeVisible();
-  await expect(panel).not.toContainText(/Swish|Klarna|PayPal|Google Pay/);
+  // Owner 2026-12-14: Google Pay is back (Android), shown wherever Apple Pay is shown; Swish, Klarna and PayPal stay out.
+  await expect(panel.getByRole("columnheader", { name: /^Apple Pay/ })).toBeVisible();
+  await expect(panel.getByRole("columnheader", { name: /^Google Pay/ })).toBeVisible();
+  await expect(panel).not.toContainText(/Swish|Klarna|PayPal/);
   await expect(panel).toContainText("one balance per currency");
   await expect(panel.getByLabel("Tunisia rider language")).toHaveValue("fr");
   await panel.getByLabel("Sweden Pay in car").uncheck();
@@ -113,11 +116,11 @@ test("Q7 FINAL / Q49: payment methods and default languages per country in Setti
 
   await page.goto("/dispatch?zone=Z001");
   const rider = await appConfig(page, "Rider");
-  expect(rider.paymentMethods).toEqual(["card", "apple_pay"]);
+  expect(rider.paymentMethods).toEqual(["card", "apple_pay", "google_pay"]);
   expect((rider.languages as { default: unknown }).default).toEqual({ rider: "en", driver: "sv", admin: "sv" });
   await page.goto("/dispatch?country=FR&zone=FR-PC");
   const driver = await appConfig(page, "Driver");
-  expect(driver.paymentMethods).toEqual(["cash", "card", "apple_pay"]);
+  expect(driver.paymentMethods).toEqual(["cash", "card", "apple_pay", "google_pay"]);
   expect((driver.languages as { default: unknown }).default).toEqual({ rider: "fr", driver: "fr", admin: "sv" });
 });
 

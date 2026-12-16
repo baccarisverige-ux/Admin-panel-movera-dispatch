@@ -56,6 +56,7 @@ export function driverRecord(driver: Driver, live?: LiveDriverRow): DemoRecord {
     live: true,
     liveAccount: {
       accountStatus: driver.accountStatus,
+      ...(driver.firstName ? { firstName: driver.firstName } : {}),
       documents: driver.documents ?? [],
       ...(driver.accountType ? { accountType: driver.accountType } : {}),
       ...(driver.country ? { country: driver.country } : {}),

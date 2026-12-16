@@ -406,6 +406,10 @@ test("G3-D8: Copy to all zones copies the driver app settings to every zone of t
     "driver_app_config:Z001": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z001", { offers: { source: true }, features: { wallet: false } }) },
     "driver_app_config:Z002": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z002") },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("Z003") },
+    // E2: each zone's riders' document is read for its card value (a zone whose riders cannot be read is skipped).
+    "rider_app_config:Z002": { version: 2, liveVersion: 1, usesStandard: false, document: { ...sample("rider_app_config"), zoneId: "Z002" } },
+    "rider_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: { ...sample("rider_app_config"), zoneId: "" } },
+    "rider_app_config:standard-SE": { version: 1, liveVersion: 1, document: { ...sample("rider_app_config"), zoneId: "" } },
   });
   const settings = createLiveSettings(server.http, () => "2026-10-30T10:00:00Z");
   assert.ok(live.copyTargets("Z001").includes("Z002") && !live.copyTargets("Z001").includes("Z001") && !live.copyTargets("Z001").includes("FR-PC"));
@@ -520,7 +524,7 @@ test("G8 (v0.18.10): payment methods go to the server per country (no Google Pay
   const server = fakeServer({});
   const settings = createLiveSettings(server.http, () => "2026-11-01T10:00:00Z");
   const book = emptyCountrySettingsBook();
-  const value = { ...book, draftRev: 2, countries: { ...book.countries, FR: { ...book.countries.FR, paymentMethods: { cash: true, card: false, apple_pay: true } } } };
+  const value = { ...book, draftRev: 2, countries: { ...book.countries, FR: { ...book.countries.FR, paymentMethods: { cash: true, card: false, apple_pay: true, google_pay: false } } } };
   assert.equal(await settings.command("admin.config.saveCountry", { targetId: "payment methods and languages", value, scope: "" }), "Payment methods published to every zone.");
   const puts = server.calls.filter((c) => c.method === "PUT");
   assert.ok(puts.length > 0);
@@ -549,11 +553,11 @@ test("live G8 6c: Payment methods read back what the zones serve, not only the c
   });
   const settings = createLiveSettings(server.http);
   const book = (await settings.readSlice(COUNTRY_SETTINGS_KEY, emptyCountrySettingsBook())) as ReturnType<typeof emptyCountrySettingsBook>;
-  assert.deepEqual(book.countries.SE.paymentMethods, { cash: true, card: true, apple_pay: false }, "Apple Pay is off, as the riders get it");
+  assert.deepEqual(book.countries.SE.paymentMethods, { cash: true, card: true, apple_pay: false, google_pay: false }, "Apple Pay is off, as the riders get it");
   // Every zone following the Standard: the Standard is what is served.
   const follows = fakeServer({ "country_rules:standard-SE": { version: 2, liveVersion: 2, document: {} }, "rider_app_config:standard-SE": { version: 3, liveVersion: 3, document: rider(["cash"]) } });
   const back = (await createLiveSettings(follows.http).readSlice(COUNTRY_SETTINGS_KEY, emptyCountrySettingsBook())) as ReturnType<typeof emptyCountrySettingsBook>;
-  assert.deepEqual(back.countries.SE.paymentMethods, { cash: true, card: false, apple_pay: false });
+  assert.deepEqual(back.countries.SE.paymentMethods, { cash: true, card: false, apple_pay: false, google_pay: false });
 });
 
 test("live G8 6c: Payment methods save a few zones at a time, and the zones that failed are named so Save can send them again", async () => {
@@ -585,7 +589,7 @@ test("live G8 6c: Payment methods save a few zones at a time, and the zones that
   await settings.readSlice((await import("../config/countrySettings.ts")).COUNTRY_SETTINGS_KEY, null);
   most = 0;
   const book = emptyCountrySettingsBook();
-  const value = { ...book, draftRev: 2, countries: { ...book.countries, SE: { ...book.countries.SE, paymentMethods: { cash: true, card: true, apple_pay: false } } } };
+  const value = { ...book, draftRev: 2, countries: { ...book.countries, SE: { ...book.countries.SE, paymentMethods: { cash: true, card: true, apple_pay: false, google_pay: false } } } };
   const started = Date.now();
   await assert.rejects(settings.command("admin.config.saveCountry", { targetId: "payment methods and languages", value, scope: "" })!, (error: Error) => {
     assert.match(error.message, /^Some zones were not updated\. Press Save again to update them\. /);
@@ -610,7 +614,7 @@ test("live G8 fix 1 (decision driver-g8.md #2): zones of a country that disagree
   });
   const settings = createLiveSettings(server.http);
   const book = (await settings.readSlice(COUNTRY_SETTINGS_KEY, emptyCountrySettingsBook())) as ReturnType<typeof emptyCountrySettingsBook>;
-  assert.deepEqual(book.countries.SE.paymentMethods, { cash: true, card: false, apple_pay: false });
+  assert.deepEqual(book.countries.SE.paymentMethods, { cash: true, card: false, apple_pay: false, google_pay: false });
   assert.deepEqual(book.countries.SE.mixedMethods, { card: ["Z004", "Z005"] }, "card is on in the other zones: mixed, off in Z004 and Z005");
   // Live G8 round 3 item 2: a language-only save writes the languages, and every zone keeps its own payment methods.
   const before = server.calls.length;
@@ -650,7 +654,7 @@ test("live G8 fix 1: a failed Standard is named by its country, translated (neve
   };
   const settings = createLiveSettings(http);
   const book = emptyCountrySettingsBook();
-  const value = { ...book, draftRev: 2, countries: { ...book.countries, SE: { ...book.countries.SE, paymentMethods: { cash: true, card: true, apple_pay: false } } } };
+  const value = { ...book, draftRev: 2, countries: { ...book.countries, SE: { ...book.countries.SE, paymentMethods: { cash: true, card: true, apple_pay: false, google_pay: false } } } };
   await assert.rejects(settings.command("admin.config.saveCountry", { targetId: "x", value, scope: "" })!, (error: Error) => {
     assert.match(error.message, /Standard Sweden/);
     assert.doesNotMatch(error.message, /Standard SE/);
@@ -663,7 +667,7 @@ test("live G8 fix 2: Payment methods are read from the server when the page asks
   const rider = (methods: string[]) => ({ ...sample("rider_app_config"), paymentMethods: methods });
   const server = fakeServer({ "country_rules:standard-SE": { version: 2, liveVersion: 2, document: {} }, "rider_app_config:standard-SE": { version: 3, liveVersion: 3, document: rider(["cash", "card"]) } });
   const book = (await createLiveSettings(server.http).readSlice(COUNTRY_SETTINGS_KEY, null)) as { countries: Record<string, { paymentMethods: Record<string, boolean> }> };
-  assert.deepEqual(book.countries.SE.paymentMethods, { cash: true, card: true, apple_pay: false });
+  assert.deepEqual(book.countries.SE.paymentMethods, { cash: true, card: true, apple_pay: false, google_pay: false });
   assert.ok(server.calls.some((c) => c.method === "GET" && c.path.includes("rider_app_config")), "rider_app_config is read");
 });
 
@@ -672,11 +676,11 @@ test("live G8 fix 2: a country Movera is not open in (Tunisia) is never said to 
   const server = fakeServer({});
   const settings = createLiveSettings(server.http);
   const book = emptyCountrySettingsBook();
-  const value = { ...book, draftRev: 2, countries: { ...book.countries, TN: { ...book.countries.TN, paymentMethods: { cash: true, card: true, apple_pay: false } } } };
+  const value = { ...book, draftRev: 2, countries: { ...book.countries, TN: { ...book.countries.TN, paymentMethods: { cash: true, card: true, apple_pay: false, google_pay: false } } } };
   await assert.rejects(settings.command("admin.config.saveCountry", { targetId: "x", value, scope: "" })!, /Not saved: Movera is not open in Tunisia yet/);
   assert.equal(server.calls.filter((c) => c.method !== "GET").length, 0, "nothing is written");
   // Sweden changed in the same save: still nothing is sent (no half save).
-  const both = { ...value, countries: { ...value.countries, SE: { ...book.countries.SE, paymentMethods: { cash: true, card: false, apple_pay: true } } } };
+  const both = { ...value, countries: { ...value.countries, SE: { ...book.countries.SE, paymentMethods: { cash: true, card: false, apple_pay: true, google_pay: false } } } };
   await assert.rejects(settings.command("admin.config.saveCountry", { targetId: "x", value: both, scope: "" })!, /Tunisia/);
   assert.equal(server.calls.filter((c) => c.method !== "GET").length, 0);
 });

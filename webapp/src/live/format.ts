@@ -248,6 +248,12 @@ export function errorText(error: unknown): string {
   if (error.reason === "pin_not_now") return tr("The PIN can only be checked while the driver is at the pickup.");
   if (error.reason === "pin_blocked") return tr("Too many wrong codes: the PIN is blocked until an admin unlocks it.");
   if (error.reason === "reason_required") return tr("Write a reason.");
+  // Fable security H1 (contract.json#cardPayments.transferRefused): a payout Stripe pays by card transfer, not refused.
+  // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running): nothing was closed; press again later.
+  if (error.status === 409 && error.reason === "card_job_running") return tr("Card payouts are being sent right now. Try again in a minute.");
+  if (error.status === 409 && error.reason === "paid_by_card_transfer") return tr("This payout is paid by card transfer and cannot be marked paid by hand.");
+  // Driver payouts (Fable 2 follow-up D): the same type, amount, reason and trip is already waiting for the next payout.
+  if (error.status === 409 && error.reason === "duplicate_adjustment") return tr("This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.");
   // v0.18.29 A2 (fix job 0) (contract.json#walletCredit): Add money to wallet.
   if (error.reason === "wallet_credit_too_large") return tr("That is more than one credit may be in this country (Trip settings).");
   if (error.reason === "wallet_currency_mismatch") return tr("The amount must be in the rider's currency.");

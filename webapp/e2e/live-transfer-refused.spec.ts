@@ -1,0 +1,124 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { ADMIN, fakeTripServer, signIn } from "./live-fake";
+
+/**
+ * Fable security H1, admin part (contract.json#cardPayments.transferRefused, openapi PayoutPaidCommand.reason): a payout
+ * whose Connect transfer Stripe refused is closed by Mark as paid with a required reason (5-500 characters, how it was
+ * paid). Without reason the server answers 400 reason_required; a payout not refused stays 409 paid_by_card_transfer.
+ * Every other payout's Mark as paid still sends {}.
+ */
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-expose-headers": "*" };
+const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
+const H1_ADMIN = { admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] } };
+const REFUSED_ALERT = { alertKey: "transfer_refused:card_payout:PY1", zoneId: "Z001", tripId: null, driverId: "D1001", title: "Transfer refused", detail: "account_closed", createdAt: "2026-12-15T09:00:00Z", closedAt: null };
+
+async function cardMoney(page: Page, alerts: unknown[]) {
+  const reads = { count: 0 };
+  await page.route("**/api/v1/admin/payments/card", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    reads.count += 1;
+    return json(route, 200, { debts: [], disputes: [], heldShares: [], transfers: [], accounts: [], alerts });
+  });
+  return reads;
+}
+/** The server's Mark as paid: refused = needs reason, else paid by card transfer (409) or plain paid. */
+async function paidRoute(page: Page, mode: "refused" | "card" | "plain") {
+  const bodies: unknown[] = [];
+  await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const body = (route.request().postDataJSON() ?? {}) as { reason?: string };
+    bodies.push(body);
+    if (mode === "card") return json(route, 409, { code: "invalid_transition", message: "Paid by the card transfer.", requestId: "r-409", retryable: false, reason: "paid_by_card_transfer" });
+    if (mode === "refused" && !body.reason) return json(route, 400, { code: "invalid_request", message: "reason required", requestId: "r-400", retryable: false, reason: "reason_required" });
+    return route.fallback();
+  });
+  return bodies;
+}
+
+test("a refused transfer whose alert is known: the reason field is there at once and Mark as paid sends it", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  await cardMoney(page, [REFUSED_ALERT]);
+  const bodies = await paidRoute(page, "refused");
+  await signIn(page);
+  await page.goto("/payouts");
+  const detail = page.getByTestId("live-payout-detail");
+  const reason = detail.getByLabel("Why mark it paid? (how it was paid)");
+  await expect(reason).toBeVisible();
+  const mark = detail.getByRole("button", { name: "Mark as paid" });
+  await expect(mark).toBeDisabled();
+  await reason.fill("Swis");
+  await expect(mark).toBeDisabled();
+  await reason.fill("Paid by Swish on 15 Dec");
+  await mark.click();
+  await expect.poll(() => bodies).toEqual([{ reason: "Paid by Swish on 15 Dec" }]);
+  await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
+});
+
+test("no alert known: 400 reason_required opens the reason field; the second try sends the reason", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  const bodies = await paidRoute(page, "refused");
+  await signIn(page);
+  await page.goto("/payouts");
+  const detail = page.getByTestId("live-payout-detail");
+  await expect(detail.getByLabel("Why mark it paid? (how it was paid)")).toHaveCount(0);
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(detail.getByTestId("payout-paid-error")).toContainText("Stripe refused this payout's transfer. Write how it was paid to mark it paid.");
+  await detail.getByLabel("Why mark it paid? (how it was paid)").fill("Bank transfer, ref 4411");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect.poll(() => bodies).toEqual([{}, { reason: "Bank transfer, ref 4411" }]);
+});
+
+test("a payout not refused: Mark as paid sends {} and 409 paid_by_card_transfer reads in the admin's words", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  const bodies = await paidRoute(page, "card");
+  await signIn(page);
+  await page.goto("/payouts");
+  const detail = page.getByTestId("live-payout-detail");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(detail.getByTestId("payout-paid-error")).toContainText("This payout is paid by card transfer and cannot be marked paid by hand.");
+  await expect(detail.getByLabel("Why mark it paid? (how it was paid)")).toHaveCount(0);
+  expect(bodies).toEqual([{}]);
+});
+
+test("the card alert names the refused payout and opens it", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  await cardMoney(page, [REFUSED_ALERT]);
+  await signIn(page);
+  await page.goto("/payments");
+  await page.getByRole("tab", { name: "Failed and retries" }).click();
+  const row = page.getByTestId("card-alert");
+  await expect(row).toContainText("Stripe refused the transfer to the driver: payout PY1");
+  await row.getByTestId("card-alert-payout").click();
+  await expect(page).toHaveURL(/\/payouts\?payout=PY1/);
+  await expect(page.getByTestId("live-payout-detail")).toContainText("Anna Berg");
+  await expect(page.getByTestId("live-payout-detail").getByLabel("Why mark it paid? (how it was paid)")).toBeVisible();
+});
+
+test("re-check: 409 card_job_running keeps the typed reason; the next press closes it and the re-read alert list no longer asks", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  const alerts: unknown[] = [REFUSED_ALERT];
+  const reads = await cardMoney(page, alerts);
+  const bodies: unknown[] = [];
+  await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    bodies.push(route.request().postDataJSON());
+    if (bodies.length === 1) return json(route, 409, { code: "conflict", message: "card job running", requestId: "r-409j", retryable: true, reason: "card_job_running" });
+    alerts.length = 0; // the server closes the transfer_refused alert (solved)
+    return route.fallback();
+  });
+  await signIn(page);
+  await page.goto("/payouts");
+  const detail = page.getByTestId("live-payout-detail");
+  const reason = detail.getByLabel("Why mark it paid? (how it was paid)");
+  await expect(detail.getByTestId("payout-paid-reason-help")).toContainText("the full payout amount counts as paid");
+  await reason.fill("Paid by Swish on 15 Dec");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(detail.getByTestId("payout-paid-error")).toContainText("Card payouts are being sent right now. Try again in a minute.");
+  await expect(reason).toHaveValue("Paid by Swish on 15 Dec");
+  const before = reads.count;
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect.poll(() => bodies).toEqual([{ reason: "Paid by Swish on 15 Dec" }, { reason: "Paid by Swish on 15 Dec" }]);
+  await expect.poll(() => reads.count).toBeGreaterThan(before);
+  await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
+  await expect(detail.getByLabel("Why mark it paid? (how it was paid)")).toHaveCount(0);
+});

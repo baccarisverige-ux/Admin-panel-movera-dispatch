@@ -162,3 +162,78 @@ test("validation: 1001 m is marked invalid and nothing is saved; the after-booki
   await expect(page.getByTestId("pickup-lock-after-booking").getByRole("link")).toHaveAttribute("href", /\/dispatch\/rules\?tab=rides&zone=Z002&card=Pickup\+move\+after\+accept/);
   expect(server.puts).toEqual([]);
 });
+
+/**
+ * Fable 2 M11 (was e2e/live-pickup-circle.spec.ts on the card branch), moved onto this screen (admin decision
+ * 2026-12-15, option A): pickupLock is never sent for a "standard" or "default" zone unless its number is edited, is
+ * re-sent as { meters } when it is the zone's own, and typing back the served value is no change.
+ */
+test("M11: a zone that follows the country shows its 150 m; an untouched publish sends no pickupLock and no removeKeys", async ({ page }) => {
+  const { server } = await open(page, "Z002", { standardMeters: 150 });
+  await expect(page.getByTestId("fees-pickup-lock")).toHaveAttribute("data-source", "standard");
+  await expect(field(page)).toHaveValue("150");
+  await page.getByLabel("Shortest trip").fill("100");
+  await publish(page);
+  await expect.poll(() => server.puts.length).toBe(1);
+  expect("pickupLock" in server.puts[0]!.document).toBe(false);
+  expect(server.puts[0]!.removeKeys).toBeUndefined();
+});
+
+test("M11: a zone on the built-in default (300): an untouched publish sends no pickupLock", async ({ page }) => {
+  const { server } = await open(page, "Z002");
+  await expect(page.getByTestId("fees-pickup-lock")).toHaveAttribute("data-source", "default");
+  await page.getByLabel("Shortest trip").fill("100");
+  await publish(page);
+  await expect.poll(() => server.puts.length).toBe(1);
+  expect("pickupLock" in server.puts[0]!.document).toBe(false);
+  expect(server.puts[0]!.removeKeys).toBeUndefined();
+});
+
+test("M11: a zone with its own value, untouched: the publish re-sends the stored value as { meters } only", async ({ page }) => {
+  const { server } = await open(page, "Z002", { standardMeters: 400, zoneMeters: 120 });
+  await expect(page.getByTestId("fees-pickup-lock")).toHaveAttribute("data-source", "own");
+  await page.getByLabel("Shortest trip").fill("100");
+  await publish(page);
+  await expect.poll(() => server.puts.length).toBe(1);
+  expect(server.puts[0]!.document["pickupLock"]).toEqual({ meters: 120 });
+  expect(server.puts[0]!.removeKeys).toBeUndefined();
+});
+
+test("M11: the circle round-trips on a zone that follows the country: 200 is sent as { meters } only and comes back as own", async ({ page }) => {
+  const { server } = await open(page, "Z002", { standardMeters: 150 });
+  await field(page).fill("200");
+  await publish(page);
+  await expect.poll(() => server.puts.length).toBe(1);
+  expect(server.puts[0]!.document["pickupLock"]).toEqual({ meters: 200 });
+  expect(server.puts[0]!.removeKeys).toBeUndefined();
+  await page.reload();
+  await expect(page.getByTestId("fees-pickup-lock")).toHaveAttribute("data-source", "own");
+  await expect(field(page)).toHaveValue("200");
+});
+
+test("M11: Use country standard on a zone with its own 500 m sends no pickupLock and removeKeys [\"pickupLock\"]", async ({ page }) => {
+  const { server } = await open(page, "Z002", { standardMeters: 0, zoneMeters: 500 });
+  await expect(field(page)).toHaveValue("500");
+  await page.getByTestId("pickup-lock-use-standard").click();
+  await publish(page);
+  await expect.poll(() => server.puts.length).toBe(1);
+  expect("pickupLock" in server.puts[0]!.document).toBe(false);
+  expect(server.puts[0]!.removeKeys).toEqual(["pickupLock"]);
+});
+
+test("B: a zone that types its country's value back (400, then 150) sends no pickupLock: it keeps following the country", async ({ page }) => {
+  const { server } = await open(page, "Z002", { standardMeters: 150 });
+  await field(page).fill("400");
+  await field(page).fill("150");
+  await page.getByLabel("Shortest trip").fill("100");
+  await publish(page);
+  await expect.poll(() => server.puts.length).toBe(1);
+  expect("pickupLock" in server.puts[0]!.document).toBe(false);
+  expect(server.puts[0]!.removeKeys).toBeUndefined();
+});
+
+test("M11: the country Standard has the circle without Use country standard", async ({ page }) => {
+  await open(page, "standard-SE");
+  await expect(field(page)).toHaveValue("300");
+  await expect(page.getByTestId("pickup-lock-use-standard")).toHaveCount(0);
+});

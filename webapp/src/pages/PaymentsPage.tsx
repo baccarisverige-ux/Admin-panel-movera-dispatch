@@ -25,22 +25,21 @@ import { PaymentsDesk } from "../payments/PaymentsDesk";
 import { tr, trn, trx, trSentences } from "../i18n";
 import { Link } from "react-router";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
+import { LiveCardMoney } from "../live/LiveCardMoney";
 
 /**
  * v0.18.10 (G8, owner rule 1: no fake on live): the live panel shows only what the server has. Payments are the server's
- * (GET /admin/payments). Movera takes only Pay in car (cash) today, so nothing can fail at a card company or be disputed;
- * refund rules and the method / voucher / bank tools have no server source yet. Refunds are made on the trip page.
+ * (GET /admin/payments). Refunds are made on the trip page.
  * BQ-V45 (owner rule 1 and Q2, admin-fake-by-group.md:30: one 'Add money' button, no wallet voucher): the tabs say what
  * is true today and show no "Not connected yet" line.
+ * v0.18.223 Fable 2 M8 (Rule 0, contract.json#cardPayments.adminViews): card payments are live, so Failed and Disputes
+ * show the server's card money (GET /admin/payments/card), and Card money shows all of it: alerts (Close), debts,
+ * disputes, held driver shares, Connect transfers and drivers' Connect accounts.
  */
 function LivePaymentsTab({ tab }: { tab: string }) {
-  if (tab === "failed" || tab === "disputes") {
-    return (
-      <article className="panel" data-testid={`live-payments-${tab}`}>
-        <p>{tr("Movera takes only Pay in car (cash) today: no card payment can fail or be disputed. This tab fills when a payment company is connected.")}</p>
-      </article>
-    );
-  }
+  if (tab === "failed") return <LiveCardMoney testId="live-payments-failed" sections={["alerts", "debts"]} />;
+  if (tab === "disputes") return <LiveCardMoney testId="live-payments-disputes" sections={["disputes", "heldShares"]} />;
+  if (tab === "card") return <LiveCardMoney testId="live-payments-card" sections={["alerts", "debts", "disputes", "heldShares", "transfers", "accounts"]} />;
   if (tab === "rules") {
     return (
       <article className="panel" data-testid="live-payments-rules">
@@ -50,17 +49,19 @@ function LivePaymentsTab({ tab }: { tab: string }) {
   }
   return (
     <article className="panel" data-testid="live-payments-tools">
-      <p>{tr("Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay).")} <Link to="/settings#country-apps">{tr("Open Settings")}</Link></p>
+      <p>{tr("Payment methods are set per country in Settings › Payment methods (Pay in car, card, Apple Pay, Google Pay).")} <Link to="/settings#country-apps">{tr("Open Settings")}</Link></p>
       <p>{tr("Refunds to send by Swish or bank are in Finance › Payouts.")}</p>
     </article>
   );
 }
 
-type Tab = "payments" | "failed" | "disputes" | "numbers" | "rules" | "tools";
+type Tab = "payments" | "failed" | "disputes" | "card" | "numbers" | "rules" | "tools";
 const TABS: { id: Tab; label: string }[] = [
   { id: "payments", get label() { return tr("Payments"); } },
   { id: "failed", get label() { return tr("Failed and retries"); } },
   { id: "disputes", get label() { return tr("Disputes"); } },
+  // v0.18.223 M8: live only (the server's card money); the demo ledger has no card money.
+  { id: "card", get label() { return tr("Card money"); } },
   { id: "numbers", get label() { return tr("Numbers"); } },
   { id: "rules", get label() { return tr("Rules"); } },
   { id: "tools", get label() { return tr("Methods and tools"); } },
@@ -137,8 +138,9 @@ export function PaymentsPage() {
     setPolicyDraft(null);
   }
 
-  const tab = (TABS.find((item) => item.id === params.get("tab"))?.id ?? "payments") as Tab;
   const live = Boolean(liveSession);
+  const tabs = live ? TABS : TABS.filter((item) => item.id !== "card");
+  const tab = (tabs.find((item) => item.id === params.get("tab"))?.id ?? "payments") as Tab;
   const selectTab = (id: Tab) => setParams(() => {
     const next = new URLSearchParams(globalThis.location.search);
     if (id === "payments") next.delete("tab");
@@ -156,9 +158,9 @@ export function PaymentsPage() {
         </div>
       </header>
       <div className="dash-tabs dx-views" role="tablist" aria-label={tr("Payment sections")}>
-        {TABS.map((item) => <button data-command="admin.payment.view" key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "active" : undefined} onClick={() => selectTab(item.id)}>{trx(item.label)}</button>)}
+        {tabs.map((item) => <button data-command="admin.payment.view" key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "active" : undefined} onClick={() => selectTab(item.id)}>{trx(item.label)}</button>)}
       </div>
-      {live && tab !== "payments" && tab !== "numbers" ? <LivePaymentsTab tab={tab} /> : tab !== "tools" ? <PaymentsDesk tab={tab} rows={rows} loading={payments.isLoading} /> : (
+      {live && tab !== "payments" && tab !== "numbers" ? <LivePaymentsTab tab={tab} /> : tab !== "tools" ? <PaymentsDesk tab={tab as Exclude<Tab, "card" | "tools">} rows={rows} loading={payments.isLoading} /> : (
       <>
       <p className="state-line">{trSentences(notice)} {trSentences(financeStore.message)}</p>
 

@@ -721,3 +721,46 @@ test("A-O3: a rider cancel fee moved more than 50% asks Are you sure before it i
   await modal.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("Live now: Norrmalm.")).toBeVisible();
 });
+
+test("Fable 2 C: Copy to other zones asks the Card & Apple Pay question before it turns card ON in another zone", async ({ page }) => {
+  await session(page);
+  const question = "Turn on card and Apple Pay in this zone? After you publish, riders here can pay by card and Apple Pay.";
+  const asked: string[] = [];
+  let answer = true;
+  page.on("dialog", (dialog) => {
+    if (dialog.type() !== "confirm") return void dialog.accept();
+    asked.push(dialog.message());
+    void (answer ? dialog.accept() : dialog.dismiss());
+  });
+  const cardSwitch = page.getByRole("region", { name: "Card & Apple Pay" }).getByRole("switch", { name: "Riders can pay by card and Apple Pay on" });
+  const copyToSodermalm = async () => {
+    await page.getByRole("button", { name: "Copy to other zones", exact: true }).click();
+    await page.locator(".modal.open").getByText("Södermalm").click();
+    await page.locator(".modal.open").getByRole("button", { name: "Copy to 1 zone" }).click();
+  };
+  await page.goto("/dispatch?zone=Z001&tab=rides");
+  await cardSwitch.click({ force: true });
+  await expect(cardSwitch).toBeChecked();
+  expect(asked).toEqual([question]);
+
+  // Copy Rides & stops to Södermalm (card off there): the same question; No = nothing copied.
+  answer = false;
+  await copyToSodermalm();
+  expect(asked).toEqual([question, question]);
+  await page.locator(".modal.open").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText(/Copied .* to 1 zone\. Not live yet\./)).toHaveCount(0);
+  await zone(page, "Södermalm").click();
+  await expect(page.getByRole("heading", { name: /Södermalm/ })).toBeVisible();
+  await expect(cardSwitch).not.toBeChecked();
+
+  // Yes copies it.
+  await zone(page, "Norrmalm").click();
+  await expect(cardSwitch).toBeChecked();
+  answer = true;
+  await copyToSodermalm();
+  expect(asked).toEqual([question, question, question]);
+  await expect(page.getByText(/Copied .* to 1 zone\. Not live yet\./)).toBeVisible();
+  await zone(page, "Södermalm").click();
+  await expect(page.getByRole("heading", { name: /Södermalm/ })).toBeVisible();
+  await expect(cardSwitch).toBeChecked();
+});

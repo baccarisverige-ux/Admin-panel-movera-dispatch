@@ -10,7 +10,8 @@ import { formatMoney, marketZoneIds } from "../markets/markets.ts";
 import * as care from "../riders/care.ts";
 import { riderBookings, riderProfile, type RiderRecord } from "../riders/profile.ts";
 import { emptyReservationBook, raiseFare } from "../reservations/book.ts";
-import { ZONE_PAYMENT_METHODS } from "../zones/releases.ts";
+import { emptyBook, normalizeZoneBook, ZONE_PAYMENT_METHODS, type ZoneBook as ZoneReleaseBook } from "../zones/releases.ts";
+import { ZONE_PAYMENT_METHODS as CONTRACT_ZONE_METHODS } from "../config/zoneDefaults.ts";
 import { PAYMENT_METHODS } from "./book.ts";
 import { METHOD_LABELS } from "./desk.ts";
 import { emptyPayoutOps, normalizePayoutOps, payoutLines, scheduleError } from "./runs.ts";
@@ -22,10 +23,13 @@ import { emptyPayoutOps, normalizePayoutOps, payoutLines, scheduleError } from "
 
 const NOW = Date.parse("2026-10-10T14:30:00Z");
 
-test("V45 Google Pay: the demo payment methods are card, Apple Pay, cash and the wallet only", () => {
-  assert.deepEqual([...PAYMENT_METHODS], ["card", "apple", "cash", "wallet"]);
-  assert.ok(!Object.values(METHOD_LABELS).includes("Google Pay"), "no Google Pay label on the payments desk");
-  assert.ok(!ZONE_PAYMENT_METHODS.includes("google"), "a zone's demo methods have no Google Pay");
+// v0.18.223 (owner 2026-12-14, contract.json#cardPayments.googlePay): Google Pay is back, shown wherever Apple Pay is.
+test("V45 Google Pay (v0.18.223): the payment methods are card, Apple Pay, Google Pay, cash and the wallet", () => {
+  assert.deepEqual([...PAYMENT_METHODS], ["card", "apple", "google", "cash", "wallet"]);
+  assert.equal(METHOD_LABELS.google, "Google Pay", "Google Pay label on the payments desk");
+  // Fable 2 (owner 2026-12-14 "shown wherever Apple Pay is"): the zone page's payment chips have Google Pay right after Apple Pay.
+  assert.deepEqual(ZONE_PAYMENT_METHODS, ["card", "apple", "google", "cash", "wallet"], "the zone payment chips: Google Pay next to Apple Pay");
+  assert.ok((CONTRACT_ZONE_METHODS as readonly string[]).includes("google_pay"), "a zone can offer Google Pay");
 });
 
 test("V45 Google Pay: demo earnings, dashboard trips, rider cards and the feature search never name Google Pay", async () => {
@@ -102,4 +106,21 @@ test("O15 item 3: the demo raise cap names the amount with the currency's decima
   const record = { id: "RES-1", name: "Test", phone: "", zoneId: "Z001", status: "searching", driverId: null } as unknown as DemoRecord;
   const error = raiseFare(emptyReservationBook(), record, 600, 500, "astrid", new Date(NOW).toISOString()).error ?? "";
   assert.equal(error, `The raise can be at most ${formatMoney(50_000, "SE")}.`);
+});
+
+test("V45 Google Pay (v0.18.223): a zone saved before Google Pay came back shows it wherever Apple Pay is on; later choices are kept", () => {
+  const old = emptyBook();
+  delete (old as { googlePayBack?: true }).googlePayBack;
+  const strip = (methods: string[]) => methods.filter((method) => method !== "google");
+  old.draft = old.draft.map((zone, index) => ({ ...zone, paymentMethods: index === 0 ? ["card", "cash"] : strip(zone.paymentMethods) }));
+  old.published = old.published.map((zone) => ({ ...zone, paymentMethods: strip(zone.paymentMethods) }));
+  const read = normalizeZoneBook(JSON.parse(JSON.stringify(old)) as ZoneReleaseBook);
+  assert.deepEqual(read.draft[1]!.paymentMethods, ["card", "apple", "google", "cash", "wallet"], "Apple Pay on: Google Pay is on next to it");
+  assert.deepEqual(read.published[0]!.paymentMethods, ["card", "apple", "google", "cash", "wallet"]);
+  assert.deepEqual(read.draft[0]!.paymentMethods, ["card", "cash"], "Apple Pay off: no Google Pay added");
+  // Once brought up, the admin's own choice (Google Pay off, Apple Pay on) stays as made.
+  const chosen = { ...read, draft: read.draft.map((zone, index) => (index === 1 ? { ...zone, paymentMethods: ["card", "apple"] } : zone)) };
+  assert.deepEqual(normalizeZoneBook(JSON.parse(JSON.stringify(chosen)) as ZoneReleaseBook).draft[1]!.paymentMethods, ["card", "apple"]);
+  // A new demo book has Google Pay on in every zone that has Apple Pay.
+  for (const zone of emptyBook().draft) if (zone.paymentMethods.includes("apple")) assert.ok(zone.paymentMethods.includes("google"), zone.id);
 });

@@ -217,6 +217,10 @@
       "en": "Busy"
     }
   },
+  "cardPayments": {
+    "on": false,
+    "holdPercent": 20
+  },
   "driverProfile": {
     "on": true,
     "reviews": false
@@ -227,7 +231,8 @@
   "paymentMethods": [
     "cash",
     "card",
-    "apple_pay"
+    "apple_pay",
+    "google_pay"
   ],
   "wallet": {
     "usedFirst": true

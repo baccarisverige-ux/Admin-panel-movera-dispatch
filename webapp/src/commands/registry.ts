@@ -75,6 +75,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.legalPublish", label: "Publish terms and privacy", reason: false, permission: "settings.publish" },
   // S5 J9 (v0.18.84 debtModel.driverOwes.paidMovera): Drivers › Owe Movera › "Driver paid Movera" (reason, audited by the server).
   { id: "admin.server.driverPaidMovera", label: "Driver paid Movera", reason: false, permission: "finance.edit" },
+  // DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): driver page "Add or take money" (POST /admin/drivers/{driverId}/payout-adjustments, audited).
+  { id: "admin.server.payoutAdjustment", label: "Add or take money", reason: false, permission: "finance.edit" },
   // v0.18.134 (contract.json#accountDeletion.setting): Riders › Account deletion requests › erase setting (country Standard).
   { id: "admin.server.accountDeletionSetting", label: "Save the account erase setting", reason: false, permission: "settings.publish" },
   // v0.18.5 (owner G9): the trip's chat in the trip details (GET /trips/{tripId}/messages, support.reply).
@@ -339,6 +341,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.rider.feeMarkPaid", label: "Mark the owed fee as paid", reason: true, permission: "finance.edit" },
   // v0.18.136 stripeFees (DRAFT): refund a card payment of a fee (Stripe), with a reason.
   { id: "admin.server.feeStripeRefund", label: "Refund a card payment of a fee", reason: true, permission: "finance.edit" },
+  // v0.18.223 Fable 2 M8 (contract.json#cardPayments.adminViews): close a card alert (optional note), audited by the server.
+  { id: "admin.server.cardAlertClose", label: "Close a card alert", reason: false, permission: "finance.edit" },
   { id: "admin.rider.refund", label: "Refund rider", reason: true, permission: "payments.refund" },
   { id: "admin.rider.refundDecide", label: "Approve or reject refund", reason: true, permission: "approval.decide" },
   { id: "admin.rider.activate", label: "Activate rider", reason: true, permission: "riders.block" },

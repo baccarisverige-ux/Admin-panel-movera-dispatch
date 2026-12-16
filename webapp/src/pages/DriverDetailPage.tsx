@@ -6,6 +6,8 @@ import { DRIVER_BY_ID_LIST } from "../live/listNames";
 import { INCIDENTS_OF_DRIVER_LIST } from "../live/incidents";
 import { LiveDriverPreferences } from "../live/LiveProfileData";
 import { LivePayoutHold } from "../live/LivePayoutHold";
+import { LiveDriverPayouts } from "../live/LiveDriverPayouts";
+import { adjustmentCurrency, adjustmentDriverName } from "../live/payoutAdjustments";
 import { LiveSessions } from "../live/LiveSessions";
 import { LiveBiometricDevices } from "../live/LiveBiometricDevices";
 import { LiveDriverCountry } from "../live/LiveDriverCountry";
@@ -484,6 +486,8 @@ export function DriverDetailPage() {
               <button type="button" data-command="admin.ui.dashboardTab" className="link-action" onClick={() => selectTab("documents")}>{tr("Open documents →")}</button>
             </section>
             {liveData ? <LivePayoutHold driverId={driver.id} hold={liveFacts?.payoutHold ?? null} /> : null}
+            {/* DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): his weekly payouts and "Add or take money". */}
+            {liveData ? <LiveDriverPayouts driverId={driver.id} currency={adjustmentCurrency(driver.liveAccount?.country, country)} driverName={adjustmentDriverName(driver)} /> : null}
             {liveData ? <LiveUnlockSignIn kind="driver" id={driver.id} phone={revealed?.phone ?? null} /> : null}
             {/* v0.18.149 (owner G12 Q6): the driver's signed-in phones, signed out one or all with a reason. */}
             {liveData ? <LiveSessions kind="driver" id={driver.id} /> : null}

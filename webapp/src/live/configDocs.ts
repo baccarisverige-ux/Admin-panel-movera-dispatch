@@ -131,7 +131,7 @@ export function withoutRemovedPricingKeys(doc: Doc): Doc {
 }
 
 /** The book the Pricing page shows for a server pricing document: the document's values over `fallback`. */
-export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
+export function bookOfPricing(doc: Doc, fallback: ZoneBook, usesStandard = false): ZoneBook {
   const facts = zoneFacts(fallback.zoneId);
   const f = facts.factor;
   const categories = (doc["categories"] ?? {}) as Record<string, Doc>;
@@ -181,7 +181,8 @@ export function bookOfPricing(doc: Doc, fallback: ZoneBook): ZoneBook {
     minTripMeters: wholeIn(doc["minTripMeters"], MIN_TRIP_METERS.min, MIN_TRIP_METERS.max) ?? book.fees.minTripMeters,
   };
   // v0.18.222 (contract.json#pickupLock.adminRead): what the server serves, with its source; none = an older server.
-  book.fees.pickupLock = pickupLockOf(doc);
+  // A zone on its country standard (usesStandard; never the standard itself) follows the country: never its own value.
+  book.fees.pickupLock = pickupLockOf(doc, usesStandard && !countryOfStandard(fallback.zoneId));
   const routes = doc["fixedRoutes"] as Array<{ id: string; from: string; to: string; categoryId: string; price: Money }> | undefined;
   if (Array.isArray(routes)) book.routes = routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: route.price.amountMinor / f }));
   const surge = doc["surge"] as { smart?: ZoneBook["smart"]; scheduled?: ZoneBook["scheduled"] } | undefined;
@@ -269,7 +270,7 @@ export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./disp
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {
-  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel"], driver: ["booking", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
+  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "cardPayments"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
   settings: { rider: ["features", "appUpdate"], driver: ["features", "appUpdate"] },
   content: { rider: [], driver: ["texts", "notices"] },
 };
@@ -309,9 +310,11 @@ export function writePaths(document: Doc, built: Doc, paths: readonly string[]):
  * (`riderRead` false) the page only shows the browser's own values, so `shareTrip` is left out and
  * `booking.pickupSpots` stays the server's (the rest of `booking` is still written): a zone switched off cannot come
  * back on. (S10 admin rebase over V21: before, pickupSpots was still published after a failed read.)
+ * v0.18.223 (Fable review 2026-12-14): Card & Apple Pay is read from the rider document only, so after a failed read
+ * it is written to neither document (the driver document never gets the browser's default).
  */
 export function dispatchOwnedFor(riderRead: boolean): OwnedParts {
-  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "driverProfile" && key !== "crashReports"), riderServerKeeps: ["booking.pickupSpots"] };
+  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "cardPayments" && key !== "driverProfile" && key !== "crashReports"), driver: OWNED.dispatch.driver.filter((key) => key !== "cardPayments"), riderServerKeeps: ["booking.pickupSpots"] };
 }
 
 /**

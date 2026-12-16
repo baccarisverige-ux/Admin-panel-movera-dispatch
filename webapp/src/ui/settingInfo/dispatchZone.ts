@@ -409,6 +409,15 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Upptagen / Occupé / Busy.", "Swedish: Upptagen; French: Occupé; English: Busy.",
     "Keep it to one short word: the pill is small.",
   ),
+  // v0.18.223 (owner 2026-12-14; contract.json#cardPayments.zoneSwitch): Dispatch › Rides & stops "Card & Apple Pay".
+  "dispatch.cardPayments.on": t("Riders in this zone can pay the ride by card or Apple Pay through Stripe, next to Pay in car. Off: only Pay in car is shown. Tunisia is cash only and stays off.", ZONE_RIDER, "On or off.",
+    "Off.", "On in Stockholm: the rider sees Apple Pay, saved cards and Pay in car.",
+    "On before Stripe is connected: riders cannot pay by card; keep it off until then.",
+  ),
+  "dispatch.cardPayments.holdPercent": t("At booking the rider's card is held for the price plus this %; at the end only the final price is charged and the rest is released. The rider sees the amount held on the card before confirming (above the confirm button, on an added stop and on a switch).", ZONE_RIDER, "0 to 100 %.",
+    "20 %.", "20 %: a 100 kr ride holds 120 kr; a final price of 104 kr charges 104 kr.",
+    "0 %: a longer ride needs a second charge that can fail; 100 %: a large hold can block the rider's card.",
+  ),
   "dispatch.zone.adjustPickupBannerFrom": t(
     "On the searching screen and while the driver drives to the pickup (not once the driver has arrived), the rider app shows Adjust pickup when the rider's GPS is farther than this from the pickup. One tap moves the pickup there (while searching any distance; after accept only within the zone's pickup move limit).",
     ZONE_RIDER,

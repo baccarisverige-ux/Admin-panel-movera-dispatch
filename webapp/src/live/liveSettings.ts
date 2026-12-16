@@ -1,6 +1,7 @@
 import { LIVE_ETA_LABEL, livePickupEtaServerError } from "../dispatch/rules/livePickupEta.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
+import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges } from "../dispatch/cardPayments.ts";
 /**
  * The demo's Pricing, Dispatch, Settings and Tips & limits against the Movera server (contract v0.8.0 settings flow).
  * Reading a slice loads the server's drafts of every zone and of each country's Standard into the demo store;
@@ -217,7 +218,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const zones = { ...store.zones };
     await Promise.all(readScopes().map(async (id) => {
       const found = await draft("pricing", id, true);
-      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id));
+      if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id), found.usesStandard === true);
     }));
     // v0.7.1: the car type catalog, the running manual surges and the pricing history come from the server too.
     const known = readScopes().filter((id) => !unknownZones.has(id) && drafts.get(key("pricing", id)));
@@ -498,7 +499,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const mixed = served && Object.keys(served.mixed).length ? served.mixed : undefined;
       countries[market.id] = {
         ...base,
-        ...(on ? { paymentMethods: { cash: on.includes("cash"), card: on.includes("card"), apple_pay: on.includes("apple_pay") }, mixedMethods: mixed } : {}),
+        ...(on ? { paymentMethods: { cash: on.includes("cash"), card: on.includes("card"), apple_pay: on.includes("apple_pay"), google_pay: on.includes("google_pay") }, mixedMethods: mixed } : {}),
         ...(tips ? { tipRules: tips.rules, mixedTipRules: tips.mixed } : {}),
         // v0.18.33 (owner Q6): "Use wallet first" is on unless the Standard or a zone of the country has it off.
         walletFirst: [doc, ...riderZones.map(([, zoneDoc]) => zoneDoc)].every((d) => (d as { wallet?: { usedFirst?: unknown } } | null)?.wallet?.usedFirst !== false),
@@ -731,6 +732,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (JSON.stringify(searchingSheetOf(next.searchingSheet)) !== JSON.stringify(searchingSheetOf(was.searchingSheet))) throw new Error("Searching sheet cards could not be read from the server for this zone. Reload the page and try again.");
       // v0.18.200: the same for the busy pill setting (rider document).
       if (JSON.stringify(busyLabelOf(next.busyLabel)) !== JSON.stringify(busyLabelOf(was.busyLabel))) throw new Error("Busy on Choose your ride could not be read from the server for this zone. Reload the page and try again.");
+      // v0.18.223: the same for Card & Apple Pay (rider document): a zone switched off can never come back on by itself.
+      if (JSON.stringify(cardPaymentsOf(next.cardPayments)) !== JSON.stringify(cardPaymentsOf(was.cardPayments))) throw new Error("Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.");
     }
     slices.set(DISPATCH_KEY, book);
     const state = stateWith({ dispatch: book });
@@ -1021,20 +1024,76 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (!country) throw new Error("Choose a zone first.");
     const source = await readDraft(http, "driver_app_config", sourceId);
     if (!source) throw new Error("Nothing to copy.");
-    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])];
+    // Fable 2 follow-up A: Card & Apple Pay is not copied. It is the zone's own (rider and driver documents together,
+    // written by the Dispatch publish after the card question): the copy keeps each zone's driver value equal to the
+    // value its riders get, so it never turns card on and the two documents always agree.
+    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])].filter((key) => key !== "cardPayments");
     const zones = copyTargets(sourceId).filter((id) => !unknownZones.has(id));
+    const skipped: string[] = [];
     for (const id of zones) {
       const current = await draft("driver_app_config", id, true);
-      const document = current ? withOwned(current.document, source.document, keys) : { ...source.document, zoneId: id };
+      if (unknownZones.has(id)) continue; // a zone the server does not have is not written (as copyTargets' filter)
+      // Fable 2 follow-up E2: the riders' card value could not be read: the zone is skipped and named, never given the
+      // Standard's card value in its place (that could turn card on for its drivers while its riders have it off).
+      const riderCard = await riderCardOf(id);
+      if (!riderCard) {
+        skipped.push(zoneById(id)?.name ?? id);
+        continue;
+      }
+      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...source.document, zoneId: id }), riderCard);
       await savePublishLive(http, "driver_app_config", id, current ? { ...current, usesStandard: false } : null, document, current ? await liveDocumentOf(http, "driver_app_config", id) : null);
       drafts.delete(key("driver_app_config", id));
       unpublishedMarks.set("driver_app_config", id, []);
       standardMarks.set("driver_app_config", id, false);
     }
-    return "Copied to every zone and published to their drivers.";
+    const done = tr("Copied to every zone and published to their drivers.");
+    return skipped.length ? `${done} ${tr("Not copied to {0}: its rider settings could not be read. Try again.", [skipped.join(", ")])}` : done;
+  }
+
+  /**
+   * The cardPayments value the zone's riders are SERVED: its own LIVE (published) rider document, else (on the
+   * Standard, or never published its own) the Standard's live rider document. Never a draft (item 3: an unpublished
+   * draft is what nobody gets). null = not read: ANY failed read (the zone's row, its History, the Standard's
+   * History) is null, never the Standard's value in its place (E2).
+   */
+  async function riderCardOf(zoneId: string): Promise<{ value: unknown } | null> {
+    const country = marketOfZone(zoneId)?.id;
+    try {
+      const own = await draft("rider_app_config", zoneId, true);
+      if (unknownZones.has(zoneId) || !country) return null;
+      const ownLive = own && !own.usesStandard ? await publishedDocumentOf("rider_app_config", zoneId) : null;
+      const served = ownLive ?? (await publishedDocumentOf("rider_app_config", standardKey(country)));
+      return { value: served?.["cardPayments"] };
+    } catch {
+      return null;
+    }
+  }
+
+  /** E1: the scope's newest PUBLISHED document (History, limit 1; a zone or a country's Standard); null = none. Throws when unreadable. */
+  async function publishedDocumentOf(doc: ConfigDocName, id: string): Promise<Doc | null> {
+    const standardOf = countryOfStandard(id);
+    const scope = standardOf ? `country=${standardOf}` : `zoneId=${encodeURIComponent(id)}`;
+    const page = await http.json<{ items?: HistoryEntry[] }>(`/admin/config/${doc}/history?${scope}&limit=1`);
+    return page.items?.[0]?.document ?? null;
   }
 
   async function backToStandard(zoneId: string, docs: readonly ConfigDocName[]): Promise<string> {
+    // Fable 2 follow-up A: the zone's app documents take the Standard's Card & Apple Pay: when that turns card ON here,
+    // the Card & Apple Pay switch's question is asked first; No = nothing changes.
+    const country = marketOfZone(zoneId)?.id;
+    const changes: { before: unknown; after: unknown }[] = [];
+    for (const doc of (["rider_app_config", "driver_app_config"] as const).filter((name) => docs.includes(name))) {
+      const own = await draft(doc, zoneId, true);
+      if (!own || own.usesStandard || !country) continue;
+      // E1: what riders are served (the live documents), never a draft: an unpublished draft is what nobody gets.
+      const [zoneLive, standardLive] = await Promise.all([publishedDocumentOf(doc, zoneId), publishedDocumentOf(doc, standardKey(country))]).catch((error: unknown) => {
+        throw new Error(tr("Not changed: the published settings could not be read. Try again."), { cause: error });
+      });
+      const after = standardLive?.["cardPayments"];
+      // A zone that never published its own document serves the Standard: going back changes nothing for its riders.
+      changes.push({ before: zoneLive ? zoneLive["cardPayments"] : after, after });
+    }
+    if (!confirmCardChanges(changes, country, tr(CARD_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
     for (const doc of docs) {
       const current = await draft(doc, zoneId, true);
       if (!current || current.usesStandard) continue;
@@ -1123,6 +1182,21 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (action === "admin.config.useStandard") return backToStandard(input.targetId, ((input.value as { docs?: string[] } | undefined)?.docs ?? ["pricing"]) as ConfigDocName[]);
     return null;
   }
+}
+
+/** `document` without Card & Apple Pay. */
+function withoutCard(document: Doc): Doc {
+  const next = { ...document };
+  delete next["cardPayments"];
+  return next;
+}
+
+/** `document` with the riders' Card & Apple Pay value (none = left out); not read (null) = the document as it is. */
+function withRiderCard(document: Doc, rider: { value: unknown } | null): Doc {
+  if (!rider) return document;
+  const next = withoutCard(document);
+  if (rider.value !== undefined) next["cardPayments"] = structuredClone(rider.value);
+  return next;
 }
 
 export { SettingsChanged };

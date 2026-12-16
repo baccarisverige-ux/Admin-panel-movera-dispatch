@@ -313,7 +313,7 @@ export type RideCheckRow = { tripId: string; zoneId?: string; checkId: string; s
 export type TripOffer = { offerId: string; driverId?: string; kind: string; status: string; expiresAt: string; fare: LiveMoney; driverEarnings?: LiveMoney; pickupPay?: LiveMoney; driverBonus?: LiveMoney; priority?: boolean; groupId?: string; source?: string };
 
 /** contract Refund (201 of POST /admin/trips/{tripId}/refund). */
-export type Refund = { refundId: string; amount: LiveMoney; status: string; reason: string };
+export type Refund = { refundId: string; amount: LiveMoney; status: string; reason: string; /** Fable security C1: card = back to the card (set by the server); null until the rider chooses. */ destination?: string | null };
 
 /** GET /admin/live/drivers: drivers not offline, with the last position. */
 export type LiveDriverRow = {

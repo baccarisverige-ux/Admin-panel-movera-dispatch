@@ -21,7 +21,7 @@ export type ChangeOf =
   | { kind: "audit"; before: string; after: string };
 
 const SYMBOL: Record<MarketId, string> = { SE: "kr", FR: "€", TN: "DT" };
-const METHOD = { cash: "Pay in car", card: "Card", apple_pay: "Apple Pay" } as const;
+const METHOD = { cash: "Pay in car", card: "Card", apple_pay: "Apple Pay", google_pay: "Google Pay" } as const;
 const APP = { rider: "Rider app", driver: "Driver app", admin: "Admin panel" } as const;
 const LANGUAGE = { en: "English", fr: "French", sv: "Swedish" } as const;
 
