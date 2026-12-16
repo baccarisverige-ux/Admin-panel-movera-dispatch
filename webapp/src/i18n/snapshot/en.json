@@ -10576,4 +10576,5 @@
 ["This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.","This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved."],
 ["Add or take money for {0}","Add or take money for {0}"],
 ["Held, sent later: {0}","Held, sent later: {0}"],
-["Sent later: {0}","Sent later: {0}"]]
+["Sent later: {0}","Sent later: {0}"],
+["Work e-mail","Work e-mail"]]

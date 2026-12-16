@@ -267,6 +267,11 @@ export type TripState = {
   statusDelayMs?: number;
   /** v0.18.76 G30: the country's emailVerifiedForApproval is on: Activate of a driver without emailVerifiedAt answers 409 email_not_verified. */
   emailCheckForApproval?: boolean;
+  /**
+   * Payment screens D-5: GET /admin/riders/{id}/business-receipt-email answers these per rider id (masked or full as the
+   * test sets it, or a number = that HTTP error). Not set = an older server without the route (404 No route).
+   */
+  workEmails?: Record<string, Record<string, unknown> | number>;
   invitations: (typeof INVITATIONS)[number][];
   /** GET /admin/incidents and the incident feed (contract v0.7.0). */
   incidents: Incident[];
@@ -809,6 +814,13 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       trip.paymentStatus = body.amount.amountMinor === fare.amountMinor ? "refunded" : "partially_refunded";
       trip.version = Number(trip.version) + 1;
       return json(route, 201, { refundId: "RF1", paymentId: "P1", tripId: trip.tripId, amount: body.amount, reason: body.reason, status: "done", createdAt: "2026-10-26T10:00:00Z" });
+    }
+    const workEmail = /^\/api\/v1\/admin\/riders\/([^/]+)\/business-receipt-email$/.exec(p);
+    if (workEmail && method === "GET" && state.workEmails) {
+      const answer = state.workEmails[decodeURIComponent(workEmail[1]!)];
+      if (typeof answer === "number") return json(route, answer, { code: answer === 403 ? "forbidden" : answer === 404 ? "not_found" : "internal", message: "No.", requestId: `r-${answer}w`, retryable: false });
+      if (answer) return json(route, 200, answer);
+      return json(route, 404, { code: "not_found", message: "No such rider.", requestId: "r-404w", retryable: false, reason: "rider_not_found" });
     }
     return json(route, 404, { code: "not_found", message: `No route ${method} ${p}`, requestId: "r-404", retryable: false });
   });
