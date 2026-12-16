@@ -167,14 +167,38 @@ test("without drivers.activate the red line shows but no add button", async ({ p
   await expect(line.getByRole("button", { name: "Add licence number" })).toHaveCount(0);
 });
 
-test("checks call fails (503): Approve of the licence document stays blocked with the error line", async ({ page }) => {
-  await numbersServer(page, { checksFail: true });
+test("checks call fails (503): Approve of the licence document stays blocked with the error line; Reject still works", async ({ page }) => {
+  const { sent } = await numbersServer(page, { checksFail: true });
   await signIn(page);
   await page.goto("/drivers/D1000?tab=documents");
   await page.locator('tr[data-document-type="taxi_traffic_permit"]').getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(page.getByTestId("numbers-failed")).toContainText("The number to check could not be read.");
+  await expect(page.getByTestId("numbers-failed")).toHaveText("The number to check could not be read. Try again before approving.");
   await page.getByTestId("expires-at").fill("30/06/2031");
   await expect(page.getByRole("button", { name: "Approve", exact: true }).last()).toBeDisabled();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.locator('tr[data-document-type="taxi_traffic_permit"]').getByRole("button", { name: "Reject", exact: true }).click();
+  await expect(page.getByTestId("numbers-failed")).toHaveCount(0);
+  await page.getByLabel("Note (required)").fill("Unreadable");
+  await page.getByRole("button", { name: "Reject", exact: true }).last().click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCP/review", body: { decision: "rejected", note: "Unreadable" } });
+});
+
+test("re-upload of the permit when the company already has a number: prefilled; cleared = Approve disabled", async ({ page }) => {
+  const { sent, checks } = await numbersServer(page);
+  checks.driver[0] = { ...checks.driver[0]!, state: "confirmed", value: "TT 123-4567" };
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="taxi_traffic_permit"]').getByRole("button", { name: "Approve", exact: true }).click();
+  const field = page.getByTestId("licence-number-approve");
+  await expect(field).toHaveValue("TT 123-4567");
+  await page.getByTestId("expires-at").fill("30/06/2031");
+  const approve = page.getByRole("button", { name: "Approve", exact: true }).last();
+  await shot(page, "p1d-permit-prefilled");
+  await field.fill("");
+  await expect(approve).toBeDisabled();
+  await field.fill("TT 123-4567");
+  await approve.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCP/review", body: { decision: "approved", expiresAt: "2031-06-30T00:00:00.000Z", licenceNumber: "TT 123-4567" } });
 });
 
 test("older server (404 operation_not_enabled): today's dialog and today's body", async ({ page }) => {
