@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { tr } from "../i18n";
 import { SignInLanguageGlobe } from "../i18n/SignInLanguageGlobe";
 import { useLiveSession } from "./LiveSessionContext";
+import { TotpEnrolFlow } from "./LiveTwoFactor";
+import { codeOf, enrolStartOf } from "./twoFactor";
+import type { AdminSession } from "./types";
 
 /**
  * The live sign-in (contract §9): e-mail and password through the server; no code field, no demo agent picker.
@@ -12,6 +15,36 @@ export function LiveLoginPage() {
   const live = useLiveSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // v0.18.226 (contract.json#adminTwoFactor): the second step after a right password, and the forced set-up.
+  const [code, setCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
+  const enrolled = useRef<AdminSession | null>(null);
+  const step = live.twoStep;
+
+  if (step?.kind === "enrol") {
+    return (
+      <main className="login-screen">
+        <div className="login-card">
+          <p className="crumb">Movera Admin</p>
+          <p>{tr("Two-step sign-in is required for every admin. Set it up now to continue.")}</p>
+          <TotpEnrolFlow
+            start={async () => enrolStartOf(await live.client.enrolStartWithToken(step.token))}
+            confirm={async (first) => {
+              const done = await live.client.enrolConfirmWithToken(step.token, first);
+              enrolled.current = done.session;
+              return done.recoveryCodes;
+            }}
+            onDone={() => {
+              const session = enrolled.current;
+              live.cancelTwoStep();
+              if (session) live.client.adoptSession(session);
+            }}
+            onCancel={() => live.cancelTwoStep()}
+          />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="login-screen">
@@ -20,6 +53,12 @@ export function LiveLoginPage() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!email.trim() || !password) return;
+          if (step?.kind === "code") {
+            const second = useRecovery ? (code.trim().length >= 10 ? { recoveryCode: code.trim() } : null) : codeOf(code) ? { totpCode: codeOf(code)! } : null;
+            if (!second) return;
+            void live.signIn(email, password, second).then((me) => me && setCode(""));
+            return;
+          }
           void live.signIn(email, password);
         }}
       >
@@ -42,6 +81,17 @@ export function LiveLoginPage() {
           {tr("Password")}
           <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
         </label>
+        {step?.kind === "code" ? (
+          <>
+            <label>
+              {useRecovery ? tr("Recovery code") : tr("6-digit code from the app")}
+              <input data-testid="totp-code" value={code} onChange={(event) => setCode(event.target.value)} inputMode={useRecovery ? "text" : "numeric"} autoComplete="one-time-code" maxLength={useRecovery ? 20 : 7} autoFocus required />
+            </label>
+            <button type="button" className="dash-btn small ghost" data-command="admin.server.signInRecovery" onClick={() => { setUseRecovery(!useRecovery); setCode(""); }}>
+              {useRecovery ? tr("Use the code from the app") : tr("Use a recovery code instead")}
+            </button>
+          </>
+        ) : null}
         {live.error ? <p className="state-line" role="alert">{live.error}</p> : null}
         <button className="primary-btn" type="submit" data-command="admin.server.signIn" disabled={live.busy}>
           {live.busy ? tr("Signing in.") : tr("Sign in")}

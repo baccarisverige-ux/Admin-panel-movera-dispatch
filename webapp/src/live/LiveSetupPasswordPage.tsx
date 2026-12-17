@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { tr } from "../i18n";
 import { SignInLanguageGlobe } from "../i18n/SignInLanguageGlobe";
 import { errorText } from "./format";
 import { useLiveSession } from "./LiveSessionContext";
+import { TotpEnrolFlow } from "./LiveTwoFactor";
+import { enrolStartOf, enrolTokenOf } from "./twoFactor";
+import type { AdminSession } from "./types";
 
 /** The token from the setup link's fragment (#token=…): a fragment never reaches a web server's logs. */
 export function setupTokenFrom(hash: string): string | null {
@@ -24,6 +27,8 @@ export function LiveSetupPasswordPage() {
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [enrolToken, setEnrolToken] = useState<string | null>(null);
+  const enrolled = useRef<AdminSession | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -37,6 +42,26 @@ export function LiveSetupPasswordPage() {
   }, [live.client, token]);
 
   return (
+    enrolToken ? (
+      <main className="login-screen">
+        <div className="login-card">
+          <p className="crumb">Movera Admin</p>
+          <p>{tr("Two-step sign-in is required for every admin. Set it up now to continue.")}</p>
+          <TotpEnrolFlow
+            start={async () => enrolStartOf(await live.client.enrolStartWithToken(enrolToken))}
+            confirm={async (first) => {
+              const done = await live.client.enrolConfirmWithToken(enrolToken, first);
+              enrolled.current = done.session;
+              return done.recoveryCodes;
+            }}
+            onDone={() => {
+              if (enrolled.current) live.client.adoptSession(enrolled.current);
+              navigate("/", { replace: true });
+            }}
+          />
+        </div>
+      </main>
+    ) : (
     <main className="login-screen">
       <form
         className="login-card"
@@ -55,7 +80,15 @@ export function LiveSetupPasswordPage() {
               navigate("/", { replace: true });
             },
             (caught: unknown) => {
-              setError(errorText(caught));
+              // v0.18.226 (adminTwoFactor.newAdmin): the password is saved; two-step sign-in is required, so the
+              // set-up comes before any session (the enrol token stays in memory only).
+              const enrol = enrolTokenOf(caught);
+              if (enrol) {
+                window.history.replaceState(null, "", window.location.pathname);
+                setEnrolToken(enrol);
+              } else {
+                setError(errorText(caught));
+              }
               setBusy(false);
             },
           );
@@ -89,5 +122,6 @@ export function LiveSetupPasswordPage() {
         )}
       </form>
     </main>
+    )
   );
 }

@@ -350,6 +350,14 @@ const RAW_COMMANDS: CommandSpec[] = [
   // v0.18.226 (contract.json#payoutHold.bankChange): release a bank change pause early; the pause hours (the panel asks the reason).
   { id: "admin.server.bankHoldRelease", label: "Release a bank change pause early", reason: false, permission: "finance.edit" },
   { id: "admin.server.bankHoldSetting", label: "Change the pause after a bank change", reason: false, permission: "settings.publish" },
+  // v0.18.226 (contract.json#adminTwoFactor): two-step sign-in. The server decides who may (super admin for the switch
+  // and the reset, with his own fresh code; the panel asks the reason itself).
+  { id: "admin.server.signInRecovery", label: "Sign in with a recovery code", reason: false, permission: "overview.read" },
+  { id: "admin.server.totpEnrolStart", label: "Start setting up two-step sign-in", reason: false, permission: "overview.read" },
+  { id: "admin.server.totpEnrolConfirm", label: "Confirm two-step sign-in", reason: false, permission: "overview.read" },
+  { id: "admin.server.totpCodesSaved", label: "Recovery codes saved", reason: false, permission: "overview.read" },
+  { id: "admin.server.twoFactorRequired", label: "Require two-step sign-in for every admin", reason: false, permission: "team.edit" },
+  { id: "admin.server.totpReset", label: "Reset two-step sign-in", reason: false, permission: "team.edit" },
   { id: "admin.rider.refund", label: "Refund rider", reason: true, permission: "payments.refund" },
   { id: "admin.rider.refundDecide", label: "Approve or reject refund", reason: true, permission: "approval.decide" },
   { id: "admin.rider.activate", label: "Activate rider", reason: true, permission: "riders.block" },

@@ -205,6 +205,13 @@ function Authed() {
   const scopeDenied = Boolean(agent && scope && !canUseZone(agent, scope));
   return (
     <Shell page={page} forceNoAccess={scopeDenied}>
+      {/* v0.18.226 (adminTwoFactor.recovery): after a sign-in with a recovery code, how many are left (once). */}
+      {live?.recoveryCodesLeft != null ? (
+        <p className="state-line" role="status" data-testid="recovery-codes-left">
+          {tr("You signed in with a recovery code. Recovery codes left: {0}.", [String(live.recoveryCodesLeft)])}{" "}
+          <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" onClick={live.clearRecoveryCodesLeft}>{tr("OK")}</button>
+        </p>
+      ) : null}
       <Routes>
         <Route index element={<Screen id="dashboard" />} />
         <Route path="reports" element={<Screen id="reports" />} />
