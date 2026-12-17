@@ -25,6 +25,7 @@ import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
 import { bankHoldWarning } from "./bankHold";
 import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
+import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -133,8 +134,8 @@ export function LivePayouts() {
     setBusy(true);
     setError(null);
     try {
-      await action();
-      setNotice(done);
+      const result = await action();
+      setNotice(heldNoticeOf(result) ?? done); // v0.18.226 P1 step 4: a held refund says so, never the done text
       refresh();
     } catch (failure) {
       setError(failure);
@@ -302,7 +303,7 @@ export function LivePayouts() {
           <ul className="pm-list">
             {(refunds.data?.items ?? []).map((item) => (
               // Fable security C1: a card refund (destination card) says Back to card and has no Mark as paid.
-              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(() => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, {}), tr("Refund marked as paid."))} />
+              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(async () => heldMark(await client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, {})), tr("Refund marked as paid."))} selfApprove={<SelfApproveCode doneText={tr("Refund marked as paid.")} send={(secondFactor) => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { secondFactor })} />} />
             ))}
           </ul>
         )}

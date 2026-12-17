@@ -10,6 +10,7 @@ import { currentLanguage, tr, type MessageKey } from "../i18n/index.ts";
 import { DOCUMENT_TYPES, ONBOARDING_COUNTRIES, REQUIRED_DOCUMENTS } from "./onboardingContract.ts";
 import { STEPS_CONTRACT, type StepProblemCode } from "../pricing/commissionSteps.ts";
 import type { AdminMe, DocumentStatus, DocumentSummary, Driver, Vehicle } from "./types.ts";
+import { approvalErrorText } from "./secondApproval.ts"; // v0.18.226 P1 step 4 (adminApproval)
 
 /** "Anna Berg", or the first name alone; the id when the server sent no name. */
 export function fullName(first: string | undefined, last: string | undefined, fallback = ""): string {
@@ -182,6 +183,8 @@ export function errorText(error: unknown): string {
   if (!(error instanceof ApiError)) return error instanceof Error && error.message ? error.message : tr("Something failed.");
   // v0.18.5 (G1-B2): e.g. Content › Legal of a country with none of the admin's zones, or a trip of another zone.
   if (error.status === 403 && error.reason === "zone_out_of_scope") return tr("This is outside your zones.");
+  // v0.18.226 P1 step 4 (contract.json#adminApproval.errorTexts): over the limit says what to do, never "Your role…".
+  const approval = approvalErrorText(error); if (approval) return approval;
   if (error.status === 403) return tr("Your role cannot do that.");
   if (error.status === 401) return tr("Sign in again.");
   if (error.status === 409 && error.code === "version_mismatch") return tr("Someone else changed this record. It was reloaded; check it and try again.");

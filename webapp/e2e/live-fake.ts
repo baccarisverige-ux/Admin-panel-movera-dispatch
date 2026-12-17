@@ -590,6 +590,8 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
     }
     if (p === "/api/v1/admin/kpis") return json(route, 200, { days: inZones(kpiDays(url.searchParams.get("fromDate") ?? "2026-10-27", url.searchParams.get("toDate") ?? "2026-10-27"), zoneField), generatedAt: "2026-10-27T10:00:00Z" });
     if (p === "/api/v1/admin/dispatch/stream") return json(route, 200, { items: [], nextCursor: null });
+    // v0.18.226 P1 step 4 (contract.json#adminApproval): the second approver setting (no row = defaults, ON).
+    if (p === "/api/v1/admin/payments/second-approval" && route.request().method() === "GET") return json(route, 200, { on: true, maxMinor: { SEK: 200000, EUR: 18000 }, defaults: { on: true, maxMinor: { SEK: 200000, EUR: 18000 } } });
     if (p === "/api/v1/admin/refunds/payouts") return json(route, 200, { items: state.refundPayouts, nextCursor: null });
     const paid = /^\/api\/v1\/admin\/refunds\/([^/]+)\/paid$/.exec(p);
     if (paid) {

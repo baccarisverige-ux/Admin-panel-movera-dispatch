@@ -98,3 +98,10 @@ export const ACTION_LABEL: Record<string, string> = {
   "refund.paid": "Refund paid by hand",
   "rider.fee_stripe_refund": "Fee card refund",
 };
+
+/** A refund answer for screens that only show a fixed done text: the waiting text when it is held, else the done text. */
+export const refundAnswerText = (answer: unknown, doneText: string) => (pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : doneText);
+/** For runners that show a fixed done text (LivePayouts.run): a held answer carries its own text. */
+export type HeldNotice = { heldNotice: string };
+export const heldMark = (answer: unknown): unknown => (pendingOf(answer) ? ({ heldNotice: tr("Over the limit: waiting for a second admin.") } satisfies HeldNotice) : answer);
+export const heldNoticeOf = (result: unknown): string | null => (result && typeof result === "object" && typeof (result as HeldNotice).heldNotice === "string" ? (result as HeldNotice).heldNotice : null);

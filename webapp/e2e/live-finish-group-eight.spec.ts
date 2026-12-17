@@ -131,7 +131,8 @@ test("payments on live: no demo ledger; failed, disputes and card money are the 
   // BQ-V45 (owner rule 1, admin-fake-by-group.md:30 Q2): no "Not connected yet" line and no voucher tools on live Payments.
   await expect(page.getByTestId("live-payments-card")).not.toContainText("Not connected yet");
   await page.getByRole("tab", { name: "Rules" }).click();
-  await expect(page.getByTestId("live-payments-rules")).toContainText("One admin is enough");
+  // v0.18.226 P1 step 4 (contract.json#adminApproval): the old "One admin is enough" line is now the second approver card.
+  await expect(page.getByTestId("second-approval-state")).toContainText("ON");
   await expect(page.getByTestId("live-payments-rules")).not.toContainText("Not connected yet");
   await page.getByRole("tab", { name: "Methods and tools" }).click();
   await expect(page.getByTestId("live-payments-tools")).toContainText("Settings › Payment methods");

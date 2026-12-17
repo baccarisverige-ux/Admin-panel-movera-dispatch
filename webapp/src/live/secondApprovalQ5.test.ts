@@ -54,3 +54,57 @@ test("Q5: errors in en / sv / fr; the contract's texts match; mounted on Payment
   assert.match(CONTRACT.adminApproval.failClosed, /held at every amount/);
   for (const id of ["admin.server.secondApprovalSave", "admin.server.approvalApprove", "admin.server.approvalReject", "admin.server.selfApprove"]) assert.ok(COMMANDS.some((c) => c.id === id), id);
 });
+
+/** A7 (v0.18.226 P1 step 4): the palette commands, the fee refund and the payouts runner never say done for a 202. */
+const heldClient = (answer: unknown) => {
+  const posts: Array<{ path: string; body: unknown }> = [];
+  const trip = { tripId: "trp_1", version: 7, status: "completed", fare: { amountMinor: 250_000, currency: "SEK" }, zoneId: "SE-STO" };
+  const client = {
+    baseUrl: "https://api.example.test",
+    state: () => ({ accessToken: "a" }),
+    admin: () => ({ adminId: "adm_1" }),
+    subscribe: () => () => undefined,
+    json: async () => trip,
+    post: async (path: string, body: unknown) => { posts.push({ path, body }); return answer; },
+    put: async () => ({}),
+    del: async () => ({}),
+  } as unknown as LiveClient;
+  return { client, posts };
+};
+const HELD = { status: "pending_approval", approvalId: "apr_1" };
+
+test("A7: palette refund and mark-paid answer pending_approval on a 202, done otherwise", async () => {
+  const { createLiveAdminApi } = await import("./liveAdminApi.ts");
+  for (const [action, doneText] of [["admin.trip.refund", "Refunded."], ["admin.refund.markPaid", "Marked as paid."]] as const) {
+    const held = await createLiveAdminApi(heldClient(HELD).client).command({ before: "", after: "", action, targetId: "trp_1", reason: "Long way" });
+    assert.equal(held.status, "pending_approval", action);
+    assert.equal(held.message, "Waiting for a second admin to approve.");
+    const made = await createLiveAdminApi(heldClient({ refundId: "RF1", status: "done" }).client).command({ before: "", after: "", action, targetId: "trp_1", reason: "Long way" });
+    assert.equal(made.status, "committed", action);
+    assert.equal(made.message, doneText);
+  }
+});
+
+test("A7: fee refund — 202 gives the waiting text, not the done text; secondFactor is sent only when given", async () => {
+  const { refundFeePayment } = await import("./stripeFeePayments.ts");
+  const done = "Refund sent. The money goes back to the card.";
+  const held = heldClient(HELD);
+  assert.equal(sa.refundAnswerText(await refundFeePayment(held.client, "rd_1", "trp_1", "twice"), done), "Over the limit: waiting for a second admin.");
+  assert.deepEqual(held.posts[0]!.body, { reason: "twice" });
+  const made = heldClient({ refunded: true });
+  assert.equal(sa.refundAnswerText(await refundFeePayment(made.client, "rd_1", "trp_1", "twice", { totpCode: "123456" }), done), done);
+  assert.deepEqual(made.posts[0]!.body, { reason: "twice", secondFactor: { totpCode: "123456" } });
+});
+
+test("A7: payouts runner — a held answer carries its own notice; a done answer none", () => {
+  assert.equal(sa.heldNoticeOf(sa.heldMark(HELD)), "Over the limit: waiting for a second admin.");
+  assert.equal(sa.heldNoticeOf(sa.heldMark({ refundId: "RF9", payoutStatus: "paid" })), null);
+  assert.equal(sa.heldNoticeOf(undefined), null);
+});
+
+test("A7: a 403 second_factor_required / totp_not_enrolled reads as what to do, never 'Your role cannot do that.'", async () => {
+  const { errorText } = await import("./format.ts");
+  assert.equal(errorText(new ApiError(403, "x", { code: "forbidden", reason: "second_factor_required" })), "This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
+  assert.equal(errorText(new ApiError(403, "x", { code: "forbidden", reason: "totp_not_enrolled" })), "Set up two-step sign-in to approve amounts over the limit.");
+  assert.equal(errorText(new ApiError(403, "x", { code: "forbidden" })), "Your role cannot do that.");
+});

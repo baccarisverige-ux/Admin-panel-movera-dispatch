@@ -60,10 +60,11 @@ export async function loadFeePayments(client: LiveClient, riderId: string): Prom
   return feePaymentsOf(await client.json(`/admin/riders/${encodeURIComponent(riderId)}/fee-payments`));
 }
 
-export async function refundFeePayment(client: LiveClient, riderId: string, tripId: string, reason: string): Promise<unknown> {
+/** v0.18.226 P1 step 4: over the maximum the answer is 202 pending_approval (see secondApproval.pendingOf); secondFactor = self-approval. */
+export async function refundFeePayment(client: LiveClient, riderId: string, tripId: string, reason: string, secondFactor?: { totpCode: string } | { recoveryCode: string }): Promise<unknown> {
   const why = reason.trim();
   if (!why) throw new Error(tr("Write a reason."));
-  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300) });
+  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300), ...(secondFactor ? { secondFactor } : {}) });
 }
 
 /**

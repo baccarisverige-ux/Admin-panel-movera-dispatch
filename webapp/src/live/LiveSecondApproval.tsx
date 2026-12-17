@@ -4,7 +4,9 @@ import { UsersRound } from "lucide-react";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney, shortDateTime } from "./format";
-import { ACTION_LABEL, approvalErrorText, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
+import { ACTION_LABEL, approvalErrorText, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
+import { loadTotpState } from "./twoFactor";
+import { ErrorLine } from "./ui";
 
 /**
  * v0.18.226 (contract.json#adminApproval): Payments › Rules — the second approver for refunds (setting: super admin,
@@ -25,7 +27,9 @@ export function LiveSecondApproval() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const inFlight = useRef(false);
-  if (!session || !read.data) return null;
+  if (!session) return null;
+  if (read.error) return <ErrorLine error={read.error} onRetry={() => void read.refetch()} />; // never a silent empty card
+  if (!read.data) return <p className="state-line">{tr("Loading.")}</p>;
   const s = read.data;
   const current = draft ?? { on: s.on, max: Object.fromEntries(CURRENCIES.map((c) => [c, s.maxMinor[c] ? toMajor(s.maxMinor[c]!, c) : ""])) };
   const save = async () => {
@@ -143,5 +147,53 @@ export function LiveApprovalsQueue() {
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
     </section>
+  );
+}
+
+/**
+ * v0.18.226 adminApproval.selfApproval: next to a refund button — the ONLY admin approves an amount over the limit with
+ * his own fresh code; `send(secondFactor)` repeats the same refund once with it. Shown only while the switch is ON and
+ * the admin has two-step sign-in (the server still decides: with another approver the request waits).
+ */
+export function SelfApproveCode({ send, doneText, disabled = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }) => Promise<unknown>; doneText: string; disabled?: boolean }) {
+  const session = useLiveSessionMaybe();
+  const queries = useQueryClient();
+  const setting = useQuery({ queryKey: ["live", "second-approval"], enabled: Boolean(session), queryFn: () => loadApprovalSetting(session!.client) });
+  const mine = useQuery({ queryKey: ["live", "totp-state"], enabled: Boolean(session), queryFn: () => loadTotpState(session!.client) });
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  if (!session || setting.data?.on !== true || mine.data?.enrolled !== true) return null;
+  const go = async () => {
+    const raw = code.trim();
+    const proof = /^[0-9]{6}$/.test(raw) ? { totpCode: raw } : raw.replace(/[^A-Za-z0-9]/g, "").length === 10 ? { recoveryCode: raw } : null;
+    if (!proof || busy) return;
+    setBusy(true);
+    try {
+      const answer = await send(proof);
+      setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : doneText);
+      void queries.invalidateQueries({ queryKey: ["live"] }); // the trip / list shows the new money (and version)
+      void queries.invalidateQueries({ queryKey: ["records"] });
+      setCode("");
+      setOpen(false);
+    } catch (error) {
+      setNotice(errText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span data-testid="self-approve">
+      {open ? (
+        <>
+          <label className="field"><span>{tr("Your two-step code (only admin)")}</span><input aria-label={tr("Your two-step code (only admin)")} autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} /></label>
+          <button type="button" className="dash-btn small" data-command="admin.server.selfApprove" disabled={busy || disabled || code.trim().length < 6} onClick={() => void go()}>{tr("Approve it myself")}</button>
+        </>
+      ) : (
+        <button type="button" className="dash-btn small ghost" data-command="admin.server.selfApprove" disabled={disabled} onClick={() => setOpen(true)}>{tr("Approve it myself")}</button>
+      )}
+      {notice ? <span role="status"> {notice}</span> : null}
+    </span>
   );
 }

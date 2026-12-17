@@ -9,6 +9,7 @@ import { liveMoney, parseMinor } from "./format";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { refundMadeNote } from "./refundDestination";
 import type { Refund, Trip } from "./types";
+import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 
 const TERMINAL = ["completed", "cancelled_by_rider", "cancelled_by_driver", "cancelled_by_admin", "cancelled_by_system", "no_show", "expired", "failed"];
 
@@ -37,9 +38,11 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   const queryClient = useQueryClient();
   const trip = useQuery({ queryKey: ["live", "trip", tripId], queryFn: () => client.json<Trip>(`/admin/trips/${encodeURIComponent(tripId)}`), enabled: open });
   const [notice, setNotice] = useState<string | null>(null);
+  const [held, setHeld] = useState<{ amountMinor: number; reason: string } | null>(null); // v0.18.226 P1 step 4: a held refund
   return (
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
+      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => client.post(`/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, secondFactor })} /> : null}
       {trip.data ? (
         <RefundForm
           open={open}
@@ -49,9 +52,11 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
             const current = trip.data!;
             try {
               const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason });
-              // v0.7.2 (contract.json#auth.admin.oneAdmin): never waits for a second admin.
+              // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum it waits for a second admin (202).
               // Fable security C1: an answer with destination card says Back to card.
-              setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null));
+              setHeld(pendingOf(answer) ? { amountMinor, reason } : null);
+              if (pendingOf(answer)) setNotice(tr("Over the limit: waiting for a second admin.")); // v0.18.226 P1 step 4: held, nothing moved
+              else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null));
             } catch (error) {
               if (isVersionMismatch(error)) setNotice(tr("Someone else changed this record. It was reloaded; check it and try again."));
               throw error;

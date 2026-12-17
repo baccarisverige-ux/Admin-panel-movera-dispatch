@@ -648,9 +648,10 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     }
     if (input.action === "admin.trip.refund") {
       const trip = trips.get(input.targetId) ?? (await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`));
-      // v0.7.2 (contract.json#auth.admin.oneAdmin): one admin is enough; the refund is made at once.
-      await client.post(`/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason });
-      return done("Refunded.");
+      // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum the refund waits for a second admin (202):
+      // "pending_approval", never "Refunded."; the only admin approves it on the trip page with their own code.
+      const answer = await client.post(`/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason });
+      return isPendingApproval(answer) ? done("Waiting for a second admin to approve.", "pending_approval") : done("Refunded.");
     }
     if (input.action === "admin.trip.waiveFee") {
       // v0.18.7 (G5 Q2/Q3): an owed cancel or no-show fee is waived on the trip (POST /admin/trips/{tripId}/adjust
@@ -867,8 +868,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       return done(decision === "approve" ? "Approved." : "Rejected.");
     }
     if (input.action === "admin.refund.markPaid") {
-      await client.post(`/admin/refunds/${encodeURIComponent(input.targetId)}/paid`, input.reason ? { note: input.reason } : {});
-      return done("Marked as paid.");
+      // v0.18.226 P1 step 4 (contract.json#adminApproval): a held answer is "pending_approval", never "Marked as paid.".
+      const answer = await client.post(`/admin/refunds/${encodeURIComponent(input.targetId)}/paid`, input.reason ? { note: input.reason } : {});
+      return isPendingApproval(answer) ? done("Waiting for a second admin to approve.", "pending_approval") : done("Marked as paid.");
     }
     if (input.action === "admin.studio.publish" || input.action === "admin.studio.rollback") {
       // Content (contract v0.10.0 §19): one admin publishes to the zones chosen at the top; rollback per zone.
