@@ -88,3 +88,13 @@ test("live mode: every status line and the server's alert sentences are translat
     assert.ok(sv && sv !== key && fr && fr !== key, key);
   }
 });
+
+test("Fable step 7 G1: bad_webhook_secret tells the admin the allowed form (one or two whsec_ secrets), in sv and fr too", async () => {
+  const { STRIPE_OFF_TEXT } = await import("./stripeFeePayments.ts");
+  const text = STRIPE_OFF_TEXT.bad_webhook_secret;
+  assert.match(text, /one secret, or two \(new, old\) separated by a comma, each starting with whsec_/);
+  const { sv } = await import("../i18n/sv.ts");
+  const { fr } = await import("../i18n/fr.ts");
+  assert.match(sv[text as keyof typeof sv], /två \(ny, gammal\)/);
+  assert.match(fr[text as keyof typeof fr], /deux \(nouveau, ancien\)/);
+});
