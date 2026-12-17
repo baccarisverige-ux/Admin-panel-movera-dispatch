@@ -15629,9 +15629,9 @@
         "en": "Your rides are sold by your fleet. These details come from your fleet."
       },
       "askMovera": {
-        "sv": "Kontakta Movera för att ändra namn, organisationsnummer eller adress.",
-        "fr": "Contactez Movera pour modifier le nom, le numéro ou l'adresse.",
-        "en": "Contact Movera to change the name, number or address."
+        "sv": "Kontakta Movera för att ändra företagsuppgifterna.",
+        "fr": "Contactez Movera pour modifier les informations de l'entreprise.",
+        "en": "Contact Movera to change the company details."
       },
       "reasons": {
         "invalid_vat_number": {
