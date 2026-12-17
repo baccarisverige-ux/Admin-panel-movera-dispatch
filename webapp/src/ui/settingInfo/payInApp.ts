@@ -13,7 +13,7 @@ export const PAY_IN_APP_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Off: riders do not see the method. On: riders can choose it; the driver collects nothing in the car.",
   ),
   "settings.payInApp.approveWait": t(
-    "How long a rider has to approve a higher price in the Klarna or Revolut app after a route change. Not approved in time: the ride is paid with the rider's saved card.",
+    "How long a rider has to approve a higher price in the Klarna or Revolut app after a route change. Not approved in time: the rider's saved card pays. No saved card: the route is not changed.",
     "Riders paying with Klarna or Revolut Pay in the country chosen in the top bar (its Standard country rules, appPaymentMethods.approveWaitSeconds).",
     "Seconds, a whole number from 30 to 600 (10 minutes).",
     "120 seconds (2 minutes).",

@@ -15570,6 +15570,41 @@
     },
     "rule0": "Order: contract -> server (migration 0195, the four routes, the hook function, erasure) -> admin (read-only row) -> driver (not affected) -> rider (Receipts section; mounted on the Payments tab / Payment sheet in D-2)."
   },
+  "riderPaymentDefaults": {
+    "since": "0.18.227",
+    "note": "v0.18.227 (P2b payment screens D-1 foundations, Fable P2 ruling 2026-12-16, Rules plan/PAYMENT-3-BUILDERS-2026-12-16.md row P2b): the rider's default payment method PER RIDE PROFILE (personal | business; cardPayments.businessProfile), so a business ride can default to another method than a personal one. Server migration 0196 (rider_payment_defaults, one row per rider and profile). Additive; X-Api-Version stays 0.5. The old single default POST /payment-methods/default is unchanged and does not write these rows. Rider app and admin only; the driver app is not affected.",
+    "read": "GET /rider/payment-defaults (rider): 200 { personal: { method, paymentMethodId, updatedAt } | null, business: { method, paymentMethodId, updatedAt } | null }; null until the rider (or the app's fallback) sets one. paymentMethodId is the saved card (GET /rider/cards) for method card, else null. An older server answers 404: the app keeps today's single default with no error.",
+    "write": "PUT /rider/payment-defaults?zoneId= (rider; zoneId optional as GET /rider/config, else the server's default zone) { profile: personal | business, method, paymentMethodId? }: 200 the same answer as the read. paymentMethodId is required for method card and refused for every other method (400 invalid_request). The method must be one the zone offers the rider now, checked exactly as a booking (finish.paymentMethods.booking): 400 payment_method_off, payment_method_coming_soon or payment_method_not_available (also for wallet: the wallet is the wallet-first switch, never a default); Pay in car (cash) is always there. A card must be an ACTIVE saved card of THIS rider (not removed, not expired: valid through the end of its expiry month, UTC); anything else is 400 invalid_request reason card_not_found, the same answer for another rider's card and a card that never existed (never a leak). One profile's write never changes the other.",
+    "fallback": "The default is the rider's, for every zone. The apps check it before using it. When it cannot be used here now, the app falls back to Apple Pay (iOS) or Google Pay (Android) when the zone offers it, else Pay in car, for this screen. The fallback is written back with PUT ONLY when the stored default is a card that a saved-card list that was really read says is removed or expired. The app NEVER writes back for a method that is off or coming soon in the current zone (it may be on in another zone or country), when the zone's config could not be read (offer unknown), when the saved cards could not be read, for Apple Pay read on an Android phone or Google Pay read on an iPhone (that falls back for this phone only; the other phone keeps it), or for today's single default (no profile default yet). A failed write-back is no error. An older server (404) or a server that cannot be reached: today's single default, never an error; Pay in car always stays selectable.",
+    "admin": "GET /admin/riders/{riderId}/payment-defaults (riders.read; zone scope): 200 { riderId, personal: method | null, business: method | null } (methods only, no card id). Refusals: 404 not_found reason rider_not_found; 403 forbidden reason zone_out_of_scope. The admin rider page shows one read-only row under Work e-mail: 'Default payment: Personal <method> · Business <method>' (texts.admin, method names as the admin's payment-method labels); the row is hidden when the route is missing (older server), forbidden or fails.",
+    "erasure": "Account erasure deletes the rider's rows.",
+    "savedCards": "The rider app reads saved cards through its existing saved-cards store, backed by GET /rider/cards and DELETE /rider/cards/{paymentMethodId} (cardPayments) when the zone offers card; card off: no card rows and no error; server unreachable: no card rows, Pay in car still selectable. Adding a card comes in step D-3. Removing a card deletes only a card of the most recent successful GET /rider/cards that the rider removed, one per call; while no read has succeeded or the last read failed, the app deletes nothing and says it could not remove the card.",
+    "texts": {
+      "admin": {
+        "defaultPayment": {
+          "en": "Default payment",
+          "fr": "Paiement par défaut",
+          "sv": "Standardbetalning"
+        },
+        "personal": {
+          "en": "Personal",
+          "fr": "Personnel",
+          "sv": "Privat"
+        },
+        "business": {
+          "en": "Business",
+          "fr": "Professionnel",
+          "sv": "Företag"
+        },
+        "none": {
+          "en": "None",
+          "fr": "Aucun",
+          "sv": "Ingen"
+        }
+      }
+    },
+    "rule0": "Order: contract -> server (migration 0196, GET / PUT, admin read, erasure) -> admin (read-only row) -> driver (not affected) -> rider (per-profile default behind one interface, fallback + write-back, saved cards from the server; no visible change in this step)."
+  },
   "appPaymentMethods": {
     "since": "0.18.229",
     "note": "P2 step K (owner order 2026-12-16; Fable K0 ruling): Klarna, Revolut Pay and Link as payment methods. Each has its own country switch (default OFF) AND a server readiness value (all false in this version), so nothing a rider can reach changes until a later server release marks a method ready after a recorded Stripe test-mode run. The hold flow (redirect / app switch, capture, renewal) is a later step; this version defines the methods, the switches, the served rule, the viewer rule, the refusals and the driver texts.",

@@ -113,3 +113,15 @@ test("the 'i' texts of the section exist; the panel is on Settings and saves the
   assert.match(panel, /savePublish\(live\.client, "country_rules", standardKey\(country\), read, withAppPaymentMethods\(read\.document as Doc, change\)\)/);
   assert.match(readFileSync(new URL("../pages/ConfigPage.tsx", import.meta.url), "utf8"), /<AppPaymentMethodsPanel editable=/);
 });
+
+test("owner Q1 (2026-12-16): every text about the wait says both halves: the saved card pays; no saved card, the route is not changed", () => {
+  const panel = readFileSync(new URL("./AppPaymentMethodsPanel.tsx", import.meta.url), "utf8");
+  const both = /Not approved in time: the rider's saved card pays\. No saved card: the route is not changed\./g;
+  assert.equal(panel.match(both)?.length, 3, "Klarna facts, Revolut Pay facts, the note under the wait field");
+  assert.match(SETTING_INFO["settings.payInApp.approveWait"]!.what, both);
+  assert.doesNotMatch(panel, /else the rider's saved card pays|the ride is paid with the rider's saved card/);
+  for (const key of Object.keys(enC95PayInTheApp).filter((k) => k.includes("saved card"))) {
+    assert.match(svC95PayInTheApp[key as keyof typeof enC95PayInTheApp], /Inget sparat kort: rutten ändras inte\./, key);
+    assert.match(frC95PayInTheApp[key as keyof typeof enC95PayInTheApp], /Pas de carte enregistrée : l’itinéraire ne change pas\./, key);
+  }
+});

@@ -24,8 +24,8 @@ const demoDocs = new Map<string, Doc>();
 
 /** The plain facts the admin confirms before a method goes on (contract.json#appPaymentMethods support and rideRules). */
 function factsOf(method: AppMethod): string {
-  if (method === "klarna") return tr("Klarna: the rider approves the payment in the Klarna app. The amount is held up to 28 days. Sweden (SEK) and France (EUR). Never for business rides. A higher price after a route change needs a new approval in Klarna, else the rider's saved card pays.");
-  if (method === "revolut_pay") return tr("Revolut Pay: the rider approves the payment in the Revolut app. France only (EUR). The amount is held up to 7 days, so booked rides at most 5 days ahead. A higher price after a route change needs a new approval in Revolut, else the rider's saved card pays.");
+  if (method === "klarna") return tr("Klarna: the rider approves the payment in the Klarna app. The amount is held up to 28 days. Sweden (SEK) and France (EUR). Never for business rides. A higher price after a route change needs a new approval in Klarna. Not approved in time: the rider's saved card pays. No saved card: the route is not changed.");
+  if (method === "revolut_pay") return tr("Revolut Pay: the rider approves the payment in the Revolut app. France only (EUR). The amount is held up to 7 days, so booked rides at most 5 days ahead. A higher price after a route change needs a new approval in Revolut. Not approved in time: the rider's saved card pays. No saved card: the route is not changed.");
   return tr("Link: the rider pays with the card saved in Stripe's Link, without another app. Sweden (SEK) and France (EUR). Its ride rules are set after the payment test.");
 }
 
@@ -162,7 +162,7 @@ export default function AppPaymentMethodsPanel({ editable }: { editable: boolean
               onChange={(event) => { setNotice(""); setFailure(""); setWait(event.target.value); }}
             />{" "}
             <span className="dx-calm" data-testid="pay-in-app-wait-minutes">{waitIssue === null ? `= ${waitAsMinutes(Number(wait))}` : null}</span>
-            <small className="dx-note">{tr("If a route change raises the price of a Klarna or Revolut Pay ride, the rider has this long to approve it in that app. Not approved in time: the ride is paid with the rider's saved card. Default 120 seconds (2 minutes); 30 seconds to 10 minutes. It can be set before the methods are ready.")}</small>
+            <small className="dx-note">{tr("If a route change raises the price of a Klarna or Revolut Pay ride, the rider has this long to approve it in that app. Not approved in time: the rider's saved card pays. No saved card: the route is not changed. Default 120 seconds (2 minutes); 30 seconds to 10 minutes. It can be set before the methods are ready.")}</small>
             {waitIssue !== null ? <p className="pl-warn" role="alert" data-testid="pay-in-app-wait-problem">{trx(waitIssue)}</p> : null}
             <div className="actions">
               <button
