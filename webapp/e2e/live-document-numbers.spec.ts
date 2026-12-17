@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { fakeTripServer, signIn } from "./live-fake";
 
@@ -12,6 +13,12 @@ const SHOTS = process.env.SHOTS;
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 };
+/** P1d-2: a dialog is saved as the dialog itself (a full-page shot cuts a long modal). */
+const shotDialog = async (page: Page, name: string) => {
+  if (!SHOTS) return;
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  await page.locator(".modal-card").last().screenshot({ path: `${SHOTS}/${name}.png` });
+};
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,OPTIONS", "access-control-expose-headers": "*" };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 type Sent = { method: string; path: string; body: Record<string, unknown> | null };
@@ -19,27 +26,38 @@ type Check = { documentId: string; documentType: string; documentStatus: string;
 const PERMISSIONS = ["overview.read", "drivers.read", "drivers.activate", "documents.approve", "vehicles.edit", "trips.read", "zones.read"];
 
 /** Bo (D1000) owns fleet F1 in Sweden; his company papers and the car V1's registration, with the number checks. */
-async function numbersServer(page: Page, options: { permitStatus?: string; permissions?: string[]; checksFail?: boolean; oldServer?: boolean } = {}) {
-  const state = await fakeTripServer(page, { admin: { permissions: options.permissions ?? PERMISSIONS } });
+async function numbersServer(page: Page, options: { permitStatus?: string; permissions?: string[]; checksFail?: boolean; oldServer?: boolean; country?: "SE" | "FR"; taxStatus?: string; vat?: "recorded" | "missing"; address?: "recorded" | "missing"; beforeP1d2?: boolean; language?: "en" | "sv" | "fr" } = {}) {
+  const state = await fakeTripServer(page, { admin: { permissions: options.permissions ?? PERMISSIONS, ...(options.language ? { language: options.language } : {}) } });
+  const country = options.country ?? "SE";
   const bo = state.drivers.find((item) => item.driverId === "D1000")!;
-  bo.country = "SE" as never;
+  bo.country = country as never;
   bo.documents = [
     { documentId: "DOC5", type: "terms", status: "approved" },
-    { documentId: "DOCP", type: "taxi_traffic_permit", status: options.permitStatus ?? "in_review", hasFile: true },
+    { documentId: "DOCP", type: country === "SE" ? "taxi_traffic_permit" : "vtc_register_certificate", status: options.permitStatus ?? "in_review", hasFile: true },
     { documentId: "DOCK", type: "company_registration", status: "in_review", hasFile: true },
+    ...(country === "SE" ? [{ documentId: "DOCT", type: "tax_settings", status: options.taxStatus ?? "in_review", hasFile: true }] : []),
   ] as typeof bo.documents;
+  // P1d-2: the company's stored address prefills the Kbis / registreringsbevis dialog (GET /admin/fleets/F1).
+  state.fleets[0] = { ...state.fleets[0]!, address: "Storgatan 1, 111 22 Stockholm" } as typeof state.fleets[0];
   const car = state.vehicles.find((item) => item.vehicleId === "V1")!;
   (car as { documents?: unknown }).documents = [{ documentId: "DOCR", type: "vehicle_registration", status: "in_review", hasFile: true }];
   const checks: { driver: Check[]; vehicle: Check[] } = {
     driver: [
-      { documentId: "DOCP", documentType: "taxi_traffic_permit", documentStatus: options.permitStatus ?? "in_review", field: "licenceNumber", state: "missing", fleetId: "F1" },
-      { documentId: "DOCK", documentType: "company_registration", documentStatus: "in_review", field: "orgNumber", state: "missing", value: "556611-2222", fleetId: "F1" },
+      { documentId: "DOCP", documentType: country === "SE" ? "taxi_traffic_permit" : "vtc_register_certificate", documentStatus: options.permitStatus ?? "in_review", field: "licenceNumber", state: "missing", fleetId: "F1" },
+      { documentId: "DOCK", documentType: "company_registration", documentStatus: "in_review", field: "orgNumber", state: "missing", value: country === "SE" ? "556611-2222" : "732 829 320", fleetId: "F1" },
+      // P1d-2 (contract.json#documentNumbers.fields): the address on every Kbis; the VAT answer on the FR Kbis / the SE F-skattsedel.
+      ...(options.beforeP1d2 ? [] : [
+        { documentId: "DOCK", documentType: "company_registration", documentStatus: "in_review", field: "address", state: options.address ?? "recorded", fleetId: "F1" },
+        country === "SE"
+          ? { documentId: "DOCT", documentType: "tax_settings", documentStatus: options.taxStatus ?? "in_review", field: "vat", state: options.vat ?? "missing", fleetId: "F1" }
+          : { documentId: "DOCK", documentType: "company_registration", documentStatus: "in_review", field: "vat", state: options.vat ?? "missing", fleetId: "F1" },
+      ]),
     ],
     vehicle: [{ documentId: "DOCR", documentType: "vehicle_registration", documentStatus: "in_review", field: "plate", state: "missing", value: "ABC 123", vehicleId: "V1", fleetId: "F1" }],
   };
   const sent: Sent[] = [];
   const answers: Record<string, { status: number; body: unknown }[]> = {};
-  await page.route(/\/api\/v1\/admin\/(document-numbers|documents\/DOC[PKR]\/(file|review)|fleets\/F1\/licence-number)(\?.*)?$/, async (route) => {
+  await page.route(/\/api\/v1\/admin\/(document-numbers|documents\/DOC[PKRT]\/(file|review)|fleets\/F1\/licence-number)(\?.*)?$/, async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     const url = new URL(request.url());
@@ -91,8 +109,14 @@ test("company registration: the org number from the checks + the tick; 409 org_n
   await page.locator('tr[data-document-type="company_registration"]').getByRole("button", { name: "Approve", exact: true }).click();
   const approve = page.getByRole("button", { name: "Approve", exact: true }).last();
   await expect(page.getByTestId("number-shown")).toHaveText("Org. number typed by the company: 556611-2222");
+  // SE: the address (prefilled with the stored one, editable); no VAT on the registreringsbevis.
+  await expect(page.getByTestId("address-approve")).toHaveValue("Storgatan 1, 111 22 Stockholm");
+  await expect(page.getByTestId("vat-field")).toHaveCount(0);
   await expect(approve).toBeDisabled();
   await page.getByTestId("number-tick-box").check();
+  await page.getByTestId("address-approve").fill(" ");
+  await expect(approve).toBeDisabled();
+  await page.getByTestId("address-approve").fill("Storgatan 1, 111 22 Stockholm");
   await shot(page, "p1d-org-number-tick-dialog");
   // The org number changed meanwhile: the server says so; the dialog reads the checks again and unticks.
   answers["/admin/documents/DOCK/review"] = [{ status: 409, body: { code: "conflict", message: "The org number changed since the page was loaded. Reload and check it again.", requestId: "r-409k", retryable: false, reason: "org_number_changed" } }];
@@ -104,22 +128,112 @@ test("company registration: the org number from the checks + the tick; 409 org_n
   await expect(approve).toBeDisabled();
   await page.getByTestId("number-tick-box").check();
   await approve.click();
-  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCK/review", body: { decision: "approved", confirm: { orgNumber: "556611-3333" } } });
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCK/review", body: { decision: "approved", confirm: { orgNumber: "556611-3333" }, address: "Storgatan 1, 111 22 Stockholm" } });
 });
 
-test("car registration: the plate from the checks + the tick", async ({ page }) => {
-  const { sent } = await numbersServer(page);
+test("car registration: the plate is TYPED (the stored plate is not shown); 409 plate_mismatch keeps the typed text", async ({ page }) => {
+  const { sent, answers } = await numbersServer(page);
   await signIn(page);
   await page.goto("/vehicles/V1");
   await page.locator('tr[data-document-type="vehicle_registration"]').getByRole("button", { name: "Approve", exact: true }).click();
   const approve = page.getByRole("button", { name: "Approve", exact: true }).last();
-  await expect(page.getByTestId("number-shown")).toHaveText("Plate typed by the company: ABC 123");
+  await expect(page.getByTestId("plate-approve")).toBeVisible();
+  await expect(page.getByTestId("number-tick")).toHaveCount(0);
+  // The car's stored plate (shown on the car page itself) is not in the dialog.
+  await expect(page.getByRole("dialog")).not.toContainText("ABC 123");
   await page.getByTestId("expires-at").fill("30/06/2031");
   await expect(approve).toBeDisabled();
-  await page.getByTestId("number-tick-box").check();
-  await shot(page, "p1d-plate-tick-dialog");
+  await page.getByTestId("plate-approve").fill("ABC 124");
+  answers["/admin/documents/DOCR/review"] = [{ status: 409, body: { code: "conflict", message: "The plate typed is not the car's plate. Check the document and the car.", requestId: "r-409p", retryable: false, reason: "plate_mismatch" } }];
   await approve.click();
-  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCR/review", body: { decision: "approved", expiresAt: "2031-06-30T00:00:00.000Z", confirm: { plate: "ABC 123" } } });
+  await expect(page.getByRole("alert")).toContainText("The plate typed is not the car's plate. Check the document and the car's details.");
+  await expect(page.getByTestId("plate-approve")).toHaveValue("ABC 124");
+  await page.getByTestId("plate-approve").fill("abc123");
+  await approve.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCR/review", body: { decision: "approved", expiresAt: "2031-06-30T00:00:00.000Z", plate: "abc123" } });
+});
+
+test("SE F-skattsedel: VAT ja needs the typed number (never prefilled); nej sends registered false with no number", async ({ page }) => {
+  const { sent } = await numbersServer(page);
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  const open = () => page.locator('tr[data-document-type="tax_settings"]').getByRole("button", { name: "Approve", exact: true }).click();
+  await open();
+  const approve = page.getByRole("button", { name: "Approve", exact: true }).last();
+  await expect(page.getByTestId("number-fields")).toHaveAttribute("data-fields", "vat");
+  await expect(approve).toBeDisabled();
+  await expect(page.getByTestId("vat-number-approve")).toHaveCount(0);
+  await page.getByTestId("vat-yes").check();
+  await expect(page.getByTestId("vat-number-approve")).toHaveValue("");
+  await expect(approve).toBeDisabled();
+  await page.getByTestId("vat-number-approve").fill("SE556611222201");
+  await approve.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCT/review", body: { decision: "approved", vat: { registered: true, number: "SE556611222201" } } });
+  await open();
+  await page.getByTestId("vat-no").check();
+  await expect(page.getByTestId("vat-number-approve")).toHaveCount(0);
+  await page.getByRole("button", { name: "Approve", exact: true }).last().click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCT/review", body: { decision: "approved", vat: { registered: false } } });
+});
+
+test("FR Kbis: org tick + address + VAT in ONE approval body", async ({ page }) => {
+  const { sent } = await numbersServer(page, { country: "FR" });
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="company_registration"]').getByRole("button", { name: "Approve", exact: true }).click();
+  const approve = page.getByRole("button", { name: "Approve", exact: true }).last();
+  await expect(page.getByTestId("number-fields")).toHaveAttribute("data-fields", "orgNumber address vat");
+  await page.getByTestId("number-tick-box").check();
+  await page.getByTestId("address-approve").fill("2 avenue de Lyon, 69001 Lyon");
+  await expect(approve).toBeDisabled();
+  await page.getByTestId("vat-yes").check();
+  await page.getByTestId("vat-number-approve").fill("FR44732829320");
+  await approve.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCK/review", body: { decision: "approved", confirm: { orgNumber: "732 829 320" }, address: "2 avenue de Lyon, 69001 Lyon", vat: { registered: true, number: "FR44732829320" } } });
+});
+
+test("document rows: VAT answer / address missing — a neutral hint before approval, red with the way to the company details after", async ({ page }) => {
+  await numbersServer(page, { taxStatus: "approved", vat: "missing", address: "missing" });
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  const vat = page.locator('tr[data-document-type="tax_settings"] [data-testid="number-line"][data-field="vat"]');
+  await expect(vat).toHaveAttribute("data-tone", "red");
+  await expect(vat).toContainText("VAT answer missing");
+  await expect(vat.getByTestId("number-hint")).toHaveText("Record it under Company details (seller) on the fleet page.");
+  await expect(vat.getByTestId("open-company-details")).toHaveAttribute("href", "/fleets/D1000");
+  const address = page.locator('tr[data-document-type="company_registration"] [data-testid="number-line"][data-field="address"]');
+  await expect(address).toHaveAttribute("data-tone", "neutral");
+  await expect(address.getByTestId("number-hint")).toHaveText("Filled in when the document is approved.");
+  await expect(address.getByTestId("open-company-details")).toHaveCount(0);
+});
+
+test("a server before P1d-2 (checks without VAT / address): only the tick is asked, the body as before", async ({ page }) => {
+  const { sent } = await numbersServer(page, { beforeP1d2: true });
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="company_registration"]').getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByTestId("address-field")).toHaveCount(0);
+  await expect(page.getByTestId("vat-field")).toHaveCount(0);
+  await page.getByTestId("number-tick-box").check();
+  await page.getByRole("button", { name: "Approve", exact: true }).last().click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCK/review", body: { decision: "approved", confirm: { orgNumber: "556611-2222" } } });
+});
+
+test("every admin call declares the panel's contract version (X-Contract-Version)", async ({ page }) => {
+  await numbersServer(page);
+  const seen: Array<{ url: string; version: string | undefined }> = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/admin/") && request.method() !== "OPTIONS" && request.resourceType() !== "eventsource") seen.push({ url: request.url(), version: request.headers()["x-contract-version"] });
+  });
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  await expect(page.locator('tr[data-document-type="tax_settings"]')).toBeVisible();
+  await expect.poll(() => seen.some((item) => item.url.includes("/admin/document-numbers"))).toBe(true);
+  const contractVersion = (JSON.parse(readFileSync(new URL("../../contracts/contract.json", import.meta.url), "utf8")) as { version: string }).version;
+  expect(seen.length).toBeGreaterThan(3);
+  // The two event streams (GET /admin/events, the incidents stream) set their own headers and carry no command; every
+  // other admin call goes through httpClient.apiFetch and declares the version.
+  expect(seen.filter((item) => item.version !== contractVersion && !/\/admin\/(events|incidents\/stream)/.test(item.url))).toEqual([]);
 });
 
 test("reject is unchanged: note required, no number, no tick", async ({ page }) => {
@@ -208,6 +322,8 @@ test("older server (404 operation_not_enabled): today's dialog and today's body"
   await page.locator('tr[data-document-type="company_registration"]').getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.getByTestId("number-tick")).toHaveCount(0);
   await expect(page.getByTestId("licence-field")).toHaveCount(0);
+  await expect(page.getByTestId("number-fields")).toHaveCount(0);
+  await shot(page, "p1d-older-server-dialog");
   await page.getByRole("button", { name: "Approve", exact: true }).last().click();
   await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/admin/documents/DOCK/review", body: { decision: "approved" } });
 });
@@ -327,4 +443,58 @@ test("Onboarding steps view ignores ?filter=licence", async ({ page }) => {
   await page.goto("/onboarding?view=steps&filter=licence");
   await expect(page.getByTestId("licence-filter")).toHaveCount(0);
   await expect(page.getByTestId("licence-filter-view")).toHaveCount(0);
+});
+
+/** P1d-2 screenshots in Swedish (Fable 2026-12-17): the same dialogs and rows the tests above check in English. */
+test("sv: typed plate + mismatch, F-skattsedel ja / nej, FR Kbis, a row with the VAT answer missing, the older-server dialog", async ({ page }) => {
+  const approveSv = () => page.getByRole("button", { name: "Godkänn", exact: true }).last();
+  const { answers } = await numbersServer(page, { language: "sv" });
+  await signIn(page, "Kontrollpanel");
+  await page.goto("/vehicles/V1");
+  await page.locator('tr[data-document-type="vehicle_registration"]').getByRole("button", { name: "Godkänn", exact: true }).click();
+  await page.getByTestId("expires-at").fill("2031-06-30");
+  await page.getByTestId("plate-approve").fill("ABC 124");
+  await shotDialog(page, "p1d2-sv-plate-typed-dialog");
+  answers["/admin/documents/DOCR/review"] = [{ status: 409, body: { code: "conflict", message: "x", requestId: "r-409p", retryable: false, reason: "plate_mismatch" } }];
+  await approveSv().click();
+  await expect(page.getByRole("alert")).toContainText("Regnr du skrev är inte bilens regnr.");
+  await shotDialog(page, "p1d2-sv-plate-mismatch");
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="tax_settings"]').getByRole("button", { name: "Godkänn", exact: true }).click();
+  await page.getByTestId("vat-yes").check();
+  await page.getByTestId("vat-number-approve").fill("SE556611222201");
+  await shotDialog(page, "p1d2-sv-fskatt-vat-ja");
+  await page.getByTestId("vat-no").check();
+  await expect(page.getByTestId("vat-number-approve")).toHaveCount(0);
+  await shotDialog(page, "p1d2-sv-fskatt-vat-nej");
+});
+
+test("sv: FR Kbis dialog (org tick + address + VAT)", async ({ page }) => {
+  await numbersServer(page, { language: "sv", country: "FR" });
+  await signIn(page, "Kontrollpanel");
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="company_registration"]').getByRole("button", { name: "Godkänn", exact: true }).click();
+  await page.getByTestId("number-tick-box").check();
+  await page.getByTestId("vat-yes").check();
+  await page.getByTestId("vat-number-approve").fill("FR44732829320");
+  await expect(page.getByTestId("address-approve")).toHaveValue("Storgatan 1, 111 22 Stockholm");
+  await shotDialog(page, "p1d2-sv-fr-kbis-dialog");
+});
+
+test("sv: document rows with the VAT answer missing (approved) and the address hint (not approved)", async ({ page }) => {
+  await numbersServer(page, { language: "sv", taxStatus: "approved", vat: "missing", address: "missing" });
+  await signIn(page, "Kontrollpanel");
+  await page.goto("/drivers/D1000?tab=documents");
+  await expect(page.locator('tr[data-document-type="tax_settings"] [data-field="vat"]')).toContainText("Momssvar saknas");
+  await expect(page.locator('tr[data-document-type="company_registration"] [data-field="address"]')).toContainText("Fylls i när dokumentet godkänns.");
+  await shot(page, "p1d2-sv-rows-vat-address-missing");
+});
+
+test("sv: older server dialog (no number fields)", async ({ page }) => {
+  await numbersServer(page, { language: "sv", oldServer: true });
+  await signIn(page, "Kontrollpanel");
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="company_registration"]').getByRole("button", { name: "Godkänn", exact: true }).click();
+  await expect(page.getByTestId("number-fields")).toHaveCount(0);
+  await shotDialog(page, "p1d2-sv-older-server-dialog");
 });

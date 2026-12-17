@@ -5,7 +5,7 @@ import { Modal } from "../ui/Modal";
 import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
-import { reasonValid, type ChecksState, type NumbersInput } from "./documentNumbers";
+import { reasonValid, type ChecksState, type NumberField, type NumbersInput } from "./documentNumbers";
 import type { FleetView } from "./types";
 
 /**
@@ -75,29 +75,74 @@ export function LicenceNumberDialog({ open, fleetId, current, onClose, onSaved }
   );
 }
 
-/** The fields Approve needs for a licence / company / car registration document (the DecisionDialog's `extra`). */
-export function DocumentNumberFields({ field, checks, value, input, onInput }: { field: "licenceNumber" | "orgNumber" | "plate"; checks: ChecksState; value: string | undefined; input: NumbersInput; onInput: (next: NumbersInput) => void }) {
-  if (checks.kind === "off") return null;
+/**
+ * The fields Approve needs (the DecisionDialog's `extra`), per contract.json#documentNumbers.fields narrowed by the
+ * server's checks (documentNumbers.ts fieldsFor): the licence number typed; the org number tick; the plate TYPED (the
+ * car's stored plate is never shown); the company address (prefilled with the stored one, editable); the VAT answer ja /
+ * nej and, for ja only, the VAT number (never prefilled).
+ */
+export function DocumentNumberFields({ fields, checks, orgValue, input, onInput }: { fields: NumberField[]; checks: ChecksState; orgValue: string | undefined; input: NumbersInput; onInput: (next: NumbersInput) => void }) {
+  if (checks.kind === "off" || fields.length === 0) return null;
   if (checks.kind === "loading") return <p className="state-line" data-testid="numbers-loading">{tr("Loading the number to check.")}</p>;
   if (checks.kind === "failed") return <p className="vh-help live-error" role="alert" data-testid="numbers-failed">{tr("The number to check could not be read. Try again before approving.")}</p>;
-  if (field === "licenceNumber") {
-    return (
-      <label data-testid="licence-field">
-        {tr("Licence number")}
-        <input data-testid="licence-number-approve" value={input.licenceNumber} maxLength={30} autoComplete="off" required aria-invalid={input.licenceNumber.trim() === ""} onChange={(event) => onInput({ ...input, licenceNumber: event.target.value })} />
-        <small className="vh-help">{tr("Type the licence number shown on the document.")}</small>
-      </label>
-    );
-  }
-  const shown = value ?? "";
   return (
-    <div className="live-number-check" data-testid="number-tick" data-field={field}>
-      <p data-testid="number-shown">{field === "orgNumber" ? tr("Org. number typed by the company: {0}", [shown]) : tr("Plate typed by the company: {0}", [shown])}</p>
-      <label className="check-row live-check">
-        <input type="checkbox" data-testid="number-tick-box" checked={input.ticked} disabled={shown.trim() === ""} onChange={(event) => onInput({ ...input, ticked: event.target.checked })} />
-        <Check size={14} aria-hidden="true" />{tr("Matches the document")}
-      </label>
-      <small className="vh-help">{tr("Tick when the number on the document is the same.")}</small>
+    <div className="live-number-fields" data-testid="number-fields" data-fields={fields.join(" ")}>
+      {fields.map((field) => {
+        if (field === "licenceNumber") {
+          return (
+            <label key={field} data-testid="licence-field">
+              {tr("Licence number")}
+              <input data-testid="licence-number-approve" value={input.licenceNumber} maxLength={30} autoComplete="off" required aria-invalid={input.licenceNumber.trim() === ""} onChange={(event) => onInput({ ...input, licenceNumber: event.target.value })} />
+              <small className="vh-help">{tr("Type the licence number shown on the document.")}</small>
+            </label>
+          );
+        }
+        if (field === "orgNumber") {
+          const shown = orgValue ?? "";
+          return (
+            <div key={field} className="live-number-check" data-testid="number-tick" data-field={field}>
+              <p data-testid="number-shown">{tr("Org. number typed by the company: {0}", [shown])}</p>
+              <label className="check-row live-check">
+                <input type="checkbox" data-testid="number-tick-box" checked={input.ticked} disabled={shown.trim() === ""} onChange={(event) => onInput({ ...input, ticked: event.target.checked })} />
+                <Check size={14} aria-hidden="true" />{tr("Matches the document")}
+              </label>
+              <small className="vh-help">{tr("Tick when the number on the document is the same.")}</small>
+            </div>
+          );
+        }
+        if (field === "plate") {
+          return (
+            <label key={field} data-testid="plate-field">
+              {tr("Plate on the document")}
+              <input data-testid="plate-approve" value={input.plate} maxLength={20} autoComplete="off" required aria-invalid={input.plate.trim() === ""} onChange={(event) => onInput({ ...input, plate: event.target.value })} />
+              <small className="vh-help">{tr("Type the plate as shown on the document. The car's stored plate is not shown here.")}</small>
+            </label>
+          );
+        }
+        if (field === "address") {
+          return (
+            <label key={field} data-testid="address-field">
+              {tr("Company address on the document")}
+              <input data-testid="address-approve" value={input.address} maxLength={200} autoComplete="off" required aria-invalid={input.address.trim() === ""} onChange={(event) => onInput({ ...input, address: event.target.value })} />
+              <small className="vh-help">{tr("Prefilled with the stored address. Check it against the document.")}</small>
+            </label>
+          );
+        }
+        return (
+          <fieldset key={field} className="live-vat-answer" data-testid="vat-field">
+            <legend>{tr("VAT registered (as on the document)")}</legend>
+            <label className="check-row"><input type="radio" name="vat-answer" data-testid="vat-yes" checked={input.vat === "yes"} onChange={() => onInput({ ...input, vat: "yes" })} /> {tr("Yes")}</label>
+            <label className="check-row"><input type="radio" name="vat-answer" data-testid="vat-no" checked={input.vat === "no"} onChange={() => onInput({ ...input, vat: "no" })} /> {tr("No")}</label>
+            {input.vat === "yes" ? (
+              <label>
+                {tr("VAT number")}
+                <input data-testid="vat-number-approve" value={input.vatNumber} maxLength={40} autoComplete="off" required aria-invalid={input.vatNumber.trim() === ""} onChange={(event) => onInput({ ...input, vatNumber: event.target.value })} />
+                <small className="vh-help">{tr("Type the VAT number shown on the document.")}</small>
+              </label>
+            ) : null}
+          </fieldset>
+        );
+      })}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { Modal } from "../ui/Modal";
 import { tr, trn } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
@@ -8,8 +9,8 @@ import { ONBOARDING_SETTINGS_KEY, emptySettingsBook, normalizeSettingsBook } fro
 import { DEFAULT_MARKET, isMarketId, market, type MarketId } from "../markets/markets";
 import { documentHasFile, documentRows, documentTypeName, isAdminCheck, viewableMediaType, type DocumentRow } from "./format";
 import { DateText, DecisionDialog, ErrorLine, Status } from "./ui";
-import type { DocumentRecord, DocumentSummary } from "./types";
-import { approveBlocked, checkFor, checksFromError, isStaleValue, numberChipFor, numberFieldFor, numbersBody, prefillLicence, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
+import type { DocumentRecord, DocumentSummary, FleetView } from "./types";
+import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
 
 type Props = {
@@ -60,18 +61,33 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     retry: false,
   });
   const checks: ChecksState = !numbersWanted ? { kind: "off" } : numbersQuery.data ? { kind: "ready", items: numbersQuery.data.items } : numbersQuery.error ? checksFromError(numbersQuery.error) : { kind: "loading" };
-  const [numbers, setNumbers] = useState<NumbersInput>({ licenceNumber: "", ticked: false });
+  const [numbers, setNumbers] = useState<NumbersInput>(EMPTY_NUMBERS);
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
   // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
   const reloadNumbers = () => void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] });
-  // A new decision starts empty: the licence number prefilled with the company's stored one, the tick off.
+  const decisionDocId = decision?.row.document?.documentId;
+  const decisionFields = decision?.kind === "approved" ? fieldsFor(decision.row.type, checks, decisionDocId) : [];
+  const decisionField = decisionFields[0] ?? null;
+  // P1d-2: the stored company address prefills the address field (read with the fleet when the dialog asks for it).
+  const addressFleetId = decisionFields.includes("address") && decision ? checkFor(checks, decision.row.type, decisionDocId, "address")?.fleetId : undefined;
+  const addressQuery = useQuery({
+    queryKey: ["live", "documentNumbers", "fleet", addressFleetId ?? ""],
+    queryFn: () => client.json<FleetView>(`/admin/fleets/${encodeURIComponent(addressFleetId ?? "")}`),
+    enabled: Boolean(addressFleetId),
+    retry: false,
+  });
+  const storedAddress = addressFleetId ? addressQuery.data?.fleet.address : undefined;
+  // A new decision starts empty: the licence number and the address prefilled with the company's stored ones; the tick
+  // off; the plate, the VAT answer and the VAT number never prefilled.
   const decisionKey = decision ? `${decision.row.type}:${decision.kind}:${decision.renewal ? "r" : "d"}` : "";
   useEffect(() => {
-    if (decisionKey) setNumbers({ licenceNumber: decision ? prefillLicence(checks, decision.row.type) : "", ticked: false });
+    if (decisionKey) setNumbers(decision ? startInput(checks, decision.row.type, decisionDocId, storedAddress) : EMPTY_NUMBERS);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when another decision opens
   }, [decisionKey]);
-  const decisionField = decision?.kind === "approved" ? numberFieldFor(decision.row.type) : null;
-  const decisionDocId = decision?.row.document?.documentId;
+  // The stored address arrives after the dialog opened: fill it in once, unless the admin already typed one.
+  useEffect(() => {
+    if (decisionKey && storedAddress?.trim()) setNumbers((value) => (value.address === "" ? { ...value, address: storedAddress } : value));
+  }, [decisionKey, storedAddress]);
 
   useEffect(() => {
     const url = viewer?.url;
@@ -157,7 +173,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {!row.required ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
                     <td>{adminCheck && row.status !== "approved" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
-                      <NumberLine check={checkFor(checks, row.type, row.document?.documentId)} canAdd={can("drivers.activate")} onAdd={setLicenceFor} /></td>
+                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}</td>
                     <td><DateText value={row.document?.expiresAt} /></td>
                     <td className="live-actions">
                       {canOpen && mayReview ? <button data-command="admin.server.documentOpen" type="button" className="link-action" onClick={() => void open(row)}>{tr("Open")}</button> : null}
@@ -243,8 +259,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
         {...(decision && countryDoc?.validMonths?.[decision.row.type] ? { validMonths: countryDoc.validMonths[decision.row.type] } : {})}
         timeZone={isMarketId(country) ? market(country).timeZone : market(DEFAULT_MARKET).timeZone}
         danger={decision?.kind === "rejected"}
-        // v0.18.226 (contract.json#documentNumbers): the licence number / the tick on Approve of the four types.
-        {...(decision && decisionField ? { extra: <DocumentNumberFields field={decisionField} checks={checks} value={checkFor(checks, decision.row.type, decisionDocId)?.value} input={numbers} onInput={setNumbers} />, confirmBlocked: approveBlocked(decision.row.type, checks, numbers, decisionDocId) } : {})}
+        // v0.18.226 (contract.json#documentNumbers.fields): the typed numbers / the tick on Approve of the number types.
+        {...(decision && decision.kind === "approved" && numberFieldFor(decision.row.type) ? { extra: <DocumentNumberFields fields={decisionFields} checks={checks} orgValue={checkFor(checks, decision.row.type, decisionDocId, "orgNumber")?.value} input={numbers} onInput={setNumbers} />, confirmBlocked: approveBlocked(decision.row.type, checks, numbers, decisionDocId) } : {})}
         onClose={() => setDecision(null)}
         onConfirm={async ({ note, expiresAt, issuedAt }) => {
           // G2-D1: a renewal is reviewed with its own documentId; approving it moves its file onto the approved one.
@@ -260,7 +276,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
               ...(decision.kind === "approved" ? numbersBody(decision.row.type, checks, numbers, decisionDocId) : {}),
             });
           } catch (failure) {
-            // The org number / plate changed since it was shown: show the new value, untick, and say so.
+            // The org number changed since it was shown: show the new value, untick, and say so (a wrong plate keeps its text).
             if (isStaleValue(failure)) {
               setNumbers((value) => ({ ...value, ticked: false }));
               reloadNumbers();
@@ -292,13 +308,19 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   );
 }
 
-/** v0.18.226: the number line of a document row: neutral "Number checked", red stale tick / missing licence number. */
-function NumberLine({ check, canAdd, onAdd }: { check: NumberCheck | undefined; canAdd: boolean; onAdd: (check: NumberCheck) => void }) {
+/**
+ * v0.18.226: one number line of a document row: neutral "Number checked", red stale tick / missing licence number; P1d-2:
+ * the VAT answer / address recorded (neutral) or missing — before approval a neutral hint (filled in at Approve), on an
+ * approved paper red with where to record it (P1b's Company details (seller) edit on the fleet page).
+ */
+function NumberLine({ check, canAdd, onAdd, fleetPage }: { check: NumberCheck; canAdd: boolean; onAdd: (check: NumberCheck) => void; fleetPage?: string }) {
   const chip = numberChipFor(check);
-  if (!chip || !check) return null;
+  if (!chip) return null;
   return (
-    <span className="live-number-line" data-testid="number-line" data-tone={chip.tone}>
+    <span className="live-number-line" data-testid="number-line" data-field={check.field} data-tone={chip.tone}>
       {" "}<span className={chip.tone === "red" ? "chip bad" : "chip"}>{tr(chip.text)}</span>
+      {chip.hint ? <>{" "}<small className="vh-help" data-testid="number-hint">{tr(chip.hint)}</small></> : null}
+      {chip.sellerEdit && fleetPage ? <>{" "}<Link className="link-action" data-testid="open-company-details" to={fleetPage}>{tr("Open company details")}</Link></> : null}
       {chip.addLicence && canAdd && check.fleetId ? <>{" "}<button data-command="admin.server.licenceNumber" type="button" className="link-action" onClick={() => onAdd(check)}>{tr("Add licence number")}</button></> : null}
     </span>
   );

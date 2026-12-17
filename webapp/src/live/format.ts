@@ -239,9 +239,18 @@ export function errorText(error: unknown): string {
   if (error.reason === "licence_number_required") return tr("Type the licence number from the document to approve it.");
   if (error.reason === "invalid_licence_number") return tr("The licence number is not valid: 1 to 30 letters, digits, spaces or hyphens.");
   if (error.reason === "org_number_confirm_required") return tr("Tick that the org number matches the document.");
-  if (error.reason === "plate_confirm_required") return tr("Tick that the plate matches the document.");
   if (error.reason === "org_number_changed") return tr("The org number changed since the page was loaded. Check it again.");
-  if (error.reason === "plate_changed") return tr("The plate changed since the page was loaded. Check it again.");
+  // P1d-2 (owner 2026-12-17): the typed plate, the VAT answer and the address at Approve; P1b's seller-details refusals passed on.
+  if (error.reason === "plate_required") return tr("Type the plate from the document to approve it.");
+  if (error.reason === "plate_mismatch") return tr("The plate typed is not the car's plate. Check the document and the car's details.");
+  if (error.reason === "vat_required") return tr("Answer whether the company is VAT registered, as on the document.");
+  if (error.reason === "address_required") return tr("Type the company address from the document.");
+  if (error.reason === "field_not_for_type") return tr("This document does not take that number. Reload the page and try again.");
+  if (error.reason === "invalid_vat_number") return tr("The VAT number is not valid.");
+  if (error.reason === "vat_org_mismatch") return tr("The VAT number does not belong to this company's org number.");
+  if (error.reason === "vat_number_required") return tr("Enter the VAT number.");
+  if (error.reason === "vat_number_without_registration") return tr("A company that is not VAT registered has no VAT number.");
+  if (error.reason === "fleet_address_required") return tr("Enter the company address.");
   if (error.reason === "org_number_missing") return tr("The company has no org number stored. Have it added first.");
   if (error.reason === "plate_missing") return tr("The car has no plate stored. Have it added first.");
   if (error.reason === "no_company") return tr("This account has no company yet, so the licence number cannot be stored. Approve the company first.");

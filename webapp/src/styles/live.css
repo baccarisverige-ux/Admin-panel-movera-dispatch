@@ -115,3 +115,14 @@ tr.live-open td { background: #f6f7fb; }
 .live-number-check { display: grid; gap: 4px; margin: 8px 0; padding: 8px 10px; border: 1px solid #e3e6ea; border-radius: 8px; }
 .live-number-check p { margin: 0; font-weight: 600; }
 .modal-card .live-number-check label.live-check { gap: 6px; font-size: 13px; color: inherit; }
+/* P1d-2 (owner 2026-12-17): the typed plate, the address and the VAT answer beside the document. */
+.live-number-fields { display: grid; gap: 12px; margin: 4px 0 12px; }
+.live-number-fields .live-number-check { margin: 0; }
+.live-vat-answer { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; justify-items: stretch; text-align: left; }
+.live-vat-answer > label:not(.check-row) { margin-top: 6px; align-items: stretch; text-align: left; }
+.live-vat-answer > label:not(.check-row) small { text-align: left; }
+.live-vat-answer > label:not(.check-row) input { width: 100%; }
+.live-vat-answer legend { padding: 0; margin-bottom: 4px; color: #687386; font-size: 11px; font-weight: 600; }
+.modal-card .live-vat-answer label.check-row { gap: 6px; font-size: 13px; color: inherit; }
+.live-number-line { display: block; margin-top: 4px; }
+.live-number-line small { display: block; max-width: 34ch; margin-top: 2px; }
