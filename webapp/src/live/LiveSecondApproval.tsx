@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UsersRound } from "lucide-react";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney, shortDateTime } from "./format";
-import { ACTION_LABEL, approvalErrorText, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
+import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
 import { loadTotpState } from "./twoFactor";
 import { ErrorLine } from "./ui";
 import { refundReasonLabel } from "./refundReasons";
@@ -55,8 +55,8 @@ export function LiveSecondApproval() {
   return (
     <>
       <section className="fd-box" data-testid="second-approval-setting">
-        <h3><UsersRound size={15} aria-hidden="true" /> {tr("Second approver for refunds")}</h3>
-        <p className="dx-calm" data-testid="second-approval-info">{tr("A second admin must approve admin refunds over the maximum. Default ON; 2 000 kr and 180 EUR; a currency without a maximum always needs the second approver. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.")}</p>
+        <h3><UsersRound size={15} aria-hidden="true" /> {tr("Second approver for money actions")}</h3>
+        <p className="dx-calm" data-testid="second-approval-info">{tr("A second admin must approve admin refunds and the other money actions (wallet credit, payouts by hand, the weekly payout run, payout adjustments, driver pay changes, driver bonuses, no-show reversals) over the maximum. Default ON; 2 000 kr, 180 EUR and 600 TND; a currency without a maximum always needs the second approver. Amounts add up: per trip for driver pay and bonuses, over 24 hours per rider or driver for wallet credits, payouts by hand and adjustments; a weekly run counts once. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.")}</p>
         <p data-testid="second-approval-state">
           {s.on ? tr("ON") : tr("OFF")}
           {" · "}
@@ -100,6 +100,7 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
     <li className="op-inline wrap" data-testid="approval-row">
       <span>
         {trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
+        {item.run ? <> · <span data-testid="approval-run">{tr("{0} payouts", [item.run.count])}: {item.run.total.map(liveMoney).join(" + ")}</span></> : null}
         {item.reasonCode ? <> · <b data-testid="approval-reason">{refundReasonLabel(item.reasonCode)}</b></> : null}
         {item.decisionNote ? <> · {tr("Reason")}: {item.decisionNote}</> : null}
       </span>
@@ -157,28 +158,31 @@ export function LiveApprovalsQueue() {
  * his own fresh code; `send(secondFactor)` repeats the same refund once with it. Shown only while the switch is ON and
  * the admin has two-step sign-in (the server still decides: with another approver the request waits).
  */
-export function SelfApproveCode({ send, doneText, disabled = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }) => Promise<unknown>; doneText: string; disabled?: boolean }) {
+export function SelfApproveCode({ send, doneText, disabled = false, withReason = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }, reason: string) => Promise<unknown>; doneText: string; disabled?: boolean; /** Part B: screens whose reason is asked in a dialog get their own reason field here. */ withReason?: boolean }) {
   const session = useLiveSessionMaybe();
   const queries = useQueryClient();
   const setting = useQuery({ queryKey: ["live", "second-approval"], enabled: Boolean(session), queryFn: () => loadApprovalSetting(session!.client) });
   const mine = useQuery({ queryKey: ["live", "totp-state"], enabled: Boolean(session), queryFn: () => loadTotpState(session!.client) });
-  const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
+  const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  // Fable condition (Part B): hidden until the server asked for the code (403 second_factor_required).
+  const asked = useSyncExternalStore(onSecondFactorAsk, () => secondFactorAsked());
   if (!session || setting.data?.on !== true || mine.data?.enrolled !== true) return null;
+  if ((!asked || disabled) && !notice) return null; // only on the action the admin filled in
   const go = async () => {
     const raw = code.trim();
     const proof = /^[0-9]{6}$/.test(raw) ? { totpCode: raw } : raw.replace(/[^A-Za-z0-9]/g, "").length === 10 ? { recoveryCode: raw } : null;
-    if (!proof || busy) return;
+    if (!proof || busy || (withReason && why.trim().length < 3)) return;
     setBusy(true);
     try {
-      const answer = await send(proof);
+      const answer = await send(proof, why.trim());
       setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : doneText);
       void queries.invalidateQueries({ queryKey: ["live"] }); // the trip / list shows the new money (and version)
       void queries.invalidateQueries({ queryKey: ["records"] });
       setCode("");
-      setOpen(false);
+      clearSecondFactorAsk();
     } catch (error) {
       setNotice(errText(error));
     } finally {
@@ -187,14 +191,13 @@ export function SelfApproveCode({ send, doneText, disabled = false }: { send: (s
   };
   return (
     <span data-testid="self-approve">
-      {open ? (
+      {asked && !disabled ? (
         <>
+          {withReason ? <label className="field"><span>{tr("Reason")}</span><input aria-label={tr("Reason")} value={why} maxLength={300} onChange={(e) => setWhy(e.target.value)} /></label> : null}
           <label className="field"><span>{tr("Your two-step code (only admin)")}</span><input aria-label={tr("Your two-step code (only admin)")} autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} /></label>
-          <button type="button" className="dash-btn small" data-command="admin.server.selfApprove" disabled={busy || disabled || code.trim().length < 6} onClick={() => void go()}>{tr("Approve it myself")}</button>
+          <button type="button" className="dash-btn small" data-command="admin.server.selfApprove" disabled={busy || disabled || code.trim().length < 6 || (withReason && why.trim().length < 3)} onClick={() => void go()}>{tr("Approve it myself")}</button>
         </>
-      ) : (
-        <button type="button" className="dash-btn small ghost" data-command="admin.server.selfApprove" disabled={disabled} onClick={() => setOpen(true)}>{tr("Approve it myself")}</button>
-      )}
+      ) : null}
       {notice ? <span role="status"> {notice}</span> : null}
     </span>
   );

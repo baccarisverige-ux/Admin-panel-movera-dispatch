@@ -90,10 +90,10 @@ test("A7: fee refund — 202 gives the waiting text, not the done text; secondFa
   const done = "Refund sent. The money goes back to the card.";
   const held = heldClient(HELD);
   assert.equal(sa.refundAnswerText(await refundFeePayment(held.client, "rd_1", "trp_1", "twice"), done), "Over the limit: waiting for a second admin.");
-  assert.deepEqual(held.posts[0]!.body, { reason: "twice" });
+  assert.deepEqual(held.posts[0]!.body, { approvalAware: true, reason: "twice" });
   const made = heldClient({ refunded: true });
   assert.equal(sa.refundAnswerText(await refundFeePayment(made.client, "rd_1", "trp_1", "twice", { totpCode: "123456" }), done), done);
-  assert.deepEqual(made.posts[0]!.body, { reason: "twice", secondFactor: { totpCode: "123456" } });
+  assert.deepEqual(made.posts[0]!.body, { approvalAware: true, reason: "twice", secondFactor: { totpCode: "123456" } });
 });
 
 test("A7: payouts runner — a held answer carries its own notice; a done answer none", () => {
@@ -118,7 +118,7 @@ test("step 5: the palette refund without a reasonCode sends NOTHING and says to 
   assert.deepEqual(none.posts, []);
   const picked = heldClient({ refundId: "RF1", status: "done" });
   await createLiveAdminApi(picked.client).command({ before: "", after: "", action: "admin.trip.refund", targetId: "trp_1", reason: "Long way", patch: { reasonCode: "driver_fault" } });
-  assert.deepEqual(picked.posts[0]!.body, { expectedVersion: 7, amount: { amountMinor: 250_000, currency: "SEK" }, reason: "Long way", reasonCode: "driver_fault" });
+  assert.deepEqual(picked.posts[0]!.body, { approvalAware: true, expectedVersion: 7, amount: { amountMinor: 250_000, currency: "SEK" }, reason: "Long way", reasonCode: "driver_fault" });
 });
 
 test("step 5: the queue reads the reason; the errors read as what happened", async () => {

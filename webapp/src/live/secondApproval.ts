@@ -9,7 +9,7 @@ import { isRefundReason, type RefundReasonCode } from "./refundReasons.ts";
  * decides everything; the panel shows the setting, the queue, and the 202 text.
  */
 export type ApprovalSetting = { on: boolean; maxMinor: Record<string, number>; defaults: { on: boolean; maxMinor: Record<string, number> }; updatedAt?: string; updatedBy?: string };
-export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string }; reasonCode?: RefundReasonCode };
+export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string }; reasonCode?: RefundReasonCode; run?: { count: number; total: { amountMinor: number; currency: string }[] } };
 
 const nums = (raw: unknown): Record<string, number> =>
   Object.fromEntries(Object.entries((raw ?? {}) as Record<string, unknown>).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && typeof v === "number" && Number.isInteger(v) && v > 0)) as Record<string, number>;
@@ -38,7 +38,15 @@ export function approvalItemOf(raw: unknown): ApprovalItem | null {
     ...(typeof r.decisionNote === "string" ? { decisionNote: r.decisionNote } : {}),
     ...(amount && typeof amount.amountMinor === "number" && typeof amount.currency === "string" ? { amount: { amountMinor: amount.amountMinor, currency: amount.currency } } : {}),
     ...(isRefundReason(r.reasonCode) ? { reasonCode: r.reasonCode } : {}),
+    ...(runOf(r.run) ? { run: runOf(r.run)! } : {}),
   };
+}
+
+/** v0.18.226 Part B (Fable ruling 7): a weekly run's count and its total per currency (never added). */
+function runOf(raw: unknown): ApprovalItem["run"] | null {
+  const run = raw as { count?: unknown; total?: unknown } | null | undefined;
+  if (!run || typeof run.count !== "number" || !Array.isArray(run.total)) return null;
+  return { count: run.count, total: run.total.filter((m): m is { amountMinor: number; currency: string } => typeof m?.amountMinor === "number" && typeof m?.currency === "string").map((m) => ({ amountMinor: m.amountMinor, currency: m.currency })) };
 }
 
 /** A 202 answer of a counted action: { status: "pending_approval", approvalId } — else null (the action ran). */
@@ -50,10 +58,25 @@ export function pendingOf(body: unknown): { approvalId: string } | null {
 /** The 403 that asks the ONLY admin for his own code (adminApproval.selfApproval). */
 export const needsOwnCode = (error: unknown) => error instanceof ApiError && error.reason === "second_factor_required";
 
+/**
+ * v0.18.226 Part B (Fable condition on the LiveTripMoney hunk): the only admin's code field shows only after the server
+ * asked for it (403 second_factor_required), for 10 minutes or until it was used, never as a permanent second field.
+ * Every site shows its error through errorText → approvalErrorText, so the ask is noted here, once; listeners run after
+ * the render that read the error.
+ */
+const ASK_WINDOW_MS = 10 * 60_000;
+let askedAt = 0;
+const askListeners = new Set<() => void>();
+const tellAsk = () => queueMicrotask(() => askListeners.forEach((listener) => listener()));
+export const noteSecondFactorAsk = (now = Date.now()): void => { if (askedAt !== now) { askedAt = now; tellAsk(); } };
+export const clearSecondFactorAsk = (): void => { if (askedAt) { askedAt = 0; tellAsk(); } };
+export const secondFactorAsked = (now = Date.now()): boolean => askedAt > 0 && now - askedAt < ASK_WINDOW_MS;
+export const onSecondFactorAsk = (listener: () => void): (() => void) => { askListeners.add(listener); return () => { askListeners.delete(listener); }; };
+
 export function approvalErrorText(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   switch (error.reason) {
-    case "second_factor_required": return tr("This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
+    case "second_factor_required": noteSecondFactorAsk(); return tr("This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
     case "own_request": return tr("A second admin must approve your own request.");
     case "totp_not_enrolled": return tr("Set up two-step sign-in to approve amounts over the limit.");
     case "invalid_totp_code": return tr("That code is not right. Wait for a new code and try again.");
@@ -103,6 +126,15 @@ export const ACTION_LABEL: Record<string, string> = {
   "trip.refund": "Trip refund",
   "refund.paid": "Refund paid by hand",
   "rider.fee_stripe_refund": "Fee card refund",
+  // v0.18.226 Part B (contract.json#adminApproval.partB.actions).
+  "money.wallet_credit": "Rider wallet credit",
+  "money.payout_create": "Payout made by hand",
+  "money.payout_run": "Weekly payout run",
+  "money.payout_adjustment": "Payout adjustment",
+  "money.driver_pay": "Driver pay change",
+  "trip.adjust": "Trip change (driver pay)",
+  "money.driver_bonus": "Driver bonus on a trip",
+  "money.reverse_no_show": "No-show reversal",
 };
 
 /** A refund answer for screens that only show a fixed done text: the waiting text when it is held, else the done text. */

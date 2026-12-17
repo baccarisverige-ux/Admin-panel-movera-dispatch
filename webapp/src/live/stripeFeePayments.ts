@@ -64,7 +64,7 @@ export async function loadFeePayments(client: LiveClient, riderId: string): Prom
 export async function refundFeePayment(client: LiveClient, riderId: string, tripId: string, reason: string, secondFactor?: { totpCode: string } | { recoveryCode: string }): Promise<unknown> {
   const why = reason.trim();
   if (!why) throw new Error(tr("Write a reason."));
-  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300), ...(secondFactor ? { secondFactor } : {}) });
+  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300), approvalAware: true, ...(secondFactor ? { secondFactor } : {}) });
 }
 
 /**

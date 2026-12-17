@@ -2,8 +2,8 @@
 import type { enC95SecondApprover } from "../en/c95-second-approver.ts";
 
 export const frC95SecondApprover: Record<keyof typeof enC95SecondApprover, string> = {
-  "Second approver for refunds": "Second approbateur pour les remboursements",
-  "A second admin must approve admin refunds over the maximum. Default ON; 2 000 kr and 180 EUR; a currency without a maximum always needs the second approver. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.": "Un second administrateur doit approuver les remboursements au-dessus du maximum. Par défaut ACTIVÉ ; 2 000 kr et 180 EUR ; une devise sans maximum demande toujours le second approbateur. Seul un super administrateur le modifie, avec une raison et son code en deux étapes ; chaque modification est dans le journal d'audit.",
+  "Second approver for money actions": "Second approbateur pour les actions d'argent",
+  "A second admin must approve admin refunds and the other money actions (wallet credit, payouts by hand, the weekly payout run, payout adjustments, driver pay changes, driver bonuses, no-show reversals) over the maximum. Default ON; 2 000 kr, 180 EUR and 600 TND; a currency without a maximum always needs the second approver. Amounts add up: per trip for driver pay and bonuses, over 24 hours per rider or driver for wallet credits, payouts by hand and adjustments; a weekly run counts once. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.": "Un second administrateur doit approuver les remboursements et les autres actions d'argent (crédit de portefeuille, paiements manuels, versement hebdomadaire, ajustements de paiement, changements de rémunération du chauffeur, bonus chauffeur, annulations de non-présentation) au-dessus du maximum. Activé par défaut ; 2 000 kr, 180 EUR et 600 TND ; une devise sans maximum demande toujours le second approbateur. Les montants s'additionnent : par course pour la rémunération et les bonus, sur 24 heures par passager ou chauffeur pour les crédits de portefeuille, paiements manuels et ajustements ; un versement hebdomadaire compte une fois. Seul un super administrateur le modifie, avec une raison et son code en deux étapes ; chaque changement est dans l'audit.",
   "no maximum (always held)": "pas de maximum (toujours en attente)",
   "Second approver on": "Second approbateur activé",
   "Maximum in {0}": "Maximum en {0}",
@@ -25,4 +25,13 @@ export const frC95SecondApprover: Record<keyof typeof enC95SecondApprover, strin
   "Change the second approver for refunds": "Modifier le second approbateur des remboursements",
   "Approve a request": "Approuver une demande",
   "Reject a request": "Refuser une demande",
+  "Rider wallet credit": "Crédit au portefeuille du passager",
+  "Payout made by hand": "Paiement manuel",
+  "Weekly payout run": "Versement hebdomadaire",
+  "Payout adjustment": "Ajustement de paiement",
+  "Driver pay change": "Changement de rémunération du chauffeur",
+  "Trip change (driver pay)": "Modification de course (rémunération du chauffeur)",
+  "Driver bonus on a trip": "Bonus chauffeur sur une course",
+  "No-show reversal": "Annulation de non-présentation",
+  "{0} payouts": "{0} paiements",
 };

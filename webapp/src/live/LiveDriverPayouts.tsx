@@ -6,6 +6,8 @@ import { liveMoney, shortDate } from "./format";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { DecisionDialog, ErrorLine } from "./ui";
 import { ApiError } from "../api/httpClient";
+import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
+import { SelfApproveCode } from "./LiveSecondApproval";
 import {
   ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
   heldLine, payoutShown, readWaitingAdjustments, savedAdjustment, waitingAdjustments, waitingAdjustmentsKey, withJustSaved,
@@ -31,11 +33,17 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
   async function send() {
     let answer: unknown;
     try {
-      answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify(asking), idempotencyKey: key });
+      answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify({ ...asking, approvalAware: true }), idempotencyKey: key }); // v0.18.226 Part B
     } catch (error) {
       // D: 409 duplicate_adjustment = the same one is already waiting: the dialog says so; the list is read again.
       if (error instanceof ApiError && error.reason === "duplicate_adjustment") void queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) });
       throw error;
+    }
+    // v0.18.226 Part B (contract.json#adminApproval.partB): over the maximum it waits for a second admin; nothing is saved yet.
+    if (pendingOf(answer)) {
+      setKey(crypto.randomUUID());
+      setNotice(tr("Over the limit: waiting for a second admin."));
+      return;
     }
     // E/D: shown at once under "Next payout", then confirmed from the server (payoutId null until the payout run).
     const line = savedAdjustment(answer, asking!, `local-${key}`, new Date().toISOString());
@@ -63,6 +71,15 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
         <label><span>{tr("Trip (optional)")}</span><input type="text" aria-label={tr("Trip (optional)")} value={draft.tripId} disabled={!canEdit} onChange={(e) => set({ tripId: e.target.value })} /></label>
         <button type="button" className="dash-btn" data-command="admin.server.payoutAdjustment" disabled={!canEdit} title={canEdit ? undefined : tr("Your role cannot change this.")} onClick={ask}>{tr("Save")}</button>
       </div>
+      {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves an adjustment over the maximum with their own code. */}
+      <SelfApproveCode disabled={!canEdit || "problem" in adjustmentBody(draft)} doneText={tr("Saved. It is in the driver's next payout.")} send={async (secondFactor) => {
+        const body = adjustmentBody(draft);
+        if ("problem" in body) throw new Error(trx(body.problem));
+        const answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify({ ...body, approvalAware: true, secondFactor }), idempotencyKey: crypto.randomUUID() });
+        setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
+        await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
+        return answer;
+      }} />
       {problem ? <p role="alert" className="pl-warn">{problem}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       <DecisionDialog

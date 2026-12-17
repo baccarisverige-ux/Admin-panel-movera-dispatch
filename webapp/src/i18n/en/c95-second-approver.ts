@@ -1,7 +1,7 @@
 /** English dictionary, area c95-second-approver: second approver for admin refunds (setting, approvals queue, 202 text, single-admin code) (contract v0.18.226 contract.json#adminApproval; fix plan 13b, owner Q5 + P1 4a). Add new keys at the end of this file. Merged in ../en.ts in this order. */
 export const enC95SecondApprover = {
-  "Second approver for refunds": "Second approver for refunds",
-  "A second admin must approve admin refunds over the maximum. Default ON; 2 000 kr and 180 EUR; a currency without a maximum always needs the second approver. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.": "A second admin must approve admin refunds over the maximum. Default ON; 2 000 kr and 180 EUR; a currency without a maximum always needs the second approver. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.",
+  "Second approver for money actions": "Second approver for money actions",
+  "A second admin must approve admin refunds and the other money actions (wallet credit, payouts by hand, the weekly payout run, payout adjustments, driver pay changes, driver bonuses, no-show reversals) over the maximum. Default ON; 2 000 kr, 180 EUR and 600 TND; a currency without a maximum always needs the second approver. Amounts add up: per trip for driver pay and bonuses, over 24 hours per rider or driver for wallet credits, payouts by hand and adjustments; a weekly run counts once. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.": "A second admin must approve admin refunds and the other money actions (wallet credit, payouts by hand, the weekly payout run, payout adjustments, driver pay changes, driver bonuses, no-show reversals) over the maximum. Default ON; 2 000 kr, 180 EUR and 600 TND; a currency without a maximum always needs the second approver. Amounts add up: per trip for driver pay and bonuses, over 24 hours per rider or driver for wallet credits, payouts by hand and adjustments; a weekly run counts once. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.",
   "no maximum (always held)": "no maximum (always held)",
   "Second approver on": "Second approver on",
   "Maximum in {0}": "Maximum in {0}",
@@ -23,4 +23,13 @@ export const enC95SecondApprover = {
   "Change the second approver for refunds": "Change the second approver for refunds",
   "Approve a request": "Approve a request",
   "Reject a request": "Reject a request",
+  "Rider wallet credit": "Rider wallet credit",
+  "Payout made by hand": "Payout made by hand",
+  "Weekly payout run": "Weekly payout run",
+  "Payout adjustment": "Payout adjustment",
+  "Driver pay change": "Driver pay change",
+  "Trip change (driver pay)": "Trip change (driver pay)",
+  "Driver bonus on a trip": "Driver bonus on a trip",
+  "No-show reversal": "No-show reversal",
+  "{0} payouts": "{0} payouts",
 } as const;

@@ -43,7 +43,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   return (
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
-      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => client.post(`/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, secondFactor })} /> : null}
+      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => client.post(`/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor })} /> : null}
       {trip.data ? (
         <RefundForm
           open={open}
@@ -52,7 +52,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
           onSend={async (amountMinor, reason, reasonCode) => {
             const current = trip.data!;
             try {
-              const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason, reasonCode });
+              const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason, reasonCode, approvalAware: true });
               // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum it waits for a second admin (202).
               // Fable security C1: an answer with destination card says Back to card.
               setHeld(pendingOf(answer) ? { amountMinor, reason, reasonCode } : null);

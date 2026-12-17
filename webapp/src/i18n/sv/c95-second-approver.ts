@@ -2,8 +2,8 @@
 import type { enC95SecondApprover } from "../en/c95-second-approver.ts";
 
 export const svC95SecondApprover: Record<keyof typeof enC95SecondApprover, string> = {
-  "Second approver for refunds": "Andra godkännare för återbetalningar",
-  "A second admin must approve admin refunds over the maximum. Default ON; 2 000 kr and 180 EUR; a currency without a maximum always needs the second approver. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.": "En andra administratör måste godkänna återbetalningar över maxbeloppet. Standard PÅ; 2 000 kr och 180 EUR; en valuta utan maxbelopp kräver alltid en andra godkännare. Bara en superadministratör ändrar det, med ett skäl och sin tvåstegskod; varje ändring finns i granskningsloggen.",
+  "Second approver for money actions": "Andra godkännare för pengaåtgärder",
+  "A second admin must approve admin refunds and the other money actions (wallet credit, payouts by hand, the weekly payout run, payout adjustments, driver pay changes, driver bonuses, no-show reversals) over the maximum. Default ON; 2 000 kr, 180 EUR and 600 TND; a currency without a maximum always needs the second approver. Amounts add up: per trip for driver pay and bonuses, over 24 hours per rider or driver for wallet credits, payouts by hand and adjustments; a weekly run counts once. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.": "En andra administratör måste godkänna återbetalningar och de andra pengaåtgärderna (plånbokskredit, manuella utbetalningar, veckans utbetalningskörning, utbetalningsjusteringar, ändrad förarersättning, förarbonusar, återkallade uteblivanden) över maxbeloppet. Standard PÅ; 2 000 kr, 180 EUR och 600 TND; en valuta utan maxbelopp kräver alltid en andra godkännare. Beloppen läggs ihop: per resa för förarersättning och bonusar, under 24 timmar per kund eller förare för plånbokskredit, manuella utbetalningar och justeringar; en veckokörning räknas en gång. Bara en superadministratör ändrar det, med en anledning och sin tvåstegskod; varje ändring finns i granskningsloggen.",
   "no maximum (always held)": "inget maxbelopp (väntar alltid)",
   "Second approver on": "Andra godkännare på",
   "Maximum in {0}": "Maxbelopp i {0}",
@@ -25,4 +25,13 @@ export const svC95SecondApprover: Record<keyof typeof enC95SecondApprover, strin
   "Change the second approver for refunds": "Ändra andra godkännare för återbetalningar",
   "Approve a request": "Godkänn en begäran",
   "Reject a request": "Avslå en begäran",
+  "Rider wallet credit": "Kredit till kundens plånbok",
+  "Payout made by hand": "Manuell utbetalning",
+  "Weekly payout run": "Veckans utbetalningskörning",
+  "Payout adjustment": "Utbetalningsjustering",
+  "Driver pay change": "Ändrad förarersättning",
+  "Trip change (driver pay)": "Ändring av resa (förarersättning)",
+  "Driver bonus on a trip": "Förarbonus på en resa",
+  "No-show reversal": "Återkallat uteblivande",
+  "{0} payouts": "{0} utbetalningar",
 };

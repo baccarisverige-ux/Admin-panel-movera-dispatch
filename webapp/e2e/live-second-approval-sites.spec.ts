@@ -54,7 +54,7 @@ async function open(page: Page, path: string, held: Held, language?: string) {
 
 test.describe("sv", () => {
   test.use({ locale: "sv-SE" });
-  test("trip page (sv): a held refund says it waits, never Refund made; the only admin's code sends it once with secondFactor", async ({ page }) => {
+  test("trip page (sv): a held refund says it waits, never Refund made; no code field (the server did not ask for one)", async ({ page }) => {
     const { posts } = await open(page, "/trips/T2008", "pending", "sv");
     const money = page.getByTestId("live-trip-money");
     await money.getByLabel("Återbetalningsbelopp").fill("2500");
@@ -64,8 +64,20 @@ test.describe("sv", () => {
     await expect(money.getByRole("status").first()).toContainText("Över gränsen: väntar på en andra administratör.");
     await expect(money).not.toContainText("Återbetalning gjord");
     await money.screenshot({ path: `${SHOTS}/sv-3-held.png` });
+    // v0.18.226 Part B (Fable condition): the only admin's code field shows only when the server asks for it.
+    await expect(money.getByTestId("self-approve")).toHaveCount(0);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.body.secondFactor).toBeUndefined();
+  });
+  test("trip page (sv): 403 second_factor_required opens the code field on the refund only", async ({ page }) => {
+    const { posts } = await open(page, "/trips/T2008", "only_admin", "sv");
+    const money = page.getByTestId("live-trip-money");
+    await money.getByLabel("Återbetalningsbelopp").fill("2500");
+    await money.getByLabel("Varför", { exact: true }).fill("Fel rutt");
+    await money.getByLabel("Moveras fel").check();
+    await money.getByRole("button", { name: "Ge tillbaka pengar" }).click();
     const self = money.getByTestId("self-approve");
-    await self.getByRole("button", { name: "Godkänn själv" }).click();
+    await expect(self).toHaveCount(1);
     await self.getByLabel("Din tvåstegskod (enda administratör)").fill("123456");
     await money.screenshot({ path: `${SHOTS}/sv-4-code.png` });
     expect(posts).toHaveLength(1);
@@ -83,7 +95,7 @@ test("trip page: 403 second_factor_required shows the error and the code field; 
   await expect(money).toContainText("This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
   await expect(money).not.toContainText("Refund made");
   const self = money.getByTestId("self-approve");
-  await self.getByRole("button", { name: "Approve it myself" }).click();
+  await expect(self).toHaveCount(1); // only on the refund the admin filled in, not on the driver pay box
   await self.getByLabel("Your two-step code (only admin)").fill("654321");
   await self.getByRole("button", { name: "Approve it myself" }).dblclick();
   await expect(self).toContainText("Refund made: 250,00 kr.");
@@ -92,21 +104,28 @@ test("trip page: 403 second_factor_required shows the error and the code field; 
   expect(withCode[0]!.body).toMatchObject({ amount: SEK(25000), reason: "Detour", reasonCode: "goodwill", secondFactor: { totpCode: "654321" } });
 });
 
-test("payouts: a held Mark as paid says it waits, never Refund marked as paid; the code resends with secondFactor", async ({ page }) => {
-  const { posts } = await open(page, "/payouts", "pending");
+test("payouts: a held Mark as paid says it waits, never Refund marked as paid; no code field", async ({ page }) => {
+  await open(page, "/payouts", "pending");
   const refunds = page.getByTestId("live-refunds-to-send");
   await expect(refunds).toContainText("Lea");
   await refunds.getByRole("button", { name: "Mark as paid" }).click();
   await expect(page.getByText("Over the limit: waiting for a second admin.")).toBeVisible();
   await expect(page.getByText("Refund marked as paid.")).toHaveCount(0);
+  await expect(refunds.getByTestId("self-approve")).toHaveCount(0);
+});
+
+test("payouts: 403 second_factor_required on Mark as paid opens the code; it resends with secondFactor", async ({ page }) => {
+  const { posts } = await open(page, "/payouts", "only_admin");
+  const refunds = page.getByTestId("live-refunds-to-send");
+  await expect(refunds).toContainText("Lea");
+  await refunds.getByRole("button", { name: "Mark as paid" }).click();
   const self = refunds.getByTestId("self-approve");
-  await self.getByRole("button", { name: "Approve it myself" }).click();
   await self.getByLabel("Your two-step code (only admin)").fill("ABCDE-12345");
   await self.getByRole("button", { name: "Approve it myself" }).click();
   await expect.poll(() => posts.filter((post) => post.body.secondFactor).map((post) => post.body.secondFactor)).toEqual([{ recoveryCode: "ABCDE-12345" }]);
 });
 
-test("refund dialog: a held refund says it waits, never Refund made, and offers the code", async ({ page }) => {
+test("refund dialog: a held refund says it waits, never Refund made, and offers no code (the server did not ask)", async ({ page }) => {
   await fakeTripServer(page, { admin: { permissions: PERMS } });
   const posts = await holdRefunds(page, "pending");
   await signIn(page);
@@ -119,6 +138,6 @@ test("refund dialog: a held refund says it waits, never Refund made, and offers 
   await dialog.getByRole("button", { name: "Refund", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Over the limit" })).toContainText("Over the limit: waiting for a second admin.");
   await expect(page.getByText(/Refund made/)).toHaveCount(0);
-  await expect(page.getByTestId("self-approve").first()).toBeVisible();
+  await expect(page.getByTestId("self-approve")).toHaveCount(0);
   expect(posts).toHaveLength(1);
 });

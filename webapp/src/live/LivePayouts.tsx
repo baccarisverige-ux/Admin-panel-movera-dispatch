@@ -202,7 +202,9 @@ export function LivePayouts() {
                 {freshCards[`${scope.market.id}|${runRow.periodEnd}`] ? <small className="po-run-fresh" data-testid="live-payout-run-fresh">{freshCardLine(freshCards[`${scope.market.id}|${runRow.periodEnd}`]!)}</small> : null}
                 <CommandButton command="admin.payout.approveRun" className="dash-btn small" targetId={`${scope.market.id} ${day(runRow.periodEnd)}`} confirmTarget={false} before={tr("Waiting for approval")} after={tr("To pay")} value={approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null)} disabled={!can("finance.edit")}
                   onError={(failure) => { const card = freshRunCard(failure); if (card) setFreshCards((cards) => ({ ...cards, [`${card.country}|${card.periodEnd}`]: card })); refresh(); }}
-                  onDone={() => { setFreshCards((cards) => { const next = { ...cards }; delete next[`${scope.market.id}|${runRow.periodEnd}`]; return next; }); setNotice(tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
+                  onDone={(result) => { setFreshCards((cards) => { const next = { ...cards }; delete next[`${scope.market.id}|${runRow.periodEnd}`]; return next; }); setNotice(result?.status === "pending_approval" ? tr("Over the limit: waiting for a second admin.") : tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
+                {/* v0.18.226 Part B (contract.json#adminApproval.partB): one approval for the whole run; the only admin uses their own code. */}
+                <SelfApproveCode withReason doneText={tr("Run approved: the payouts can be paid.")} send={(secondFactor, reason) => client.post("/admin/payouts/runs/approve", { ...approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null), reason: reason.trim().slice(0, 300), approvalAware: true, secondFactor }).finally(refresh)} />
               </li>
             ))}
           </ul>
@@ -294,7 +296,8 @@ export function LivePayouts() {
           <label>{tr("Note")}<input aria-label={tr("Payout note")} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         </div>
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
-        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(() => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}) }), tr("Payout created."))}>{tr("Create payout")}</button>
+        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), tr("Payout created."))}>{tr("Create payout")}</button>
+        <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={tr("Payout created.")} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
       </section>
 
       <section className="panel fn-panel" aria-label={tr("Refunds to send by hand")} data-testid="live-refunds-to-send">
@@ -303,7 +306,7 @@ export function LivePayouts() {
           <ul className="pm-list">
             {(refunds.data?.items ?? []).map((item) => (
               // Fable security C1: a card refund (destination card) says Back to card and has no Mark as paid.
-              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(async () => heldMark(await client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, {})), tr("Refund marked as paid."))} selfApprove={<SelfApproveCode doneText={tr("Refund marked as paid.")} send={(secondFactor) => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { secondFactor })} />} />
+              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(async () => heldMark(await client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true })), tr("Refund marked as paid."))} selfApprove={<SelfApproveCode doneText={tr("Refund marked as paid.")} send={(secondFactor) => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true, secondFactor })} />} />
             ))}
           </ul>
         )}

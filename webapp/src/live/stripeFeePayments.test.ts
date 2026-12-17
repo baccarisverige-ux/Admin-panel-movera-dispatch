@@ -46,7 +46,7 @@ test("c50: GET fee-payments and POST stripe-refund with the reason; no reason, n
   assert.equal((await loadFeePayments(client, "rdr_1")).length, 4);
   await assert.rejects(refundFeePayment(client, "rdr_1", "trp_1", "  "));
   await refundFeePayment(client, "rdr_1", "trp_1", " Paid twice ");
-  assert.deepEqual(calls, [{ path: "/admin/riders/rdr_1/fee-payments" }, { path: "/admin/riders/rdr_1/fees/trp_1/stripe-refund", body: { reason: "Paid twice" } }]);
+  assert.deepEqual(calls, [{ path: "/admin/riders/rdr_1/fee-payments" }, { path: "/admin/riders/rdr_1/fees/trp_1/stripe-refund", body: { approvalAware: true, reason: "Paid twice" } }]);
 });
 
 test("c50: CountryRules.riderFeeStripe is off by default, read from the Standard, sent only on the Standard, kept otherwise", () => {

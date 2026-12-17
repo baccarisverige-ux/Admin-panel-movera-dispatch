@@ -473,11 +473,13 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const known = typeof shown === "number" && shown >= 1 ? shown : riders.get(input.targetId)?.version
         ?? (await readUncounted<{ items: Rider[] }>(client, `/admin/riders?q=${encodeURIComponent(input.targetId)}`)).items.find((row) => row.riderId === input.targetId)?.version;
       if (typeof known !== "number") throw new ApiError(404, "No such rider.", { code: "not_found" });
-      const next = await client.post<Rider>(`/admin/riders/${encodeURIComponent(input.targetId)}/wallet-credit`, { expectedVersion: known, amount: { amountMinor: amount.amountMinor, currency: amount.currency }, reason: reason.slice(0, 300) }).catch((error: unknown) => {
+      const next = await client.post<Rider>(`/admin/riders/${encodeURIComponent(input.targetId)}/wallet-credit`, { expectedVersion: known, amount: { amountMinor: amount.amountMinor, currency: amount.currency }, reason: reason.slice(0, 300), approvalAware: true }).catch((error: unknown) => {
         const fresh = error instanceof ApiError ? (error.projection as Rider | undefined) : undefined;
         if (fresh?.riderId) riders.set(fresh.riderId, fresh);
         return explained(error);
       });
+      // v0.18.226 Part B (contract.json#adminApproval.partB): over the maximum it waits for a second admin.
+      if (isPendingApproval(next)) return done("Waiting for a second admin to approve.", "pending_approval");
       if (next?.riderId) riders.set(next.riderId, next);
       return done("Saved.");
     }
@@ -492,11 +494,12 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       // with it; a run that changed meanwhile is refused (409 run_changed) with the server's fresh card, shown here.
       const expected = expectedOf(input.value);
       if (!expected) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", reason: "expected_total_required", retryable: false });
-      await client.post("/admin/payouts/runs/approve", { country, periodEnd, ...expected, reason: reason.slice(0, 300) }).catch((error: unknown) => {
+      const ran = await client.post("/admin/payouts/runs/approve", { country, periodEnd, ...expected, reason: reason.slice(0, 300), approvalAware: true }).catch((error: unknown) => {
         const card = freshRunCard(error);
         if (card && error instanceof ApiError) throw new ApiError(409, runChangedText(card), { code: error.code, reason: "run_changed", projection: card, requestId: error.requestId ?? undefined, retryable: false });
         return explained(error);
       });
+      if (isPendingApproval(ran)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: one approval for the run
       return done("Run approved: the payouts can be paid.");
     }
     // v0.18.29 A2 (fix job 0) (owner Q4 + G10-2): the country's payout mode and schedule, in its Standard's CountryRules (kept otherwise).
@@ -655,7 +658,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const trip = trips.get(input.targetId) ?? (await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`));
       // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum the refund waits for a second admin (202):
       // "pending_approval", never "Refunded."; the only admin approves it on the trip page with their own code.
-      const answer = await client.post(`/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason, reasonCode });
+      const answer = await client.post(`/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason, reasonCode, approvalAware: true });
       return isPendingApproval(answer) ? done("Waiting for a second admin to approve.", "pending_approval") : done("Refunded.");
     }
     if (input.action === "admin.trip.waiveFee") {
@@ -671,7 +674,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
         return done("This fee is already waived.");
       }
       // The command's own Idempotency-Key, so a resend of the same click is the same operation on the server.
-      const next = await client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/adjust`, { method: "POST", body: JSON.stringify({ expectedVersion: trip.version, waiveCancelFee: true, reason: reason.slice(0, 1000) }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) });
+      const next = await client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/adjust`, { method: "POST", body: JSON.stringify({ expectedVersion: trip.version, waiveCancelFee: true, reason: reason.slice(0, 1000), approvalAware: true }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) });
       trips.set(trip.tripId, next?.tripId ? next : { ...trip, cancellation: trip.cancellation ? { ...trip.cancellation, feeStatus: "waived" } : trip.cancellation });
       return done("Fee waived. The rider owes nothing for this trip.");
     }
@@ -699,7 +702,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
         trips.set(trip.tripId, trip);
         return done("This no-show is already reversed.");
       }
-      const next = await client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/reverse-no-show`, { method: "POST", body: JSON.stringify({ expectedVersion: trip.version, reason: reason.slice(0, 1000), takeBackDriverShare: takeBack }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) });
+      const next = await client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/reverse-no-show`, { method: "POST", body: JSON.stringify({ expectedVersion: trip.version, reason: reason.slice(0, 1000), takeBackDriverShare: takeBack, approvalAware: true }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) });
+      if (isPendingApproval(next)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: the fee given back waits
       if (next?.tripId) trips.set(next.tripId, next);
       return done(takeBack ? "No-show reversed. The fee is gone and the driver's share is taken back." : "No-show reversed. The fee is gone; the driver keeps their share.");
     }
@@ -805,7 +809,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const trip = await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`);
       const params = (input.value ?? {}) as { amountMinor?: number; priority?: boolean; bonusScope?: "exclusive" | "radar" | "both" };
       if (!params.amountMinor || params.amountMinor <= 0) throw new ApiError(400, "Type an amount above 0.", { code: "invalid_request", retryable: false });
-      const next = await client.post<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/driver-bonus`, { expectedVersion: trip.version, amount: { amountMinor: params.amountMinor, currency: trip.fare.currency }, ...(params.priority !== undefined ? { priority: params.priority } : {}), ...(params.bonusScope ? { applyTo: params.bonusScope } : {}), ...(input.reason ? { note: input.reason } : {}) }).catch(explained);
+      const next = await client.post<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/driver-bonus`, { expectedVersion: trip.version, amount: { amountMinor: params.amountMinor, currency: trip.fare.currency }, ...(params.priority !== undefined ? { priority: params.priority } : {}), ...(params.bonusScope ? { applyTo: params.bonusScope } : {}), ...(input.reason ? { note: input.reason } : {}), approvalAware: true }).catch(explained);
+      if (isPendingApproval(next)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: the bonus waits
       if (next?.tripId) trips.set(next.tripId, next);
       // Owner bug 2026-11-01 ("Exclusif" arrived as Radar): applyTo sends the chosen kind; the server keeps the money per
       // kind and (owner decision) sends it at once: exclusive to the nearest, radar to the others (moneySend).
@@ -874,7 +879,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     }
     if (input.action === "admin.refund.markPaid") {
       // v0.18.226 P1 step 4 (contract.json#adminApproval): a held answer is "pending_approval", never "Marked as paid.".
-      const answer = await client.post(`/admin/refunds/${encodeURIComponent(input.targetId)}/paid`, input.reason ? { note: input.reason } : {});
+      const answer = await client.post(`/admin/refunds/${encodeURIComponent(input.targetId)}/paid`, { ...(input.reason ? { note: input.reason } : {}), approvalAware: true });
       return isPendingApproval(answer) ? done("Waiting for a second admin to approve.", "pending_approval") : done("Marked as paid.");
     }
     if (input.action === "admin.studio.publish" || input.action === "admin.studio.rollback") {

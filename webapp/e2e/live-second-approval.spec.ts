@@ -64,3 +64,43 @@ test("Q5 sv: the setting card (super admin) and the queue; a save sends minor un
   await expect.poll(() => decided.length).toBe(1);
   expect(JSON.parse(decided[0]!)).toEqual({ note: "ok enligt policy" });
 });
+
+// v0.18.226 Part B (contract.json#adminApproval.partB, Fable ruling 7): the queue names the new money actions in Swedish,
+// a weekly run shows its count and the total per currency (never added), and the setting says 600 TND.
+test("Part B sv: queue rows for a weekly run (count + total per currency), a driver bonus and a wallet credit; the setting text", async ({ page }) => {
+  await fakeTripServer(page, { admin: { language: "sv", role: "super", permissions: ["overview.read", "finance.read", "finance.edit", "approval.decide", "payments.refund"] } });
+  const setting = { on: true, maxMinor: { SEK: 200000, EUR: 18000, TND: 600000 }, defaults: { on: true, maxMinor: { SEK: 200000, EUR: 18000, TND: 600000 } } };
+  const row = (approvalId: string, action: string, extra: Record<string, unknown>) => ({ approvalId, action, targetType: "payout", targetId: "SE:2026-12-14", status: "pending_approval", requestedBy: "A2", requestedAt: "2026-12-17T09:00:00Z", ...extra });
+  await page.route(`${API}/api/v1/admin/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(req.url());
+    if (url.pathname === "/api/v1/admin/payments/second-approval") return json(route, 200, setting);
+    if (url.pathname === "/api/v1/admin/approvals") {
+      const items = url.searchParams.get("status") === "pending_approval" ? [
+        row("apr_run", "money.payout_run", { amount: { amountMinor: 900000, currency: "TND" }, run: { count: 3, total: [{ amountMinor: 250000, currency: "SEK" }, { amountMinor: 900000, currency: "TND" }] } }),
+        row("apr_bonus", "money.driver_bonus", { targetType: "trip", targetId: "T3001", amount: { amountMinor: 300000, currency: "SEK" } }),
+        row("apr_wallet", "money.wallet_credit", { targetType: "rider", targetId: "R77", amount: { amountMinor: 20000, currency: "EUR" } }),
+      ] : [];
+      return json(route, 200, { items });
+    }
+    return route.fallback();
+  });
+  await page.goto("/");
+  await page.locator('input[type="email"]').fill("owner@movera.se");
+  await page.locator('input[type="password"]').fill("correct-horse");
+  await page.locator('button[type="submit"]').click();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await page.goto("/payments?tab=rules");
+  await expect(page.getByTestId("second-approval-setting")).toContainText("Andra godkännare för pengaåtgärder");
+  await expect(page.getByTestId("second-approval-info")).toContainText("600 TND");
+  await expect(page.getByTestId("approval-row")).toHaveCount(3);
+  await expect(page.getByTestId("approval-row").nth(0)).toContainText("Veckans utbetalningskörning");
+  await expect(page.getByTestId("approval-run")).toContainText("3 utbetalningar");
+  await expect(page.getByTestId("approval-run")).toContainText("2 500,00 kr");
+  await expect(page.getByTestId("approval-run")).toContainText("900.000 DT");
+  await expect(page.getByTestId("approval-row").nth(1)).toContainText("Förarbonus på en resa");
+  await expect(page.getByTestId("approval-row").nth(2)).toContainText("Kredit till kundens plånbok");
+  await page.getByTestId("second-approval-setting").screenshot({ path: `${SHOTS}/sv-5-part-b-setting.png` });
+  await page.getByTestId("approvals-queue").screenshot({ path: `${SHOTS}/sv-6-part-b-queue.png` });
+});
