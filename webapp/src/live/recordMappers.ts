@@ -160,6 +160,8 @@ export function ownerRecord(fleet: Fleet, zoneId: string): DemoRecord {
     ...(fleet.sensitiveMasked ? { liveSensitiveMasked: true } : {}),
     // v0.18.226 P1b: Fleet owners › Address missing.
     ...(fleet.addressMissing ? { addressMissing: true } : {}),
+    // Step 2F: Fleet owners › VAT answer missing.
+    ...(fleet.vatUnknown ? { vatUnknown: true } : {}),
   };
 }
 

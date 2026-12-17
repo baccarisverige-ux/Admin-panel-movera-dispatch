@@ -82,6 +82,7 @@ export const svC96Invoices: Record<keyof typeof enC96Invoices, string> = {
   "The seller's VAT answer on the ride's day is not known. Fill it in on the fleet's company details.": "Säljarens momssvar på resdagen är okänt. Fyll i det under åkeriets företagsuppgifter.",
   "The seller's address is missing. Fill it in on the fleet's company details.": "Säljarens adress saknas. Fyll i den under åkeriets företagsuppgifter.",
   "Address missing": "Adress saknas",
+  "VAT answer missing": "Momssvar saknas",
   "A VAT answer cannot be taken back here; correct it to Yes or No.": "Ett momssvar kan inte tas tillbaka här; ändra det till Ja eller Nej.",
   "Another VAT rate needs a rate more than 0 and less than 100 %.": "En annan momssats behöver en sats över 0 och under 100 %.",
   "Give the VAT answer first.": "Ange momssvaret först.",

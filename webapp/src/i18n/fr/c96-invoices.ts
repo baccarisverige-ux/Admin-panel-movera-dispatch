@@ -82,6 +82,7 @@ export const frC96Invoices: Record<keyof typeof enC96Invoices, string> = {
   "The seller's VAT answer on the ride's day is not known. Fill it in on the fleet's company details.": "La réponse TVA du vendeur le jour de la course n’est pas connue. Remplissez-la dans les informations de l’entreprise de la flotte.",
   "The seller's address is missing. Fill it in on the fleet's company details.": "L’adresse du vendeur manque. Remplissez-la dans les informations de l’entreprise de la flotte.",
   "Address missing": "Adresse manquante",
+  "VAT answer missing": "Réponse TVA manquante",
   "A VAT answer cannot be taken back here; correct it to Yes or No.": "Une réponse TVA ne peut pas être retirée ici ; corrigez-la en Oui ou Non.",
   "Another VAT rate needs a rate more than 0 and less than 100 %.": "Un autre taux de TVA demande un taux de plus de 0 et moins de 100 %.",
   "Give the VAT answer first.": "Donnez d’abord la réponse TVA.",

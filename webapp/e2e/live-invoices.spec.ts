@@ -147,3 +147,17 @@ test("the trip's invoice panel: refused with the reason, then Create invoice beh
   expect((await download).suggestedFilename()).toBe("TNA-000001.pdf");
   if (SHOTS) await panel.screenshot({ path: `${SHOTS}/8-trip-invoice-made-sv.png` });
 });
+
+test("step 2F: Fleet owners › VAT answer missing lists the company with an address but no VAT answer (address first)", async ({ page }) => {
+  await fakeTripServer(page, { admin: { permissions: PERMS }, fleets: [{ ...FLEET, address: "Storgatan 1, 111 22 Stockholm", vatUnknown: true }] } as never);
+  await signIn(page);
+  if (SHOTS) await swedish(page);
+  await page.goto("/fleets");
+  const views = page.locator(".fd-views");
+  const vat = views.locator("button").filter({ hasText: /VAT answer missing|Momssvar saknas/ });
+  await expect(vat).toContainText("1");
+  await expect(views.locator("button").filter({ hasText: /Address missing|Adress saknas/ })).toContainText("0");
+  await vat.click();
+  await expect(page.locator(".fd-table")).toContainText(FLEET.name as string);
+  if (SHOTS) await page.addStyleTag({ content: NO_TOPBAR }).then(() => page.screenshot({ path: `${SHOTS}/9-fleet-owners-vat-missing-sv.png` }));
+});

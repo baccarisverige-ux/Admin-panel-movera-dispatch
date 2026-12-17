@@ -80,6 +80,7 @@ export const enC96Invoices = {
   "The seller's VAT answer on the ride's day is not known. Fill it in on the fleet's company details.": "The seller's VAT answer on the ride's day is not known. Fill it in on the fleet's company details.",
   "The seller's address is missing. Fill it in on the fleet's company details.": "The seller's address is missing. Fill it in on the fleet's company details.",
   "Address missing": "Address missing",
+  "VAT answer missing": "VAT answer missing",
   "A VAT answer cannot be taken back here; correct it to Yes or No.": "A VAT answer cannot be taken back here; correct it to Yes or No.",
   "Another VAT rate needs a rate more than 0 and less than 100 %.": "Another VAT rate needs a rate more than 0 and less than 100 %.",
   "Give the VAT answer first.": "Give the VAT answer first.",

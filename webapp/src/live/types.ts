@@ -152,6 +152,8 @@ export type Fleet = {
   vatRegisteredFrom?: string;
   /** true while the company address is empty (a new approval is refused: fleet_address_missing). */
   addressMissing?: boolean;
+  /** Step 2F: true while the VAT question is not answered (contract.json#sellerDetails.vatReminder). */
+  vatUnknown?: boolean;
 };
 
 export type FleetDriver = {

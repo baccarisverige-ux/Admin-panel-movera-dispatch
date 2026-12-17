@@ -122,6 +122,8 @@ export type DemoRecord = {
   livePayout?: { lines: { code: string; amountMinor: number; count?: number }[]; source: string; periodStart: string; periodEnd: string; tripCount: number; currency: string; summary?: { driverGetsMinor: number; moveraGetsMinor: number } | null };
   /** v0.18.226 P1b (contract.json#sellerDetails.adminList): live fleet owners whose company has no address. */
   addressMissing?: boolean;
+  /** Step 2F (contract.json#sellerDetails.vatReminder): live fleet owners whose VAT question is not answered. */
+  vatUnknown?: boolean;
 };
 
 export type LiveRideCheck = {
