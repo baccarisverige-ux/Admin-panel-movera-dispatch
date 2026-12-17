@@ -4,7 +4,7 @@ import { formatMoney } from "./money.ts";
 export { CURRENCIES, formatMoney, isMoney, moneySchema, toMajorString, type CurrencyCode, type Money } from "./money.ts";
 
 /** Version of the shared Movera contract this admin follows (contracts/contract.json). */
-export const CONTRACT_VERSION = "0.18.227" as const;
+export const CONTRACT_VERSION = "0.18.229" as const;
 
 /** The 19 trip statuses of contract v0.3.0 (contract.json#tripStatus.values), in lifecycle order. */
 export const TRIP_STATUSES = [
@@ -227,6 +227,10 @@ export const PAYMENT_METHODS = [
   "google_pay",
   "cash",
   "wallet",
+  // v0.18.229 (contract.json#appPaymentMethods): paid in the app, behind a country switch and the server's readiness.
+  "klarna",
+  "revolut_pay",
+  "link",
 ] as const;
 
 /** @deprecated The admin is multi-market: use the zone's market currency and `Money` (domain/money.ts). Default market only. */

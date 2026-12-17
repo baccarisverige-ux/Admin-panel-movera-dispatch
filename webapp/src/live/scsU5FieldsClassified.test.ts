@@ -169,7 +169,9 @@ const ENTRIES: Entry[] = [
       // Every mapCars field of the contract copy is kept the same way, so the list is read from the copy.
       ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars.")),
       // v0.18.213 (contract.json#promotions.setting): written by Riders › Promotions only (riders/promotionForm/countrySetting.ts).
-      "promotions", "promotions.enabled"],
+      "promotions", "promotions.enabled",
+      // v0.18.229 (contract.json#appPaymentMethods.switch): written by Settings › Pay in the app only (config/AppPaymentMethodsPanel.tsx).
+      ...contractPaths("CountryRules").filter((path) => path === "appPaymentMethods" || path.startsWith("appPaymentMethods."))],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
   },
   {

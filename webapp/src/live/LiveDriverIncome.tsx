@@ -1,3 +1,4 @@
+import { appMethodName } from "../config/appPaymentMethods";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { tr, trx } from "../i18n";
@@ -200,7 +201,7 @@ export function LiveDriverIncome() {
                 <tbody>
                   {(dayOf?.trips ?? []).map((t, index) => (
                     <tr key={`${t.tripId ?? "x"}-${index}`}>
-                      <th scope="row">{t.localTime.slice(11)} · {t.lineKind === "payout" ? tr("Paid out") : (t.tripId ?? tr("Bonus campaign"))}<small> · {t.paymentMethod === "cash" ? tr("Pay in car") : (t.paymentMethod ?? "")}{t.zoneId ? ` · ${t.zoneId}` : ""}</small></th>
+                      <th scope="row">{t.localTime.slice(11)} · {t.lineKind === "payout" ? tr("Paid out") : (t.tripId ?? tr("Bonus campaign"))}<small> · {t.paymentMethod === "cash" ? tr("Pay in car") : (appMethodName(t.paymentMethod) ?? t.paymentMethod ?? "")}{t.zoneId ? ` · ${t.zoneId}` : ""}</small></th>
                       <MoneyCells totals={t} />
                     </tr>
                   ))}
