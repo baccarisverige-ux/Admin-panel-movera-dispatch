@@ -143,6 +143,17 @@ export type Fleet = {
   version: number;
   /** v0.18.161 (adminListFilters.carZones): the fleet's zone; absent from an older server. */
   zoneId?: string;
+  // v0.18.226 P1b (contract.json#sellerDetails): the company as the seller of its rides; all absent from an older server.
+  /** The VAT number, canonical; absent = none. */
+  vatNumber?: string;
+  /** true = VAT registered, false = said not registered, absent = not answered (never read as false). */
+  vatRegistered?: boolean;
+  /** The day the VAT answer applies from (YYYY-MM-DD). */
+  vatRegisteredFrom?: string;
+  /** true while the company address is empty (a new approval is refused: fleet_address_missing). */
+  addressMissing?: boolean;
+  /** Step 2F: true while the VAT question is not answered (contract.json#sellerDetails.vatReminder). */
+  vatUnknown?: boolean;
 };
 
 export type FleetDriver = {

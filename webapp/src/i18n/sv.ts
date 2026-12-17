@@ -124,6 +124,8 @@ import { svC86StaleFix } from "./sv/c86-stale-fix.ts";
 import { svC87OldPositionOffers } from "./sv/c87-old-position-offers.ts";
 import { svC88SilentWhileOnline } from "./sv/c88-silent-while-online.ts";
 import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts";
+// v0.18.226 P1b
+import { svC96Invoices } from "./sv/c96-invoices.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -241,6 +243,8 @@ export const sv: Record<MessageKey, string> = {
   ...svC88PromotionForm,
   ...svC89PromotionsWire,
   ...svC90CardPayments,
+  // v0.18.226 P1b
+  ...svC96Invoices,
   ...svC91CardMoney,
   ...svC90PickupLock,
   ...svC91AirportPickup,
