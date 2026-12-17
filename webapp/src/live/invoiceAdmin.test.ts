@@ -4,7 +4,7 @@ import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
 import test from "node:test";
-import { LINE_TYPES, exemptMissing, fileNameOf, invoiceLineLabel, panelState, sellerBody, sellerFormOf, settingsBody, settingsIssue, unsetParts, type InvoiceSettings } from "./invoiceAdmin.ts";
+import { LINE_TYPES, exemptMissing, sellerApproveLock, fileNameOf, invoiceLineLabel, panelState, sellerBody, sellerFormOf, settingsBody, settingsIssue, unsetParts, type InvoiceSettings } from "./invoiceAdmin.ts";
 
 /**
  * v0.18.226 P1b admin step (contract.json#sellerDetails, #sellerDetails.invoice): the rules behind Settings › Invoices,
@@ -99,4 +99,16 @@ test("Fable fix A3: the server's rule — line rules + the VAT rate make invoice
   assert.deepEqual(unsetParts(saved), []);
   assert.equal(exemptMissing(saved), true);
   assert.equal(exemptMissing({ exemptText: { sv: "a", fr: "b", en: "c" } }), false);
+});
+
+test("step 2G: Approve is locked while the address or the VAT answer is missing (address first), with plain words", () => {
+  assert.deepEqual(sellerApproveLock({ addressMissing: true, vatUnknown: true }), ["No address: the company cannot be approved.", "No VAT answer: the company cannot be approved."]);
+  assert.deepEqual(sellerApproveLock({ vatUnknown: true }), ["No VAT answer: the company cannot be approved."]);
+  assert.deepEqual(sellerApproveLock({ addressMissing: true }), ["No address: the company cannot be approved."]);
+  // An older server sends neither flag: nothing locked here (its own rules decide).
+  assert.deepEqual(sellerApproveLock({}), []);
+  for (const dict of [en, sv, fr]) {
+    for (const key of ["No address: the company cannot be approved.", "No VAT answer: the company cannot be approved."]) assert.ok((dict as Record<string, string>)[key], key);
+  }
+  assert.equal((sv as Record<string, string>)["No VAT answer: the company cannot be approved."], "Inget momssvar: företaget kan inte godkännas.");
 });

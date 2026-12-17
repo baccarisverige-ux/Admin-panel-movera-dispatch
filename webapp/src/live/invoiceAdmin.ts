@@ -31,7 +31,7 @@ export type InvoiceStatus = {
   reason?: string;
   details?: string[];
 };
-export type SellerHistoryItem = { at: string; by: "driver" | "admin"; adminId?: string; reason?: string; before: Record<string, unknown>; after: Record<string, unknown>; erased?: boolean };
+export type SellerHistoryItem = { at: string; by: "admin"; adminId?: string; reason?: string; before: Record<string, unknown>; after: Record<string, unknown>; erased?: boolean };
 
 /**
  * contract.json#sellerDetails.invoice.lineTypes: the 21 line types, in the contract's order (written out so the first
@@ -167,4 +167,17 @@ export function sellerBody(fleet: SellerFleet, form: SellerForm): { body: Record
     body["vatRegisteredFrom"] = form.vatRegisteredFrom;
   }
   return Object.keys(body).length > 2 ? { body } : { problem: "Nothing changed." };
+}
+
+/**
+ * v0.18.226 step 2G (contract.json#sellerDetails.approval, owner 2026-12-17): a NEW company approval needs the address
+ * and the VAT answer, recorded by the admin from the company's documents. The words that lock Approve (address first);
+ * empty = Approve may be pressed. The server's 409 fleet_address_missing / fleet_vat_missing stays the lock.
+ */
+export function sellerApproveLock(fleet: { addressMissing?: boolean; vatUnknown?: boolean }): MessageKey[] {
+  // The server's flags only (Fleet.addressMissing / Fleet.vatUnknown), the same rule its approval check uses.
+  const lines: MessageKey[] = [];
+  if (fleet.addressMissing) lines.push("No address: the company cannot be approved.");
+  if (fleet.vatUnknown) lines.push("No VAT answer: the company cannot be approved.");
+  return lines;
 }

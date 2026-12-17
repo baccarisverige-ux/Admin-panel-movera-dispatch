@@ -6,7 +6,7 @@ import { Modal } from "../ui/Modal";
 import { useLiveSession } from "./LiveSessionContext";
 import { errorText } from "./format";
 import { DateText, isVersionMismatch } from "./ui";
-import { sellerBody, sellerFormOf, type SellerForm, type SellerHistoryItem } from "./invoiceAdmin";
+import { sellerApproveLock, sellerBody, sellerFormOf, type SellerForm, type SellerHistoryItem } from "./invoiceAdmin";
 import type { Fleet } from "./types";
 
 /** The VAT answer in words (absent = not answered, never "no"). */
@@ -80,7 +80,7 @@ export function LiveFleetSellerDetails({ fleet }: { fleet: Fleet }) {
                 {(history.data?.items ?? []).map((item, i) => (
                   <tr key={`${item.at}-${i}`}>
                     <td><DateText value={item.at} /></td>
-                    <td>{item.by === "admin" ? tr("Admin") : tr("The owner")}</td>
+                    <td>{tr("Admin")}</td>
                     <td>{item.erased ? tr("Erased with the owner's account") : item.reason ?? "—"}</td>
                     <td><code>{changeText(item)}</code></td>
                   </tr>
@@ -154,17 +154,18 @@ function changeText(item: SellerHistoryItem): string {
 }
 
 /**
- * v0.18.226 P1b (Fable admin plan B): the seller part of the company review, read only — the admin needs the address and
- * the VAT answer to approve; a missing address is refused by the server (fleet_address_missing), said here in words.
+ * v0.18.226 P1b (Fable admin plan B, step 2G): the seller part of the company review, read only — a NEW approval needs the
+ * address and the VAT answer (recorded by the admin from the company's documents); while either is missing it says so in
+ * plain words and Approve is locked (sellerApproveLock; the server refuses with fleet_address_missing / fleet_vat_missing).
  */
 export function SellerReviewLines({ fleet }: { fleet: Fleet }) {
   return (
     <div data-testid="company-review-seller">
       <p className="fd-sub"><strong>{tr("Address")}</strong> · {fleet.address?.trim() ? fleet.address : tr("Missing")}</p>
       <p className="fd-sub"><strong>{tr("VAT")}</strong> · {vatAnswerText(fleet)}</p>
-      {fleet.addressMissing || !fleet.address?.trim() ? (
-        <p className="fd-banner red" data-testid="company-review-address-missing">{tr("The company has no address: it cannot be approved until the owner or an admin fills it in.")}</p>
-      ) : null}
+      {sellerApproveLock(fleet).map((line) => (
+        <p key={line} className="fd-banner red" data-testid={line.startsWith("No address") ? "company-review-address-missing" : "company-review-vat-missing"}>{tr(line)}</p>
+      ))}
     </div>
   );
 }

@@ -189,6 +189,9 @@ export function errorText(error: unknown): string {
   if (error.reason === "vehicle_rules_not_met") return tr("The car does not meet the country's car rules: {0}.", [error.details.map(ruleProblemText).join(", ") || "—"]);
   // J5b (contract v0.18.86, contract.json#commissionSteps.validation): the problem's text at the step it names.
   if (error.reason === "commission_steps_invalid") return commissionStepsErrorText(error.details);
+  // v0.18.226 step 2G (contract.json#sellerDetails.approval): a new company approval needs the address and the VAT answer.
+  if (error.reason === "fleet_address_missing") return tr("No address: the company cannot be approved.");
+  if (error.reason === "fleet_vat_missing") return tr("No VAT answer: the company cannot be approved.");
   // v0.18.3 (R9): the issue date of a document cannot be in the future.
   if (error.reason === "issued_in_future") return tr("The issue date cannot be in the future.");
   // v0.18.0 (owner 2026-10-29, live audit): car details, the car's driver, categories and the bank review.
