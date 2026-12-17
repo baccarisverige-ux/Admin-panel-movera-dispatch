@@ -10858,4 +10858,6 @@
 ["This document does not take that number. Reload the page and try again.","Ce document ne prend pas ce numéro. Rechargez la page et réessayez."],
 ["The VAT number is not valid.","Le numéro de TVA n’est pas valide."],
 ["The VAT number does not belong to this company's org number.","Le numéro de TVA ne correspond pas au SIREN de la société."],
-["A company that is not VAT registered has no VAT number.","Une société non assujettie à la TVA n’a pas de numéro de TVA."]]
+["A company that is not VAT registered has no VAT number.","Une société non assujettie à la TVA n’a pas de numéro de TVA."],
+["Movera's fee","Frais Movera"],
+["Movera keeps now","Movera garde maintenant"]]

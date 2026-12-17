@@ -193,6 +193,9 @@ export function tripFacts(trip: Trip): LiveTripFacts {
     // BQ-M24 (v0.18.92 moneyBase.commissionRow.admin): the "Movera commission" row is this one server number, never worked out here.
     moveraKeepsNow: minorOf(trip.moveraKeepsNow),
     lostDriverPaid: minorOf(trip.lostDriverPaid),
+    // v0.18.226 P1c (owner 2026-12-17, option A): the "Moveras avgift" row and the promotion row, each one server number.
+    moveraCommission: minorOf(trip.moveraCommission),
+    moveraCredit: minorOf(trip.moveraCredit),
     driverEarnings: minorOf(trip.driverEarnings),
     pickupPay: minorOf(trip.pickupPay),
     driverBonus: minorOf(trip.driverBonus),

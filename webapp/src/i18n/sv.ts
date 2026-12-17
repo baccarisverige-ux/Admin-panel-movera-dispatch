@@ -127,6 +127,7 @@ import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts"
 import { svC97DocumentNumbers } from "./sv/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { svC96Invoices } from "./sv/c96-invoices.ts";
+import { svC98MoveraFee } from "./sv/c98-movera-fee.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -259,4 +260,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC95SecondApprover,
   ...svC99RefundReasons,
   ...svC97DocumentNumbers,
+  ...svC98MoveraFee,
 };

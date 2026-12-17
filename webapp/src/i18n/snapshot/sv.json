@@ -10858,4 +10858,6 @@
 ["This document does not take that number. Reload the page and try again.","Det här dokumentet tar inte det numret. Ladda om sidan och försök igen."],
 ["The VAT number is not valid.","Momsregistreringsnumret är inte giltigt."],
 ["The VAT number does not belong to this company's org number.","Momsregistreringsnumret hör inte till företagets organisationsnummer."],
-["A company that is not VAT registered has no VAT number.","Ett företag som inte är momsregistrerat har inget momsregistreringsnummer."]]
+["A company that is not VAT registered has no VAT number.","Ett företag som inte är momsregistrerat har inget momsregistreringsnummer."],
+["Movera's fee","Moveras avgift"],
+["Movera keeps now","Movera behåller nu"]]
