@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { LINE_TYPES, fileNameOf, panelState, sellerBody, sellerFormOf, settingsBody, settingsIssue, unsetParts, type InvoiceSettings } from "./invoiceAdmin.ts";
+
+/**
+ * v0.18.226 P1b admin step (contract.json#sellerDetails, #sellerDetails.invoice): the rules behind Settings › Invoices,
+ * the fleet's company (seller) details and the trip's invoice panel.
+ */
+const contract = JSON.parse(readFileSync(new URL("../../../contracts/contract.json", import.meta.url), "utf8"));
+const blank = (): InvoiceSettings => ({ country: "SE", version: 3, vatRatePct: null, lineRules: {}, exemptText: null, onBehalfOn: false, onBehalfText: null, invoiceRetentionYears: null, platformRetentionYears: null });
+
+test("the line types are the contract's 21, in its order", () => {
+  assert.deepEqual(LINE_TYPES, contract.sellerDetails.invoice.lineTypes);
+  assert.equal(LINE_TYPES.length, 21);
+});
+
+test("unset: every line and then the VAT rate a country_rate line needs; complete = empty", () => {
+  assert.equal(unsetParts(blank()).length, 21);
+  const all = Object.fromEntries(LINE_TYPES.map((t) => [t, { rule: "country_rate" as const }]));
+  assert.deepEqual(unsetParts({ lineRules: all, vatRatePct: null }), ["vatRatePct"]);
+  assert.deepEqual(unsetParts({ lineRules: all, vatRatePct: 6 }), []);
+  assert.deepEqual(unsetParts({ lineRules: Object.fromEntries(LINE_TYPES.map((t) => [t, { rule: "no_vat" as const }])), vatRatePct: null }), []);
+});
+
+test("the screen refuses before any call: on-behalf ON without all three texts, half-written exempt text, bad rates and years", () => {
+  assert.equal(settingsIssue(blank()), null);
+  assert.match(settingsIssue({ ...blank(), onBehalfOn: true })!, /issued-by-Movera/);
+  assert.match(settingsIssue({ ...blank(), onBehalfOn: true, onBehalfText: { sv: "a", fr: "b", en: " " } })!, /issued-by-Movera/);
+  assert.equal(settingsIssue({ ...blank(), onBehalfOn: true, onBehalfText: { sv: "a", fr: "b", en: "c" } }), null);
+  assert.match(settingsIssue({ ...blank(), exemptText: { sv: "x", fr: "", en: "" } })!, /VAT-exempt/);
+  assert.equal(settingsIssue({ ...blank(), exemptText: { sv: "", fr: "", en: "" } }), null);
+  assert.ok(settingsIssue({ ...blank(), vatRatePct: 0 }));
+  assert.ok(settingsIssue({ ...blank(), vatRatePct: 100 }));
+  assert.ok(settingsIssue({ ...blank(), lineRules: { tip: { rule: "other_rate" } } }));
+  assert.ok(settingsIssue({ ...blank(), invoiceRetentionYears: 0 }));
+  assert.equal(settingsIssue({ ...blank(), vatRatePct: 6, invoiceRetentionYears: 7, lineRules: { tip: { rule: "other_rate", pct: 12 } } }), null);
+});
+
+test("the PUT body: version, reason, empty texts as null, a pct only with other_rate", () => {
+  const body = settingsBody({ ...blank(), vatRatePct: 6, lineRules: { base: { rule: "country_rate", pct: 9 }, tip: { rule: "other_rate", pct: 12 } }, exemptText: { sv: "", fr: "", en: "" } }, "  Accountant  ");
+  assert.equal(body.expectedVersion, 3);
+  assert.equal(body.reason, "Accountant");
+  assert.equal(body.exemptText, null);
+  assert.deepEqual(body.lineRules, { base: { rule: "country_rate" }, tip: { rule: "other_rate", pct: 12 } });
+  assert.equal(body.onBehalfOn, false);
+});
+
+test("the trip panel: made / can be made / refused with words; never a number shown in advance", () => {
+  assert.deepEqual(panelState({ exists: true, number: "MV-000001", creditNotes: 0, invoiceable: true }), { kind: "exists" });
+  assert.deepEqual(panelState({ exists: false, creditNotes: 0, invoiceable: true }), { kind: "create" });
+  const refused = panelState({ exists: false, creditNotes: 0, invoiceable: false, reason: "invoice_vat_rules_missing", details: ["base"] });
+  assert.equal(refused.kind, "blocked");
+  assert.ok(refused.kind === "blocked" && refused.text.includes("Settings › Invoices") && refused.details[0] === "base");
+  const unknown = panelState({ exists: false, creditNotes: 0, invoiceable: false, reason: "something_new" });
+  assert.ok(unknown.kind === "blocked" && unknown.text.startsWith("This trip gets no invoice"));
+});
+
+test("download names: the number from Content-Disposition, cleaned; else the fallback", () => {
+  assert.equal(fileNameOf('attachment; filename="MV-000001.pdf"', "x.pdf"), "MV-000001.pdf");
+  assert.equal(fileNameOf("attachment; filename=../a b.pdf", "x.pdf"), ".._a_b.pdf");
+  assert.equal(fileNameOf(null, "x.pdf"), "x.pdf");
+});
+
+test("seller details: only what changed is sent, with the version and a reason; contradictions never sent", () => {
+  const fleet = { version: 4, address: "Storgatan 1, Stockholm", vatRegistered: true, vatNumber: "SE556036079301", vatRegisteredFrom: "2026-01-01" };
+  const form = sellerFormOf(fleet);
+  assert.deepEqual(sellerBody(fleet, form), { problem: "Write a reason." });
+  assert.deepEqual(sellerBody(fleet, { ...form, reason: "x" }), { problem: "Nothing changed." });
+  assert.deepEqual(sellerBody(fleet, { ...form, reason: "Certificate", vatRegisteredFrom: "2025-06-01" }), { body: { expectedVersion: 4, reason: "Certificate", vatRegisteredFrom: "2025-06-01" } });
+  assert.deepEqual(sellerBody(fleet, { ...form, reason: "Letter", vat: "no" }), { body: { expectedVersion: 4, reason: "Letter", vatRegistered: false } });
+  assert.deepEqual(sellerBody(fleet, { ...form, reason: "x", address: " " }), { problem: "The address cannot be emptied." });
+  assert.deepEqual(sellerBody(fleet, { ...form, reason: "x", vat: "unknown" }), { problem: "A VAT answer cannot be taken back here; correct it to Yes or No." });
+  const empty = { version: 1 };
+  assert.deepEqual(sellerBody(empty, { ...sellerFormOf(empty), reason: "Call", address: "Ny  gatan 2,  Solna", vat: "yes", vatNumber: "SE556036079301" }), { body: { expectedVersion: 1, reason: "Call", address: "Ny gatan 2, Solna", vatRegistered: true, vatNumber: "SE556036079301" } });
+  assert.deepEqual(sellerBody(empty, { ...sellerFormOf(empty), reason: "Call", vat: "yes" }), { problem: "Write the VAT number." });
+});

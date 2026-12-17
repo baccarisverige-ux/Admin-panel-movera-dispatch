@@ -532,6 +532,12 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.driverIncome", label: "Driver income (year)", reason: false, permission: "finance.read" },
   { id: "admin.server.creditPairs", label: "Rider–driver pairs", reason: false, permission: "finance.read" },
   { id: "admin.server.deletedAccounts", label: "Deleted accounts", reason: false, permission: "riders.read" },
+  // v0.18.226 P1b (contract.json#sellerDetails, #sellerDetails.invoice): the invoice screens; each panel asks its own reason.
+  { id: "admin.server.invoiceSettings", label: "Save invoice settings", reason: false, permission: "settings.publish" },
+  { id: "admin.server.fleetSellerDetails", label: "Change a company's seller details", reason: false, permission: "drivers.activate" },
+  { id: "admin.server.tripInvoiceCreate", label: "Create a ride invoice", reason: false, permission: "trips.read" },
+  { id: "admin.server.tripInvoiceDownload", label: "Download a ride invoice", reason: false, permission: "trips.read" },
+  { id: "admin.server.creditNoteDownload", label: "Download a credit note", reason: false, permission: "trips.read" },
   { id: "admin.payout.hold", label: "Hold or release a payout", reason: true, permission: "finance.edit" },
   { id: "admin.payout.settings", label: "Publish payout settings", reason: false, permission: "settings.publish" },
   { id: "admin.payout.retry", label: "Retry a failed payout", reason: true, permission: "finance.edit" },
