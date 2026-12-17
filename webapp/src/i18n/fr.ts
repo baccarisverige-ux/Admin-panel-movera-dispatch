@@ -120,6 +120,8 @@ import { frC87OldPositionOffers } from "./fr/c87-old-position-offers.ts";
 import { frC88SilentWhileOnline } from "./fr/c88-silent-while-online.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
 import { frC97DocumentNumbers } from "./fr/c97-document-numbers.ts";
+// v0.18.226 P1b
+import { frC96Invoices } from "./fr/c96-invoices.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./fr/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -237,6 +239,8 @@ export const fr: Record<MessageKey, string> = {
   ...frC88PromotionForm,
   ...frC89PromotionsWire,
   ...frC90CardPayments,
+  // v0.18.226 P1b
+  ...frC96Invoices,
   ...frC91CardMoney,
   ...frC90PickupLock,
   ...frC91AirportPickup,

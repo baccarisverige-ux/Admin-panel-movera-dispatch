@@ -119,6 +119,8 @@ import { enC87OldPositionOffers } from "./en/c87-old-position-offers.ts";
 import { enC88SilentWhileOnline } from "./en/c88-silent-while-online.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
 import { enC97DocumentNumbers } from "./en/c97-document-numbers.ts";
+// v0.18.226 P1b
+import { enC96Invoices } from "./en/c96-invoices.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -236,6 +238,8 @@ export const en = {
   ...enC88PromotionForm,
   ...enC89PromotionsWire,
   ...enC90CardPayments,
+  // v0.18.226 P1b
+  ...enC96Invoices,
   ...enC91CardMoney,
   ...enC90PickupLock,
   ...enC91AirportPickup,

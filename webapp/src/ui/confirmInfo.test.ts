@@ -46,6 +46,8 @@ const CONFIRM_DIALOGS = [
   "riders/promotions/PromotionActionDialog.tsx", // Start / Pause / End a promotion, Change budget (b4)
   "config/PromotionsCountryPanel.tsx", // Promotions on in this country on / off (b4)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
+  // v0.18.226 P1b: Save invoice settings; Edit company (seller) details; Create invoice (uses the seller's next number).
+  "config/InvoiceSettingsPanel.tsx", "live/LiveFleetSellerDetails.tsx", "live/LiveTripInvoice.tsx",
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */
 const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];
