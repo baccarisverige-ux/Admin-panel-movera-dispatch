@@ -114,6 +114,7 @@ import { enC91WalletPayouts } from "./en/c91-wallet-payouts.ts";
 import { enC92CardLimits } from "./en/c92-card-limits.ts";
 import { enC93BankHold } from "./en/c93-bank-hold.ts";
 import { enC94TwoFactor } from "./en/c94-two-factor.ts";
+import { enC95SecondApprover } from "./en/c95-second-approver.ts";
 import { enC91CardMoney } from "./en/c91-card-money.ts";
 import { enC90PickupLock } from "./en/c90-pickup-lock.ts";
 import { enC91AirportPickup } from "./en/c91-airport-pickup.ts";
@@ -248,6 +249,7 @@ export const en = {
   ...enC92CardLimits,
   ...enC93BankHold,
   ...enC94TwoFactor,
+  ...enC95SecondApprover,
 } as const;
 
 export type MessageKey = keyof typeof en;

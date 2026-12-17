@@ -28,6 +28,7 @@ import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { LiveCardMoney } from "../live/LiveCardMoney";
 import { LiveCardLimits } from "../live/LiveCardLimits";
 import { LiveBankHoldSetting } from "../live/LiveBankHold";
+import { LiveSecondApproval } from "../live/LiveSecondApproval";
 
 /**
  * v0.18.10 (G8, owner rule 1: no fake on live): the live panel shows only what the server has. Payments are the server's
@@ -46,7 +47,8 @@ function LivePaymentsTab({ tab }: { tab: string }) {
   if (tab === "rules") {
     return (
       <article className="panel" data-testid="live-payments-rules">
-        <p>{tr("One admin is enough for every refund on live. Refunds are made on the trip page (Give money back, with Take it from the driver's share).")}</p>
+        {/* v0.18.226 (contract.json#adminApproval): refunds over the maximum need a second admin. */}
+        <LiveSecondApproval />
       </article>
     );
   }

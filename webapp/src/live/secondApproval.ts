@@ -1,0 +1,100 @@
+import { tr } from "../i18n/index.ts";
+import { ApiError } from "../api/httpClient.ts";
+import type { LiveClient } from "./session.ts";
+
+/**
+ * v0.18.226 (contract.json#adminApproval; fix plan 13b, owner Q5 + P1 4a "START ON"): admin refunds over the maximum
+ * wait for a second admin (answer 202 pending_approval) or, for the only admin, his own fresh two-step code. The server
+ * decides everything; the panel shows the setting, the queue, and the 202 text.
+ */
+export type ApprovalSetting = { on: boolean; maxMinor: Record<string, number>; defaults: { on: boolean; maxMinor: Record<string, number> }; updatedAt?: string; updatedBy?: string };
+export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string } };
+
+const nums = (raw: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries((raw ?? {}) as Record<string, unknown>).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && typeof v === "number" && Number.isInteger(v) && v > 0)) as Record<string, number>;
+
+export function approvalSettingOf(body: unknown): ApprovalSetting | null {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const d = (b.defaults ?? {}) as Record<string, unknown>;
+  if (typeof b.on !== "boolean") return null;
+  return { on: b.on, maxMinor: nums(b.maxMinor), defaults: { on: d.on !== false, maxMinor: nums(d.maxMinor) }, ...(typeof b.updatedAt === "string" ? { updatedAt: b.updatedAt } : {}), ...(typeof b.updatedBy === "string" ? { updatedBy: b.updatedBy } : {}) };
+}
+
+export function approvalItemOf(raw: unknown): ApprovalItem | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (typeof r.approvalId !== "string" || typeof r.action !== "string" || typeof r.status !== "string") return null;
+  const amount = r.amount as { amountMinor?: unknown; currency?: unknown } | undefined;
+  return {
+    approvalId: r.approvalId,
+    action: r.action,
+    targetType: String(r.targetType ?? ""),
+    targetId: String(r.targetId ?? ""),
+    status: r.status as ApprovalItem["status"],
+    requestedBy: String(r.requestedBy ?? ""),
+    requestedAt: String(r.requestedAt ?? ""),
+    ...(typeof r.decidedBy === "string" ? { decidedBy: r.decidedBy } : {}),
+    ...(typeof r.decidedAt === "string" ? { decidedAt: r.decidedAt } : {}),
+    ...(typeof r.decisionNote === "string" ? { decisionNote: r.decisionNote } : {}),
+    ...(amount && typeof amount.amountMinor === "number" && typeof amount.currency === "string" ? { amount: { amountMinor: amount.amountMinor, currency: amount.currency } } : {}),
+  };
+}
+
+/** A 202 answer of a counted action: { status: "pending_approval", approvalId } — else null (the action ran). */
+export function pendingOf(body: unknown): { approvalId: string } | null {
+  const b = (body ?? {}) as Record<string, unknown>;
+  return b.status === "pending_approval" && typeof b.approvalId === "string" ? { approvalId: b.approvalId } : null;
+}
+
+/** The 403 that asks the ONLY admin for his own code (adminApproval.selfApproval). */
+export const needsOwnCode = (error: unknown) => error instanceof ApiError && error.reason === "second_factor_required";
+
+export function approvalErrorText(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  switch (error.reason) {
+    case "second_factor_required": return tr("This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
+    case "own_request": return tr("A second admin must approve your own request.");
+    case "totp_not_enrolled": return tr("Set up two-step sign-in to approve amounts over the limit.");
+    case "invalid_totp_code": return tr("That code is not right. Wait for a new code and try again.");
+    case "approval_approved": return tr("This request is already approved.");
+    case "approval_rejected": return tr("This request is already rejected.");
+    case "approval_expired": return tr("This request expired.");
+    default: return null;
+  }
+}
+
+export async function loadApprovalSetting(client: LiveClient): Promise<ApprovalSetting | null> {
+  return approvalSettingOf(await client.json("/admin/payments/second-approval"));
+}
+/** Super admin: on / off and the maximum per currency (MAJOR units typed, sent in minor units); reason + own code. */
+export async function saveApprovalSetting(client: LiveClient, on: boolean, maxMajor: Record<string, string>, reason: string, code: string, minorDigits: (currency: string) => number): Promise<ApprovalSetting | null> {
+  const why = reason.trim();
+  if (why.length < 3) throw new Error(tr("Write a reason."));
+  const maxMinor: Record<string, number> = {};
+  for (const [currency, raw] of Object.entries(maxMajor)) {
+    const text = raw.trim().replace(",", ".");
+    if (!text) continue;
+    const value = Math.round(Number(text) * 10 ** minorDigits(currency));
+    if (!Number.isFinite(value) || value <= 0) throw new Error(tr("A maximum must be a number above 0."));
+    maxMinor[currency] = value;
+  }
+  const proof = /^[0-9]{6}$/.test(code.trim()) ? { totpCode: code.trim() } : { recoveryCode: code.trim() };
+  return approvalSettingOf(await client.put("/admin/payments/second-approval", { on, maxMinor, reason: why.slice(0, 300), ...proof }));
+}
+
+export async function loadApprovals(client: LiveClient, status: ApprovalItem["status"]): Promise<ApprovalItem[]> {
+  const body = (await client.json(`/admin/approvals?status=${status}&limit=50`)) as { items?: unknown[] };
+  return (body?.items ?? []).map(approvalItemOf).filter((x): x is ApprovalItem => x !== null);
+}
+export async function decide(client: LiveClient, approvalId: string, decision: "approve" | "reject", note: string): Promise<void> {
+  const text = note.trim();
+  await client.post(`/admin/approvals/${encodeURIComponent(approvalId)}/${decision}`, text ? { note: text.slice(0, 500) } : {});
+}
+
+/** Minor-unit digits per currency (SEK / EUR 2, TND 3). */
+export const minorDigitsOf = (currency: string) => (currency === "TND" ? 3 : 2);
+export const toMajor = (minor: number, currency: string) => String(minor / 10 ** minorDigitsOf(currency));
+export const ACTION_LABEL: Record<string, string> = {
+  "trip.refund": "Trip refund",
+  "refund.paid": "Refund paid by hand",
+  "rider.fee_stripe_refund": "Fee card refund",
+};

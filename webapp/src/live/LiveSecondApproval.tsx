@@ -1,0 +1,147 @@
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { UsersRound } from "lucide-react";
+import { tr, trx, uiLocale } from "../i18n";
+import { useLiveSessionMaybe } from "./LiveSessionContext";
+import { errorText, liveMoney, shortDateTime } from "./format";
+import { ACTION_LABEL, approvalErrorText, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
+
+/**
+ * v0.18.226 (contract.json#adminApproval): Payments › Rules — the second approver for refunds (setting: super admin,
+ * reason + own two-step code; everyone sees it) and the approvals queue (Approve / Reject with a note; the requester
+ * sees his own, also rejected and expired ones, with the reason). Every value is the server's.
+ */
+const CURRENCIES = ["SEK", "EUR", "TND"] as const;
+const errText = (error: unknown) => approvalErrorText(error) ?? errorText(error);
+
+export function LiveSecondApproval() {
+  const session = useLiveSessionMaybe();
+  const queries = useQueryClient();
+  const isSuper = session?.admin?.role === "super";
+  const read = useQuery({ queryKey: ["live", "second-approval"], enabled: Boolean(session), queryFn: () => loadApprovalSetting(session!.client) });
+  const [draft, setDraft] = useState<{ on: boolean; max: Record<string, string> } | null>(null);
+  const [reason, setReason] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const inFlight = useRef(false);
+  if (!session || !read.data) return null;
+  const s = read.data;
+  const current = draft ?? { on: s.on, max: Object.fromEntries(CURRENCIES.map((c) => [c, s.maxMinor[c] ? toMajor(s.maxMinor[c]!, c) : ""])) };
+  const save = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      await saveApprovalSetting(session.client, current.on, current.max, reason, code, minorDigitsOf);
+      setNotice(tr("Saved."));
+      setDraft(null);
+      setReason("");
+      setCode("");
+    } catch (error) {
+      setNotice(errText(error));
+    } finally {
+      await queries.invalidateQueries({ queryKey: ["live", "second-approval"] });
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <section className="fd-box" data-testid="second-approval-setting">
+        <h3><UsersRound size={15} aria-hidden="true" /> {tr("Second approver for refunds")}</h3>
+        <p className="dx-calm" data-testid="second-approval-info">{tr("A second admin must approve admin refunds over the maximum. Default ON; 2 000 kr and 180 EUR; a currency without a maximum always needs the second approver. Only a super admin changes it, with a reason and their two-step code; every change is in the audit.")}</p>
+        <p data-testid="second-approval-state">
+          {s.on ? tr("ON") : tr("OFF")}
+          {" · "}
+          {CURRENCIES.map((c) => (s.maxMinor[c] ? liveMoney({ amountMinor: s.maxMinor[c]!, currency: c }) : `${c}: ${tr("no maximum (always held)")}`)).join(" · ")}
+        </p>
+        {isSuper ? (
+          <>
+            <label className="field-inline"><input type="checkbox" checked={current.on} onChange={(e) => setDraft({ ...current, on: e.target.checked })} /> {tr("Second approver on")}</label>
+            {CURRENCIES.map((c) => (
+              <label className="field" key={c}><span>{tr("Maximum in {0}", [c])}</span><input aria-label={tr("Maximum in {0}", [c])} inputMode="decimal" value={current.max[c] ?? ""} onChange={(e) => setDraft({ ...current, max: { ...current.max, [c]: e.target.value } })} /></label>
+            ))}
+            <label className="field"><span>{tr("Reason")}</span><input aria-label={tr("Reason")} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+            <label className="field"><span>{tr("Your 6-digit code or a recovery code")}</span><input aria-label={tr("Your 6-digit code")} autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} /></label>
+            <button type="button" className="dash-btn small" data-command="admin.server.secondApprovalSave" disabled={busy || reason.trim().length < 3 || code.trim().length < 6} onClick={() => void save()}>{tr("Save")}</button>
+          </>
+        ) : null}
+        {notice ? <p role="status">{notice}</p> : null}
+      </section>
+      <LiveApprovalsQueue />
+    </>
+  );
+}
+
+function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean; onDone: (text: string) => void }) {
+  const session = useLiveSessionMaybe();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!session) return null;
+  const run = async (decision: "approve" | "reject") => {
+    setBusy(true);
+    try {
+      await decide(session.client, item.approvalId, decision, note);
+      onDone(decision === "approve" ? tr("Approved.") : tr("Rejected."));
+    } catch (error) {
+      onDone(errText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="op-inline wrap" data-testid="approval-row">
+      <span>
+        {trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
+        {item.decisionNote ? <> · {tr("Reason")}: {item.decisionNote}</> : null}
+      </span>
+      {item.status === "pending_approval" && !mine ? (
+        <>
+          <input aria-label={tr("Note")} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          <button type="button" className="dash-btn small" data-command="admin.server.approvalApprove" disabled={busy} onClick={() => void run("approve")}>{tr("Approve")}</button>
+          <button type="button" className="dash-btn small ghost" data-command="admin.server.approvalReject" disabled={busy} onClick={() => void run("reject")}>{tr("Reject")}</button>
+        </>
+      ) : item.status === "pending_approval" ? (
+        <span className="dx-calm">{tr("Waiting for a second admin")}</span>
+      ) : null}
+    </li>
+  );
+}
+
+/** The queue: pending (approve / reject) and the decided ones (the requester sees why). */
+export function LiveApprovalsQueue() {
+  const session = useLiveSessionMaybe();
+  const queries = useQueryClient();
+  const [notice, setNotice] = useState("");
+  const can = session?.can("approval.decide") ?? false;
+  const lists = useQuery({
+    queryKey: ["live", "approvals-queue"],
+    enabled: Boolean(session) && can,
+    queryFn: async () => ({ pending: await loadApprovals(session!.client, "pending_approval"), rejected: await loadApprovals(session!.client, "rejected"), expired: await loadApprovals(session!.client, "expired") }),
+  });
+  if (!session || !can || !lists.data) return null;
+  const me = session.admin?.adminId ?? "";
+  const done = (text: string) => {
+    setNotice(text);
+    void queries.invalidateQueries({ queryKey: ["live", "approvals-queue"] });
+  };
+  const money = (items: ApprovalItem[]) => items.filter((i) => i.amount !== undefined);
+  return (
+    <section className="fd-box" data-testid="approvals-queue">
+      <h3>{tr("Waiting for a second admin")}</h3>
+      {money(lists.data.pending).length === 0 ? <p className="dx-calm">{tr("Nothing waits.")}</p> : null}
+      <ul className="pm-list">{money(lists.data.pending).map((item) => <ApprovalRow key={item.approvalId} item={item} mine={item.requestedBy === me} onDone={done} />)}</ul>
+      {money([...lists.data.rejected, ...lists.data.expired]).filter((i) => i.requestedBy === me).length > 0 ? (
+        <>
+          <h4>{tr("My requests that were not approved")}</h4>
+          <ul className="pm-list">{money([...lists.data.rejected, ...lists.data.expired]).filter((i) => i.requestedBy === me).map((item) => (
+            <li key={item.approvalId} data-testid="approval-mine-closed">{trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.status === "expired" ? tr("Expired") : tr("Rejected")}{item.decisionNote ? <> · {item.decisionNote}</> : null}</li>
+          ))}</ul>
+        </>
+      ) : null}
+      {notice ? <p role="status">{notice}</p> : null}
+    </section>
+  );
+}

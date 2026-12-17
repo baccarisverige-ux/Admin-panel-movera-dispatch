@@ -115,6 +115,7 @@ import { frC91WalletPayouts } from "./fr/c91-wallet-payouts.ts";
 import { frC92CardLimits } from "./fr/c92-card-limits.ts";
 import { frC93BankHold } from "./fr/c93-bank-hold.ts";
 import { frC94TwoFactor } from "./fr/c94-two-factor.ts";
+import { frC95SecondApprover } from "./fr/c95-second-approver.ts";
 import { frC91CardMoney } from "./fr/c91-card-money.ts";
 import { frC90PickupLock } from "./fr/c90-pickup-lock.ts";
 import { frC91AirportPickup } from "./fr/c91-airport-pickup.ts";
@@ -249,4 +250,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC92CardLimits,
   ...frC93BankHold,
   ...frC94TwoFactor,
+  ...frC95SecondApprover,
 };
