@@ -202,8 +202,34 @@ export function createLiveClient(options: Options) {
       return () => void listeners.delete(listener);
     },
 
-    async signIn(email: string, password: string): Promise<AdminMe> {
-      const session = await authCall("/admin/auth/sign-in", { email: email.trim(), password });
+    /**
+     * v0.18.226 (contract.json#adminTwoFactor.signIn): the second step travels in the same call (totpCode or
+     * recoveryCode). 401 totp_required / totp_enrol_required are thrown as ApiError for the sign-in page to read.
+     */
+    async signIn(email: string, password: string, second: { totpCode?: string; recoveryCode?: string } = {}): Promise<AdminMe & { recoveryCodesLeft?: number }> {
+      const session = await authCall("/admin/auth/sign-in", { email: email.trim(), password, ...second });
+      setState(fromSession(session));
+      const left = (session as { recoveryCodesLeft?: unknown }).recoveryCodesLeft;
+      return typeof left === "number" ? { ...session.admin, recoveryCodesLeft: left } : session.admin;
+    },
+
+    /**
+     * v0.18.226 (adminTwoFactor.enrolToken): the forced enrol, with the 10-minute enrol token instead of a session.
+     * The confirm answers the session AND the recovery codes; the page shows the codes first, then adopts the session.
+     */
+    async enrolStartWithToken(token: string): Promise<unknown> {
+      const response = await apiFetch(base, `${API_PREFIX}/admin/auth/totp/enrol`, withAuth({ method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }, token), fetchImpl);
+      return response.json();
+    },
+    async enrolConfirmWithToken(token: string, code: string): Promise<{ session: AdminSession; recoveryCodes: string[] }> {
+      const response = await apiFetch(base, `${API_PREFIX}/admin/auth/totp/enrol/confirm`, withAuth({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }, token), fetchImpl);
+      const body = (await response.json()) as Record<string, unknown>;
+      const codes = Array.isArray(body.recoveryCodes) ? body.recoveryCodes.filter((c): c is string => typeof c === "string") : [];
+      if (!isSession(body) || codes.length === 0) throw new ApiError(0, "The server's answer is not a session.", { code: "internal", retryable: false });
+      return { session: body, recoveryCodes: codes };
+    },
+    /** Signs in with a session the forced enrol answered (after the recovery codes were shown). */
+    adoptSession(session: AdminSession): AdminMe {
       setState(fromSession(session));
       return session.admin;
     },

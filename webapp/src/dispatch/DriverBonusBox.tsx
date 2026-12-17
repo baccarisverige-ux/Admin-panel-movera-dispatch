@@ -11,6 +11,7 @@ import type { TripOffersView } from "../api/dispatchSim";
 import { formatMoney, market, marketOfCurrency, marketOfZone, MARKETS, type Market } from "../markets/markets";
 import { countryOf } from "../trips/file";
 import { CommandButton } from "../ui/CommandButton";
+import { SelfApproveCode } from "../live/LiveSecondApproval"; // v0.18.226 Part B
 import { BONUS_SCOPES, bonusBoxSplit, bonusInScope, bonusIssue, bonusOf, canAssign, scopeCovers, waitingMoney, type AdminOffer, type BonusIssue, type BonusScope } from "./assign";
 import { tr, trn, trSentences, trx } from "../i18n";
 
@@ -179,8 +180,15 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
           disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)}
           title={!open ? tr("Money can be added only while the trip is requested, searching or offered.") : issue?.message ?? tr("Adds it now to the offers already out, and keeps it for the next sends.")}
           summary={<>{trn("Add {0} for the driver on {1} ({2}). Movera pays it; the rider’s price does not change.", <b>{money(addMinor)}</b>, trip.id, trx(SCOPE_LABEL[draft.scope]))}</>}
-          onDone={(result) => { set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] }); onDone?.(result?.notice ? `${tr("{0} added for the driver.", [money(addMinor)])} ${result.notice}` : outNow ? tr("{0} added for the driver.", [money(addMinor)]) : `${tr("{0} added for the driver.", [money(addMinor)])} ${draft.scope === "exclusive" ? tr("No Exclusive offer is out now: it goes with the next Exclusive offer.") : draft.scope === "radar" ? tr("No Radar offer is out now: it goes with the next Radar offer.") : tr("No offer is out now: it goes with the next offer.")}`); }}
+          onDone={(result) => { set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] }); if (result?.status === "pending_approval") { onDone?.(tr("Over the limit: waiting for a second admin.")); return; } onDone?.(result?.notice ? `${tr("{0} added for the driver.", [money(addMinor)])} ${result.notice}` : outNow ? tr("{0} added for the driver.", [money(addMinor)]) : `${tr("{0} added for the driver.", [money(addMinor)])} ${draft.scope === "exclusive" ? tr("No Exclusive offer is out now: it goes with the next Exclusive offer.") : draft.scope === "radar" ? tr("No Radar offer is out now: it goes with the next Radar offer.") : tr("No offer is out now: it goes with the next offer.")}`); }}
         >{tr("Add money")}</CommandButton>
+        {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves a bonus over the maximum with their own code. */}
+        <SelfApproveCode withReason disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)} doneText={tr("{0} added for the driver.", [money(addMinor)])} send={async (secondFactor, reason) => {
+          const now = await liveSession!.client.json<{ tripId: string; version: number; fare: { currency: string } }>(`/admin/trips/${encodeURIComponent(trip.id)}`);
+          const answer = await liveSession!.client.post(`/admin/trips/${encodeURIComponent(now.tripId)}/driver-bonus`, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
+          set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
+          return answer;
+        }} />
       </div>
       {issue ? (
         <p className="pl-warn" role="alert" data-testid="driver-bonus-issue">

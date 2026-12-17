@@ -19,13 +19,13 @@ const booked = (zoneId: string, currency: string, over: Partial<DemoRecord> = {}
 test("A30 SEK: the live raise posts to driver-bonus with the trip's id, version and öre", () => {
   const out = liveRaise(emptyReservationBook(), booked("Z001", "SEK"), "12,50", 500, "admin_1", t0);
   assert.equal(out.error, undefined);
-  assert.deepEqual(out.call, { path: "/admin/trips/trip_1/driver-bonus", body: { expectedVersion: 7, amount: { amountMinor: 1250, currency: "SEK" } } });
+  assert.deepEqual(out.call, { path: "/admin/trips/trip_1/driver-bonus", body: { approvalAware: true, expectedVersion: 7, amount: { amountMinor: 1250, currency: "SEK" } } });
 });
 
 test("A30 TND: the live raise sends millimes (3 decimals), never × 100", () => {
   const out = liveRaise(emptyReservationBook(), booked("Z100", "TND"), "5.250", 500, "admin_1", t0);
   assert.equal(out.error, undefined);
-  assert.deepEqual(out.call, { path: "/admin/trips/trip_1/driver-bonus", body: { expectedVersion: 7, amount: { amountMinor: 5250, currency: "TND" } } });
+  assert.deepEqual(out.call, { path: "/admin/trips/trip_1/driver-bonus", body: { approvalAware: true, expectedVersion: 7, amount: { amountMinor: 5250, currency: "TND" } } });
   // More decimals than the currency has is refused, never rounded.
   assert.ok(liveRaise(emptyReservationBook(), booked("Z100", "TND"), "5.2501", 500, "admin_1", t0).error);
 });

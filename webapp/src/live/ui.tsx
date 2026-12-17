@@ -152,12 +152,16 @@ export type DecisionDialogProps = {
   /** The dialog's own words for the Money and the when parts; they win over the command's. */
   money?: ReactNode;
   when?: ReactNode;
+  /** v0.18.226 (contract.json#documentNumbers): more fields of the caller's own (shown above the error line). */
+  extra?: ReactNode;
+  /** v0.18.226: the caller's own reason to keep Confirm disabled (its fields not filled yet); adds to the dialog's own. */
+  confirmBlocked?: boolean;
   onClose: () => void;
   onConfirm: (input: { note: string; expiresAt?: string; issuedAt?: string }) => Promise<void>;
 };
 
 /** One dialog for every live decision: a summary, a note when the contract needs one, Confirm and Cancel. */
-export function DecisionDialog({ open, title, summary, confirmLabel, note, noteLabel, expiry = false, expiryRequired = false, validMonths, timeZone = "Europe/Stockholm", danger = false, where, who, undo, command, money, when, onClose, onConfirm }: DecisionDialogProps) {
+export function DecisionDialog({ open, title, summary, confirmLabel, note, noteLabel, expiry = false, expiryRequired = false, validMonths, timeZone = "Europe/Stockholm", danger = false, where, who, undo, command, money, when, extra, confirmBlocked = false, onClose, onConfirm }: DecisionDialogProps) {
   const [text, setText] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [issuedAt, setIssuedAt] = useState("");
@@ -191,7 +195,7 @@ export function DecisionDialog({ open, title, summary, confirmLabel, note, noteL
   const latestEnd = maxEndDate();
   const expiryTooFar = expiry && Boolean(expiresAt) && endDateTooFar(expiresAt);
   const datesBad = expiry && (issuedBad || expiresBad);
-  const blocked = noteMissing || tooLong || expiryMissing || expiryTooFar || issuedInFuture || datesBad || busy;
+  const blocked = noteMissing || tooLong || expiryMissing || expiryTooFar || issuedInFuture || datesBad || busy || confirmBlocked;
   return (
     <Modal open={open} title={title} onClose={onClose}>
       <form
@@ -240,6 +244,7 @@ export function DecisionDialog({ open, title, summary, confirmLabel, note, noteL
         ) : null}
         {expiryTooFar ? <p className="vh-help live-error" role="alert" data-testid="expiry-too-far">{tr("Check the end date")} · {tr("At most {0} years from today.", [EXPIRY_YEARS])}</p> : null}
         {expiryMissing ? <p className="vh-help" data-testid="expiry-required">{tr("This document expires: type the expiry date from the document (after today).")}</p> : null}
+        {extra}
         {error ? <ErrorLine error={error} /> : null}
         <div className="actions">
           <button data-command="admin.server.dialogConfirm" type="submit" className={danger ? "primary-btn live-danger" : "primary-btn"} disabled={blocked}>

@@ -6,6 +6,8 @@ import { DISPATCH_ZONE_INFO } from "./settingInfo/dispatchZone.ts";
 import { DISPATCH_OFFERS_INFO } from "./settingInfo/dispatchOffers.ts";
 import { MORE_INFO, MORE_INFO_2 } from "./settingInfo/more.ts";
 import { PROMOTIONS_INFO } from "./settingInfo/promotions.ts";
+// v0.18.226 P1b: Settings › Invoices.
+import { INVOICE_INFO } from "./settingInfo/invoices.ts";
 
 /**
  * English texts of the small "i" next to each admin setting (owner 2026-11-16 "Make it only english"): what it is for,
@@ -20,6 +22,8 @@ export const SETTING_INFO: SettingInfoTexts = {
   ...MORE_INFO,
   ...MORE_INFO_2,
   ...PROMOTIONS_INFO,
+  // v0.18.226 P1b
+  ...INVOICE_INFO,
 };
 
 /** The six parts of every card, in order (in this lazy file so the first page load does not carry the titles). */

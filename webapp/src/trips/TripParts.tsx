@@ -43,6 +43,8 @@ export function Section({ id, title, icon, aside, children, testId, wide = false
 /** A live trip's money: only the server's lines; what it does not send reads "Not connected yet". */
 function LiveSplitView({ split, money }: { split: MoneySplit; money: (minor: number) => string }) {
   const facts = split.live!;
+  // v0.18.226 P1c (owner 2026-12-17, option A): the server's moveraCommission (paid rides only); absent → today's rows.
+  const fee = typeof facts.moveraCommission === "number" && Number.isFinite(facts.moveraCommission) ? facts.moveraCommission : null;
   const balance = facts.owedToMovera === null || facts.owedToMovera === undefined ? null : driverBalanceLine({ amountMinor: facts.owedToMovera, currency: facts.currency });
   const line = (label: string, value: number | null, testId?: string) => (
     <div data-testid={testId}><dt>{label}</dt><dd>{value === null || !Number.isFinite(value) ? <NotConnected /> : money(value)}</dd></div>
@@ -52,8 +54,10 @@ function LiveSplitView({ split, money }: { split: MoneySplit; money: (minor: num
       {split.state === "estimate" ? <p className="dx-note">{tr("The trip is not finished. These numbers are an estimate from the price at booking.")}</p> : null}
       <dl className="op-split-lines">
         {line(tr("Trip price"), facts.fare, "split-fare")}
-        {/* BQ-M24 (v0.18.92 moneyBase.commissionRow.admin): the server's moveraKeepsNow, never the stored commission. */}
-        {line(tr("Movera commission"), facts.moveraKeepsNow ?? null, "split-commission")}
+        {/* v0.18.226 P1c (contract.json#driverTripDetails.moveraCommission): Movera's real fee as its own row, a minus as in the driver app (0 without a sign). */}
+        {fee !== null ? <div className="minus" data-testid="split-movera-fee"><dt>{tr("Movera's fee")}</dt><dd>{fee > 0 ? `− ${money(fee)}` : money(fee)}</dd></div> : null}
+        {/* BQ-M24 (v0.18.92 moneyBase.commissionRow.admin): the server's moveraKeepsNow, never the stored commission; beside the fee row it reads "Movera keeps now". */}
+        {line(fee !== null ? tr("Movera keeps now") : tr("Movera commission"), facts.moveraKeepsNow ?? null, "split-commission")}
         {typeof facts.lostDriverPaid === "number" && facts.lostDriverPaid > 0 ? line(tr("Paid to the driver who lost the trip"), facts.lostDriverPaid, "split-lost-driver") : null}
         {line(tr("Driver earnings"), facts.driverEarnings, "split-driver-earnings")}
         {facts.pickupPay !== null ? line(tr("Driver pickup pay · paid by Movera"), facts.pickupPay, "split-pickup-pay") : null}
@@ -65,7 +69,8 @@ function LiveSplitView({ split, money }: { split: MoneySplit; money: (minor: num
         {balance ? <div data-testid="split-driver-balance" data-kind={balance.kind}><dt>{tr("Driver balance for this trip")}</dt><dd>{balance.text}</dd></div> : null}
         {/* Live G8 (6a): the tip is the server's (zero when none); "Not connected" only from a server without who-gets-what. */}
         {line(tr("Tip (all to the driver)"), facts.split ? facts.split.tip : null, "split-tip")}
-        {line(tr("Promotion (paid by Movera)"), null, "split-promo")}
+        {/* v0.18.226 P1c (contract.json#moveraCredit.views): the server's moveraCredit; absent (none) → no row, like the other optional rows. */}
+        {typeof facts.moveraCredit === "number" && facts.moveraCredit > 0 ? line(tr("Promotion (paid by Movera)"), facts.moveraCredit, "split-promo") : null}
       </dl>
     </div>
   );

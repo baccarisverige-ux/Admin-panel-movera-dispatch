@@ -63,6 +63,8 @@ export type DemoRecord = {
   emailVerifiedAt?: string;
   company?: string;
   orgNumber?: string;
+  /** v0.18.226 (contract.json#documentNumbers.read): live fleet owners: the company's licence number. */
+  licenceNumber?: string;
   ownerId?: string;
   joinedAt?: string;
   /** Incidents (live, contract v0.7.0): who raised it, the phone's GPS, the car's position, the escalation. */
@@ -120,6 +122,10 @@ export type DemoRecord = {
   liveRating?: LiveRatingFacts;
   /** Live payouts (GET /admin/payouts, contract v0.9.0): the lines behind the amount. */
   livePayout?: { lines: { code: string; amountMinor: number; count?: number }[]; source: string; periodStart: string; periodEnd: string; tripCount: number; currency: string; summary?: { driverGetsMinor: number; moveraGetsMinor: number } | null };
+  /** v0.18.226 P1b (contract.json#sellerDetails.adminList): live fleet owners whose company has no address. */
+  addressMissing?: boolean;
+  /** Step 2F (contract.json#sellerDetails.vatReminder): live fleet owners whose VAT question is not answered. */
+  vatUnknown?: boolean;
 };
 
 export type LiveRideCheck = {
@@ -158,6 +164,10 @@ export type LiveTripFacts = {
   moveraKeepsNow?: number | null;
   /** v0.18.92: the server's lostDriverPaid (admin view); null/absent when not sent. */
   lostDriverPaid?: number | null;
+  /** v0.18.226 P1c: the server's moveraCommission (admin view, paid ends); null/absent → no "Moveras avgift" row. */
+  moveraCommission?: number | null;
+  /** v0.18.226 P1c: the server's moveraCredit (Movera's promotion); null/absent → no promotion row. */
+  moveraCredit?: number | null;
   driverEarnings: number | null;
   pickupPay: number | null;
   driverBonus: number | null;

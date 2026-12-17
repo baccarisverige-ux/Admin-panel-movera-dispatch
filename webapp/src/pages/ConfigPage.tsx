@@ -48,6 +48,8 @@ const PromotionsCountryPanel = lazy(() => import("../config/PromotionsCountryPan
 const AppUpdatePanel = lazy(() => import("../config/AppUpdatePanel"));
 // v0.18.171 (contract.json#googleRoadLines.budgetSetting): the one global Google Routes budget.
 const GoogleBudgetPanel = lazy(() => import("../config/GoogleBudgetPanel"));
+// v0.18.226 P1b (contract.json#sellerDetails.invoice.settings): Settings › Invoices of the country picked at the top.
+const InvoiceSettingsPanel = lazy(() => import("../config/InvoiceSettingsPanel"));
 import { can } from "../auth/permissions";
 import { tr, trn, trx, trSentences } from "../i18n";
 import { LanguageQuickSwitch } from "../i18n/LanguageQuickSwitch";
@@ -235,6 +237,11 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
 
       <Suspense fallback={null}>
         <GoogleBudgetPanel editable={Boolean(agent && can(agent.role, "settings.publish"))} />
+      </Suspense>
+
+      {/* v0.18.226 P1b: Settings › Invoices (settings.read sees it, settings.publish saves). */}
+      <Suspense fallback={null}>
+        <InvoiceSettingsPanel editable={Boolean(agent && can(agent.role, "settings.publish"))} />
       </Suspense>
 
       <article className="panel" data-testid="config-impact">

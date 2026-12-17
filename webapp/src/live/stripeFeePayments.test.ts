@@ -46,7 +46,7 @@ test("c50: GET fee-payments and POST stripe-refund with the reason; no reason, n
   assert.equal((await loadFeePayments(client, "rdr_1")).length, 4);
   await assert.rejects(refundFeePayment(client, "rdr_1", "trp_1", "  "));
   await refundFeePayment(client, "rdr_1", "trp_1", " Paid twice ");
-  assert.deepEqual(calls, [{ path: "/admin/riders/rdr_1/fee-payments" }, { path: "/admin/riders/rdr_1/fees/trp_1/stripe-refund", body: { reason: "Paid twice" } }]);
+  assert.deepEqual(calls, [{ path: "/admin/riders/rdr_1/fee-payments" }, { path: "/admin/riders/rdr_1/fees/trp_1/stripe-refund", body: { approvalAware: true, reason: "Paid twice" } }]);
 });
 
 test("c50: CountryRules.riderFeeStripe is off by default, read from the Standard, sent only on the Standard, kept otherwise", () => {
@@ -87,4 +87,14 @@ test("live mode: every status line and the server's alert sentences are translat
     const sv = (svC50StripeFees as Record<string, string>)[key], fr = (frC50StripeFees as Record<string, string>)[key];
     assert.ok(sv && sv !== key && fr && fr !== key, key);
   }
+});
+
+test("Fable step 7 G1: bad_webhook_secret tells the admin the allowed form (one or two whsec_ secrets), in sv and fr too", async () => {
+  const { STRIPE_OFF_TEXT } = await import("./stripeFeePayments.ts");
+  const text = STRIPE_OFF_TEXT.bad_webhook_secret;
+  assert.match(text, /one secret, or two \(new, old\) separated by a comma, each starting with whsec_/);
+  const { sv } = await import("../i18n/sv.ts");
+  const { fr } = await import("../i18n/fr.ts");
+  assert.match(sv[text as keyof typeof sv], /två \(ny, gammal\)/);
+  assert.match(fr[text as keyof typeof fr], /deux \(nouveau, ancien\)/);
 });

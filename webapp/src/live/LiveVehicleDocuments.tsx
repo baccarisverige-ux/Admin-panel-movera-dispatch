@@ -15,7 +15,7 @@ export function LiveVehicleDocuments({ record }: { record: DemoRecord }) {
   if (!live || !docs) return null;
   return (
     <div data-testid="live-vehicle-documents">
-      <DocumentsTable title={tr("Car documents")} required={docs.required} documents={docs.documents} onChanged={() => void queryClient.invalidateQueries({ queryKey: ["records"] })} {...(docs.country ? { country: docs.country } : {})} />
+      <DocumentsTable title={tr("Car documents")} required={docs.required} documents={docs.documents} onChanged={() => void queryClient.invalidateQueries({ queryKey: ["records"] })} {...(docs.country ? { country: docs.country } : {})} vehicleId={record.id} />
     </div>
   );
 }
