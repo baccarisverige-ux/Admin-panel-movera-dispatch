@@ -92,6 +92,7 @@ test("Q6 sv: Team › Two-step sign-in (super admin: the switch) and Reset of an
   await page.locator('input[type="email"]').fill("owner@movera.se");
   await page.locator('input[type="password"]').fill("correct-horse");
   await page.locator('button[type="submit"]').click();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await page.goto("/team");
   await expect(page.getByTestId("two-factor-security")).toBeVisible();
   await expect(page.getByTestId("totp-mine")).toContainText("Återställningskoder kvar: 9");
