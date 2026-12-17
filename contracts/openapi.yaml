@@ -958,14 +958,14 @@ paths:
         or drop-off with airportPointId must name a point of an enabled airport and lie within 30 m (haversine) of it, else
         400 invalid_request reason airport_point_invalid. A place without airportPointId is unchanged (today exactly). v0.18.229
         (contract.json#appPaymentMethods): POST /trips, PATCH /trips/{tripId} (switch) and the upgrade with klarna, revolut_pay
-        or link where it is not served (switch off, not supported, not ready, currency not supported, zone card off, no Stripe,
-        not in the admin list) are 400 invalid_request reason payment_method_not_available, the same as any unknown method:
-        no Stripe call and no trip row. A switch TO one of them during a ride is refused the same way. The X-Contract-Version
-        header is not checked at booking: a booking with a method that is served in the zone is accepted whatever the header
-        says (an older app cannot send an id it does not know, and the viewer rule protects every read; Fable K2a ruling).
-        A business ride (rideProfile business) with klarna is 400 invalid_request reason payment_method_not_for_business (Klarna
-        is for consumers only; owner 2026-12-15 ''Klarna hidden in Business''). business_profile_card_only is never reused:
-        it meant the opposite rule and is not sent since v0.18.227.'
+        or link where it is not served (switch off, not supported, not ready, currency not supported, zone card off, no Stripe;
+        the zone''s own paymentMethods list is not looked at for these three) are 400 invalid_request reason payment_method_not_available,
+        the same as any unknown method: no Stripe call and no trip row. A switch TO one of them during a ride is refused the
+        same way. The X-Contract-Version header is not checked at booking: a booking with a method that is served in the zone
+        is accepted whatever the header says (an older app cannot send an id it does not know, and the viewer rule protects
+        every read; Fable K2a ruling). A business ride (rideProfile business) with klarna is 400 invalid_request reason payment_method_not_for_business
+        (Klarna is for consumers only; owner 2026-12-15 ''Klarna hidden in Business''). business_profile_card_only is never
+        reused: it meant the opposite rule and is not sent since v0.18.227.'
   /trips/{tripId}:
     get:
       operationId: getTrip
@@ -28283,9 +28283,13 @@ components:
         hold: the country switch is on; it is supported there for the zone''s currency; it is ready there; the zone''s cardPayments.on
         is true; the server has Stripe (a card method is supported by the server: Stripe card flows are present and not every
         card method is paused by PAYMENT_METHODS_PAUSED, so pausing card, apple_pay and google_pay also hides these methods);
-        the country is not cash-only; the admin''s zone paymentMethods list includes it; and the rider app''s X-Contract-Version
-        header is at least 0.18.229 (missing or older = the methods are left out of both lists; the header decides only what
-        is LISTED, see booking). Otherwise it is left out entirely: never listed as coming_soon.'
+        the country is not cash-only; and the rider app''s X-Contract-Version header is at least 0.18.229 (missing or older
+        = the methods are left out of both lists; the header decides only what is LISTED, see booking). The zone''s own paymentMethods
+        list is NOT a condition for these three (the country switch is the one switch per method, owner order; the zone''s
+        card switch is the per-zone off): when served, the method is added to the served paymentMethods list and to paymentOptions
+        (status available) after the zone''s own methods, in this order (klarna, revolut_pay, link), whether or not the stored
+        zone list names it. Otherwise it is left out of both entirely, also when a stored zone list names it: never listed
+        as coming_soon. Card, Apple Pay, Google Pay and cash keep their own rule unchanged (Fable K2c ruling).'
     ZonePaymentMethod:
       type: string
       enum:
