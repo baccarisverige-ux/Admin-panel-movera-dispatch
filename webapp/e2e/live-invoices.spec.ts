@@ -16,7 +16,10 @@ const json = (route: Route, status: number, body: unknown) => route.fulfill({ st
 
 async function swedish(page: Page) {
   await page.getByTestId("language-quick-switch").getByRole("button", { name: /Svenska/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv");
 }
+/** An element screenshot without the sticky top bar across a tall panel (Fable A2). */
+const NO_TOPBAR = ".topbar { position: static !important; }";
 
 test("Settings › Invoices: unset says no invoice can be made; ON needs all three texts; save sends the version and a reason", async ({ page }) => {
   await fakeTripServer(page, { admin: { permissions: PERMS } } as never);
@@ -39,8 +42,11 @@ test("Settings › Invoices: unset says no invoice can be made; ON needs all thr
   await page.goto("/settings");
   const panel = page.getByTestId("invoice-settings");
   await expect(panel.getByTestId("invoice-settings-unset")).toBeVisible();
+  // Fable A1: plain line names, the code small beside them.
+  await expect(panel.locator("tr[data-line-type='minimum_adjust']")).toContainText(SHOTS ? /\S/ : "Raised to the minimum");
+  if (SHOTS) await expect(panel).toContainText("Fakturor · Sverige");
   await expect(panel.getByTestId("invoice-line-rules").locator("tr[data-line-type]")).toHaveCount(21);
-  if (SHOTS) { await panel.scrollIntoViewIfNeeded(); await panel.screenshot({ path: `${SHOTS}/1-settings-unset-sv.png` }); }
+  if (SHOTS) { await panel.scrollIntoViewIfNeeded(); await panel.screenshot({ path: `${SHOTS}/1-settings-unset-sv.png`, style: NO_TOPBAR }); }
   // The switch ON without its texts: refused on screen, Save stays off.
   await panel.getByTestId("invoice-on-behalf").check();
   await expect(panel.getByTestId("invoice-settings-issue")).toBeVisible();
@@ -54,11 +60,13 @@ test("Settings › Invoices: unset says no invoice can be made; ON needs all thr
   await expect(dialog.locator("button.primary-btn")).toBeDisabled();
   await dialog.locator("textarea").fill("Accountant's answer");
   await dialog.locator("button.primary-btn").click();
+  // Fable A3: lines + VAT rate set = invoices possible (server rule); the exempt sentence is still missing → its own note.
   await expect(panel.getByTestId("invoice-settings-unset")).toHaveCount(0);
+  await expect(panel.getByTestId("invoice-settings-exempt-missing")).toBeVisible();
   expect(puts).toHaveLength(1);
   expect(puts[0]).toMatchObject({ expectedVersion: 1, vatRatePct: 6, onBehalfOn: false, onBehalfText: null, reason: "Accountant's answer" });
   expect((puts[0]!["lineRules"] as Record<string, unknown>)["tip"]).toEqual({ rule: "no_vat" });
-  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/2-settings-saved-sv.png` });
+  if (SHOTS) { await expect(panel).toContainText("Fakturor · Sverige"); await panel.screenshot({ path: `${SHOTS}/2-settings-saved-sv.png`, style: NO_TOPBAR }); }
 });
 
 test("the fleet's company (seller) details: address missing in words, edit with a reason sends only what changed, history", async ({ page }) => {
@@ -82,6 +90,14 @@ test("the fleet's company (seller) details: address missing in words, edit with 
   if (SHOTS) { await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${SHOTS}/3-fleet-seller-details-sv.png` }); }
   await card.locator("button[data-command='admin.server.fleetSellerDetails']").click();
   const dialog = page.getByTestId("fleet-seller-dialog");
+  await expect(dialog.locator("input[maxlength='40']")).toHaveCount(0);
+  await dialog.locator("select").selectOption("yes");
+  await expect(dialog.locator("input[maxlength='40']")).toBeVisible();
+  await dialog.locator("textarea").fill("Owner phoned");
+  await dialog.locator("button.primary-btn").click();
+  await expect(dialog.getByRole("alert")).toHaveText(/Enter the VAT number\.|Skriv momsregistreringsnumret\./);
+  expect(puts).toHaveLength(0);
+  await dialog.locator("select").selectOption("unknown");
   await dialog.locator("input").first().fill("Storgatan 1, 111 22 Stockholm");
   await dialog.locator("textarea").fill("Owner phoned");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-fleet-seller-edit-sv.png` });

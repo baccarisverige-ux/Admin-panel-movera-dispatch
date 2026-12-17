@@ -7,7 +7,7 @@ import { Modal } from "../ui/Modal";
 import { SettingInfo } from "../ui/SettingInfo";
 import { errorText } from "../live/format";
 import { isVersionMismatch } from "../live/ui";
-import { INVOICE_COUNTRIES, LINE_TYPES, RULE_KINDS, RULE_LABEL, settingsBody, settingsIssue, unsetParts, type InvoiceSettings, type LineRuleKind } from "../live/invoiceAdmin";
+import { exemptMissing, INVOICE_COUNTRIES, invoiceLineLabel, LINE_TYPES, RULE_KINDS, RULE_LABEL, settingsBody, settingsIssue, unsetParts, type InvoiceSettings, type LineRuleKind } from "../live/invoiceAdmin";
 
 type Text3 = { sv: string; fr: string; en: string };
 const EMPTY: Text3 = { sv: "", fr: "", en: "" };
@@ -58,6 +58,8 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
     setDraft({ ...draft, lineRules });
   };
   const setText = (key: "exemptText" | "onBehalfText", lang: keyof Text3, value: string) => draft && setDraft({ ...draft, [key]: { ...(draft[key] ?? EMPTY), [lang]: value } });
+  const lineName = (type: string) => { const key = invoiceLineLabel(type); return key ? trx(key) : type; };
+  const partName = (part: string) => (part === "vatRatePct" ? tr("The country's VAT rate (%)") : lineName(part));
   const num = (value: string) => (value.trim() === "" ? null : Number(value.replace(",", ".")));
 
   async function save() {
@@ -98,8 +100,11 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
         <>
           {unset.length > 0 ? (
             <p className="fd-banner amber" role="status" data-testid="invoice-settings-unset">
-              {tr("Not set — no invoice can be made for this country.")} {tr("Missing: {0}.", [unset.join(", ")])}
+              {tr("Not set — no invoice can be made for this country.")} {tr("Missing: {0}.", [unset.map(partName).join(", ")])}
             </p>
+          ) : null}
+          {exemptMissing(saved) ? (
+            <p className="fd-banner amber" data-testid="invoice-settings-exempt-missing">{tr("No VAT-exempt sentence yet: a seller not registered for VAT gets no invoice in this country.")}</p>
           ) : null}
           <div className="field-grid">
             <label>
@@ -127,10 +132,10 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
                 const rule = draft.lineRules[type];
                 return (
                   <tr key={type} data-line-type={type}>
-                    <td><code>{type}</code></td>
+                    <td>{lineName(type)} <small className="live-muted"><code>{type}</code></small></td>
                     <td>
                       {/* info-at: invoice.lineRules */}
-                      <select aria-label={tr("VAT rule of {0}", [type])} value={rule?.rule ?? ""} disabled={!canEdit} onChange={(e) => setRule(type, e.target.value as LineRuleKind | "")}>
+                      <select aria-label={tr("VAT rule of {0}", [lineName(type)])} value={rule?.rule ?? ""} disabled={!canEdit} onChange={(e) => setRule(type, e.target.value as LineRuleKind | "")}>
                         <option value="">{tr("Not set")}</option>
                         {RULE_KINDS.map((kind) => <option key={kind} value={kind}>{trx(RULE_LABEL[kind])}</option>)}
                       </select>
@@ -138,7 +143,7 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
                     <td>
                       {rule?.rule === "other_rate" ? (
                         // info-at: invoice.lineRules
-                        <input type="number" step="0.01" aria-label={tr("Rate of {0} (%)", [type])} value={rule.pct ?? ""} disabled={!canEdit} onChange={(e) => setDraft({ ...draft, lineRules: { ...draft.lineRules, [type]: { rule: "other_rate", pct: num(e.target.value) ?? undefined } } })} />
+                        <input type="number" step="0.01" aria-label={tr("Rate of {0} (%)", [lineName(type)])} value={rule.pct ?? ""} disabled={!canEdit} onChange={(e) => setDraft({ ...draft, lineRules: { ...draft.lineRules, [type]: { rule: "other_rate", pct: num(e.target.value) ?? undefined } } })} />
                       ) : null}
                     </td>
                   </tr>

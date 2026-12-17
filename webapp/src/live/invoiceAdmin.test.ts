@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
 import test from "node:test";
-import { LINE_TYPES, fileNameOf, panelState, sellerBody, sellerFormOf, settingsBody, settingsIssue, unsetParts, type InvoiceSettings } from "./invoiceAdmin.ts";
+import { LINE_TYPES, exemptMissing, fileNameOf, invoiceLineLabel, panelState, sellerBody, sellerFormOf, settingsBody, settingsIssue, unsetParts, type InvoiceSettings } from "./invoiceAdmin.ts";
 
 /**
  * v0.18.226 P1b admin step (contract.json#sellerDetails, #sellerDetails.invoice): the rules behind Settings › Invoices,
@@ -69,9 +72,31 @@ test("seller details: only what changed is sent, with the version and a reason; 
   assert.deepEqual(sellerBody(fleet, { ...form, reason: "x" }), { problem: "Nothing changed." });
   assert.deepEqual(sellerBody(fleet, { ...form, reason: "Certificate", vatRegisteredFrom: "2025-06-01" }), { body: { expectedVersion: 4, reason: "Certificate", vatRegisteredFrom: "2025-06-01" } });
   assert.deepEqual(sellerBody(fleet, { ...form, reason: "Letter", vat: "no" }), { body: { expectedVersion: 4, reason: "Letter", vatRegistered: false } });
-  assert.deepEqual(sellerBody(fleet, { ...form, reason: "x", address: " " }), { problem: "The address cannot be emptied." });
+  assert.deepEqual(sellerBody(fleet, { ...form, reason: "x", address: " " }), { problem: "Enter the company address." });
   assert.deepEqual(sellerBody(fleet, { ...form, reason: "x", vat: "unknown" }), { problem: "A VAT answer cannot be taken back here; correct it to Yes or No." });
   const empty = { version: 1 };
   assert.deepEqual(sellerBody(empty, { ...sellerFormOf(empty), reason: "Call", address: "Ny  gatan 2,  Solna", vat: "yes", vatNumber: "SE556036079301" }), { body: { expectedVersion: 1, reason: "Call", address: "Ny gatan 2, Solna", vatRegistered: true, vatNumber: "SE556036079301" } });
-  assert.deepEqual(sellerBody(empty, { ...sellerFormOf(empty), reason: "Call", vat: "yes" }), { problem: "Write the VAT number." });
+  assert.deepEqual(sellerBody(empty, { ...sellerFormOf(empty), reason: "Call", vat: "yes" }), { problem: "Enter the VAT number." });
+});
+
+test("Fable fix A1: every one of the 21 line types has a plain name in English, Swedish and French", () => {
+  for (const type of LINE_TYPES) {
+    const key = invoiceLineLabel(type);
+    assert.ok(key, `${type} has no label`);
+    const dictionaries: ReadonlyArray<[string, Readonly<Record<string, string>>]> = [["en", en], ["sv", sv], ["fr", fr]];
+    for (const [lang, dict] of dictionaries) {
+      const word: string | undefined = dict[key!];
+      assert.ok(word && word.trim() && word !== type, `${type} has no ${lang} text`);
+    }
+  }
+  assert.equal(invoiceLineLabel("tip"), "Tip");
+  assert.equal(invoiceLineLabel("cancel"), "Cancellation fee");
+});
+
+test("Fable fix A3: the server's rule — line rules + the VAT rate make invoices possible; the exempt sentence only for sellers not registered", () => {
+  const all = Object.fromEntries(LINE_TYPES.map((t) => [t, { rule: "country_rate" as const }]));
+  const saved = { ...blank(), vatRatePct: 6, lineRules: all };
+  assert.deepEqual(unsetParts(saved), []);
+  assert.equal(exemptMissing(saved), true);
+  assert.equal(exemptMissing({ exemptText: { sv: "a", fr: "b", en: "c" } }), false);
 });

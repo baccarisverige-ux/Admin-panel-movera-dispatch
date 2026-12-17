@@ -1,4 +1,5 @@
 import type { MessageKey } from "../i18n/index.ts";
+import { FARE_LINE_LABEL } from "./format.ts";
 
 /**
  * v0.18.226 P1b admin step (contract.json#sellerDetails, #sellerDetails.invoice): the plain rules of the three invoice
@@ -42,6 +43,15 @@ export const LINE_TYPES: readonly string[] = [
 ];
 /** The countries the server keeps invoice settings for (the route's country enum). */
 export const INVOICE_COUNTRIES: readonly string[] = ["SE", "FR"];
+/**
+ * Fable fix A1: each invoice line type in plain words — the panel's existing fare-line labels (live/format.ts
+ * FARE_LINE_LABEL, 18 types) and three existing dictionary keys for the types that are not fare lines.
+ */
+const NOT_FARE_LINES: Readonly<Record<string, MessageKey>> = { tip: "Tip", cancel: "Cancellation fee", no_show: "No-show fee" };
+export function invoiceLineLabel(type: string): MessageKey | null {
+  return NOT_FARE_LINES[type] ?? (FARE_LINE_LABEL as Readonly<Record<string, MessageKey>>)[type] ?? null;
+}
+
 export const RULE_KINDS: readonly LineRuleKind[] = ["country_rate", "other_rate", "no_vat", "not_on_invoice"];
 export const RULE_LABEL: Readonly<Record<LineRuleKind, MessageKey>> = {
   country_rate: "The country's VAT rate",
@@ -52,7 +62,11 @@ export const RULE_LABEL: Readonly<Record<LineRuleKind, MessageKey>> = {
 
 const filled = (text: Text3 | null | undefined) => Boolean(text && text.sv.trim() && text.fr.trim() && text.en.trim());
 
-/** What is still unset in a country: line types without a rule, and the VAT rate when a rule needs it. Empty = complete. */
+/**
+ * What is still unset in a country, by the server's own rule (src/finance/invoices.ts prepareInvoice): a line type of
+ * the ride without a rule, and the VAT rate when a line uses it. The VAT-exempt sentence is needed only for a seller not
+ * registered for VAT (exemptMissing); the keeping years are not needed to make an invoice. Empty = invoices can be made.
+ */
 export function unsetParts(settings: Pick<InvoiceSettings, "lineRules" | "vatRatePct">): string[] {
   const missing = LINE_TYPES.filter((type) => !settings.lineRules[type]);
   const needsRate = Object.values(settings.lineRules).some((rule) => rule.rule === "country_rate");
@@ -60,6 +74,9 @@ export function unsetParts(settings: Pick<InvoiceSettings, "lineRules" | "vatRat
 }
 
 /** The reason the screen refuses to save (before any call), or null. */
+/** True when a seller not registered for VAT gets no invoice in this country (no exempt sentence). */
+export const exemptMissing = (settings: Pick<InvoiceSettings, "exemptText">) => !filled(settings.exemptText);
+
 export function settingsIssue(draft: InvoiceSettings): MessageKey | null {
   if (draft.vatRatePct !== null && !(draft.vatRatePct > 0 && draft.vatRatePct < 100)) return "The VAT rate is more than 0 and less than 100 %.";
   for (const rule of Object.values(draft.lineRules)) {
@@ -133,12 +150,12 @@ export function sellerBody(fleet: SellerFleet, form: SellerForm): { body: Record
   const body: Record<string, unknown> = { expectedVersion: fleet.version, reason: form.reason.trim().slice(0, 500) };
   const address = form.address.trim().replace(/\s+/g, " ");
   if (address !== (fleet.address ?? "")) {
-    if (!address) return { problem: "The address cannot be emptied." };
+    if (!address) return { problem: "Enter the company address." };
     body["address"] = address;
   }
   const before = sellerFormOf(fleet);
   if (form.vat === "yes") {
-    if (!form.vatNumber.trim()) return { problem: "Write the VAT number." };
+    if (!form.vatNumber.trim()) return { problem: "Enter the VAT number." };
     if (before.vat !== "yes" || form.vatNumber.trim() !== before.vatNumber) {
       body["vatRegistered"] = true;
       body["vatNumber"] = form.vatNumber.trim();
