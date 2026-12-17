@@ -1,3 +1,4 @@
+import { CONTRACT_VERSION } from "../domain/contract.ts";
 /** Error codes of contract v0.3.0 (contract.json#errors.codes). */
 export const ERROR_CODES = ["invalid_request", "unauthenticated", "forbidden", "not_found", "otp_expired", "conflict", "invalid_transition", "version_mismatch", "documents_not_approved", "rate_limited", "unavailable", "internal", "upgrade_required"] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -116,6 +117,7 @@ export async function apiFetch(base: string, path: string, init: ApiRequestInit 
   const headers = new Headers(rest.headers);
   const requestId = givenRequestId ?? headers.get("X-Request-Id") ?? newId();
   headers.set("X-Api-Version", API_VERSION);
+  headers.set("X-Contract-Version", CONTRACT_VERSION); // v0.18.226 documentNumbers.versionGate: ONLY admin #460 may add this (P1d)
   headers.set("X-Request-Id", requestId);
   if (MUTATIONS.has(method) || idempotencyKey) {
     const key = idempotencyKey ?? headers.get("Idempotency-Key") ?? newId();

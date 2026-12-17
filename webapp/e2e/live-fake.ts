@@ -412,6 +412,10 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       return json(route, 200, { ...item, decidedAt: "2026-10-25T12:00:00Z", version: 2 });
     }
     if (p === "/api/v1/admin/fleets/F1/drivers/D1001/remove") return json(route, 409, { code: "invalid_transition", message: "The driver is on a trip.", requestId: "r-trip", retryable: false, reason: "on_trip" });
+
+    /* ---- P1d v0.18.226 (contract.json#documentNumbers), own block: like a server before 0.18.226 unless a spec answers these routes itself. */
+    if (p.startsWith("/api/v1/admin/document-numbers")) return json(route, 404, { code: "not_found", message: "This operation is not enabled on this server.", requestId: "r-404n", retryable: false, reason: "operation_not_enabled" });
+
     if (p === "/api/v1/admin/documents/DOC2/file") return route.fulfill({ status: 200, headers: { ...CORS, "content-type": "image/png" }, body: PNG });
     if (p === "/api/v1/admin/documents/DOC2/review") {
       state.drivers = state.drivers.map((item) => (item.driverId === "D1001" ? { ...item, documents: item.documents.map((doc) => (doc.documentId === "DOC2" ? { ...doc, status: body.decision } : doc)) } : item));

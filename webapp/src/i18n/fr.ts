@@ -124,6 +124,7 @@ import { frC86StaleFix } from "./fr/c86-stale-fix.ts";
 import { frC87OldPositionOffers } from "./fr/c87-old-position-offers.ts";
 import { frC88SilentWhileOnline } from "./fr/c88-silent-while-online.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
+import { frC97DocumentNumbers } from "./fr/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { frC96Invoices } from "./fr/c96-invoices.ts";
 
@@ -257,4 +258,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC94TwoFactor,
   ...frC95SecondApprover,
   ...frC99RefundReasons,
+  ...frC97DocumentNumbers,
 };

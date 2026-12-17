@@ -63,6 +63,8 @@ export type DemoRecord = {
   emailVerifiedAt?: string;
   company?: string;
   orgNumber?: string;
+  /** v0.18.226 (contract.json#documentNumbers.read): live fleet owners: the company's licence number. */
+  licenceNumber?: string;
   ownerId?: string;
   joinedAt?: string;
   /** Incidents (live, contract v0.7.0): who raised it, the phone's GPS, the car's position, the escalation. */

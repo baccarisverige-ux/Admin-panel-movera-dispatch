@@ -143,6 +143,8 @@ export type Fleet = {
   version: number;
   /** v0.18.161 (adminListFilters.carZones): the fleet's zone; absent from an older server. */
   zoneId?: string;
+  /** v0.18.226 (contract.json#documentNumbers.read): the company's licence number; absent while none (or an older server). */
+  licenceNumber?: string;
   // v0.18.226 P1b (contract.json#sellerDetails): the company as the seller of its rides; all absent from an older server.
   /** The VAT number, canonical; absent = none. */
   vatNumber?: string;

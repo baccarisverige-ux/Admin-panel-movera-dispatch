@@ -6,6 +6,7 @@ import { useLiveSession } from "./LiveSessionContext";
 import { DecisionDialog, ErrorLine, Status } from "./ui";
 import { fleetCarLine } from "./fleetNeedsCar";
 import type { Fleet, FleetView } from "./types";
+import { LiveLicenceNumber } from "./LiveLicenceNumber";
 import { SellerReviewLines } from "./LiveFleetSellerDetails"; // v0.18.226 P1b
 import { sellerApproveLock } from "./invoiceAdmin"; // v0.18.226 step 2G
 
@@ -35,6 +36,7 @@ export function LiveCompanyReview({ fleetId }: { fleetId: string }) {
         <Status code={fleet.status} />
       </div>
       <p className="fd-sub">{trn("Org. number {0}. Approve the company like a new fleet; the account is activated when its documents are approved.", fleet.orgNumber)}</p>
+      <LiveLicenceNumber fleetId={fleet.fleetId} value={fleet.licenceNumber} layout="line" />
       {pending ? <p className="fd-banner amber">{tr("Waiting for Movera: the company has not been approved yet.")}</p> : null}
       <p className={`fd-sub fleet-cars-line ${cars.tone}`} data-testid="fleet-cars-line" data-tone={cars.tone}><strong>{tr("Cars")}</strong> · {cars.text}</p>
       <SellerReviewLines fleet={fleet} />{/* v0.18.226 P1b: address + VAT read only; fleet_address_missing in words */}

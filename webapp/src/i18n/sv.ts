@@ -124,6 +124,7 @@ import { svC86StaleFix } from "./sv/c86-stale-fix.ts";
 import { svC87OldPositionOffers } from "./sv/c87-old-position-offers.ts";
 import { svC88SilentWhileOnline } from "./sv/c88-silent-while-online.ts";
 import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts";
+import { svC97DocumentNumbers } from "./sv/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { svC96Invoices } from "./sv/c96-invoices.ts";
 
@@ -257,4 +258,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC94TwoFactor,
   ...svC95SecondApprover,
   ...svC99RefundReasons,
+  ...svC97DocumentNumbers,
 };

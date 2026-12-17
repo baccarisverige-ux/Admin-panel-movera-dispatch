@@ -31,6 +31,7 @@ const CONFIRM_DIALOGS = [
   "ui/CommandButton.tsx", // every CommandButton whose command asks for a reason (the registry's `reason: true`)
   "ui/kit.tsx", // ConfirmDialog (demo screens)
   "live/ui.tsx", // DecisionDialog: every live decision (documents, company review, fleet, legal texts)
+  "live/LicenceNumberDialog.tsx", // v0.18.226: add or correct a licence number (with a reason)
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
   "live/LiveBonusCampaigns.tsx", // End campaign

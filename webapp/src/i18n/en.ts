@@ -123,6 +123,7 @@ import { enC86StaleFix } from "./en/c86-stale-fix.ts";
 import { enC87OldPositionOffers } from "./en/c87-old-position-offers.ts";
 import { enC88SilentWhileOnline } from "./en/c88-silent-while-online.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
+import { enC97DocumentNumbers } from "./en/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { enC96Invoices } from "./en/c96-invoices.ts";
 
@@ -256,6 +257,7 @@ export const en = {
   ...enC94TwoFactor,
   ...enC95SecondApprover,
   ...enC99RefundReasons,
+  ...enC97DocumentNumbers,
 } as const;
 
 export type MessageKey = keyof typeof en;
