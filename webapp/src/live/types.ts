@@ -265,6 +265,10 @@ export type Trip = {
   moveraKeepsNow?: LiveMoney;
   /** v0.18.92 (contract.json#moneyBase.lostDriverPaid, admin view): paid to the driver(s) who lost the trip; sent when above 0. */
   lostDriverPaid?: LiveMoney;
+  /** v0.18.226 P1c (contract.json#driverTripDetails.moveraCommission, admin view): Movera's real fee on a paid ride. Optional: absent on an older server, a fee end or under way. */
+  moveraCommission?: LiveMoney;
+  /** v0.18.209 (contract.json#moveraCredit.views): Movera's promotion on this pay-in-car trip; absent = none. */
+  moveraCredit?: LiveMoney;
   driverBonus?: LiveMoney;
   pickupPay?: LiveMoney;
   walletApplied?: LiveMoney;

@@ -118,6 +118,7 @@ import { enC86StaleFix } from "./en/c86-stale-fix.ts";
 import { enC87OldPositionOffers } from "./en/c87-old-position-offers.ts";
 import { enC88SilentWhileOnline } from "./en/c88-silent-while-online.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
+import { enC98MoveraFee } from "./en/c98-movera-fee.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -242,6 +243,7 @@ export const en = {
   ...enC87OldPositionOffers,
   ...enC88SilentWhileOnline,
   ...enC91WalletPayouts,
+  ...enC98MoveraFee,
 } as const;
 
 export type MessageKey = keyof typeof en;

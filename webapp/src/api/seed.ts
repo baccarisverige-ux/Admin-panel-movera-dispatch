@@ -158,6 +158,10 @@ export type LiveTripFacts = {
   moveraKeepsNow?: number | null;
   /** v0.18.92: the server's lostDriverPaid (admin view); null/absent when not sent. */
   lostDriverPaid?: number | null;
+  /** v0.18.226 P1c: the server's moveraCommission (admin view, paid ends); null/absent → no "Moveras avgift" row. */
+  moveraCommission?: number | null;
+  /** v0.18.226 P1c: the server's moveraCredit (Movera's promotion); null/absent → no promotion row. */
+  moveraCredit?: number | null;
   driverEarnings: number | null;
   pickupPay: number | null;
   driverBonus: number | null;

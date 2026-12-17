@@ -8,7 +8,7 @@ import { driverPayBody, singleFlight } from "./moneyGuard";
 import { TRIP_ENDED, driverPayBox } from "../trips/driverPayBox";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { NotConnected } from "./NotConnected";
-import { lostDriverRow, moveraCommissionRow } from "./moneyRows";
+import { lostDriverRow, moveraCommissionRow, moveraFeeRow, moveraFeeText } from "./moneyRows";
 import { cardPaymentStateOf } from "./cardMoney";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundMadeNote } from "./refundDestination";
@@ -37,6 +37,8 @@ type MoneyTrip = {
   moneySplit?: { riderPaid: M; driverTotal: M; movera: M; debtCollected: M; tip?: M; refunded: M };
   /** v0.18.92 (BQ-M24): the admin's "Movera commission" — one server number on every trip with a commission. */
   moveraKeepsNow?: M;
+  /** v0.18.226 P1c (contract.json#driverTripDetails.moveraCommission): Movera's real fee on a paid ride; absent → today's row. */
+  moveraCommission?: M;
   /** v0.18.92 (moneyBase.lostDriverPaid): paid to the driver(s) who lost the trip, when above 0. */
   lostDriverPaid?: M;
   commission?: M;
@@ -95,6 +97,8 @@ function Money({ tripId }: { tripId: string }) {
   const split = t.moneySplit;
   // BQ-M24 (v0.18.92 moneyBase.commissionRow.admin): the row is the server's moveraKeepsNow, paid or not; never worked out.
   const moveraRow = moveraCommissionRow(t);
+  // v0.18.226 P1c (owner 2026-12-17, option A): the real fee beside the net row on a paid ride; absent → today's single row.
+  const feeRow = moveraFeeRow(t);
   const lostDriver = lostDriverRow(t);
 
   const run = (work: () => Promise<string>) => once(async () => {
@@ -130,7 +134,8 @@ function Money({ tripId }: { tripId: string }) {
           {split ? <li>{tr("Rider paid")}: <b>{liveMoney(split.riderPaid)}</b></li> : null}
           {split ? <li>{tr("Driver gets")}: <b>{liveMoney(split.driverTotal)}</b></li> : null}
           {split ? (t.earningsBreakdown ?? []).map((line) => <li key={line.code} className="dx-note">· {lineLabel(line.code)}: {liveMoney(line.amount)}</li>) : null}
-          <li data-testid="trip-movera-commission">{tr("Movera commission")}: <b>{moveraRow ? liveMoney(moveraRow) : <NotConnected />}</b></li>
+          {feeRow ? <li data-testid="trip-movera-fee">{tr("Movera's fee")}: <b>{moveraFeeText(feeRow)}</b></li> : null}
+          <li data-testid="trip-movera-commission">{feeRow ? tr("Movera keeps now") : tr("Movera commission")}: <b>{moveraRow ? liveMoney(moveraRow) : <NotConnected />}</b></li>
           {lostDriver ? <li data-testid="trip-lost-driver-line">{tr("Paid to the driver who lost the trip")}: <b>{liveMoney(lostDriver)}</b></li> : null}
           {split && split.debtCollected.amountMinor > 0 ? <li data-testid="trip-debt-line">{tr("Earlier unpaid fee (to that trip)")}: <b>{liveMoney(split.debtCollected)}</b></li> : null}
           {split?.tip ? <li>{tr("Tip")}: <b>{liveMoney(split.tip)}</b>{t.tip ? ` (${t.tip.method === "cash" ? tr("Pay in car") : t.tip.method})` : ""}</li> : null}
