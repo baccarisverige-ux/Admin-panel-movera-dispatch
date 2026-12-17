@@ -138,7 +138,7 @@ test("refund: the demo Refund button opens the amount form; it validates, a doub
   await expect(page.getByRole("status").filter({ hasText: "Refund made" })).toContainText("Refund made: 120,50 kr.");
   const posts = state.calls.filter((call) => call.method === "POST" && call.path.endsWith("/trips/T2001/refund"));
   expect(posts).toHaveLength(1);
-  expect(posts[0]!.body).toEqual({ expectedVersion: 7, amount: { amountMinor: 12050, currency: "SEK" }, reason: "Driver took a long way", reasonCode: "goodwill" });
+  expect(posts[0]!.body).toEqual({ approvalAware: true, expectedVersion: 7, amount: { amountMinor: 12050, currency: "SEK" }, reason: "Driver took a long way", reasonCode: "goodwill" });
   expect(posts[0]!.headers["idempotency-key"]?.length).toBeGreaterThan(15);
   expect(state.trips.find((trip) => trip.tripId === "T2001")!.paymentStatus).toBe("partially_refunded");
 });
