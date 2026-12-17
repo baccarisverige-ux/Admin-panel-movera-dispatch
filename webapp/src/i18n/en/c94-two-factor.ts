@@ -39,4 +39,8 @@ export const enC94TwoFactor = {
   "Confirm two-step sign-in": "Confirm two-step sign-in",
   "Recovery codes saved": "Recovery codes saved",
   "Finish set-up": "Finish set-up",
+  "Enter your password to set up two-step sign-in.": "Enter your password to set up two-step sign-in.",
+  "Your 6-digit code or a recovery code": "Your 6-digit code or a recovery code",
+  "Password saved. Sign in with it and the code from your authenticator app.": "Password saved. Sign in with it and the code from your authenticator app.",
+  "Wrong password.": "Wrong password.",
 } as const;

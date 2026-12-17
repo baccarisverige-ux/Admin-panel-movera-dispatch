@@ -41,4 +41,8 @@ export const frC94TwoFactor: Record<keyof typeof enC94TwoFactor, string> = {
   "Confirm two-step sign-in": "Confirmer la connexion en deux étapes",
   "Recovery codes saved": "Codes de secours enregistrés",
   "Finish set-up": "Terminer la configuration",
+  "Enter your password to set up two-step sign-in.": "Saisissez votre mot de passe pour configurer la connexion en deux étapes.",
+  "Your 6-digit code or a recovery code": "Votre code à 6 chiffres ou un code de secours",
+  "Password saved. Sign in with it and the code from your authenticator app.": "Mot de passe enregistré. Connectez-vous avec lui et le code de votre application d'authentification.",
+  "Wrong password.": "Mot de passe incorrect.",
 };

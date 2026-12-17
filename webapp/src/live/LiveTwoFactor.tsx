@@ -5,13 +5,15 @@ import { tr, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { shortDateTime } from "./format";
 import { errorText } from "./format";
-import { codeOf, enrolConfirm, enrolStart, loadTotpState, loadTwoFactorSetting, qrSvgPath, resetTotp, saveTwoFactorSetting, secretGroups, twoFactorErrorText, type EnrolStart } from "./twoFactor";
+import { ApiError } from "../api/httpClient";
+import { codeOf, enrolConfirm, enrolStart, loadTotpState, loadTwoFactorSetting, qrSvgPath, resetTotp, saveTwoFactorSetting, secretGroups, switchCodeOf, twoFactorErrorText, type EnrolStart } from "./twoFactor";
 
 /**
  * v0.18.226 (contract.json#adminTwoFactor.adminScreens): the set-up (QR, secret, first code, then the recovery codes
  * once), Settings › Security (my two-step sign-in; super admin: the switch) and Team's reset of another admin.
  */
-const errText = (error: unknown) => twoFactorErrorText(error) ?? errorText(error);
+const errText = (error: unknown) =>
+  error instanceof ApiError && error.reason === "invalid_credentials" ? tr("Wrong password.") : twoFactorErrorText(error) ?? errorText(error);
 
 export function TotpQr({ text, size = 176 }: { text: string; size?: number }) {
   return (
@@ -34,8 +36,10 @@ export function RecoveryCodesBox({ codes, onDone }: { codes: string[]; onDone: (
 }
 
 /** Start → QR + secret → first code → recovery codes. `start` / `confirm` go with the enrol token or the session. */
-export function TotpEnrolFlow({ start, confirm, onDone, onCancel }: { start: () => Promise<EnrolStart | null>; confirm: (code: string) => Promise<string[]>; onDone: (codes: string[]) => void; onCancel?: () => void }) {
+export function TotpEnrolFlow({ start, confirm, onDone, onCancel, askPassword = false }: { start: (password: string) => Promise<EnrolStart | null>; confirm: (code: string) => Promise<string[]>; onDone: (codes: string[]) => void; onCancel?: () => void; askPassword?: boolean }) {
   const [setup, setSetup] = useState<EnrolStart | null>(null);
+  // Fable F3: set up through a signed-in session = the password again (the forced set-up just checked it).
+  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +66,8 @@ export function TotpEnrolFlow({ start, confirm, onDone, onCancel }: { start: () 
       {!setup ? (
         <>
           <p>{tr("You need an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password).")}</p>
-          <button type="button" className="primary-btn" data-command="admin.server.totpEnrolStart" disabled={busy} onClick={() => void run(async () => setSetup(await start()))}>{tr("Start")}</button>
+          {askPassword ? <label className="field"><span>{tr("Password")}</span><input type="password" aria-label={tr("Password")} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label> : null}
+          <button type="button" className="primary-btn" data-command="admin.server.totpEnrolStart" disabled={busy || (askPassword && !password)} onClick={() => void run(async () => setSetup(await start(password)))}>{tr("Start")}</button>
         </>
       ) : (
         <>
@@ -96,12 +101,11 @@ export function LiveTwoFactorSecurity() {
   const required = setting.data?.required === true;
   const refresh = () => Promise.all([queries.invalidateQueries({ queryKey: ["live", "totp-state"] }), queries.invalidateQueries({ queryKey: ["live", "two-factor"] })]);
   const toggle = async () => {
-    const c = codeOf(code);
-    if (!c || busy) return;
+    if (!switchCodeOf(code, !required) || busy) return;
     setBusy(true);
     setNotice("");
     try {
-      await saveTwoFactorSetting(session.client, !required, c, reason);
+      await saveTwoFactorSetting(session.client, !required, code, reason);
       setNotice(!required ? tr("Two-step sign-in is now required for every admin.") : tr("Two-step sign-in is no longer required."));
       setCode("");
       setReason("");
@@ -119,7 +123,7 @@ export function LiveTwoFactorSecurity() {
         state.enrolled ? (
           <p data-testid="totp-mine">{tr("Set up on {0}. Recovery codes left: {1}.", [state.enrolledAt ? shortDateTime(state.enrolledAt, uiLocale()) : "—", String(state.recoveryCodesLeft)])}</p>
         ) : enrolling ? (
-          <TotpEnrolFlow start={() => enrolStart(session.client)} confirm={(c) => enrolConfirm(session.client, c)} onDone={() => { setEnrolling(false); void refresh(); }} onCancel={() => setEnrolling(false)} />
+          <TotpEnrolFlow askPassword start={(pw) => enrolStart(session.client, pw)} confirm={(c) => enrolConfirm(session.client, c)} onDone={() => { setEnrolling(false); void refresh(); }} onCancel={() => setEnrolling(false)} />
         ) : (
           <>
             <p data-testid="totp-mine">{tr("Not set up. Sign-in asks only for your password.")}</p>
@@ -131,9 +135,9 @@ export function LiveTwoFactorSecurity() {
       {isSuper ? (
         state?.enrolled ? (
           <>
-            <label className="field"><span>{tr("Your 6-digit code")}</span><input aria-label={tr("Your 6-digit code")} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} /></label>
+            <label className="field"><span>{required ? tr("Your 6-digit code or a recovery code") : tr("Your 6-digit code")}</span><input aria-label={tr("Your 6-digit code")} autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} /></label>
             {required ? <label className="field"><span>{tr("Reason")}</span><input aria-label={tr("Reason")} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label> : null}
-            <button type="button" className="dash-btn small" data-command="admin.server.twoFactorRequired" disabled={busy || codeOf(code) === null || (required && reason.trim().length < 3)} onClick={() => void toggle()}>
+            <button type="button" className="dash-btn small" data-command="admin.server.twoFactorRequired" disabled={busy || switchCodeOf(code, !required) === null || (required && reason.trim().length < 3)} onClick={() => void toggle()}>
               {required ? tr("Stop requiring two-step sign-in") : tr("Require two-step sign-in for every admin")}
             </button>
           </>

@@ -10663,4 +10663,8 @@
 ["Start setting up two-step sign-in","Börja konfigurera tvåstegsinloggning"],
 ["Confirm two-step sign-in","Bekräfta tvåstegsinloggning"],
 ["Recovery codes saved","Återställningskoder sparade"],
-["Finish set-up","Slutför konfigurationen"]]
+["Finish set-up","Slutför konfigurationen"],
+["Enter your password to set up two-step sign-in.","Ange ditt lösenord för att konfigurera tvåstegsinloggning."],
+["Your 6-digit code or a recovery code","Din 6-siffriga kod eller en återställningskod"],
+["Password saved. Sign in with it and the code from your authenticator app.","Lösenordet är sparat. Logga in med det och koden från din autentiseringsapp."],
+["Wrong password.","Fel lösenord."]]

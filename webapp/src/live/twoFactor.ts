@@ -67,6 +67,7 @@ export function twoFactorErrorText(error: unknown): string | null {
     case "totp_not_enrolled": return tr("Set up two-step sign-in for your own account first.");
     case "totp_reset_self": return tr("Use a recovery code for your own account.");
     case "reason_required": return tr("Write a reason.");
+    case "password_required": return tr("Enter your password to set up two-step sign-in.");
     default: return null;
   }
 }
@@ -77,17 +78,27 @@ export async function loadTotpState(client: LiveClient): Promise<TotpState | nul
 export async function loadTwoFactorSetting(client: LiveClient): Promise<TwoFactorSetting | null> {
   return twoFactorSettingOf(await client.json("/admin/security/two-factor"));
 }
-export async function enrolStart(client: LiveClient): Promise<EnrolStart | null> {
-  return enrolStartOf(await client.post("/admin/auth/totp/enrol", {}));
+/** Fable F3: setting up through a session sends the admin's password (the server checks it). */
+export async function enrolStart(client: LiveClient, password: string): Promise<EnrolStart | null> {
+  return enrolStartOf(await client.post("/admin/auth/totp/enrol", { password }));
 }
 export async function enrolConfirm(client: LiveClient, code: string): Promise<string[]> {
   const body = (await client.post("/admin/auth/totp/enrol/confirm", { code })) as { recoveryCodes?: unknown };
   return Array.isArray(body?.recoveryCodes) ? body.recoveryCodes.filter((c): c is string => typeof c === "string") : [];
 }
+/** Fable F5: turning it OFF also takes a recovery code (they need no server key); ON needs the app's code. */
+export function switchCodeOf(raw: string, required: boolean): { totpCode: string } | { recoveryCode: string } | null {
+  const code = codeOf(raw);
+  if (code) return { totpCode: code };
+  const recovery = raw.trim();
+  return !required && recovery.replace(/[^A-Za-z0-9]/g, "").length === 10 ? { recoveryCode: recovery } : null;
+}
 export async function saveTwoFactorSetting(client: LiveClient, required: boolean, code: string, reason: string): Promise<TwoFactorSetting | null> {
   const why = reason.trim();
   if (!required && why.length < 3) throw new Error(tr("Write a reason."));
-  return twoFactorSettingOf(await client.put("/admin/security/two-factor", { required, totpCode: code, ...(why ? { reason: why.slice(0, 300) } : {}) }));
+  const proof = switchCodeOf(code, required);
+  if (!proof) throw new Error(tr("Enter the 6-digit code from your authenticator app."));
+  return twoFactorSettingOf(await client.put("/admin/security/two-factor", { required, ...proof, ...(why ? { reason: why.slice(0, 300) } : {}) }));
 }
 export async function resetTotp(client: LiveClient, adminId: string, code: string, reason: string): Promise<void> {
   const why = reason.trim();

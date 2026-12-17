@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { tr } from "../i18n";
 import { SignInLanguageGlobe } from "../i18n/SignInLanguageGlobe";
 import { errorText } from "./format";
+import { ApiError } from "../api/httpClient";
 import { useLiveSession } from "./LiveSessionContext";
 import { TotpEnrolFlow } from "./LiveTwoFactor";
 import { enrolStartOf, enrolTokenOf } from "./twoFactor";
@@ -28,6 +29,7 @@ export function LiveSetupPasswordPage() {
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enrolToken, setEnrolToken] = useState<string | null>(null);
+  const [passwordSaved, setPasswordSaved] = useState(false);
   const enrolled = useRef<AdminSession | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -42,7 +44,15 @@ export function LiveSetupPasswordPage() {
   }, [live.client, token]);
 
   return (
-    enrolToken ? (
+    passwordSaved ? (
+      <main className="login-screen">
+        <div className="login-card" data-testid="password-saved-code-next">
+          <p className="crumb">Movera Admin</p>
+          <p role="status">{tr("Password saved. Sign in with it and the code from your authenticator app.")}</p>
+          <button type="button" className="primary-btn" data-command="admin.server.signIn" onClick={() => navigate("/", { replace: true })}>{tr("Sign in")}</button>
+        </div>
+      </main>
+    ) : enrolToken ? (
       <main className="login-screen">
         <div className="login-card">
           <p className="crumb">Movera Admin</p>
@@ -86,6 +96,10 @@ export function LiveSetupPasswordPage() {
               if (enrol) {
                 window.history.replaceState(null, "", window.location.pathname);
                 setEnrolToken(enrol);
+              } else if (caught instanceof ApiError && caught.reason === "totp_required") {
+                // Fable F1: two-step sign-in is set up: the password is saved, no session opened; sign in with the code.
+                window.history.replaceState(null, "", window.location.pathname);
+                setPasswordSaved(true);
               } else {
                 setError(errorText(caught));
               }

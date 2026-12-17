@@ -107,3 +107,19 @@ test("Q6: every contract error has a panel text in en / sv / fr; screens and com
   for (const id of ["admin.server.signInRecovery", "admin.server.totpEnrolStart", "admin.server.totpEnrolConfirm", "admin.server.totpCodesSaved", "admin.server.twoFactorRequired", "admin.server.totpReset"]) assert.ok(COMMANDS.some((c) => c.id === id), id);
   assert.match(CONTRACT.adminTwoFactor.adminScreens, /Team/);
 });
+
+test("Q6 fix round: set-up through a session sends the password (F3); OFF takes a recovery code, ON only the app code (F5); setup-password with 401 totp_required asks to sign in (F1)", async () => {
+  const a = fakeClient({ secret: "JBSWY3DPEHPK3PXP", otpauthUrl: "otpauth://totp/x", expiresAt: "2026-12-17T10:00:00Z" });
+  await tf.enrolStart(a.client, "my password");
+  assert.deepEqual(a.calls, [{ method: "POST", path: "/admin/auth/totp/enrol", body: { password: "my password" } }]);
+  assert.deepEqual(tf.switchCodeOf("123456", true), { totpCode: "123456" });
+  assert.equal(tf.switchCodeOf("abcde-fghjk", true), null);
+  assert.deepEqual(tf.switchCodeOf("abcde-fghjk", false), { recoveryCode: "abcde-fghjk" });
+  const b = fakeClient({ required: false });
+  await tf.saveTwoFactorSetting(b.client, false, "abcde-fghjk", "key lost");
+  assert.deepEqual(b.calls, [{ method: "PUT", path: "/admin/security/two-factor", body: { required: false, recoveryCode: "abcde-fghjk", reason: "key lost" } }]);
+  assert.match(src("./LiveTwoFactor.tsx"), /askPassword start=\{\(pw\) => enrolStart\(session\.client, pw\)\}/);
+  assert.match(src("./LiveSetupPasswordPage.tsx"), /caught\.reason === "totp_required"/);
+  assert.match(src("./LiveSetupPasswordPage.tsx"), /data-testid="password-saved-code-next"/);
+  assert.equal(tf.twoFactorErrorText(new ApiError(400, "x", { code: "invalid_request", reason: "password_required", retryable: false })), "Enter your password to set up two-step sign-in.");
+});
