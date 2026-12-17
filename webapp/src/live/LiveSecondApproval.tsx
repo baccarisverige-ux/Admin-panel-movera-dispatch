@@ -7,6 +7,7 @@ import { errorText, liveMoney, shortDateTime } from "./format";
 import { ACTION_LABEL, approvalErrorText, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
 import { loadTotpState } from "./twoFactor";
 import { ErrorLine } from "./ui";
+import { refundReasonLabel } from "./refundReasons";
 
 /**
  * v0.18.226 (contract.json#adminApproval): Payments › Rules — the second approver for refunds (setting: super admin,
@@ -99,6 +100,7 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
     <li className="op-inline wrap" data-testid="approval-row">
       <span>
         {trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
+        {item.reasonCode ? <> · <b data-testid="approval-reason">{refundReasonLabel(item.reasonCode)}</b></> : null}
         {item.decisionNote ? <> · {tr("Reason")}: {item.decisionNote}</> : null}
       </span>
       {item.status === "pending_approval" && !mine ? (

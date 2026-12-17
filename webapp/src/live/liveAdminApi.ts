@@ -48,6 +48,7 @@ import { readPersonIncidents, type PersonFilterMemo } from "./incidentsByPerson.
 import { readWaitingTrips, type ScheduledBeforeMemo } from "./waitingTrips.ts";
 import type { SafetyBook } from "../safety/ops.ts";
 import { controlBody, controlValueOf, dispatchControlPath, isPendingApproval, parseControl } from "./dispatchControl.ts";
+import { isRefundReason } from "./refundReasons.ts"; // v0.18.226 P1 step 5
 import { remember, setLiveData } from "./realData.ts";
 import { bonusByKind, commissionBeforeBonus, liveBonusLimits } from "./tripLive.ts";
 import { errorText } from "./format.ts";
@@ -647,10 +648,14 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       return done(step === "take" ? "Taken." : step === "resolve" ? "Solved." : "Marked as a false alarm.");
     }
     if (input.action === "admin.trip.refund") {
+      // v0.18.226 P1 step 5 (contract.json#finish.refund.reasons, Fable Q3): who carries the money is always a person's
+      // pick. Without a reasonCode nothing is sent; the admin does it with the trip page's refund control.
+      const reasonCode = (input.patch as { reasonCode?: unknown } | undefined)?.reasonCode;
+      if (!isRefundReason(reasonCode)) throw new ApiError(400, tr("Pick who carries the refund on the trip page."), { code: "invalid_request", reason: "reason_required" });
       const trip = trips.get(input.targetId) ?? (await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`));
       // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum the refund waits for a second admin (202):
       // "pending_approval", never "Refunded."; the only admin approves it on the trip page with their own code.
-      const answer = await client.post(`/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason });
+      const answer = await client.post(`/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason, reasonCode });
       return isPendingApproval(answer) ? done("Waiting for a second admin to approve.", "pending_approval") : done("Refunded.");
     }
     if (input.action === "admin.trip.waiveFee") {

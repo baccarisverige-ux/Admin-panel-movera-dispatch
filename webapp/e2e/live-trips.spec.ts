@@ -129,13 +129,16 @@ test("refund: the demo Refund button opens the amount form; it validates, a doub
   await expect(dialog).toContainText("At most 520,00 kr can be refunded.");
   await expect(send).toBeDisabled();
   await dialog.getByLabel("Amount (kr)").fill("120,50");
+  // v0.18.226 P1 step 5 (finish.refund.reasons): never preselected; sending waits for the admin's pick.
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel("Goodwill").check();
   await expect(send).toBeEnabled();
   await send.dblclick();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "Refund made" })).toContainText("Refund made: 120,50 kr.");
   const posts = state.calls.filter((call) => call.method === "POST" && call.path.endsWith("/trips/T2001/refund"));
   expect(posts).toHaveLength(1);
-  expect(posts[0]!.body).toEqual({ expectedVersion: 7, amount: { amountMinor: 12050, currency: "SEK" }, reason: "Driver took a long way" });
+  expect(posts[0]!.body).toEqual({ expectedVersion: 7, amount: { amountMinor: 12050, currency: "SEK" }, reason: "Driver took a long way", reasonCode: "goodwill" });
   expect(posts[0]!.headers["idempotency-key"]?.length).toBeGreaterThan(15);
   expect(state.trips.find((trip) => trip.tripId === "T2001")!.paymentStatus).toBe("partially_refunded");
 });
@@ -148,6 +151,7 @@ test("refund of the whole fare is made at once: one admin is enough (contract v0
   const dialog = page.getByRole("dialog", { name: "Refund trip" });
   await dialog.getByLabel("Amount (kr)").fill("520");
   await dialog.getByLabel("Reason (required)").fill("Wrong car");
+  await dialog.getByLabel("Movera's fault").check();
   await dialog.getByRole("button", { name: "Refund", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Refund made" })).toContainText("Refund made: 520,00 kr.");
   await expect(page.getByText(/second admin/)).toHaveCount(0);

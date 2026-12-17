@@ -1,6 +1,7 @@
 import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
+import { isRefundReason, type RefundReasonCode } from "./refundReasons.ts";
 
 /**
  * v0.18.226 (contract.json#adminApproval; fix plan 13b, owner Q5 + P1 4a "START ON"): admin refunds over the maximum
@@ -8,7 +9,7 @@ import type { LiveClient } from "./session.ts";
  * decides everything; the panel shows the setting, the queue, and the 202 text.
  */
 export type ApprovalSetting = { on: boolean; maxMinor: Record<string, number>; defaults: { on: boolean; maxMinor: Record<string, number> }; updatedAt?: string; updatedBy?: string };
-export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string } };
+export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string }; reasonCode?: RefundReasonCode };
 
 const nums = (raw: unknown): Record<string, number> =>
   Object.fromEntries(Object.entries((raw ?? {}) as Record<string, unknown>).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && typeof v === "number" && Number.isInteger(v) && v > 0)) as Record<string, number>;
@@ -36,6 +37,7 @@ export function approvalItemOf(raw: unknown): ApprovalItem | null {
     ...(typeof r.decidedAt === "string" ? { decidedAt: r.decidedAt } : {}),
     ...(typeof r.decisionNote === "string" ? { decisionNote: r.decisionNote } : {}),
     ...(amount && typeof amount.amountMinor === "number" && typeof amount.currency === "string" ? { amount: { amountMinor: amount.amountMinor, currency: amount.currency } } : {}),
+    ...(isRefundReason(r.reasonCode) ? { reasonCode: r.reasonCode } : {}),
   };
 }
 
@@ -58,6 +60,10 @@ export function approvalErrorText(error: unknown): string | null {
     case "approval_approved": return tr("This request is already approved.");
     case "approval_rejected": return tr("This request is already rejected.");
     case "approval_expired": return tr("This request expired.");
+    // v0.18.226 P1 step 5 (contract.json#finish.refund.reasons.errorTexts).
+    case "trip_disputed": return tr("The bank is handling a dispute for this ride. Refund after it is decided.");
+    case "reason_conflict": return tr("The reason and \"take from the driver\" do not match.");
+    case "reason_required": return tr("Pick who carries the refund on the trip page.");
     default: return null;
   }
 }

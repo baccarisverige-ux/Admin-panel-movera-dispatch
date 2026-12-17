@@ -10,6 +10,7 @@ import { ErrorLine, isVersionMismatch } from "./ui";
 import { refundMadeNote } from "./refundDestination";
 import type { Refund, Trip } from "./types";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
+import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5
 
 const TERMINAL = ["completed", "cancelled_by_rider", "cancelled_by_driver", "cancelled_by_admin", "cancelled_by_system", "no_show", "expired", "failed"];
 
@@ -38,23 +39,23 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   const queryClient = useQueryClient();
   const trip = useQuery({ queryKey: ["live", "trip", tripId], queryFn: () => client.json<Trip>(`/admin/trips/${encodeURIComponent(tripId)}`), enabled: open });
   const [notice, setNotice] = useState<string | null>(null);
-  const [held, setHeld] = useState<{ amountMinor: number; reason: string } | null>(null); // v0.18.226 P1 step 4: a held refund
+  const [held, setHeld] = useState<{ amountMinor: number; reason: string; reasonCode: RefundReasonCode } | null>(null); // v0.18.226 P1 step 4: a held refund
   return (
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
-      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => client.post(`/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, secondFactor })} /> : null}
+      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => client.post(`/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, secondFactor })} /> : null}
       {trip.data ? (
         <RefundForm
           open={open}
           trip={trip.data}
           onClose={onClose}
-          onSend={async (amountMinor, reason) => {
+          onSend={async (amountMinor, reason, reasonCode) => {
             const current = trip.data!;
             try {
-              const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason });
+              const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason, reasonCode });
               // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum it waits for a second admin (202).
               // Fable security C1: an answer with destination card says Back to card.
-              setHeld(pendingOf(answer) ? { amountMinor, reason } : null);
+              setHeld(pendingOf(answer) ? { amountMinor, reason, reasonCode } : null);
               if (pendingOf(answer)) setNotice(tr("Over the limit: waiting for a second admin.")); // v0.18.226 P1 step 4: held, nothing moved
               else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null));
             } catch (error) {
@@ -75,9 +76,10 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   );
 }
 
-function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip; onClose: () => void; onSend: (amountMinor: number, reason: string) => Promise<void> }) {
+function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip; onClose: () => void; onSend: (amountMinor: number, reason: string, reasonCode: RefundReasonCode) => Promise<void> }) {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState<RefundReasonCode | null>(null); // v0.18.226 P1 step 5: never preselected
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
@@ -85,6 +87,7 @@ function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip
     if (open) {
       setAmount("");
       setReason("");
+      setReasonCode(null);
       setError(null);
       setBusy(false);
       sending.current = false;
@@ -96,19 +99,19 @@ function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip
   const most = trip.fare.amountMinor;
   const amountError = !amount.trim() ? null : minor === null || minor <= 0 ? tr("Enter an amount above 0.") : minor > most ? tr("At most {0} can be refunded.", [liveMoney(trip.fare)]) : null;
   const reasonText = reason.trim();
-  const invalid = minor === null || Boolean(amountError) || reasonText.length === 0 || reasonText.length > 1000;
+  const invalid = minor === null || Boolean(amountError) || reasonText.length === 0 || reasonText.length > 1000 || reasonCode === null;
   return (
     <Modal open={open} title={tr("Refund trip")} onClose={onClose}>
       <form
         className="live-dialog"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (invalid || sending.current || minor === null) return;
+          if (invalid || sending.current || minor === null || reasonCode === null) return;
           sending.current = true;
           setBusy(true);
           setError(null);
           try {
-            await onSend(minor, reasonText);
+            await onSend(minor, reasonText, reasonCode);
             onClose();
           } catch (caught) {
             setError(caught);
@@ -135,6 +138,7 @@ function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip
           {tr("Reason (required)")}
           <textarea value={reason} maxLength={1000} rows={3} onChange={(event) => setReason(event.target.value)} />
         </label>
+        <RefundReasonPicker value={reasonCode} onChange={setReasonCode} hasDriver={Boolean(trip.driverId)} name="refund-dialog-reason" />
         {error ? <ErrorLine error={error} /> : null}
         <div className="actions">
           <button data-command="admin.server.dialogConfirm" type="submit" className="primary-btn" disabled={invalid || busy}>

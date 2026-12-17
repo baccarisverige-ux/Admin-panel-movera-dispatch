@@ -59,6 +59,7 @@ test.describe("sv", () => {
     const money = page.getByTestId("live-trip-money");
     await money.getByLabel("Återbetalningsbelopp").fill("2500");
     await money.getByLabel("Varför", { exact: true }).fill("Fel rutt");
+    await money.getByLabel("Moveras fel").check();
     await money.getByRole("button", { name: "Ge tillbaka pengar" }).click();
     await expect(money.getByRole("status").first()).toContainText("Över gränsen: väntar på en andra administratör.");
     await expect(money).not.toContainText("Återbetalning gjord");
@@ -77,6 +78,7 @@ test("trip page: 403 second_factor_required shows the error and the code field; 
   const money = page.getByTestId("live-trip-money");
   await money.getByLabel("Refund amount").fill("250");
   await money.getByLabel("Why", { exact: true }).fill("Detour");
+  await money.getByLabel("Goodwill").check();
   await money.getByRole("button", { name: "Give money back" }).click();
   await expect(money).toContainText("This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
   await expect(money).not.toContainText("Refund made");
@@ -87,7 +89,7 @@ test("trip page: 403 second_factor_required shows the error and the code field; 
   await expect(self).toContainText("Refund made: 250,00 kr.");
   const withCode = posts.filter((post) => post.body.secondFactor);
   expect(withCode).toHaveLength(1);
-  expect(withCode[0]!.body).toMatchObject({ amount: SEK(25000), reason: "Detour", secondFactor: { totpCode: "654321" } });
+  expect(withCode[0]!.body).toMatchObject({ amount: SEK(25000), reason: "Detour", reasonCode: "goodwill", secondFactor: { totpCode: "654321" } });
 });
 
 test("payouts: a held Mark as paid says it waits, never Refund marked as paid; the code resends with secondFactor", async ({ page }) => {
@@ -113,6 +115,7 @@ test("refund dialog: a held refund says it waits, never Refund made, and offers 
   const dialog = page.getByRole("dialog", { name: "Refund trip" });
   await dialog.getByLabel("Amount (kr)").fill("120");
   await dialog.getByLabel("Reason (required)").fill("Long way");
+  await dialog.getByLabel("Goodwill").check();
   await dialog.getByRole("button", { name: "Refund", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Over the limit" })).toContainText("Over the limit: waiting for a second admin.");
   await expect(page.getByText(/Refund made/)).toHaveCount(0);

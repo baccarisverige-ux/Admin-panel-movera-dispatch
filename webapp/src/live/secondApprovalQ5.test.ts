@@ -76,10 +76,10 @@ const HELD = { status: "pending_approval", approvalId: "apr_1" };
 test("A7: palette refund and mark-paid answer pending_approval on a 202, done otherwise", async () => {
   const { createLiveAdminApi } = await import("./liveAdminApi.ts");
   for (const [action, doneText] of [["admin.trip.refund", "Refunded."], ["admin.refund.markPaid", "Marked as paid."]] as const) {
-    const held = await createLiveAdminApi(heldClient(HELD).client).command({ before: "", after: "", action, targetId: "trp_1", reason: "Long way" });
+    const held = await createLiveAdminApi(heldClient(HELD).client).command({ before: "", after: "", action, targetId: "trp_1", reason: "Long way", patch: { reasonCode: "goodwill" } });
     assert.equal(held.status, "pending_approval", action);
     assert.equal(held.message, "Waiting for a second admin to approve.");
-    const made = await createLiveAdminApi(heldClient({ refundId: "RF1", status: "done" }).client).command({ before: "", after: "", action, targetId: "trp_1", reason: "Long way" });
+    const made = await createLiveAdminApi(heldClient({ refundId: "RF1", status: "done" }).client).command({ before: "", after: "", action, targetId: "trp_1", reason: "Long way", patch: { reasonCode: "goodwill" } });
     assert.equal(made.status, "committed", action);
     assert.equal(made.message, doneText);
   }
@@ -107,4 +107,25 @@ test("A7: a 403 second_factor_required / totp_not_enrolled reads as what to do, 
   assert.equal(errorText(new ApiError(403, "x", { code: "forbidden", reason: "second_factor_required" })), "This amount is over the limit. Enter your two-step sign-in code to approve it yourself.");
   assert.equal(errorText(new ApiError(403, "x", { code: "forbidden", reason: "totp_not_enrolled" })), "Set up two-step sign-in to approve amounts over the limit.");
   assert.equal(errorText(new ApiError(403, "x", { code: "forbidden" })), "Your role cannot do that.");
+});
+
+/** Step 5 (v0.18.226 finish.refund.reasons, Fable Q3): who carries the money is always a person's pick. */
+test("step 5: the palette refund without a reasonCode sends NOTHING and says to use the trip page; with one it sends it", async () => {
+  const { createLiveAdminApi } = await import("./liveAdminApi.ts");
+  const none = heldClient({ refundId: "RF1", status: "done" });
+  await assert.rejects(createLiveAdminApi(none.client).command({ before: "", after: "", action: "admin.trip.refund", targetId: "trp_1", reason: "Long way" }), (error: unknown) => error instanceof ApiError && error.message === "Pick who carries the refund on the trip page.");
+  await assert.rejects(createLiveAdminApi(none.client).command({ before: "", after: "", action: "admin.trip.refund", targetId: "trp_1", reason: "Long way", patch: { reasonCode: "nobody" } }));
+  assert.deepEqual(none.posts, []);
+  const picked = heldClient({ refundId: "RF1", status: "done" });
+  await createLiveAdminApi(picked.client).command({ before: "", after: "", action: "admin.trip.refund", targetId: "trp_1", reason: "Long way", patch: { reasonCode: "driver_fault" } });
+  assert.deepEqual(picked.posts[0]!.body, { expectedVersion: 7, amount: { amountMinor: 250_000, currency: "SEK" }, reason: "Long way", reasonCode: "driver_fault" });
+});
+
+test("step 5: the queue reads the reason; the errors read as what happened", async () => {
+  assert.equal(sa.approvalItemOf({ approvalId: "apr_1", action: "trip.refund", status: "pending_approval", reasonCode: "driver_fault" })!.reasonCode, "driver_fault");
+  assert.equal(sa.approvalItemOf({ approvalId: "apr_1", action: "trip.refund", status: "pending_approval", reasonCode: "x" })!.reasonCode, undefined);
+  const { errorText } = await import("./format.ts");
+  assert.equal(errorText(new ApiError(409, "x", { code: "conflict", reason: "trip_disputed" })), "The bank is handling a dispute for this ride. Refund after it is decided.");
+  assert.equal(errorText(new ApiError(400, "x", { code: "invalid_request", reason: "reason_conflict" })), "The reason and \"take from the driver\" do not match.");
+  for (const [dict, key] of [[sv, "The bank is handling a dispute for this ride. Refund after it is decided."], [fr, "The bank is handling a dispute for this ride. Refund after it is decided."]] as const) assert.ok((dict as Record<string, string>)[key]);
 });

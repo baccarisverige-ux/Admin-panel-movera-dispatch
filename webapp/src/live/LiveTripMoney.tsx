@@ -13,6 +13,7 @@ import { cardPaymentStateOf } from "./cardMoney";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundMadeNote } from "./refundDestination";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
+import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
 
 /**
  * v0.18.10 (driver group 8 "Finish & cash", contract.json#finish; Rules decisions/admin-fake-by-group.md G8): the trip
@@ -77,7 +78,7 @@ function Money({ tripId }: { tripId: string }) {
   const receiptCard = cardPaymentStateOf(receipt.data?.cardPayment);
   const [refund, setRefund] = useState("");
   const [refundWhy, setRefundWhy] = useState("");
-  const [fromDriver, setFromDriver] = useState(false);
+  const [refundReason, setRefundReason] = useState<RefundReasonCode | null>(null); // v0.18.226 P1 step 5: never preselected
   const [pay, setPay] = useState("");
   const [payWhy, setPayWhy] = useState("");
   const [receiptWhy, setReceiptWhy] = useState("");
@@ -154,20 +155,20 @@ function Money({ tripId }: { tripId: string }) {
         <div className="op-inline wrap">
           <label className="op-money"><input aria-label={tr("Refund amount")} inputMode="decimal" value={refund} placeholder="0" onChange={(e) => setRefund(e.target.value)} disabled={!paid} /><span>{currency}</span></label>
           <input aria-label={tr("Why")} value={refundWhy} placeholder={tr("Why?")} onChange={(e) => setRefundWhy(e.target.value)} disabled={!paid} />
-          <label className="check-row"><input type="checkbox" checked={fromDriver} onChange={(e) => setFromDriver(e.target.checked)} disabled={!paid || !t.driverId} /> {tr("Take it from the driver's share")}</label>
+          <RefundReasonPicker value={refundReason} onChange={setRefundReason} hasDriver={Boolean(t.driverId)} disabled={!paid} />
           {/* v0.18.91 job A7 (contract.json#finish.refund.driverNotice): the driver is told how much and why. */}
-          {fromDriver ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
-          <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || !refundWhy.trim()} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
+          {refundReason === "driver_fault" ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
+          <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || !refundWhy.trim() || !refundReason} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
             onClick={() => void run(async () => {
-              const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), ...(fromDriver ? { fromDriver: true } : {}) });
+              const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason });
               if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin."); // v0.18.226 P1 step 4: held, nothing moved
-              setRefund(""); setRefundWhy(""); setFromDriver(false);
+              setRefund(""); setRefundWhy(""); setRefundReason(null);
               const made = tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
               // contract.json#cardPayments.refunds: a card refund is queued and sent by the server, never shown as sent here.
               // Fable security C1: an answer with destination card says Back to card.
               return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null);
             })}>{tr("Give money back")}</button>
-          <SelfApproveCode disabled={busy || !paid || !refundMinor || !refundWhy.trim()} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), ...(fromDriver ? { fromDriver: true } : {}), secondFactor })} />
+          <SelfApproveCode disabled={busy || !paid || !refundMinor || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, secondFactor })} />
         </div>
       </div>
 

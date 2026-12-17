@@ -10690,4 +10690,16 @@
 ["Approve it myself","L'approuver moi-même"],
 ["Change the second approver for refunds","Modifier le second approbateur des remboursements"],
 ["Approve a request","Approuver une demande"],
-["Reject a request","Refuser une demande"]]
+["Reject a request","Refuser une demande"],
+["Who carries this refund?","Qui prend en charge ce remboursement ?"],
+["Driver's fault","Faute du chauffeur"],
+["Movera's fault","Faute de Movera"],
+["Goodwill","Geste commercial"],
+["Driver's fault: taken from the driver's next payouts; the driver sees it","Faute du chauffeur : retenu sur ses prochains versements ; le chauffeur le voit"],
+["Movera's fault: Movera pays","Faute de Movera : Movera paie"],
+["Goodwill: Movera pays","Geste commercial : Movera paie"],
+["The bank is handling a dispute for this ride. Refund after it is decided.","La banque traite un litige pour cette course. Remboursez une fois qu'il est tranché."],
+["The reason and \"take from the driver\" do not match.","Le motif et « retenir sur le chauffeur » ne correspondent pas."],
+["Pick who carries the refund on the trip page.","Choisissez qui prend en charge le remboursement sur la page de la course."],
+["Taken from the driver: {0}","Retenu sur le chauffeur : {0}"],
+["No driver on this trip: Movera pays.","Pas de chauffeur sur cette course : Movera paie."]]

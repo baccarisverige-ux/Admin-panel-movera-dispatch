@@ -10690,4 +10690,16 @@
 ["Approve it myself","Approve it myself"],
 ["Change the second approver for refunds","Change the second approver for refunds"],
 ["Approve a request","Approve a request"],
-["Reject a request","Reject a request"]]
+["Reject a request","Reject a request"],
+["Who carries this refund?","Who carries this refund?"],
+["Driver's fault","Driver's fault"],
+["Movera's fault","Movera's fault"],
+["Goodwill","Goodwill"],
+["Driver's fault: taken from the driver's next payouts; the driver sees it","Driver's fault: taken from the driver's next payouts; the driver sees it"],
+["Movera's fault: Movera pays","Movera's fault: Movera pays"],
+["Goodwill: Movera pays","Goodwill: Movera pays"],
+["The bank is handling a dispute for this ride. Refund after it is decided.","The bank is handling a dispute for this ride. Refund after it is decided."],
+["The reason and \"take from the driver\" do not match.","The reason and \"take from the driver\" do not match."],
+["Pick who carries the refund on the trip page.","Pick who carries the refund on the trip page."],
+["Taken from the driver: {0}","Taken from the driver: {0}"],
+["No driver on this trip: Movera pays.","No driver on this trip: Movera pays."]]
