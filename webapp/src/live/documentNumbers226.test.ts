@@ -113,6 +113,8 @@ test("errorText: the 10 new reasons in plain words, never the number", () => {
   }
   assert.equal(texts.size, 10);
   assert.equal(errorText(new ApiError(409, "x", { code: "conflict", reason: "org_number_changed" })), "The org number changed since the page was loaded. Check it again.");
+  // Neutral: vehicle_not_found may come from any admin action on a car, not only a document review.
+  assert.equal(errorText(new ApiError(404, "x", { code: "not_found", reason: "vehicle_not_found" })), "The car was not found.");
 });
 
 test("every new text exists in en, sv and fr", () => {

@@ -31,6 +31,6 @@ export const enC97DocumentNumbers = {
   "The company has no org number stored. Have it added first.": "The company has no org number stored. Have it added first.",
   "The car has no plate stored. Have it added first.": "The car has no plate stored. Have it added first.",
   "This account has no company yet, so the licence number cannot be stored. Approve the company first.": "This account has no company yet, so the licence number cannot be stored. Approve the company first.",
-  "The car of this document was not found.": "The car of this document was not found.",
+  "The car was not found.": "The car was not found.",
   "Add or correct a licence number": "Add or correct a licence number",
 };

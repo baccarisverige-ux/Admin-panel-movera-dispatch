@@ -10608,5 +10608,5 @@
 ["The company has no org number stored. Have it added first.","Företaget har inget org.nr sparat. Se till att det läggs till först."],
 ["The car has no plate stored. Have it added first.","Bilen har inget regnr sparat. Se till att det läggs till först."],
 ["This account has no company yet, so the licence number cannot be stored. Approve the company first.","Kontot har inget företag ännu, så tillståndsnumret kan inte sparas. Godkänn företaget först."],
-["The car of this document was not found.","Bilen för det här dokumentet hittades inte."],
+["The car was not found.","Bilen hittades inte."],
 ["Add or correct a licence number","Lägg till eller rätta ett tillståndsnummer"]]

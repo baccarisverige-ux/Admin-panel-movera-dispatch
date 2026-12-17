@@ -242,7 +242,7 @@ export function errorText(error: unknown): string {
   if (error.reason === "org_number_missing") return tr("The company has no org number stored. Have it added first.");
   if (error.reason === "plate_missing") return tr("The car has no plate stored. Have it added first.");
   if (error.reason === "no_company") return tr("This account has no company yet, so the licence number cannot be stored. Approve the company first.");
-  if (error.reason === "vehicle_not_found") return tr("The car of this document was not found.");
+  if (error.reason === "vehicle_not_found") return tr("The car was not found.");
   // v0.18.8 (G6): Reverse no-show and Waive the fee.
   if (error.reason === "not_a_no_show") return tr("This trip is not a no-show.");
   if (error.reason === "fee_on_running_trip") return tr("The fee is part of a ride going on now. Try again when that ride has ended.");

@@ -33,6 +33,6 @@ export const frC97DocumentNumbers: Record<keyof typeof enC97DocumentNumbers, str
   "The company has no org number stored. Have it added first.": "La société n’a pas de SIREN enregistré. Faites-le ajouter d’abord.",
   "The car has no plate stored. Have it added first.": "Le véhicule n’a pas d’immatriculation enregistrée. Faites-la ajouter d’abord.",
   "This account has no company yet, so the licence number cannot be stored. Approve the company first.": "Ce compte n’a pas encore de société, le numéro de licence ne peut donc pas être enregistré. Approuvez d’abord la société.",
-  "The car of this document was not found.": "Le véhicule de ce document est introuvable.",
+  "The car was not found.": "Le véhicule est introuvable.",
   "Add or correct a licence number": "Ajouter ou corriger un numéro de licence",
 };
