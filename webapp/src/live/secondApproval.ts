@@ -87,6 +87,9 @@ export function approvalErrorText(error: unknown): string | null {
     case "trip_disputed": return tr("The bank is handling a dispute for this ride. Refund after it is decided.");
     case "reason_conflict": return tr("The reason and \"take from the driver\" do not match.");
     case "reason_required": return tr("Pick who carries the refund on the trip page.");
+    // v0.18.226 P1 step 8 (a) (contract.json#cardPayments.cardNeedsTwoFactor.errorTexts).
+    case "card_needs_two_factor": return tr("Card payments need two-step sign-in for every admin. Turn on \"Require two-step sign-in for every admin\" first, then publish again.");
+    case "two_factor_needed_for_card": return tr("Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.");
     default: return null;
   }
 }

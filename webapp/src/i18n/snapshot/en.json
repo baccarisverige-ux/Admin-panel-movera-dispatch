@@ -10710,4 +10710,8 @@
 ["The reason and \"take from the driver\" do not match.","The reason and \"take from the driver\" do not match."],
 ["Pick who carries the refund on the trip page.","Pick who carries the refund on the trip page."],
 ["Taken from the driver: {0}","Taken from the driver: {0}"],
-["No driver on this trip: Movera pays.","No driver on this trip: Movera pays."]]
+["No driver on this trip: Movera pays.","No driver on this trip: Movera pays."],
+["Card payments need \"Require two-step sign-in for every admin\" (now off). Publishing with card on is refused until it is on.","Card payments need \"Require two-step sign-in for every admin\" (now off). Publishing with card on is refused until it is on."],
+["Open Team › Two-step sign-in","Open Team › Two-step sign-in"],
+["Card payments need two-step sign-in for every admin. Turn on \"Require two-step sign-in for every admin\" first, then publish again.","Card payments need two-step sign-in for every admin. Turn on \"Require two-step sign-in for every admin\" first, then publish again."],
+["Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.","Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required."]]
