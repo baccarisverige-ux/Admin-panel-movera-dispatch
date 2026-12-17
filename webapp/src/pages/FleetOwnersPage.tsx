@@ -15,11 +15,15 @@ import { marketOfZone } from "../markets/markets";
 import { DataTable } from "../ui/DataTable";
 import { tr, trx, type MessageKey } from "../i18n";
 
-const VIEWS: readonly { id: "all" | "active" | "on_hold" | "pending"; label: MessageKey }[] = [
+const VIEWS: readonly { id: "all" | "active" | "on_hold" | "pending" | "address_missing" | "vat_unknown"; label: MessageKey }[] = [
   { id: "all", label: "All" },
   { id: "active", label: "Active" },
   { id: "on_hold", label: "On hold" },
   { id: "pending", label: "Pending" },
+  // v0.18.226 P1b (contract.json#sellerDetails.adminList): companies with no address (no new approval, no invoice).
+  { id: "address_missing", label: "Address missing" },
+  // v0.18.226 P1b step 2F (contract.json#sellerDetails.vatReminder): an address but no VAT answer (the invoice waits on it).
+  { id: "vat_unknown", label: "VAT answer missing" },
 ];
 
 type View = (typeof VIEWS)[number]["id"];
@@ -57,8 +61,9 @@ export function FleetOwnersPage() {
     };
   }), [owners.data, fleets.data, drivers.data, vehicles.data, store.value, now, warnDaysFor, live]);
 
-  const shown = rows.filter((row) => view === "all" || row.owner.status === view);
-  const count = (status: string) => rows.filter((row) => row.owner.status === status).length;
+  const inView = (row: (typeof rows)[number], id: View) => id === "all" || (id === "address_missing" ? row.owner.addressMissing === true : id === "vat_unknown" ? row.owner.vatUnknown === true && row.owner.addressMissing !== true : row.owner.status === id);
+  const shown = rows.filter((row) => inView(row, view));
+  const count = (status: View) => rows.filter((row) => inView(row, status)).length;
   const keep = params.get("country") || params.get("scope") ? `?${params.toString()}` : "";
 
   return (

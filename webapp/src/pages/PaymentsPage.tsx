@@ -26,6 +26,9 @@ import { tr, trn, trx, trSentences } from "../i18n";
 import { Link } from "react-router";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { LiveCardMoney } from "../live/LiveCardMoney";
+import { LiveCardLimits } from "../live/LiveCardLimits";
+import { LiveBankHoldSetting } from "../live/LiveBankHold";
+import { LiveSecondApproval } from "../live/LiveSecondApproval";
 
 /**
  * v0.18.10 (G8, owner rule 1: no fake on live): the live panel shows only what the server has. Payments are the server's
@@ -39,11 +42,13 @@ import { LiveCardMoney } from "../live/LiveCardMoney";
 function LivePaymentsTab({ tab }: { tab: string }) {
   if (tab === "failed") return <LiveCardMoney testId="live-payments-failed" sections={["alerts", "debts"]} />;
   if (tab === "disputes") return <LiveCardMoney testId="live-payments-disputes" sections={["disputes", "heldShares"]} />;
-  if (tab === "card") return <LiveCardMoney testId="live-payments-card" sections={["alerts", "debts", "disputes", "heldShares", "transfers", "accounts"]} />;
+  // v0.18.226 (contract.json#cardPayments.cardTestingLimits): the card attempt limits above the card money.
+  if (tab === "card") return <><LiveCardLimits /><LiveBankHoldSetting /><LiveCardMoney testId="live-payments-card" sections={["alerts", "debts", "disputes", "heldShares", "transfers", "accounts"]} /></>;
   if (tab === "rules") {
     return (
       <article className="panel" data-testid="live-payments-rules">
-        <p>{tr("One admin is enough for every refund on live. Refunds are made on the trip page (Give money back, with Take it from the driver's share).")}</p>
+        {/* v0.18.226 (contract.json#adminApproval): refunds over the maximum need a second admin. */}
+        <LiveSecondApproval />
       </article>
     );
   }

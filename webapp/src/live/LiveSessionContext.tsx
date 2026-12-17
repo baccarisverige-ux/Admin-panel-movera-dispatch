@@ -5,6 +5,8 @@ import { SessionContext, type SessionValue } from "../auth/SessionContext";
 import type { Agent } from "../auth/permissions";
 import { adminCan, agentFromAdmin, liveBaseUrl, signInErrorText } from "./format";
 import { createLiveClient, idleExpired, type LiveClient } from "./session";
+import { enrolTokenOf, twoFactorErrorText } from "./twoFactor";
+import { ApiError } from "../api/httpClient";
 import type { AdminMe } from "./types";
 import { adminTrace, type TraceSwitchState } from "../errors/adminTrace";
 import { setSentryAdmin } from "../errors/sentry";
@@ -14,7 +16,16 @@ export type LiveSessionValue = {
   client: LiveClient;
   error: string | null;
   busy: boolean;
-  signIn: (email: string, password: string) => Promise<AdminMe | null>;
+  signIn: (email: string, password: string, second?: { totpCode?: string; recoveryCode?: string }) => Promise<AdminMe | null>;
+  /**
+   * v0.18.226 (contract.json#adminTwoFactor.signIn): the second step the server asked for after a right password —
+   * "code" (enter the authenticator code or a recovery code) or "enrol" (forced set-up, with the in-memory enrol token).
+   */
+  twoStep: { kind: "code" } | { kind: "enrol"; token: string } | null;
+  cancelTwoStep: () => void;
+  /** After a sign-in with a recovery code: how many are left (the shell shows it once). */
+  recoveryCodesLeft: number | null;
+  clearRecoveryCodesLeft: () => void;
   signOut: () => void;
   /** The server's expanded permission list decides, never the panel's role tables. */
   can: (permission: string) => boolean;
@@ -40,6 +51,8 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [signedOut, setSignedOut] = useState<"idle" | "ended" | null>(null);
+  const [twoStep, setTwoStep] = useState<LiveSessionValue["twoStep"]>(null);
+  const [recoveryCodesLeft, setRecoveryCodesLeft] = useState<number | null>(null);
   const idleSignOut = useRef(false);
   // In live mode "agents" is the signed-in admin alone, built from the server's AdminMe.
   const [agents, setAgentsState] = useState<Agent[]>(() => (admin ? [agentFromAdmin(admin)] : []));
@@ -99,21 +112,37 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
     };
   }, [admin, client]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string, second?: { totpCode?: string; recoveryCode?: string }) => {
     setBusy(true);
     setError(null);
     setSignedOut(null);
     try {
-      const me = await client.signIn(email, password);
+      const me = await client.signIn(email, password, second);
       lastActivity.current = Date.now();
+      setTwoStep(null);
+      setRecoveryCodesLeft(typeof me.recoveryCodesLeft === "number" ? me.recoveryCodesLeft : null);
       return me;
     } catch (caught) {
-      setError(signInErrorText(caught));
+      // v0.18.226: the server asks for the second step (no error text for the first ask), or for the forced set-up.
+      const token = enrolTokenOf(caught);
+      if (token) {
+        setTwoStep({ kind: "enrol", token });
+      } else if (caught instanceof ApiError && caught.reason === "totp_required") {
+        setTwoStep({ kind: "code" });
+        if (second) setError(twoFactorErrorText(caught));
+      } else {
+        setError(twoFactorErrorText(caught) ?? signInErrorText(caught));
+      }
       return null;
     } finally {
       setBusy(false);
     }
   }, [client]);
+  const cancelTwoStep = useCallback(() => {
+    setTwoStep(null);
+    setError(null);
+  }, []);
+  const clearRecoveryCodesLeft = useCallback(() => setRecoveryCodesLeft(null), []);
 
   const signOut = useCallback(() => { clearWorkingDraft({ signOut: true }); void client.signOut(); }, [client]);
 
@@ -126,7 +155,11 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
     signOut,
     can: (permission) => adminCan(admin, permission),
     signedOut,
-  }), [admin, client, error, busy, signIn, signOut, signedOut]);
+    twoStep,
+    cancelTwoStep,
+    recoveryCodesLeft,
+    clearRecoveryCodesLeft,
+  }), [admin, client, error, busy, signIn, signOut, signedOut, twoStep, cancelTwoStep, recoveryCodesLeft, clearRecoveryCodesLeft]);
 
   const agent = agents[0] ?? null;
   const legacy = useMemo<SessionValue>(() => ({

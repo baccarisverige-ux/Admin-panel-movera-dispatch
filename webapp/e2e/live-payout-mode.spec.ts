@@ -75,7 +75,7 @@ test("a manual run waits: Mark as paid is off, Approve run sends country + perio
   await confirm(page);
   await expect.poll(() => approved.length).toBe(1);
   // BQ-V38 (v0.18.102): the count and total of the run the admin sees go with it.
-  expect(approved[0]).toEqual({ country: "SE", periodEnd: waiting.periodEnd, expectedCount: 1, expectedTotal: [{ amountMinor: 10_000, currency: "SEK" }], reason: "Amount and details are correct" });
+  expect(approved[0]).toEqual({ approvalAware: true, country: "SE", periodEnd: waiting.periodEnd, expectedCount: 1, expectedTotal: [{ amountMinor: 10_000, currency: "SEK" }], reason: "Amount and details are correct" });
   await expect(page.getByText("Run approved: the payouts can be paid.")).toBeVisible();
   await expect(page.getByTestId("live-payout-runs")).toHaveCount(0);
   await expect(page.getByTestId("live-payout-detail").getByRole("button", { name: "Mark as paid" })).toBeEnabled();

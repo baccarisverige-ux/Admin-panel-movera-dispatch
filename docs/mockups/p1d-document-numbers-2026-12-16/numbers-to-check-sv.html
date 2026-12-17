@@ -1,0 +1,32 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>Nummer att kontrollera</title>
+<link rel="stylesheet" href="../../../webapp/src/styles/tokens.css"><link rel="stylesheet" href="../../../webapp/src/styles/dashboard.css"><link rel="stylesheet" href="../../../webapp/src/styles/dispatch.css"><link rel="stylesheet" href="../../../webapp/src/styles/live.css">
+<style>
+body{background:#f4f5f7;font-family:Inter,system-ui,sans-serif;margin:0;padding:24px;width:860px}
+.cap{font:600 12px system-ui;color:#687386;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.fchip{border:1px solid #d5d9e0;background:#fff;border-radius:999px;padding:6px 12px;font:600 12px system-ui;color:#3d4451}
+.fchip.on{background:#111614;color:#fff;border-color:#111614}
+.fchip .n{opacity:.7;margin-left:4px}
+table{width:100%;border-collapse:collapse;font:13px system-ui}
+th{text-align:left;color:#687386;font-size:11px;font-weight:600;padding:8px;border-bottom:1px solid #e3e6ea}
+td{padding:10px 8px;border-bottom:1px solid #eef0f3}
+.red{background:#fdecec;color:#9b2020;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700}
+.muted{color:#687386;font-size:12px}
+a{color:#2563eb;font-weight:600;text-decoration:none}
+.dx-card{max-width:820px}
+</style></head><body>
+<div class="cap">Onboarding › ny ruta (förslag) — med en rad</div>
+<section class="dx-card orange"><header class="dx-card-head"><span class="dx-card-icon">#</span><span class="dx-card-title"><b>Nummer att kontrollera</b><small>Godkända dokument där numret ännu inte är kontrollerat. Öppna dokumentet och skriv numret där.</small></span></header>
+<div class="dx-card-body">
+<div class="chips"><span class="fchip on">Tillståndsnummer saknas <span class="n">1</span></span><span class="fchip">Org.nr ändrat <span class="n">0</span></span><span class="fchip">Regnr ändrat <span class="n">0</span></span></div>
+<table><thead><tr><th>Företag</th><th>Land</th><th>Dokument</th><th>Att göra</th><th></th></tr></thead>
+<tbody><tr><td><b>Berg Taxi AB</b></td><td>Sverige</td><td>Taxitrafiktillstånd (Transportstyrelsen)</td><td><span class="red">Tillståndsnummer saknas</span></td><td><a href="#">Öppna dokument</a></td></tr></tbody></table>
+<p class="muted">1 av 1 visas</p>
+</div></section>
+<div class="cap">Samma ruta — inget att kontrollera</div>
+<section class="dx-card orange"><header class="dx-card-head"><span class="dx-card-icon">#</span><span class="dx-card-title"><b>Nummer att kontrollera</b><small>Godkända dokument där numret ännu inte är kontrollerat. Öppna dokumentet och skriv numret där.</small></span></header>
+<div class="dx-card-body">
+<div class="chips"><span class="fchip on">Tillståndsnummer saknas <span class="n">0</span></span><span class="fchip">Org.nr ändrat <span class="n">0</span></span><span class="fchip">Regnr ändrat <span class="n">0</span></span></div>
+<p class="muted">Inget att kontrollera.</p>
+</div></section>
+</body></html>

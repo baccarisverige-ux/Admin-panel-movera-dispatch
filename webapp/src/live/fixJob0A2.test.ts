@@ -41,7 +41,7 @@ test("A2-3: Approve run sends the reason; an empty reason is refused before any 
   await assert.rejects(api.command({ ...base, action: "admin.payout.approveRun", targetId: "FR", reason: "", value }));
   assert.equal(posts.length, 0);
   await api.command({ ...base, action: "admin.payout.approveRun", targetId: "FR", reason: "Bank file checked", value });
-  assert.deepEqual(posts, [{ path: "/admin/payouts/runs/approve", body: { ...value, reason: "Bank file checked" } }]);
+  assert.deepEqual(posts, [{ path: "/admin/payouts/runs/approve", body: { approvalAware: true, ...value, reason: "Bank file checked" } }]);
 });
 
 test("A2-1: the wallet limit is written in the country's own money (SE kr, FR €)", () => {

@@ -45,6 +45,8 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Zones › Favourite areas": ["zones/ZoneAreasPanel.tsx"],
   "Riders › Promotions": ["riders/promotions/BadgesLookTab.tsx"],
   "Settings › Promotions in this country": ["riders/promotionForm/PromotionsEnabledSetting.tsx", "config/PromotionsCountryPanel.tsx"],
+  // v0.18.226 P1b: Settings › Invoices.
+  "Settings › Invoices": ["config/InvoiceSettingsPanel.tsx"],
 };
 
 /** Areas whose "i" is not attached yet (the record lists them). The inventory test prints them; it does not fail on them. */

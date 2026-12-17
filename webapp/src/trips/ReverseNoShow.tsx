@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useCommand } from "../api/hooks";
 import { tr, trn, trSentences } from "../i18n";
 import { useDialogFocus } from "../ui/useDialogFocus";
+import { useLiveSessionMaybe } from "../live/LiveSessionContext";
+import { SelfApproveCode } from "../live/LiveSecondApproval"; // v0.18.226 Part B
 
 /**
  * v0.18.8 (G6, contract.json#arrivedWaiting.reverseNoShow, owner decisions 3 + 34): "Reverse no-show" on a no-show
@@ -11,6 +13,7 @@ import { useDialogFocus } from "../ui/useDialogFocus";
  */
 export function ReverseNoShowButton({ tripId, zoneId, onDone }: { tripId: string; zoneId: string; onDone: (message: string) => void }) {
   const command = useCommand("admin.trip.reverseNoShow");
+  const session = useLiveSessionMaybe();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [takeBack, setTakeBack] = useState(false);
@@ -49,6 +52,11 @@ export function ReverseNoShowButton({ tripId, zoneId, onDone }: { tripId: string
             <p className="op-help">{takeBack ? tr("The driver's share of the no-show fee is taken from their earnings.") : tr("The driver keeps their share of the no-show fee. Movera pays it.")}</p>
             <button data-command="admin.confirm.submit" className="primary-btn" type="submit" disabled={!ready}>{tr("Confirm")}</button>
             <button data-command="admin.confirm.cancel" className="secondary-btn" type="button" onClick={() => setOpen(false)}>{tr("Cancel")}</button>
+            {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves a fee given back over the maximum with their own code. */}
+            <SelfApproveCode disabled={!ready} doneText={takeBack ? tr("No-show reversed. The fee is gone and the driver's share is taken back.") : tr("No-show reversed. The fee is gone; the driver keeps their share.")} send={async (secondFactor) => {
+              const trip = await session!.client.json<{ version: number }>(`/admin/trips/${encodeURIComponent(tripId)}`);
+              return session!.client.post(`/admin/trips/${encodeURIComponent(tripId)}/reverse-no-show`, { expectedVersion: trip.version, reason: reason.trim(), takeBackDriverShare: takeBack, approvalAware: true, secondFactor });
+            }} />
           </form>
         </div>
       ) : null}

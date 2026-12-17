@@ -112,6 +112,11 @@ import { svC88PromotionForm } from "./sv/c88-promotion-form.ts";
 import { svC89PromotionsWire } from "./sv/c89-promotions-wire.ts";
 import { svC90CardPayments } from "./sv/c90-card-payments.ts";
 import { svC91WalletPayouts } from "./sv/c91-wallet-payouts.ts";
+import { svC92CardLimits } from "./sv/c92-card-limits.ts";
+import { svC93BankHold } from "./sv/c93-bank-hold.ts";
+import { svC94TwoFactor } from "./sv/c94-two-factor.ts";
+import { svC95SecondApprover } from "./sv/c95-second-approver.ts";
+import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
 import { svC91CardMoney } from "./sv/c91-card-money.ts";
 import { svC90PickupLock } from "./sv/c90-pickup-lock.ts";
@@ -120,6 +125,10 @@ import { svC86StaleFix } from "./sv/c86-stale-fix.ts";
 import { svC87OldPositionOffers } from "./sv/c87-old-position-offers.ts";
 import { svC88SilentWhileOnline } from "./sv/c88-silent-while-online.ts";
 import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts";
+import { svC97DocumentNumbers } from "./sv/c97-document-numbers.ts";
+// v0.18.226 P1b
+import { svC96Invoices } from "./sv/c96-invoices.ts";
+import { svC98MoveraFee } from "./sv/c98-movera-fee.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -237,6 +246,8 @@ export const sv: Record<MessageKey, string> = {
   ...svC88PromotionForm,
   ...svC89PromotionsWire,
   ...svC90CardPayments,
+  // v0.18.226 P1b
+  ...svC96Invoices,
   ...svC91CardMoney,
   ...svC90PickupLock,
   ...svC91AirportPickup,
@@ -244,5 +255,12 @@ export const sv: Record<MessageKey, string> = {
   ...svC87OldPositionOffers,
   ...svC88SilentWhileOnline,
   ...svC91WalletPayouts,
+  ...svC92CardLimits,
+  ...svC93BankHold,
+  ...svC94TwoFactor,
+  ...svC95SecondApprover,
+  ...svC99RefundReasons,
+  ...svC97DocumentNumbers,
+  ...svC98MoveraFee,
   ...svC92BookMaxSix,
 };
