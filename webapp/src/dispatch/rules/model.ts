@@ -564,6 +564,8 @@ export type ZoneDispatch = {
    * the extra % held at booking (default 20). Dispatch › Rides & stops. Sent as the rider and driver documents' cardPayments.
    */
   cardPayments?: import("../cardPayments.ts").CardPayments;
+  /** v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone (rider document cardDebtRetry); not set = the defaults. */
+  cardDebtRetry?: import("../cardDebtRetry.ts").CardDebtRetry;
   /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.

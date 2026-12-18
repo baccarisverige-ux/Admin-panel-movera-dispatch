@@ -365,6 +365,9 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.approvalApprove", label: "Approve a request", reason: false, permission: "approval.decide" },
   { id: "admin.server.approvalReject", label: "Reject a request", reason: false, permission: "approval.decide" },
   { id: "admin.server.selfApprove", label: "Approve it myself", reason: false, permission: "overview.read" },
+  // v0.18.228 (contract.json#debtWallet.disputed): pause (disputed) or resume a card debt with a reason, audited by the server; open its tries.
+  { id: "admin.server.cardDebtDispute", label: "Pause or resume a card debt", reason: true, permission: "finance.edit" },
+  { id: "admin.ui.cardDebtTries", label: "Show a card debt's tries", reason: false, permission: "finance.read" },
   { id: "admin.rider.refund", label: "Refund rider", reason: true, permission: "payments.refund" },
   { id: "admin.rider.refundDecide", label: "Approve or reject refund", reason: true, permission: "approval.decide" },
   { id: "admin.rider.activate", label: "Activate rider", reason: true, permission: "riders.block" },

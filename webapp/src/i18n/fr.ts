@@ -118,6 +118,7 @@ import { frC94TwoFactor } from "./fr/c94-two-factor.ts";
 import { frC95SecondApprover } from "./fr/c95-second-approver.ts";
 import { frC99RefundReasons } from "./fr/c99-refund-reasons.ts";
 import { frC92BookMaxSix } from "./fr/c92-book-max-six.ts";
+import { frC94CardDebts } from "./fr/c94-card-debts.ts";
 import { frC91CardMoney } from "./fr/c91-card-money.ts";
 import { frC90PickupLock } from "./fr/c90-pickup-lock.ts";
 import { frC91AirportPickup } from "./fr/c91-airport-pickup.ts";
@@ -263,4 +264,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC97DocumentNumbers,
   ...frC98MoveraFee,
   ...frC92BookMaxSix,
+  ...frC94CardDebts,
 };

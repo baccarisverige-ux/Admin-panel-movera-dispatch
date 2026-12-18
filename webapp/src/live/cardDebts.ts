@@ -1,0 +1,131 @@
+import { ApiError } from "../api/httpClient.ts";
+import { trx } from "../i18n/index.ts";
+import { newKey, type LiveClient } from "./session.ts";
+
+/**
+ * v0.18.228 (contract.json#debtWallet.admin / disputed / settings; P3 step 7). The card debts as the server sends them
+ * in GET /admin/payments/card (CardMoneyOverview, read as is, never worked out here): each debt's tries, max tries, stop
+ * reason, dispute reason and the rider's shown balance; the negative balances; POST
+ * /admin/payments/card-debts/{tripId}/dispute; RiderAppConfig.cardDebtRetry. An older server without the new fields
+ * reads as no tries / no negative balances (never a crash); a row the page cannot read is left out.
+ */
+export type Money = { amountMinor: number; currency: string };
+export type DebtStatus = "open" | "next_payment" | "disputed" | "paid" | "waived";
+export type TryKind = "daily" | "next_ride" | "pay_now";
+export type TryResult = "paid" | "declined" | "action_required";
+export type DebtTry = { n: number; kind: TryKind; result: TryResult; declineCode: string | null; adviceCode: string | null; last4: string | null; at: string };
+export type CardDebtRow = {
+  tripId: string; riderId: string; amount: Money; status: DebtStatus; createdAt: string;
+  tries: DebtTry[]; triesCount: number | null; maxTries: number | null; lastTryAt: string | null;
+  stopReason: string | null; disputedReason: string | null; shownBalance: Money | null;
+};
+export type NegativeBalance = { riderId: string; currency: string; realBalance: Money; cardDebt: Money; disputed: Money; shownBalance: Money; oldestAt: string };
+export type CardDebtsView = { debts: CardDebtRow[]; negativeBalances: NegativeBalance[]; serverHasTries: boolean };
+
+/** Labels (English keys, translated with tr() where shown; i18n area c94-card-debts). */
+export const STATUS_LABEL: Record<DebtStatus, string> = { open: "Open: daily tries running", next_payment: "Waiting: next ride or Pay now", disputed: "Disputed: paused", paid: "Paid", waived: "Waived" };
+export const KIND_LABEL: Record<TryKind, string> = { daily: "Daily", next_ride: "Next ride", pay_now: "Pay now" };
+export const RESULT_LABEL: Record<TryResult, string> = { paid: "Paid", declined: "Declined", action_required: "Bank asks the rider" };
+const OFF_SESSION_STOPS = new Set(["authentication_required", "authentication_not_handled"]);
+
+/** debtWallet.hardStop / dailyRetry: why the daily tries stopped, in words. */
+export function stopReasonText(code: string | null): string {
+  if (!code) return "—";
+  if (code === "max_tries") return "Max tries used";
+  if (OFF_SESSION_STOPS.has(code)) return "The bank asks the rider";
+  return `Card stopped: ${code}`;
+}
+export const triesText = (count: number | null, max: number | null): string => (count === null || max === null ? "—" : `${count} of ${max}`);
+
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+const strOrNull = (v: unknown): string | null | undefined => (typeof v === "string" ? v : v === null ? null : undefined);
+const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | null => (typeof v === "string" && (values as readonly string[]).includes(v) ? (v as T) : null);
+const rowsOf = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null) : []);
+function moneyOf(v: unknown): Money | null {
+  const m = v as Partial<Money> | null;
+  return m && typeof m === "object" && typeof m.amountMinor === "number" && Number.isInteger(m.amountMinor) && typeof m.currency === "string" && m.currency ? { amountMinor: m.amountMinor, currency: m.currency } : null;
+}
+
+function tryOf(r: Record<string, unknown>): DebtTry | null {
+  const kind = oneOf(r["kind"], ["daily", "next_ride", "pay_now"] as const);
+  const result = oneOf(r["result"], ["paid", "declined", "action_required"] as const);
+  const n = r["n"];
+  const declineCode = strOrNull(r["declineCode"]);
+  const adviceCode = strOrNull(r["adviceCode"]);
+  const last4 = strOrNull(r["paymentMethodLast4"]);
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || !kind || !result || declineCode === undefined || adviceCode === undefined || last4 === undefined || !str(r["at"])) return null;
+  return { n, kind, result, declineCode, adviceCode, last4, at: r["at"] as string };
+}
+
+function debtOf(r: Record<string, unknown>): CardDebtRow | null {
+  const amount = moneyOf(r["amount"]);
+  const status = oneOf(r["status"], ["open", "next_payment", "disputed", "paid", "waived"] as const);
+  if (!str(r["tripId"]) || !str(r["riderId"]) || !amount || !status || !str(r["createdAt"])) return null;
+  const hasTries = Array.isArray(r["tries"]);
+  const tries = rowsOf(r["tries"]).map(tryOf).filter((t): t is DebtTry => t !== null);
+  const max = r["maxTries"];
+  const shown = moneyOf(r["shownBalance"]);
+  return {
+    tripId: r["tripId"] as string, riderId: r["riderId"] as string, amount, status, createdAt: r["createdAt"] as string,
+    tries, triesCount: hasTries ? tries.length : null, maxTries: typeof max === "number" && Number.isInteger(max) ? max : null,
+    lastTryAt: str(r["lastTryAt"]) ?? (tries.length > 0 ? tries[tries.length - 1]!.at : null),
+    stopReason: str(r["stopReason"]), disputedReason: str(r["disputedReason"]), shownBalance: shown && shown.currency === amount.currency ? shown : null,
+  };
+}
+
+function negativeOf(r: Record<string, unknown>): NegativeBalance | null {
+  const currency = str(r["currency"]);
+  const parts = [moneyOf(r["realBalance"]), moneyOf(r["cardDebt"]), moneyOf(r["disputed"]), moneyOf(r["shownBalance"])];
+  // Each amount in its own currency: a row whose amounts are not all in the row's currency is left out (never mixed).
+  if (!str(r["riderId"]) || !currency || parts.some((m) => !m || m.currency !== currency) || !str(r["oldestAt"])) return null;
+  const [realBalance, cardDebt, disputed, shownBalance] = parts as Money[];
+  return { riderId: r["riderId"] as string, currency, realBalance: realBalance!, cardDebt: cardDebt!, disputed: disputed!, shownBalance: shownBalance!, oldestAt: r["oldestAt"] as string };
+}
+
+/** The card debts part of GET /admin/payments/card (the raw body; cardMoney.ts keeps its own older view). */
+export function cardDebtsOf(body: unknown): CardDebtsView {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const debts = rowsOf(b["debts"]).map(debtOf).filter((d): d is CardDebtRow => d !== null);
+  return { debts, negativeBalances: rowsOf(b["negativeBalances"]).map(negativeOf).filter((n): n is NegativeBalance => n !== null), serverHasTries: debts.some((d) => d.triesCount !== null) };
+}
+
+export const CARD_DEBTS_PATH = "/admin/payments/card";
+export async function loadCardDebts(client: LiveClient): Promise<CardDebtsView> {
+  return cardDebtsOf(await client.json(CARD_DEBTS_PATH));
+}
+
+/* ---- dispute (debtWallet.disputed; finance.edit) */
+export const disputePath = (tripId: string) => `/admin/payments/card-debts/${encodeURIComponent(tripId)}/dispute`;
+/** The reason the server takes: 3 to 500 characters, trimmed. */
+export function reasonProblem(reason: string): string | null {
+  const r = reason.trim();
+  return r.length < 3 || r.length > 500 ? "Write a reason (3 to 500 characters)." : null;
+}
+/**
+ * One confirmed Pause / Resume: ONE Idempotency-Key for this confirm, the same key when it is sent again (a retry
+ * after a lost answer never pauses twice); a new confirm makes a new attempt (a new key).
+ */
+export function disputeAttempt(tripId: string, disputed: boolean, reason: string) {
+  const key = newKey();
+  return {
+    key,
+    async send(client: LiveClient): Promise<unknown> {
+      const problem = reasonProblem(reason);
+      if (problem) throw new Error(trx(problem));
+      return client.json(disputePath(tripId), { method: "POST", body: JSON.stringify({ disputed, reason: reason.trim() }), idempotencyKey: key });
+    },
+  };
+}
+/** The server's answer in words (English keys, translated where shown). */
+export function disputeErrorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.reason === "card_job_running") return "A payment is being made right now. Try again in a moment.";
+    if (error.reason === "card_debt_not_open") return "This debt is already paid or waived.";
+    if (error.reason === "card_debt_not_found" || error.status === 404) return "This debt was not found (or it is in a zone you do not cover).";
+    if (error.status === 403) return "Your role cannot do this.";
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+/* ---- settings (RiderAppConfig.cardDebtRetry): kept in ../dispatch/cardDebtRetry.ts (the zone rules read them too). */
+export { CARD_DEBT_RETRY_DEFAULTS, cardDebtRetryOf, cardDebtRetryProblem, type CardDebtRetry } from "../dispatch/cardDebtRetry.ts";

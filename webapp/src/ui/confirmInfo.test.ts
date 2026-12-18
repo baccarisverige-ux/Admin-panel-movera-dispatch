@@ -35,6 +35,7 @@ const CONFIRM_DIALOGS = [
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
   "live/LiveBonusCampaigns.tsx", // End campaign
+  "live/CardDebts.tsx", // v0.18.228 Pause (disputed) / Resume a card debt
   "riders/groups/GroupsTab.tsx", // v0.18.210 Archive a rider group
   "trips/ReverseNoShow.tsx", // Reverse no-show
   "drivers/OnboardingSettingsEditor.tsx", // Turn on the e-mail check?
