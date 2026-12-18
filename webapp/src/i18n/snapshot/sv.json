@@ -10860,4 +10860,6 @@
 ["The VAT number does not belong to this company's org number.","Momsregistreringsnumret hör inte till företagets organisationsnummer."],
 ["A company that is not VAT registered has no VAT number.","Ett företag som inte är momsregistrerat har inget momsregistreringsnummer."],
 ["Movera's fee","Moveras avgift"],
-["Movera keeps now","Movera behåller nu"]]
+["Movera keeps now","Movera behåller nu"],
+["Card hold lasts about 7 days; a new hold is placed 1 day before pickup.","Kortreservationen gäller i cirka 7 dagar; en ny reservation görs 1 dag före upphämtningen."],
+["Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead.","Exempel: upphämtning kl. 10:00 kan bokas senast kl. 09:45, och upp till 6 dagar fram."]]

@@ -12,6 +12,7 @@ import {
 } from "./rules";
 import { tr, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
+import { MAX_AHEAD_WARNING, maxAheadWarning } from "./maxAheadWarning";
 
 type Props = {
   zone: ZoneDispatch;
@@ -62,10 +63,12 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
     <div className="dx-cards">
       <Card title={tr("1 · Booking — booking policy of this zone")} tone="green" icon={<CalendarClock size={18} />} help={tr("When a rider can book a ride for later. Saved on the server when you publish.")} off={!resv.on}>
         <div data-testid="booking-window">
-          <Row info="dispatch.res.howEarlyAndHowFarAhead" label={tr("How early and how far ahead")} help={tr("Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 90 days ahead.")}>
+          <Row info="dispatch.res.howEarlyAndHowFarAhead" label={tr("How early and how far ahead")} help={tr("Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead.")}>
             <Num label={tr("Book from, minutes ahead")} before="from" value={bw.minAheadMin} unit="min ahead" min={5} max={240} disabled={off} onChange={(minAheadMin) => setBooking({ minAheadMin })} />
             <Num label={tr("Book up to, days ahead")} before="up to" value={bw.maxAheadDays} unit="days ahead" min={1} max={365} disabled={off} onChange={(maxAheadDays) => setBooking({ maxAheadDays })} />
           </Row>
+          {/* v0.18.227 BOOK-MAX-6-DAYS (contract.json#bookLater.maxAheadWarning, owner 2026-12-16): above 6 days the card hold does not last to pickup. */}
+          {maxAheadWarning(bw.maxAheadDays) ? <p className="pl-warn" role="status" data-testid="max-ahead-warning">{tr(MAX_AHEAD_WARNING)}</p> : null}
           <Row info="dispatch.res.bookedSoonSendAtOnce" label={tr("Booked soon: send at once")} help={tr("Example: booked at 09:35 for 10:00 (under 30 min) → it goes out at once like a normal ride.")}>
             <Num label={tr("Send at once when booked under")} before="under" value={bw.soonBeforeMin} unit="min ahead" min={0} max={240} disabled={off} onChange={(soonBeforeMin) => setBooking({ soonBeforeMin })} />
           </Row>

@@ -10860,4 +10860,6 @@
 ["The VAT number does not belong to this company's org number.","The VAT number does not belong to this company's org number."],
 ["A company that is not VAT registered has no VAT number.","A company that is not VAT registered has no VAT number."],
 ["Movera's fee","Movera's fee"],
-["Movera keeps now","Movera keeps now"]]
+["Movera keeps now","Movera keeps now"],
+["Card hold lasts about 7 days; a new hold is placed 1 day before pickup.","Card hold lasts about 7 days; a new hold is placed 1 day before pickup."],
+["Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead.","Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead."]]

@@ -743,7 +743,7 @@ test("checker #204 HIGH 1: a Dispatch draft saved before Publish still reaches t
   const riderNow = put("rider_app_config");
   assert.ok(riderNow, "the rider document gets the change");
   assert.equal((riderNow!["booking"] as { maxStops: number }).maxStops, 4);
-  assert.equal((riderNow!["booking"] as { bookingHorizonDays: number }).bookingHorizonDays, 14, "not shown on the page: the server's");
+  assert.equal((riderNow!["booking"] as { bookingHorizonDays: number }).bookingHorizonDays, ((rider as Record<string, unknown>)["booking"] as { bookingHorizonDays: number }).bookingHorizonDays, "not shown on the page: the server's (v0.18.227 sample: 6)");
   assert.deepEqual(riderNow!["cancelReasons"], rider.cancelReasons);
   const driverNow = put("driver_app_config");
   assert.ok(driverNow, "the driver document gets the change");
