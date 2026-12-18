@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, CreditCard, Gavel, Landmark, PauseCircle } from "lucide-react";
@@ -6,9 +6,11 @@ import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
-import { CardDebts } from "./CardDebts";
 import { cardAlertTitle, transferRefusedOf } from "./transferRefused";
 import { ACCOUNT_STATUS_LABEL, CARD_REFUND_RULE, DEBT_STATUS_LABEL, HELD_OUTCOME_LABEL, HELD_REASON_LABEL, LOST_DISPUTE_RULE, closeCardAlert, loadCardMoney, type CardAlert, type CardMoneyOverview } from "./cardMoney";
+
+// v0.18.228 (admin size budget, Release 3 line-up): the card debt view (CardDebts.tsx + cardDebts.ts) is its own lazy chunk.
+const CardDebts = lazy(() => import("./CardDebts").then((module) => ({ default: module.CardDebts })));
 
 /**
  * v0.18.223 Fable 2 M8 (Rule 0, contract.json#cardPayments.adminViews): Payments › card money on live, every row and
@@ -46,7 +48,7 @@ function Section({ section, data }: { section: CardSection; data: CardMoneyOverv
   if (section === "alerts") return <Alerts alerts={data.alerts} />;
   if (section === "debts") {
     // v0.18.228 (contract.json#debtWallet.admin): the debts with tries, negative balances and Pause; this older table stays for an older server.
-    return <CardDebts old={(
+    return <Suspense fallback={null}><CardDebts old={(
       <article className="panel" data-testid="card-debts">
         <h3><CreditCard size={16} aria-hidden="true" /> {tr("Card debts")}</h3>
         <p className="dx-note">{tr("A card ride the card could not pay in full. The server retries the card; what is left is taken with the rider's next card ride.")}</p>
@@ -62,7 +64,7 @@ function Section({ section, data }: { section: CardSection; data: CardMoneyOverv
           </table>
         )}
       </article>
-    )} />;
+    )} /></Suspense>;
   }
   if (section === "disputes") {
     return (
