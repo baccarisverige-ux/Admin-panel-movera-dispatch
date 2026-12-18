@@ -345,7 +345,7 @@
     },
     "bookingHorizonDays": 7,
     "minAheadMin": 15,
-    "maxAheadDays": 90,
+    "maxAheadDays": 6,
     "freeChangeBeforeMin": 60
   },
   "cancelFees": {

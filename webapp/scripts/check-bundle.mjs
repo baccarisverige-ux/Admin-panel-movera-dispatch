@@ -8,7 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 
-const BUDGET = { script: { raw: 970_000, gzip: 300_000 }, style: { raw: 390_000, gzip: 66_000 } };
+// 2026-12-17 Release 1 (0.18.226): entry gzip 302,986 B measured; main 278,772; P1 +19,079 (two-step sign-in, second
+// approver, refund reasons, texts), P1d +5,012, P1b +184, P1c +0; raised on purpose by the supervisor's ruling;
+// follow-up: move the new dictionaries / sign-in set-up out of the entry.
+const BUDGET = { script: { raw: 970_000, gzip: 306_000 }, style: { raw: 390_000, gzip: 66_000 } };
 const dist = path.resolve(process.argv[2] ?? "dist");
 const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 const entries = [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+\.(js|css))"/g)].map((m) => ({ file: m[1].replace(/^.*\/assets\//, "assets/"), kind: m[2] === "js" ? "script" : "style" }));

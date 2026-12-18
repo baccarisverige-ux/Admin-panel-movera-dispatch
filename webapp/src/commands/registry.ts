@@ -61,6 +61,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   // v0.17.0 (owner items 8 and 13): the info session (an admin_check type) marked held.
   { id: "admin.server.documentCheck", label: "Mark a check held", reason: false, permission: "documents.approve" },
   { id: "admin.server.fleetReview", label: "Decide a fleet", reason: false, permission: "drivers.activate" },
+  // v0.18.226 (contract.json#documentNumbers.adminEdit): add or correct a company's licence number (the panel asks the reason).
+  { id: "admin.server.licenceNumber", label: "Add or correct a licence number", reason: false, permission: "drivers.activate" },
   { id: "admin.server.fleetCode", label: "Make a new fleet code", reason: false, permission: "drivers.activate" },
   { id: "admin.server.copyCode", label: "Copy fleet code", reason: false, permission: "drivers.read" },
   { id: "admin.server.removeDriver", label: "Remove driver from fleet", reason: false, permission: "drivers.activate" },
@@ -343,6 +345,26 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.feeStripeRefund", label: "Refund a card payment of a fee", reason: true, permission: "finance.edit" },
   // v0.18.223 Fable 2 M8 (contract.json#cardPayments.adminViews): close a card alert (optional note), audited by the server.
   { id: "admin.server.cardAlertClose", label: "Close a card alert", reason: false, permission: "finance.edit" },
+  // v0.18.226 (contract.json#cardPayments.cardTestingLimits): change the card attempt limits; unblock a rider's card payments.
+  // The panel asks the reason itself (required by the server), as Close a card alert asks its note.
+  { id: "admin.server.cardLimitsSave", label: "Change the card attempt limits", reason: false, permission: "settings.publish" },
+  { id: "admin.server.riderCardUnblock", label: "Unblock card payments of a rider", reason: false, permission: "finance.edit" },
+  // v0.18.226 (contract.json#payoutHold.bankChange): release a bank change pause early; the pause hours (the panel asks the reason).
+  { id: "admin.server.bankHoldRelease", label: "Release a bank change pause early", reason: false, permission: "finance.edit" },
+  { id: "admin.server.bankHoldSetting", label: "Change the pause after a bank change", reason: false, permission: "settings.publish" },
+  // v0.18.226 (contract.json#adminTwoFactor): two-step sign-in. The server decides who may (super admin for the switch
+  // and the reset, with his own fresh code; the panel asks the reason itself).
+  { id: "admin.server.signInRecovery", label: "Sign in with a recovery code", reason: false, permission: "overview.read" },
+  { id: "admin.server.totpEnrolStart", label: "Start setting up two-step sign-in", reason: false, permission: "overview.read" },
+  { id: "admin.server.totpEnrolConfirm", label: "Confirm two-step sign-in", reason: false, permission: "overview.read" },
+  { id: "admin.server.totpCodesSaved", label: "Recovery codes saved", reason: false, permission: "overview.read" },
+  { id: "admin.server.twoFactorRequired", label: "Require two-step sign-in for every admin", reason: false, permission: "team.edit" },
+  { id: "admin.server.totpReset", label: "Reset two-step sign-in", reason: false, permission: "team.edit" },
+  // v0.18.226 (contract.json#adminApproval): the second approver setting (super; the panel asks the reason and code) and the queue.
+  { id: "admin.server.secondApprovalSave", label: "Change the second approver for refunds", reason: false, permission: "finance.read" },
+  { id: "admin.server.approvalApprove", label: "Approve a request", reason: false, permission: "approval.decide" },
+  { id: "admin.server.approvalReject", label: "Reject a request", reason: false, permission: "approval.decide" },
+  { id: "admin.server.selfApprove", label: "Approve it myself", reason: false, permission: "overview.read" },
   // v0.18.228 (contract.json#debtWallet.disputed): pause (disputed) or resume a card debt with a reason, audited by the server; open its tries.
   { id: "admin.server.cardDebtDispute", label: "Pause or resume a card debt", reason: true, permission: "finance.edit" },
   { id: "admin.ui.cardDebtTries", label: "Show a card debt's tries", reason: false, permission: "finance.read" },
@@ -535,6 +557,12 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.driverIncome", label: "Driver income (year)", reason: false, permission: "finance.read" },
   { id: "admin.server.creditPairs", label: "Rider–driver pairs", reason: false, permission: "finance.read" },
   { id: "admin.server.deletedAccounts", label: "Deleted accounts", reason: false, permission: "riders.read" },
+  // v0.18.226 P1b (contract.json#sellerDetails, #sellerDetails.invoice): the invoice screens; each panel asks its own reason.
+  { id: "admin.server.invoiceSettings", label: "Save invoice settings", reason: false, permission: "settings.publish" },
+  { id: "admin.server.fleetSellerDetails", label: "Change a company's seller details", reason: false, permission: "drivers.activate" },
+  { id: "admin.server.tripInvoiceCreate", label: "Create a ride invoice", reason: false, permission: "trips.read" },
+  { id: "admin.server.tripInvoiceDownload", label: "Download a ride invoice", reason: false, permission: "trips.read" },
+  { id: "admin.server.creditNoteDownload", label: "Download a credit note", reason: false, permission: "trips.read" },
   { id: "admin.payout.hold", label: "Hold or release a payout", reason: true, permission: "finance.edit" },
   { id: "admin.payout.settings", label: "Publish payout settings", reason: false, permission: "settings.publish" },
   { id: "admin.payout.retry", label: "Retry a failed payout", reason: true, permission: "finance.edit" },

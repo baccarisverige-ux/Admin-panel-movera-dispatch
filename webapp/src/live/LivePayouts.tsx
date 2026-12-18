@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { tr, trx } from "../i18n";
+import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { readUncounted } from "./listTotalParam";
 import { PAYOUT_LINE_LABEL, payoutLineLabel } from "./payoutLines";
-import { liveMoney } from "./format";
+import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import type { Driver, LiveMoney, Page } from "./types";
 import { NotConnected } from "./NotConnected";
@@ -23,7 +23,9 @@ import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from
 import { RefundToSendItem, type RefundToSend } from "./RefundToSendItem";
 import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
+import { bankHoldWarning } from "./bankHold";
 import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
+import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -108,6 +110,8 @@ export function LivePayouts() {
   const [reasonAsked, setReasonAsked] = useState<ReadonlySet<string>>(() => new Set());
   const [paidReason, setPaidReason] = useState("");
   const [paidError, setPaidError] = useState<unknown>(null);
+  // v0.18.226 (payoutHold.bankChange.markPaidByHand): the bank change warning the admin must confirm first.
+  const [bankAsk, setBankAsk] = useState<{ payoutId: string; text: string } | null>(null);
   const [form, setForm] = useState({ driverId: "", from: "", to: "", note: "" });
   // BQ-V38 (owner 105 "Refresh, approve again"): the server's fresh card of a run whose Approve was refused (run_changed).
   const [freshCards, setFreshCards] = useState<Record<string, PayoutRunCard>>({});
@@ -130,8 +134,8 @@ export function LivePayouts() {
     setBusy(true);
     setError(null);
     try {
-      await action();
-      setNotice(done);
+      const result = await action();
+      setNotice(heldNoticeOf(result) ?? done); // v0.18.226 P1 step 4: a held refund says so, never the done text
       refresh();
     } catch (failure) {
       setError(failure);
@@ -142,8 +146,9 @@ export function LivePayouts() {
   const refusedIds = refusedPayoutIds(cardMoney.data?.alerts);
   const needsReason = needsReasonFor(selected, reasonAsked, refusedIds);
   const reasonIssue = needsReason ? paidReasonIssue(paidReason) : null;
-  async function markPaid(payoutId: string) {
+  async function markPaid(payoutId: string, confirmBankHold = false) {
     if (busy) return;
+    setBankAsk(null);
     setBusy(true);
     setError(null);
     setPaidError(null);
@@ -154,15 +159,21 @@ export function LivePayouts() {
       setPaidReason(next.reason);
     };
     try {
-      await postPayoutPaid(client, payoutId, needsReason ? paidReason : null);
+      // v0.18.226: confirmBankHold only after the admin confirmed the bank change warning below.
+      await (confirmBankHold ? postPayoutPaid(client, payoutId, needsReason ? paidReason : null, true) : postPayoutPaid(client, payoutId, needsReason ? paidReason : null));
       apply({ ok: true });
       setNotice(tr("Payout marked as paid."));
       refresh();
       // The server closed the transfer_refused alert (solved): re-read the open card alerts so the field is not asked again.
       await queryClient.invalidateQueries({ queryKey: CARD_MONEY_KEY });
     } catch (failure) {
-      apply({ ok: false, error: failure });
-      setPaidError(failure);
+      // v0.18.226: 409 bank_hold_active = the warning (both last 4, the end), asked below; nothing was paid.
+      const warning = bankHoldWarning(failure, (iso) => shortDateTime(iso, uiLocale()));
+      if (warning) setBankAsk({ payoutId, text: warning });
+      else {
+        apply({ ok: false, error: failure });
+        setPaidError(failure);
+      }
     } finally {
       setBusy(false);
     }
@@ -191,7 +202,9 @@ export function LivePayouts() {
                 {freshCards[`${scope.market.id}|${runRow.periodEnd}`] ? <small className="po-run-fresh" data-testid="live-payout-run-fresh">{freshCardLine(freshCards[`${scope.market.id}|${runRow.periodEnd}`]!)}</small> : null}
                 <CommandButton command="admin.payout.approveRun" className="dash-btn small" targetId={`${scope.market.id} ${day(runRow.periodEnd)}`} confirmTarget={false} before={tr("Waiting for approval")} after={tr("To pay")} value={approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null)} disabled={!can("finance.edit")}
                   onError={(failure) => { const card = freshRunCard(failure); if (card) setFreshCards((cards) => ({ ...cards, [`${card.country}|${card.periodEnd}`]: card })); refresh(); }}
-                  onDone={() => { setFreshCards((cards) => { const next = { ...cards }; delete next[`${scope.market.id}|${runRow.periodEnd}`]; return next; }); setNotice(tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
+                  onDone={(result) => { setFreshCards((cards) => { const next = { ...cards }; delete next[`${scope.market.id}|${runRow.periodEnd}`]; return next; }); setNotice(result?.status === "pending_approval" ? tr("Over the limit: waiting for a second admin.") : tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
+                {/* v0.18.226 Part B (contract.json#adminApproval.partB): one approval for the whole run; the only admin uses their own code. */}
+                <SelfApproveCode withReason doneText={tr("Run approved: the payouts can be paid.")} send={(secondFactor, reason) => client.post("/admin/payouts/runs/approve", { ...approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null), reason: reason.trim().slice(0, 300), approvalAware: true, secondFactor }).finally(refresh)} />
               </li>
             ))}
           </ul>
@@ -254,6 +267,13 @@ export function LivePayouts() {
             </label>
           ) : null}
           {paidError ? <p className="state-line live-error" role="alert" data-testid="payout-paid-error">{markPaidErrorText(paidError)}</p> : null}
+          {bankAsk ? (
+            <div className="fd-banner red" role="alert" data-testid="payout-bank-hold-ask">
+              <p>{bankAsk.text}</p>
+              <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => void markPaid(bankAsk.payoutId, true)}>{tr("Mark paid anyway")}</button>
+              <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => setBankAsk(null)}>{tr("Cancel")}</button>
+            </div>
+          ) : null}
           <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button>
         </article>
       ) : null}
@@ -276,7 +296,8 @@ export function LivePayouts() {
           <label>{tr("Note")}<input aria-label={tr("Payout note")} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         </div>
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
-        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(() => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}) }), tr("Payout created."))}>{tr("Create payout")}</button>
+        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), tr("Payout created."))}>{tr("Create payout")}</button>
+        <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={tr("Payout created.")} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
       </section>
 
       <section className="panel fn-panel" aria-label={tr("Refunds to send by hand")} data-testid="live-refunds-to-send">
@@ -285,7 +306,7 @@ export function LivePayouts() {
           <ul className="pm-list">
             {(refunds.data?.items ?? []).map((item) => (
               // Fable security C1: a card refund (destination card) says Back to card and has no Mark as paid.
-              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(() => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, {}), tr("Refund marked as paid."))} />
+              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(async () => heldMark(await client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true })), tr("Refund marked as paid."))} selfApprove={<SelfApproveCode doneText={tr("Refund marked as paid.")} send={(secondFactor) => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true, secondFactor })} />} />
             ))}
           </ul>
         )}

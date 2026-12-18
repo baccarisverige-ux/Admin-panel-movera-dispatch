@@ -59,9 +59,10 @@ export function needsPaidReason(error: unknown): boolean {
 }
 
 /** POST /admin/payouts/{payoutId}/paid: {} as always; { reason } only to close a refused transfer. */
-export function postPayoutPaid(client: { post: (path: string, body: unknown) => Promise<unknown> }, payoutId: string, reason?: string | null): Promise<unknown> {
+export function postPayoutPaid(client: { post: (path: string, body: unknown) => Promise<unknown> }, payoutId: string, reason?: string | null, confirmBankHold = false): Promise<unknown> {
   const text = reason?.trim() ?? "";
-  return client.post(`/admin/payouts/${encodeURIComponent(payoutId)}/paid`, text ? { reason: text } : {});
+  // v0.18.226 (contract.json#payoutHold.bankChange.markPaidByHand): sent only after the admin confirmed the warning.
+  return client.post(`/admin/payouts/${encodeURIComponent(payoutId)}/paid`, { ...(text ? { reason: text } : {}), ...(confirmBankHold ? { confirmBankHold: true } : {}) });
 }
 
 /** The Mark as paid refusals in the admin's language (reason_required here says what to write). */

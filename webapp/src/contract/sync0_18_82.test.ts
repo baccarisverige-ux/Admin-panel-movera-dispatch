@@ -25,7 +25,7 @@ const DIGITS: Record<string, number> = { SEK: 100, EUR: 100, TND: 1000 };
 const major = (money: Money) => money.amountMinor / DIGITS[money.currency]!;
 
 test("the admin pins the contract it carries (0.18.88; S5 J3 landed in 0.18.82)", () => {
-  assert.equal(C.version, "0.18.228");
+  assert.equal(C.version, "0.18.227");
   assert.equal(CONTRACT_VERSION, C.version);
 });
 
@@ -62,7 +62,7 @@ for (const amount of [{ amountMinor: 5_000, currency: "SEK" }, { amountMinor: 5_
     const { client, posts } = fakeClient(() => ({ ...RIDER, version: 5, wallet: amount }));
     const api = createLiveAdminApi(client);
     await api.command({ ...base, action: "admin.rider.walletCredit", targetId: "rdr_1", reason: "Long wait", value: { expectedVersion: 4, amount } });
-    assert.deepEqual(posts, [{ path: "/admin/riders/rdr_1/wallet-credit", body: { expectedVersion: 4, amount, reason: "Long wait" } }]);
+    assert.deepEqual(posts, [{ path: "/admin/riders/rdr_1/wallet-credit", body: { approvalAware: true, expectedVersion: 4, amount, reason: "Long wait" } }]);
   });
 }
 

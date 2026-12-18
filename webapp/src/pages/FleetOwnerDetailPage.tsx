@@ -5,6 +5,7 @@ import { NotConnected } from "../live/NotConnected";
 import { LiveDriverDocuments } from "../live/LiveDriverDocuments";
 import { useEffect, useMemo, useState } from "react";
 import { LiveFleetPanel } from "../live/LiveFleetPanel";
+import { LiveLicenceNumber } from "../live/LiveLicenceNumber";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
 import { Link, useParams, useSearchParams } from "react-router";
 import { AlertTriangle, ArrowLeft, Building2, Car, Hash, Mail, MessageSquare, Phone, StickyNote, Users } from "lucide-react";
@@ -235,6 +236,7 @@ export function FleetOwnerDetailPage() {
             <Field label={tr("Email")}><Mail size={13} aria-hidden="true" /> {owner.email}</Field>
           )}
           <Field label={tr("Company number")}><Hash size={13} aria-hidden="true" /> {owner.orgNumber}</Field>
+          {live ? <LiveLicenceNumber fleetId={ownFleets[0]?.id} value={owner.licenceNumber} layout="field" /> : null}
           <Field label={tr("Main zone")}>{zoneById(owner.zoneId)?.name ?? owner.zoneId}</Field>
           <Field label={tr("Fleets")}>{ownFleets.map((fleet) => fleet.name).join(", ") || tr("No fleet yet")}</Field>
           <Field label={tr("Vehicles")}><Car size={13} aria-hidden="true" /> {ownFleets.reduce((sum, fleet) => sum + carsOf(fleet.id).length, 0)}</Field>
