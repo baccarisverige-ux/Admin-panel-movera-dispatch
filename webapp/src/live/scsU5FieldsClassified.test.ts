@@ -169,7 +169,9 @@ const ENTRIES: Entry[] = [
       // Every mapCars field of the contract copy is kept the same way, so the list is read from the copy.
       ...contractPaths("CountryRules").filter((path) => path === "mapCars" || path.startsWith("mapCars.")),
       // v0.18.213 (contract.json#promotions.setting): written by Riders › Promotions only (riders/promotionForm/countrySetting.ts).
-      "promotions", "promotions.enabled"],
+      "promotions", "promotions.enabled",
+      // v0.18.229 (contract.json#appPaymentMethods.switch): written by Settings › Pay in the app only (config/AppPaymentMethodsPanel.tsx).
+      ...contractPaths("CountryRules").filter((path) => path === "appPaymentMethods" || path.startsWith("appPaymentMethods."))],
     save: (stored) => countryRulesOf("SE", "SEK", countryInput, stored),
   },
   {
@@ -183,6 +185,8 @@ const ENTRIES: Entry[] = [
       "features.livePickupEta",
       // v0.18.205 (contract.json#guestBooking.flag): served by the server from the dispatch switch (default on).
       "features.guestBooking",
+      // v0.18.229 (contract.json#promotions.vouchers.riderConfig): served by GET /rider/config from the country's promotions switch; the admin never writes it.
+      "vouchersEnabled",
       "currency", "timeZone", "country", "catalog", "catalog.categories", "tips", "raiseSteps", "promoCap", "pickupFee", "pickupFee.byCategory",
       "booking.reservationsOn", "cancelFees.driverSharePct", "cancelFees.earlyEnd", "waiting", "waiting.freeWaitMin", "waiting.perMin",
       "waiting.noShowAfterMin", "waiting.noShowFee", "waiting.byCategory", "waiting.cancelAfterArrivedIsNoShow", "waiting.farPickup",
