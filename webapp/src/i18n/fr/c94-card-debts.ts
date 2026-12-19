@@ -52,4 +52,5 @@ export const frC94CardDebts: Record<keyof typeof enC94CardDebts, string> = {
   "Show a card debt's tries": "Afficher les essais d'une dette carte",
   "Written off": "Passée en pertes",
   "By the system (rider erased)": "Par le système (client effacé)",
+  "This debt is already closed (paid, waived or written off).": "Cette dette est déjà close (payée, annulée ou passée en pertes).",
 };

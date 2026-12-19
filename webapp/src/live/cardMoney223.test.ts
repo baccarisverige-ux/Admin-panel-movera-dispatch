@@ -210,3 +210,14 @@ test("v0.18.230 trip / receipt card box: disputed and written_off are shown; an 
   // The contract's CardPaymentState.debt.status enum carries both new values.
   assert.match(OPENAPI, /- waived\n {16}- disputed\n {16}- written_off\n {16}description: 'v0\.18\.230/);
 });
+
+test("v0.18.230 Fable F2: a debt status without a label is marked raw (shown without translation), even a word the dictionary has", () => {
+  assert.ok("pending" in en, "the test word exists in the dictionary");
+  const base = { state: "debt", hold: null, captured: SEK(30000), availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), openDisputes: 0 };
+  const line = (status: string) => cardStateLines(cardPaymentStateOf({ ...base, debt: { amount: SEK(1200), status } })!).find((l) => l.label === "Card debt")!;
+  assert.deepEqual([line("pending").text, line("pending").rawText], ["pending", true]);
+  assert.deepEqual([line("written_off").text, Boolean(line("written_off").rawText)], ["Written off", false]);
+  assert.deepEqual([line("open").text, Boolean(line("open").rawText)], ["Open: retries running", false]);
+  const view = src("live/LiveCardPaymentState.tsx");
+  assert.ok(view.includes("line.rawText ? line.text : trx(line.text)"), "the card box renders a raw text without trx()");
+});

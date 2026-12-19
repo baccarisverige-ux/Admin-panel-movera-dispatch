@@ -50,4 +50,5 @@ export const enC94CardDebts = {
   "Show a card debt's tries": "Show a card debt's tries",
   "Written off": "Written off",
   "By the system (rider erased)": "By the system (rider erased)",
+  "This debt is already closed (paid, waived or written off).": "This debt is already closed (paid, waived or written off).",
 };

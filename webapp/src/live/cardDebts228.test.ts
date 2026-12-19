@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
 import {
-  CARD_DEBT_RETRY_DEFAULTS, KIND_LABEL, RESULT_LABEL, STATUS_LABEL, canPauseDebt, canResumeDebt, cardDebtRetryOf, cardDebtRetryProblem, cardDebtStatusText, cardDebtsOf, disputeAttempt, disputeErrorText, disputePath, reasonProblem, stopReasonText, triesText,
+  CARD_DEBT_RETRY_DEFAULTS, KIND_LABEL, RESULT_LABEL, STATUS_LABEL, canPauseDebt, canResumeDebt, debtNotOpen, cardDebtRetryOf, cardDebtRetryProblem, cardDebtStatusText, cardDebtsOf, disputeAttempt, disputeErrorText, disputePath, reasonProblem, stopReasonText, triesText,
 } from "./cardDebts.ts";
 import { en } from "../i18n/en.ts";
 import { sv } from "../i18n/sv.ts";
@@ -109,7 +109,7 @@ test("dispute: reason 3-500 (trimmed); one Idempotency-Key per confirm, the same
 
 test("dispute: the server's errors in words", () => {
   assert.equal(disputeErrorText(new ApiError(409, "x", { code: "conflict", reason: "card_job_running" })), "A payment is being made right now. Try again in a moment.");
-  assert.equal(disputeErrorText(new ApiError(409, "x", { code: "conflict", reason: "card_debt_not_open" })), "This debt is already paid or waived.");
+  assert.equal(disputeErrorText(new ApiError(409, "x", { code: "conflict", reason: "card_debt_not_open" })), "This debt is already closed (paid, waived or written off).");
   assert.equal(disputeErrorText(new ApiError(404, "x", { code: "not_found", reason: "card_debt_not_found" })), "This debt was not found (or it is in a zone you do not cover).");
   assert.equal(disputeErrorText(new ApiError(403, "No.", { code: "forbidden" })), "Your role cannot do this.");
   assert.equal(disputeErrorText(new Error("boom")), "boom");
@@ -165,4 +165,16 @@ test("v0.18.230 Card debts: an unknown status keeps the row and shows the raw wo
   assert.deepEqual(p.debts.map((d) => [d.tripId, d.status, d.writtenOffAt, d.writtenOffBy]), [["trp_new", "sent_to_collector", null, null]]);
   assert.equal(cardDebtStatusText(p.debts[0]!, () => "TRANSLATED", day), "sent_to_collector");
   assert.deepEqual([canPauseDebt(p.debts[0]!), canResumeDebt(p.debts[0]!)], [false, false]);
+});
+
+test("v0.18.230 Fable F1: 409 card_debt_not_open says closed (paid, waived or written off), en / sv / fr; the page reloads the row", () => {
+  const notOpen = new ApiError(409, "x", { code: "conflict", reason: "card_debt_not_open" });
+  assert.equal(debtNotOpen(notOpen), true);
+  for (const other of [new ApiError(409, "x", { code: "conflict", reason: "card_job_running" }), new ApiError(404, "x", { code: "not_found", reason: "card_debt_not_found" }), new Error("card_debt_not_open"), null]) assert.equal(debtNotOpen(other), false);
+  const key = "This debt is already closed (paid, waived or written off).";
+  for (const [lang, d] of [["en", en], ["sv", sv], ["fr", fr]] as const) {
+    const text = (d as Record<string, string>)[key];
+    assert.ok(text && (lang === "en" || text !== key), `${lang}: translated`);
+    assert.ok("This debt is already paid or waived." in d, `${lang}: the old key is kept (Rule 21)`);
+  }
 });

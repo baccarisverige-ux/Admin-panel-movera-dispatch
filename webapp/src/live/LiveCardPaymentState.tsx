@@ -14,7 +14,7 @@ export function LiveCardPaymentState({ state, title, testId }: { state: CardPaym
       <ul className="cx-lines">
         {cardStateLines(state).map((line) => (
           <li key={line.label} className={line.warn ? "dx-warn" : undefined} data-testid="card-state-line">
-            {trx(line.label)}: <b>{line.money ? liveMoney(line.money) : null}{line.money && line.text ? " · " : null}{line.text ? trx(line.text) : null}{line.date ? shortDate(line.date, uiLocale()) : null}{line.count !== undefined ? line.count : null}</b>
+            {trx(line.label)}: <b>{line.money ? liveMoney(line.money) : null}{line.money && line.text ? " · " : null}{line.text ? (line.rawText ? line.text : trx(line.text)) : null}{line.date ? shortDate(line.date, uiLocale()) : null}{line.count !== undefined ? line.count : null}</b>
           </li>
         ))}
       </ul>

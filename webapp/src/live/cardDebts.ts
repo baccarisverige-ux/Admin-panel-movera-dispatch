@@ -126,11 +126,14 @@ export function disputeAttempt(tripId: string, disputed: boolean, reason: string
     },
   };
 }
+/** 409 card_debt_not_open: the row the page shows is stale (paid, waived or written off meanwhile); reload it. */
+export const debtNotOpen = (error: unknown): boolean => error instanceof ApiError && error.reason === "card_debt_not_open";
 /** The server's answer in words (English keys, translated where shown). */
 export function disputeErrorText(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.reason === "card_job_running") return "A payment is being made right now. Try again in a moment.";
-    if (error.reason === "card_debt_not_open") return "This debt is already paid or waived.";
+    // v0.18.230 (debtWallet.erasedRider.afterWriteOff): a written-off debt answers card_debt_not_open too.
+    if (error.reason === "card_debt_not_open") return "This debt is already closed (paid, waived or written off).";
     if (error.reason === "card_debt_not_found" || error.status === 404) return "This debt was not found (or it is in a zone you do not cover).";
     if (error.status === 403) return "Your role cannot do this.";
   }

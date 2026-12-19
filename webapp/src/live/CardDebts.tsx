@@ -7,7 +7,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
-import { KIND_LABEL, RESULT_LABEL, canPauseDebt, canResumeDebt, cardDebtStatusText, disputeAttempt, disputeErrorText, loadCardDebts, reasonProblem, type CardDebtRow, type CardDebtsView } from "./cardDebts";
+import { KIND_LABEL, RESULT_LABEL, canPauseDebt, canResumeDebt, cardDebtStatusText, debtNotOpen, disputeAttempt, disputeErrorText, loadCardDebts, reasonProblem, type CardDebtRow, type CardDebtsView } from "./cardDebts";
 
 /**
  * v0.18.228 (contract.json#debtWallet.admin / disputed; owner D1, W1-W3 2026-12-15; P3 step 7): Payments › card money
@@ -70,6 +70,8 @@ function DebtsView({ data }: { data: CardDebtsView }) {
       await Promise.all([queries.invalidateQueries({ queryKey: CARD_DEBTS_KEY }), queries.invalidateQueries({ queryKey: MONEY_KEY })]);
     } catch (caught) {
       setError(trx(disputeErrorText(caught)));
+      // The debt closed meanwhile (paid, waived or written off): reload the stale row.
+      if (debtNotOpen(caught)) void queries.invalidateQueries({ queryKey: CARD_DEBTS_KEY });
     } finally {
       inFlight.current = false;
       setBusy(false);

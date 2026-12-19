@@ -166,7 +166,8 @@ export function cardPaymentStateOf(raw: unknown): CardPaymentState | null {
 }
 
 /** What a card-state box shows, in order: [English label, value, warn]. Zero refunds and no disputes are left out. */
-export type CardLine = { label: string; money?: Money; text?: string; date?: string; count?: number; warn?: boolean };
+/** rawText: `text` is the server's own word (a debt status without a label), shown as it is, never translated. */
+export type CardLine = { label: string; money?: Money; text?: string; rawText?: boolean; date?: string; count?: number; warn?: boolean };
 export function cardStateLines(s: CardPaymentState): CardLine[] {
   const lines: CardLine[] = [{ label: "Card state", text: CARD_STATE_LABEL[s.state], warn: s.state === "debt" }];
   if (s.hold) lines.push({ label: "Held on the card", money: s.hold });
@@ -175,7 +176,10 @@ export function cardStateLines(s: CardPaymentState): CardLine[] {
   if (s.refundQueued.amountMinor > 0) lines.push({ label: "Card refund waiting to be sent", money: s.refundQueued });
   if (s.refundSent.amountMinor > 0) lines.push({ label: "Card refund sent", money: s.refundSent });
   if (s.refundRefused.amountMinor > 0) lines.push({ label: "Card refund refused by Stripe", money: s.refundRefused, warn: true });
-  if (s.debt) lines.push({ label: "Card debt", money: s.debt.amount, text: Object.hasOwn(DEBT_STATUS_LABEL, s.debt.status) ? DEBT_STATUS_LABEL[s.debt.status as CardDebtStatus] : s.debt.status, warn: DEBT_STATUS_WARN.has(s.debt.status) });
+  if (s.debt) {
+    const known = Object.hasOwn(DEBT_STATUS_LABEL, s.debt.status);
+    lines.push({ label: "Card debt", money: s.debt.amount, text: known ? DEBT_STATUS_LABEL[s.debt.status as CardDebtStatus] : s.debt.status, ...(known ? {} : { rawText: true }), warn: DEBT_STATUS_WARN.has(s.debt.status) });
+  }
   if (s.openDisputes > 0) lines.push({ label: "Open disputes", count: s.openDisputes, warn: true });
   return lines;
 }
