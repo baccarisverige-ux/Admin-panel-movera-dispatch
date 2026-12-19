@@ -75,9 +75,11 @@ test("trip page: give money back from the driver's share, change pay with a reas
   const money = page.getByTestId("live-trip-money");
   await money.getByLabel("Refund amount").fill("20");
   await money.getByLabel("Why", { exact: true }).fill("Detour");
-  await money.getByLabel("Take it from the driver's share").check();
+  // v0.18.226 P1 step 5 (finish.refund.reasons): "take from the driver" is now the reason "Driver's fault".
+  await money.getByLabel("Driver's fault").check();
+  await expect(money.getByTestId("refund-driver-notice")).toBeVisible();
   await money.getByRole("button", { name: "Give money back" }).click();
-  await expect.poll(() => posted(state, "/refund")?.body).toMatchObject({ amount: { amountMinor: 2000, currency: "SEK" }, reason: "Detour", fromDriver: true });
+  await expect.poll(() => posted(state, "/refund")?.body).toMatchObject({ amount: { amountMinor: 2000, currency: "SEK" }, reason: "Detour", reasonCode: "driver_fault" });
   await money.getByLabel("Driver pay change").fill("-15");
   await money.getByLabel("Reason for the pay change").fill("Wrong waiting");
   await money.getByRole("button", { name: "Change pay" }).click();
@@ -131,7 +133,8 @@ test("payments on live: no demo ledger; failed, disputes and card money are the 
   // BQ-V45 (owner rule 1, admin-fake-by-group.md:30 Q2): no "Not connected yet" line and no voucher tools on live Payments.
   await expect(page.getByTestId("live-payments-card")).not.toContainText("Not connected yet");
   await page.getByRole("tab", { name: "Rules" }).click();
-  await expect(page.getByTestId("live-payments-rules")).toContainText("One admin is enough");
+  // v0.18.226 P1 step 4 (contract.json#adminApproval): the old "One admin is enough" line is now the second approver card.
+  await expect(page.getByTestId("second-approval-state")).toContainText("ON");
   await expect(page.getByTestId("live-payments-rules")).not.toContainText("Not connected yet");
   await page.getByRole("tab", { name: "Methods and tools" }).click();
   await expect(page.getByTestId("live-payments-tools")).toContainText("Settings › Payment methods");

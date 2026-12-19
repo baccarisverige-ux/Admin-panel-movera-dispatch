@@ -40,7 +40,7 @@ test("V38 SEK: Approve run sends the count and total the admin saw; without them
   assert.equal(posts.length, 0, "no blind approve");
   const value = approveRunValue(run, [{ amount: { amountMinor: 10_000, currency: "SEK" } }], null);
   await api.command({ ...base, action: "admin.payout.approveRun", targetId: "SE", reason: "Bank file checked", value });
-  assert.deepEqual(posts, [{ path: "/admin/payouts/runs/approve", body: { ...run, expectedCount: 1, expectedTotal: [{ amountMinor: 10_000, currency: "SEK" }], reason: "Bank file checked" } }]);
+  assert.deepEqual(posts, [{ path: "/admin/payouts/runs/approve", body: { approvalAware: true, ...run, expectedCount: 1, expectedTotal: [{ amountMinor: 10_000, currency: "SEK" }], reason: "Bank file checked" } }]);
 });
 
 test("V38 SEK: a stale total gets 409 run_changed: the admin shows why with the fresh count and total (sv), and the next Approve sends the fresh card", async () => {

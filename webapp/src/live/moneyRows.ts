@@ -21,6 +21,25 @@ export function moveraCommissionRow(trip: { moveraKeepsNow?: MoneyLike; commissi
   return real(trip.moveraKeepsNow) ? { amountMinor: trip.moveraKeepsNow.amountMinor, currency: trip.moveraKeepsNow.currency } : null;
 }
 
+/**
+ * v0.18.226 P1c (owner 2026-12-17, option A; contract.json#driverTripDetails.moveraCommission): the live trip page's
+ * "Moveras avgift" row is the admin view's TripProjection.moveraCommission (Movera's real fee, paid ends only). null →
+ * no row, and the page keeps today's single moveraKeepsNow row.
+ */
+export function moveraFeeRow(trip: { moveraCommission?: MoneyLike }): Money | null {
+  return real(trip.moveraCommission) ? { amountMinor: trip.moveraCommission.amountMinor, currency: trip.moveraCommission.currency } : null;
+}
+
+/** The fee printed as a minus, as the driver app does ("− 20,00 kr"); 0 prints without a sign. */
+export function moveraFeeText(fee: Money): string {
+  return fee.amountMinor > 0 ? `− ${liveMoney(fee)}` : liveMoney(fee);
+}
+
+/** v0.18.226 P1c (contract.json#moveraCredit.views): "Promotion (paid by Movera)" is the server's moveraCredit, only above 0. */
+export function promotionRow(trip: { moveraCredit?: MoneyLike }): Money | null {
+  return real(trip.moveraCredit) && trip.moveraCredit.amountMinor > 0 ? { amountMinor: trip.moveraCredit.amountMinor, currency: trip.moveraCredit.currency } : null;
+}
+
 /** contract.json#moneyBase.lostDriverPaid (admin TripProjection.lostDriverPaid): "Paid to the driver who lost the trip", only above 0. */
 export function lostDriverRow(trip: { lostDriverPaid?: MoneyLike }): Money | null {
   return real(trip.lostDriverPaid) && trip.lostDriverPaid.amountMinor > 0 ? { amountMinor: trip.lostDriverPaid.amountMinor, currency: trip.lostDriverPaid.currency } : null;

@@ -35,7 +35,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
     "dispatch/BookingPolicy.tsx", "dispatch/CancelFeeTable.tsx", "dispatch/CancelReasonsView.tsx", "dispatch/DestinationSettings.tsx",
     "dispatch/DriverBonusBox.tsx", "dispatch/DriverGroupsCard.tsx", "dispatch/EventsView.tsx", "dispatch/HandlePanel.tsx", "dispatch/OfferSections.tsx",
     "dispatch/OfferSettings.tsx", "dispatch/PickupWaitCard.tsx", "dispatch/Previews.tsx", "dispatch/RadarZones.tsx", "dispatch/ReservationSettings.tsx",
-    "dispatch/RideCheckCard.tsx", "dispatch/SearchingSheetCard.tsx", "dispatch/BusyLabelCard.tsx", "dispatch/LivePickupEtaCard.tsx", "dispatch/GuestBookingCard.tsx", "dispatch/CardPaymentsCard.tsx", "dispatch/RulesView.tsx", "dispatch/TestView.tsx", "dispatch/ZoneSettings.tsx",
+    "dispatch/RideCheckCard.tsx", "dispatch/SearchingSheetCard.tsx", "dispatch/BusyLabelCard.tsx", "dispatch/LivePickupEtaCard.tsx", "dispatch/GuestBookingCard.tsx", "dispatch/CardPaymentsCard.tsx", "dispatch/CardDebtRetryCard.tsx", "dispatch/RulesView.tsx", "dispatch/TestView.tsx", "dispatch/ZoneSettings.tsx",
   ],
   "Content": ["pages/ContentPage.tsx", "content/DriverTexts.tsx", "content/LegalEditor.tsx"],
   "Onboarding": ["pages/OnboardingPage.tsx", "drivers/OnboardingSettingsEditor.tsx"],
@@ -45,6 +45,8 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Zones › Favourite areas": ["zones/ZoneAreasPanel.tsx"],
   "Riders › Promotions": ["riders/promotions/BadgesLookTab.tsx"],
   "Settings › Promotions in this country": ["riders/promotionForm/PromotionsEnabledSetting.tsx", "config/PromotionsCountryPanel.tsx"],
+  // v0.18.226 P1b: Settings › Invoices.
+  "Settings › Invoices": ["config/InvoiceSettingsPanel.tsx"],
 };
 
 /** Areas whose "i" is not attached yet (the record lists them). The inventory test prints them; it does not fail on them. */

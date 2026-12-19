@@ -8,10 +8,12 @@ import { driverPayBody, singleFlight } from "./moneyGuard";
 import { TRIP_ENDED, driverPayBox } from "../trips/driverPayBox";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { NotConnected } from "./NotConnected";
-import { lostDriverRow, moveraCommissionRow } from "./moneyRows";
+import { lostDriverRow, moveraCommissionRow, moveraFeeRow, moveraFeeText } from "./moneyRows";
 import { cardPaymentStateOf } from "./cardMoney";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundMadeNote } from "./refundDestination";
+import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
+import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
 
 /**
  * v0.18.10 (driver group 8 "Finish & cash", contract.json#finish; Rules decisions/admin-fake-by-group.md G8): the trip
@@ -37,6 +39,8 @@ type MoneyTrip = {
   moneySplit?: { riderPaid: M; driverTotal: M; movera: M; debtCollected: M; tip?: M; refunded: M };
   /** v0.18.92 (BQ-M24): the admin's "Movera commission" — one server number on every trip with a commission. */
   moveraKeepsNow?: M;
+  /** v0.18.226 P1c (contract.json#driverTripDetails.moveraCommission): Movera's real fee on a paid ride; absent → today's row. */
+  moveraCommission?: M;
   /** v0.18.92 (moneyBase.lostDriverPaid): paid to the driver(s) who lost the trip, when above 0. */
   lostDriverPaid?: M;
   commission?: M;
@@ -76,7 +80,7 @@ function Money({ tripId }: { tripId: string }) {
   const receiptCard = cardPaymentStateOf(receipt.data?.cardPayment);
   const [refund, setRefund] = useState("");
   const [refundWhy, setRefundWhy] = useState("");
-  const [fromDriver, setFromDriver] = useState(false);
+  const [refundReason, setRefundReason] = useState<RefundReasonCode | null>(null); // v0.18.226 P1 step 5: never preselected
   const [pay, setPay] = useState("");
   const [payWhy, setPayWhy] = useState("");
   const [receiptWhy, setReceiptWhy] = useState("");
@@ -95,6 +99,8 @@ function Money({ tripId }: { tripId: string }) {
   const split = t.moneySplit;
   // BQ-M24 (v0.18.92 moneyBase.commissionRow.admin): the row is the server's moveraKeepsNow, paid or not; never worked out.
   const moveraRow = moveraCommissionRow(t);
+  // v0.18.226 P1c (owner 2026-12-17, option A): the real fee beside the net row on a paid ride; absent → today's single row.
+  const feeRow = moveraFeeRow(t);
   const lostDriver = lostDriverRow(t);
 
   const run = (work: () => Promise<string>) => once(async () => {
@@ -130,7 +136,8 @@ function Money({ tripId }: { tripId: string }) {
           {split ? <li>{tr("Rider paid")}: <b>{liveMoney(split.riderPaid)}</b></li> : null}
           {split ? <li>{tr("Driver gets")}: <b>{liveMoney(split.driverTotal)}</b></li> : null}
           {split ? (t.earningsBreakdown ?? []).map((line) => <li key={line.code} className="dx-note">· {lineLabel(line.code)}: {liveMoney(line.amount)}</li>) : null}
-          <li data-testid="trip-movera-commission">{tr("Movera commission")}: <b>{moveraRow ? liveMoney(moveraRow) : <NotConnected />}</b></li>
+          {feeRow ? <li data-testid="trip-movera-fee">{tr("Movera's fee")}: <b>{moveraFeeText(feeRow)}</b></li> : null}
+          <li data-testid="trip-movera-commission">{feeRow ? tr("Movera keeps now") : tr("Movera commission")}: <b>{moveraRow ? liveMoney(moveraRow) : <NotConnected />}</b></li>
           {lostDriver ? <li data-testid="trip-lost-driver-line">{tr("Paid to the driver who lost the trip")}: <b>{liveMoney(lostDriver)}</b></li> : null}
           {split && split.debtCollected.amountMinor > 0 ? <li data-testid="trip-debt-line">{tr("Earlier unpaid fee (to that trip)")}: <b>{liveMoney(split.debtCollected)}</b></li> : null}
           {split?.tip ? <li>{tr("Tip")}: <b>{liveMoney(split.tip)}</b>{t.tip ? ` (${t.tip.method === "cash" ? tr("Pay in car") : t.tip.method})` : ""}</li> : null}
@@ -153,18 +160,20 @@ function Money({ tripId }: { tripId: string }) {
         <div className="op-inline wrap">
           <label className="op-money"><input aria-label={tr("Refund amount")} inputMode="decimal" value={refund} placeholder="0" onChange={(e) => setRefund(e.target.value)} disabled={!paid} /><span>{currency}</span></label>
           <input aria-label={tr("Why")} value={refundWhy} placeholder={tr("Why?")} onChange={(e) => setRefundWhy(e.target.value)} disabled={!paid} />
-          <label className="check-row"><input type="checkbox" checked={fromDriver} onChange={(e) => setFromDriver(e.target.checked)} disabled={!paid || !t.driverId} /> {tr("Take it from the driver's share")}</label>
+          <RefundReasonPicker value={refundReason} onChange={setRefundReason} hasDriver={Boolean(t.driverId)} disabled={!paid} />
           {/* v0.18.91 job A7 (contract.json#finish.refund.driverNotice): the driver is told how much and why. */}
-          {fromDriver ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
-          <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || !refundWhy.trim()} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
+          {refundReason === "driver_fault" ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
+          <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || !refundWhy.trim() || !refundReason} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
             onClick={() => void run(async () => {
-              const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), ...(fromDriver ? { fromDriver: true } : {}) });
-              setRefund(""); setRefundWhy(""); setFromDriver(false);
+              const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true }); // v0.18.226 Part B
+              if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin."); // v0.18.226 P1 step 4: held, nothing moved
+              setRefund(""); setRefundWhy(""); setRefundReason(null);
               const made = tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
               // contract.json#cardPayments.refunds: a card refund is queued and sent by the server, never shown as sent here.
               // Fable security C1: an answer with destination card says Back to card.
               return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null);
             })}>{tr("Give money back")}</button>
+          <SelfApproveCode disabled={busy || !paid || !refundMinor || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
         </div>
       </div>
 
@@ -178,10 +187,12 @@ function Money({ tripId }: { tripId: string }) {
           <input aria-label={tr("Reason for the pay change")} value={payWhy} placeholder={tr("Why?")} onChange={(e) => setPayWhy(e.target.value)} disabled={!ended || !t.driverId} />
           <button type="button" className="dash-btn small" data-command="admin.trip.pay" disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} title={!ended ? tr("The trip is not finished.") : undefined}
             onClick={() => void run(async () => {
-              await client.post(`${path}/driver-pay`, driverPayBody(t, payMinor!, currency, payWhy));
+              const answer = await client.post<unknown>(`${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true }); // v0.18.226 Part B
+              if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin.");
               setPay(""); setPayWhy("");
               return tr("Driver pay changed.");
             })}>{tr("Change pay")}</button>
+          <SelfApproveCode disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={(secondFactor) => client.post<unknown>(`${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor })} />{/* v0.18.226 Part B: only after the server asked */}
         </div>
       </div> : null}
 

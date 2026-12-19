@@ -7,6 +7,7 @@ import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
 import { adminLabel } from "./format";
 import type { AdminMe } from "./types";
+import { LiveTotpReset } from "./LiveTwoFactor";
 
 /**
  * v0.18.18 (owner 2026-11-03 "Real name from Team"): each admin's first name, shown everywhere instead of an e-mail
@@ -85,6 +86,8 @@ export function LiveTeamNames() {
                     <button type="button" className="secondary-btn" data-command="admin.team.view" disabled={busy === item.adminId || drafts[item.adminId] === undefined || invalid(drafts[item.adminId] ?? "")} onClick={() => void saveOther(item.adminId)}>{tr("Save")}</button>
                   </>
                 ) : null}
+                {/* v0.18.226 (adminTwoFactor.reset): super admin only (the component hides itself otherwise). */}
+                <LiveTotpReset adminId={item.adminId} />
               </li>
             ))}
           </ul>

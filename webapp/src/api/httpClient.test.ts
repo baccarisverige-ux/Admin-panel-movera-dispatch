@@ -51,6 +51,10 @@ await apiRequest("https://staging.example", "/admin/trips/T1", { requestId: "req
 });
 const read = getHeaders as Headers | null;
 assert(read?.get("X-Request-Id") === "req-get-1" && read.get("Idempotency-Key") === null && read.get("X-Api-Version") === "0.5", "reads carry the request id and version, no idempotency key");
+// v0.18.226 (contract.json#documentNumbers.versionGate): every admin call declares the panel's contract version, so the
+// server asks the typed numbers only from a panel that has the fields (reads and mutations alike).
+const contractVersion = contractJson<{ version: string }>("contract.json").version;
+assert(read?.get("X-Contract-Version") === contractVersion && sent?.get("X-Contract-Version") === contractVersion, "X-Contract-Version on every call");
 
 let generated = "";
 await apiRequest("https://staging.example", "/admin/trips/T1/no-show", { method: "POST" }, async (_url, init) => {

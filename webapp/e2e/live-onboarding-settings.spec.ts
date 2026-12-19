@@ -287,3 +287,33 @@ test("live audit: car photos and insurance are reviewed as car documents; insura
   await dialog.getByRole("button", { name: "Approve" }).click();
   await expect.poll(() => fake.sent.some((call) => call.path === "/admin/documents/DV2/review")).toBe(true);
 });
+
+test("v0.18.226 step 2G (SE): no address / no VAT answer: the review card says why and Approve is locked; the server refusal is explained", async ({ page }) => {
+  const fake = await fakeOnboarding(page);
+  Object.assign(fake.state.fleets[1]!, { address: "Storgatan 1, 111 22 Stockholm", vatUnknown: true });
+  await signIn(page);
+  if (process.env.SELLER_REVIEW_SHOTS) await page.getByTestId("language-quick-switch").getByRole("button", { name: /Svenska/ }).click();
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: "Sara Lind" }).click();
+  const company = page.getByTestId("onboarding-selected").getByTestId("company-review");
+  await expect(company.getByTestId("company-review-vat-missing")).toBeVisible();
+  await expect(company.getByTestId("company-review-address-missing")).toHaveCount(0);
+  await expect(company.getByRole("button", { name: /Approve the company|Godkänn företaget/ })).toBeDisabled();
+  await expect(company.getByRole("button", { name: /Reject the company|Avslå företaget/ })).toBeEnabled();
+  if (process.env.SELLER_REVIEW_SHOTS) await company.screenshot({ path: `${process.env.SELLER_REVIEW_SHOTS}/10-company-review-vat-missing-sv.png` });
+  expect(fake.sent.some((call) => call.path === "/admin/fleets/F9/review")).toBe(false);
+});
+
+test("v0.18.226 step 2G (SE): both missing: two lines, Approve locked", async ({ page }) => {
+  const fake = await fakeOnboarding(page);
+  Object.assign(fake.state.fleets[1]!, { address: "", addressMissing: true, vatUnknown: true });
+  await signIn(page);
+  if (process.env.SELLER_REVIEW_SHOTS) await page.getByTestId("language-quick-switch").getByRole("button", { name: /Svenska/ }).click();
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: "Sara Lind" }).click();
+  const company = page.getByTestId("onboarding-selected").getByTestId("company-review");
+  await expect(company.getByTestId("company-review-address-missing")).toHaveText(/No address: the company cannot be approved\.|Ingen adress: företaget kan inte godkännas\./);
+  await expect(company.getByTestId("company-review-vat-missing")).toHaveText(/No VAT answer: the company cannot be approved\.|Inget momssvar: företaget kan inte godkännas\./);
+  await expect(company.getByRole("button", { name: /Approve the company|Godkänn företaget/ })).toBeDisabled();
+  if (process.env.SELLER_REVIEW_SHOTS) await company.screenshot({ path: `${process.env.SELLER_REVIEW_SHOTS}/11-company-review-both-missing-sv.png` });
+});

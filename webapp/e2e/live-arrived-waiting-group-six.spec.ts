@@ -93,7 +93,7 @@ test("trip page: paid waiting minutes, the airport rule, the PIN for admins; Rev
   await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path.endsWith("/admin/trips/T2006/reverse-no-show"))).toBe(true);
   const call = state.calls.find((item) => item.method === "POST" && item.path.endsWith("/admin/trips/T2006/reverse-no-show"))!;
-  expect(call.body).toEqual({ expectedVersion: 6, reason: "Rider waited at the other terminal door", takeBackDriverShare: true });
+  expect(call.body).toEqual({ approvalAware: true, expectedVersion: 6, reason: "Rider waited at the other terminal door", takeBackDriverShare: true });
   expect(call.headers["idempotency-key"]).toBeTruthy();
   await expect(page.getByRole("status").first()).toContainText("No-show reversed");
   await page.reload();
