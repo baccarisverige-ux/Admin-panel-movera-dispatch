@@ -16,7 +16,7 @@ export const enC50StripeFees = {
   "Stripe: Off. No Stripe keys on the server.": "Stripe: Off. No Stripe keys on the server.",
   "Stripe: Off. A Stripe key is missing on the server.": "Stripe: Off. A Stripe key is missing on the server.",
   "Stripe: Off. The server has a mix of test and live keys.": "Stripe: Off. The server has a mix of test and live keys.",
-  "Stripe: Off. The Stripe webhook secret is not valid.": "Stripe: Off. The Stripe webhook secret is not valid.",
+  "Stripe: Off. The Stripe webhook secret is not valid: use one secret, or two (new, old) separated by a comma, each starting with whsec_.": "Stripe: Off. The Stripe webhook secret is not valid: use one secret, or two (new, old) separated by a comma, each starting with whsec_.",
   "Stripe: Off. Test keys on the production server.": "Stripe: Off. Test keys on the production server.",
   "Stripe: Off. Live keys on a test server.": "Stripe: Off. Live keys on a test server.",
   "Stripe: status not known.": "Stripe: status not known.",

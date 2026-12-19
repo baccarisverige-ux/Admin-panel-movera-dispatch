@@ -92,6 +92,7 @@ import { RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNames";
 import { INCIDENTS_OF_TRIP_LIST } from "../live/incidents";
 import { useOpenTrip } from "../live/useOpenTrip";
 import { agedEtaSeconds, legOutOfDate, approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, reasonLine, tripMoney } from "../live/tripLive";
+import { LiveTripInvoice } from "../live/LiveTripInvoice"; // v0.18.226 P1b
 
 type TimelineEvent = { at: string; text: string; tone: "status" | "good" | "muted" | "call" | "check" | "alert"; link?: { to: string; label: string } };
 
@@ -604,6 +605,8 @@ export function TripPage() {
         <h4 className="op-sub">{tr("Admin actions")}</h4>
         {live ? <LiveTripTools tripId={trip.id} facts={facts} hasDriver={Boolean(trip.driverId)} /> : null}
         {live ? <LiveTripMoney tripId={trip.id} /> : null}
+        {/* v0.18.226 P1b (contract.json#sellerDetails.invoice.status): the ride's invoice panel. */}
+        {live ? <LiveTripInvoice tripId={trip.id} /> : null}
         <AdminActions trip={trip} ops={ops} split={split} money={money} country={country} riderId={riderId} onNotice={setNotice} />
         {ops.settings.actions.price || ops.settings.actions.refund ? (
           <div className="op-live">

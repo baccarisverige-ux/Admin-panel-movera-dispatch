@@ -60,10 +60,11 @@ export async function loadFeePayments(client: LiveClient, riderId: string): Prom
   return feePaymentsOf(await client.json(`/admin/riders/${encodeURIComponent(riderId)}/fee-payments`));
 }
 
-export async function refundFeePayment(client: LiveClient, riderId: string, tripId: string, reason: string): Promise<unknown> {
+/** v0.18.226 P1 step 4: over the maximum the answer is 202 pending_approval (see secondApproval.pendingOf); secondFactor = self-approval. */
+export async function refundFeePayment(client: LiveClient, riderId: string, tripId: string, reason: string, secondFactor?: { totpCode: string } | { recoveryCode: string }): Promise<unknown> {
   const why = reason.trim();
   if (!why) throw new Error(tr("Write a reason."));
-  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300) });
+  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300), approvalAware: true, ...(secondFactor ? { secondFactor } : {}) });
 }
 
 /**
@@ -77,7 +78,7 @@ export const STRIPE_OFF_TEXT: Record<StripeOffReason, string> = {
   no_keys: "Stripe: Off. No Stripe keys on the server.",
   keys_incomplete: "Stripe: Off. A Stripe key is missing on the server.",
   mixed_keys: "Stripe: Off. The server has a mix of test and live keys.",
-  bad_webhook_secret: "Stripe: Off. The Stripe webhook secret is not valid.",
+  bad_webhook_secret: "Stripe: Off. The Stripe webhook secret is not valid: use one secret, or two (new, old) separated by a comma, each starting with whsec_.",
   test_keys_in_production: "Stripe: Off. Test keys on the production server.",
   live_keys_outside_production: "Stripe: Off. Live keys on a test server.",
 };

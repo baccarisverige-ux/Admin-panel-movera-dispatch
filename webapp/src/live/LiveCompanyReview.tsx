@@ -6,6 +6,9 @@ import { useLiveSession } from "./LiveSessionContext";
 import { DecisionDialog, ErrorLine, Status } from "./ui";
 import { fleetCarLine } from "./fleetNeedsCar";
 import type { Fleet, FleetView } from "./types";
+import { LiveLicenceNumber } from "./LiveLicenceNumber";
+import { SellerReviewLines } from "./LiveFleetSellerDetails"; // v0.18.226 P1b
+import { sellerApproveLock } from "./invoiceAdmin"; // v0.18.226 step 2G
 
 /**
  * Contract v0.17.0 §25 (owner item 7: "his account become like fleet company account … and wait for admin approv"): a
@@ -24,6 +27,8 @@ export function LiveCompanyReview({ fleetId }: { fleetId: string }) {
   const pending = fleet.status === "pending";
   const mayDecide = can("drivers.activate") && fleet.status !== "approved";
   const cars = fleetCarLine(query.data.vehicles?.length ?? fleet.vehicleCount ?? 0, fleet.approvalBlockedReason) // v0.18.159: the server decides (published setting);
+  const seller = sellerApproveLock(fleet); // v0.18.226 step 2G: address and VAT answer needed for a new approval
+  const locked = cars.locked || seller.length > 0;
   return (
     <section className="panel live-company" data-testid="company-review" data-fleet-status={fleet.status} aria-label={tr("New company")}>
       <div className="panel-title-row">
@@ -31,12 +36,14 @@ export function LiveCompanyReview({ fleetId }: { fleetId: string }) {
         <Status code={fleet.status} />
       </div>
       <p className="fd-sub">{trn("Org. number {0}. Approve the company like a new fleet; the account is activated when its documents are approved.", fleet.orgNumber)}</p>
+      <LiveLicenceNumber fleetId={fleet.fleetId} value={fleet.licenceNumber} layout="line" />
       {pending ? <p className="fd-banner amber">{tr("Waiting for Movera: the company has not been approved yet.")}</p> : null}
       <p className={`fd-sub fleet-cars-line ${cars.tone}`} data-testid="fleet-cars-line" data-tone={cars.tone}><strong>{tr("Cars")}</strong> · {cars.text}</p>
+      <SellerReviewLines fleet={fleet} />{/* v0.18.226 P1b: address + VAT read only; fleet_address_missing in words */}
       {cars.locked && mayDecide ? <p className="fd-banner red" data-testid="fleet-approve-locked">{cars.lockText}</p> : null}
       {mayDecide ? (
         <div className="actions">
-          <button data-command="admin.server.fleetReview" type="button" className="primary-btn" disabled={cars.locked} aria-disabled={cars.locked} title={cars.locked ? cars.lockText : undefined} onClick={() => setDecision("approved")}>{tr("Approve the company")}</button>
+          <button data-command="admin.server.fleetReview" type="button" className="primary-btn" disabled={locked} aria-disabled={locked} title={cars.locked ? cars.lockText : seller.length > 0 ? tr(seller[0]!) : undefined} onClick={() => setDecision("approved")}>{tr("Approve the company")}</button>
           <button data-command="admin.server.fleetReview" type="button" className="secondary-btn" onClick={() => setDecision("rejected")}>{tr("Reject the company")}</button>
         </div>
       ) : null}

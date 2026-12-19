@@ -61,6 +61,7 @@ import { isLiveData, liveRiderOf, liveTripsOfRider } from "../live/realData";
 import { INCIDENTS_OF_RIDER_LIST } from "../live/incidents";
 import { LiveRiderSavedPlaces } from "../live/LiveProfileData";
 import { LiveRiderModeration } from "../live/LiveRiderModeration";
+import { LiveRiderCardBlock } from "../live/LiveCardLimits";
 import { LiveSessions } from "../live/LiveSessions";
 import { LiveBiometricDevices } from "../live/LiveBiometricDevices";
 import { LiveBlockedPairs } from "../live/LiveBlockedPairs";
@@ -75,6 +76,8 @@ import { NOTE_MAX } from "../domain/labels";
 import { SensitiveValue } from "../ui/SensitiveValue";
 import { MaskedText, RevealSensitive } from "../live/LiveReveal";
 import { EmailVerifiedBadge } from "../live/EmailVerifiedBadge";
+import { LiveWorkEmailRow } from "../live/LiveWorkEmail";
+import { LivePaymentDefaultsRow } from "../live/LivePaymentDefaults";
 import type { Revealed } from "../live/masking";
 import { TabPanel, Tabs } from "../ui/Tabs";
 import { tr, trn, uiLocale, trx, trSentences } from "../i18n";
@@ -246,6 +249,8 @@ export function RiderDetailPage() {
               {rider.status !== "blocked" ? statusPatch("blocked", "Block", "admin.rider.block", "dash-btn danger") : null}
             </div>
             {liveData ? <LiveRiderModeration riderId={rider.id} moderation={liveRiderOf(rider)?.moderation ?? null} canEdit={can(role, "riders.block")} /> : null}
+            {/* v0.18.226 (contract.json#cardPayments.cardTestingLimits.adminRider): blocked from card payments, with Unblock. */}
+            {liveData ? <LiveRiderCardBlock riderId={rider.id} /> : null}
             {liveData ? <LiveBlockedPairs person={{ riderId: rider.id }} /> : null}
           </div>
         </div>
@@ -321,6 +326,8 @@ export function RiderDetailPage() {
                 )}
                 <div><dt>{trn("{0} Language", <Languages size={13} aria-hidden="true" />)}</dt><dd>{profile.language}</dd></div>
                 {liveData ? <div data-testid="rider-ride-profile"><dt>{tr("Ride profile")}</dt><dd>{tr(rideProfileText(rideProfileOf(liveRiderOf(rider))))}</dd></div> : null}
+                {liveData ? <LiveWorkEmailRow riderId={rider.id} /> : null}
+                {liveData ? <LivePaymentDefaultsRow riderId={rider.id} /> : null}
                 <div><dt>{trn("{0} Home and work", <MapPin size={13} aria-hidden="true" />)}</dt><dd>{profile.homeArea} · {profile.workArea}</dd></div>
                 <div><dt>{trn("{0} Member since", <CalendarDays size={13} aria-hidden="true" />)}</dt><dd>{safeDate(profile.joinedAt)}</dd></div>
                 <div><dt>{tr("Last ride")}</dt><dd>{profile.lastRideAt ? dateTime.format(profile.lastRideAt) : liveData ? tr("Not connected yet") : tr("No ride yet")}</dd></div>

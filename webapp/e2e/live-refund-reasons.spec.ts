@@ -1,0 +1,93 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { ADMIN, API, COMPLETED_TRIP, RIDERS, fakeSettings, fakeTripServer, signIn, type TripState } from "./live-fake";
+
+/**
+ * v0.18.226 P1 step 5 (contract.json#finish.refund.reasons; owner Q8): the admin picks who carries a trip refund —
+ * Driver's fault (taken from the driver's next payouts), Movera's fault or Goodwill (Movera pays). Never preselected:
+ * Give money back waits for the pick. An open card dispute = 409 trip_disputed in plain words. The approvals queue shows
+ * the pick. Screenshots (sv) in docs/gates/refund-reasons/.
+ */
+const SHOTS = "docs/gates/refund-reasons";
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" };
+const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
+const SEK = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
+const PERMS = [...ADMIN.permissions, "settings.read", "dispatch.edit", "trips.intervene", "payments.refund", "finance.read", "finance.edit", "approval.decide"];
+const FINISHED = { ...COMPLETED_TRIP, tripId: "T2008", paymentMethod: "cash", fare: SEK(31800), moneySplit: { riderPaid: SEK(31800), driverTotal: SEK(6365), movera: SEK(1435), debtCollected: SEK(0), refunded: SEK(0) } };
+const posted = (state: TripState) => state.calls.filter((call) => call.method === "POST" && call.path.endsWith("/trips/T2008/refund"));
+
+async function open(page: Page, language?: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await fakeTripServer(page, { admin: { role: "super", permissions: PERMS, ...(language ? { language } : {}) }, trips: [structuredClone(FINISHED)] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
+  await fakeSettings(page);
+  return state;
+}
+async function signInSv(page: Page) {
+  await page.goto("/");
+  await page.locator('input[type="email"]').fill("owner@movera.se");
+  await page.locator('input[type="password"]').fill("correct-horse");
+  await page.locator('button[type="submit"]').click();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+}
+
+test("trip page: no reason preselected; each reason is sent as reasonCode; only Driver's fault shows the driver notice line", async ({ page }) => {
+  const state = await open(page);
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  const money = page.getByTestId("live-trip-money");
+  const give = money.getByRole("button", { name: "Give money back" });
+  for (const [label, code] of [["Driver's fault", "driver_fault"], ["Movera's fault", "movera_fault"], ["Goodwill", "goodwill"]] as const) {
+    await money.getByLabel("Refund amount").fill("10");
+    await money.getByLabel("Why", { exact: true }).fill(`Case ${code}`);
+    for (const other of ["Driver's fault", "Movera's fault", "Goodwill"]) await expect(money.getByLabel(other)).not.toBeChecked();
+    await expect(give).toBeDisabled();
+    await money.getByLabel(label).check();
+    await expect(money.getByTestId("refund-driver-notice")).toHaveCount(code === "driver_fault" ? 1 : 0);
+    await expect(money.getByTestId("refund-reason-help")).toBeVisible();
+    await give.click();
+    await expect.poll(() => posted(state).length).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => posted(state).at(-1)?.body).toMatchObject({ reason: `Case ${code}`, reasonCode: code });
+    expect(posted(state).at(-1)!.body).not.toHaveProperty("fromDriver");
+    await expect(money.getByRole("status").first()).toContainText("Refund made");
+  }
+  expect(posted(state)).toHaveLength(3);
+});
+
+test.describe("sv", () => {
+  test.use({ locale: "sv-SE" });
+  test("sv: the picker on the trip page, an open dispute refused in plain words, the queue row with the reason", async ({ page }) => {
+    const state = await open(page, "sv");
+    await page.route(`${API}/api/v1/admin/**`, async (route) => {
+      const req = route.request();
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+      const url = new URL(req.url());
+      if (req.method() === "POST" && url.pathname.endsWith("/trips/T2008/refund")) {
+        state.calls.push({ method: "POST", path: url.pathname, body: req.postDataJSON(), headers: req.headers() } as never);
+        return json(route, 409, { code: "conflict", reason: "trip_disputed", message: "The bank is handling a dispute for this ride. Refund after it is decided.", requestId: "r-409", retryable: false });
+      }
+      if (url.pathname === "/api/v1/admin/payments/second-approval" && req.method() === "GET") return json(route, 200, { on: true, maxMinor: { SEK: 200000, EUR: 18000 }, defaults: { on: true, maxMinor: { SEK: 200000, EUR: 18000 } } });
+      if (url.pathname === "/api/v1/admin/approvals") {
+        const items = url.searchParams.get("status") === "pending_approval"
+          ? [{ approvalId: "apr_5", action: "trip.refund", targetType: "refund", targetId: "T2008", status: "pending_approval", requestedBy: "A2", requestedAt: "2026-12-17T09:00:00Z", amount: SEK(250000), reasonCode: "driver_fault" }]
+          : [];
+        return json(route, 200, { items });
+      }
+      return route.fallback();
+    });
+    await signInSv(page);
+    await page.goto("/trips/T2008");
+    const money = page.getByTestId("live-trip-money");
+    await money.getByLabel("Återbetalningsbelopp").fill("50");
+    await money.getByLabel("Varför", { exact: true }).fill("Fel rutt");
+    await money.getByLabel("Förarens fel").check();
+    await expect(money.getByTestId("refund-reason-help")).toContainText("Förarens fel: dras från förarens nästa utbetalningar; föraren ser det");
+    await money.getByTestId("refund-reason").screenshot({ path: `${SHOTS}/sv-1-picker.png` });
+    await money.getByRole("button", { name: "Ge tillbaka pengar" }).click();
+    await expect(money).toContainText("Banken hanterar en tvist för den här resan. Återbetala när den är avgjord.");
+    await expect(money).not.toContainText("Återbetalning gjord");
+    await money.screenshot({ path: `${SHOTS}/sv-3-disputed.png` });
+    await page.goto("/payments?tab=rules");
+    const row = page.getByTestId("approval-row").first();
+    await expect(row.getByTestId("approval-reason")).toHaveText("Förarens fel");
+    await page.getByTestId("approvals-queue").screenshot({ path: `${SHOTS}/sv-2-queue.png` });
+  });
+});

@@ -62,7 +62,7 @@ for (const amount of [{ amountMinor: 5_000, currency: "SEK" }, { amountMinor: 5_
     const { client, posts } = fakeClient(() => ({ ...RIDER, version: 5, wallet: amount }));
     const api = createLiveAdminApi(client);
     await api.command({ ...base, action: "admin.rider.walletCredit", targetId: "rdr_1", reason: "Long wait", value: { expectedVersion: 4, amount } });
-    assert.deepEqual(posts, [{ path: "/admin/riders/rdr_1/wallet-credit", body: { expectedVersion: 4, amount, reason: "Long wait" } }]);
+    assert.deepEqual(posts, [{ path: "/admin/riders/rdr_1/wallet-credit", body: { approvalAware: true, expectedVersion: 4, amount, reason: "Long wait" } }]);
   });
 }
 

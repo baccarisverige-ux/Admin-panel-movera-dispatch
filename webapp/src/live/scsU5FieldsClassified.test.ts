@@ -178,11 +178,15 @@ const ENTRIES: Entry[] = [
     schema: "RiderAppConfig",
     built: riderAppConfig(ZONE, appState) as unknown as Doc,
     writers: RIDER_WRITERS,
+    // v0.18.228 (contract.json#debtWallet.settings; P3 step 7): Dispatch › Card debt tries writes it once the zone has its own value (never set = not sent).
+    ownedWhenSet: ["cardDebtRetry"],
     kept: [
       // v0.18.204 (contract.json#livePickupEta.riderConfig): served by the server from the dispatch switch; a stored value is kept as is.
       "features.livePickupEta",
       // v0.18.205 (contract.json#guestBooking.flag): served by the server from the dispatch switch (default on).
       "features.guestBooking",
+      // v0.18.229 (contract.json#promotions.vouchers.riderConfig): served by GET /rider/config from the country's promotions switch; the admin never writes it.
+      "vouchersEnabled",
       "currency", "timeZone", "country", "catalog", "catalog.categories", "tips", "raiseSteps", "promoCap", "pickupFee", "pickupFee.byCategory",
       "booking.reservationsOn", "cancelFees.driverSharePct", "cancelFees.earlyEnd", "waiting", "waiting.freeWaitMin", "waiting.perMin",
       "waiting.noShowAfterMin", "waiting.noShowFee", "waiting.byCategory", "waiting.cancelAfterArrivedIsNoShow", "waiting.farPickup",

@@ -5,6 +5,7 @@ import { tr, trn } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney } from "./format";
 import { loadFeePayments, loadStripeServerStatus, paidTwiceOf, refundableOf, refundFeePayment, STRIPE_STATUS_LABEL, stripeServerStatusOf, stripeStatusIsProblem, stripeStatusText } from "./stripeFeePayments";
+import { refundAnswerText } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 
 /**
  * v0.18.136 stripeFees (DRAFT, Stripe test or live keys; area c50; owner 2026-11-20 "So we use stripe"): the rider's card
@@ -32,8 +33,8 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
     inFlight.current = true;
     setBusy(true);
     try {
-      await refundFeePayment(session!.client, riderId, tripId, reason);
-      setNotice(tr("Refund sent. The money goes back to the card."));
+      const answer = await refundFeePayment(session!.client, riderId, tripId, reason);
+      setNotice(refundAnswerText(answer, tr("Refund sent. The money goes back to the card."))); // v0.18.226 P1 step 4
       setReason("");
       await queries.invalidateQueries({ queryKey: key });
     } catch (error) {
@@ -58,6 +59,7 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
             {p.paidTwice ? <> · {tr("Paid twice")}</> : null}
             {p.amountMismatch ? <> · {tr("Amount differs: check in Stripe.")}</> : null}
             {canEdit && refundable.has(p.paymentIntentId) ? <button type="button" className="dash-btn small ghost" disabled={busy || !reason.trim()} data-command="admin.server.feeStripeRefund" title={liveMoney(p.paidTwice && p.overpaid ? p.overpaid : p.amount)} onClick={() => void refund(p.tripId)}>{tr("Refund")}</button> : null}
+            {canEdit && refundable.has(p.paymentIntentId) ? <SelfApproveCode disabled={busy || !reason.trim()} doneText={tr("Refund sent. The money goes back to the card.")} send={(secondFactor) => refundFeePayment(session!.client, riderId, p.tripId, reason, secondFactor)} /> : null}
           </li>
         ))}
       </ul>

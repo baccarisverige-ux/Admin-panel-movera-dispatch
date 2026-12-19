@@ -132,7 +132,7 @@ export function reservationCall(action: Exclude<ReservationAction, "open">, trip
     if (!(amount > 0)) throw new Error("Write how much to add.");
     const currency = reservationCurrency(trip);
     if (currency === null) throw new Error("The trip's currency is not known.");
-    return { path: `/admin/trips/${id}/driver-bonus`, body: { expectedVersion: trip.version, amount: { amountMinor: amount, currency }, ...(reason ? { note: reason } : {}) } };
+    return { path: `/admin/trips/${id}/driver-bonus`, body: { expectedVersion: trip.version, amount: { amountMinor: amount, currency }, ...(reason ? { note: reason } : {}), approvalAware: true } }; // v0.18.226 Part B
   }
   if (action === "noShow") {
     if (!reason) throw new Error("Write why it is a no-show.");

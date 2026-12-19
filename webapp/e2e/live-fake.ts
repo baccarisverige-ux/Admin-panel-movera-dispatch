@@ -267,6 +267,13 @@ export type TripState = {
   statusDelayMs?: number;
   /** v0.18.76 G30: the country's emailVerifiedForApproval is on: Activate of a driver without emailVerifiedAt answers 409 email_not_verified. */
   emailCheckForApproval?: boolean;
+  /**
+   * Payment screens D-5: GET /admin/riders/{id}/business-receipt-email answers these per rider id (masked or full as the
+   * test sets it, or a number = that HTTP error). Not set = an older server without the route (404 No route).
+   */
+  workEmails?: Record<string, Record<string, unknown> | number>;
+  /** Payment screens D-1: GET /admin/riders/{id}/payment-defaults, the same way (not set = an older server without the route). */
+  paymentDefaults?: Record<string, Record<string, unknown> | number>;
   invitations: (typeof INVITATIONS)[number][];
   /** GET /admin/incidents and the incident feed (contract v0.7.0). */
   incidents: Incident[];
@@ -412,6 +419,10 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       return json(route, 200, { ...item, decidedAt: "2026-10-25T12:00:00Z", version: 2 });
     }
     if (p === "/api/v1/admin/fleets/F1/drivers/D1001/remove") return json(route, 409, { code: "invalid_transition", message: "The driver is on a trip.", requestId: "r-trip", retryable: false, reason: "on_trip" });
+
+    /* ---- P1d v0.18.226 (contract.json#documentNumbers), own block: like a server before 0.18.226 unless a spec answers these routes itself. */
+    if (p.startsWith("/api/v1/admin/document-numbers")) return json(route, 404, { code: "not_found", message: "This operation is not enabled on this server.", requestId: "r-404n", retryable: false, reason: "operation_not_enabled" });
+
     if (p === "/api/v1/admin/documents/DOC2/file") return route.fulfill({ status: 200, headers: { ...CORS, "content-type": "image/png" }, body: PNG });
     if (p === "/api/v1/admin/documents/DOC2/review") {
       state.drivers = state.drivers.map((item) => (item.driverId === "D1001" ? { ...item, documents: item.documents.map((doc) => (doc.documentId === "DOC2" ? { ...doc, status: body.decision } : doc)) } : item));
@@ -590,6 +601,8 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
     }
     if (p === "/api/v1/admin/kpis") return json(route, 200, { days: inZones(kpiDays(url.searchParams.get("fromDate") ?? "2026-10-27", url.searchParams.get("toDate") ?? "2026-10-27"), zoneField), generatedAt: "2026-10-27T10:00:00Z" });
     if (p === "/api/v1/admin/dispatch/stream") return json(route, 200, { items: [], nextCursor: null });
+    // v0.18.226 P1 step 4 (contract.json#adminApproval): the second approver setting (no row = defaults, ON).
+    if (p === "/api/v1/admin/payments/second-approval" && route.request().method() === "GET") return json(route, 200, { on: true, maxMinor: { SEK: 200000, EUR: 18000 }, defaults: { on: true, maxMinor: { SEK: 200000, EUR: 18000 } } });
     if (p === "/api/v1/admin/refunds/payouts") return json(route, 200, { items: state.refundPayouts, nextCursor: null });
     const paid = /^\/api\/v1\/admin\/refunds\/([^/]+)\/paid$/.exec(p);
     if (paid) {
@@ -809,6 +822,20 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       trip.paymentStatus = body.amount.amountMinor === fare.amountMinor ? "refunded" : "partially_refunded";
       trip.version = Number(trip.version) + 1;
       return json(route, 201, { refundId: "RF1", paymentId: "P1", tripId: trip.tripId, amount: body.amount, reason: body.reason, status: "done", createdAt: "2026-10-26T10:00:00Z" });
+    }
+    const workEmail = /^\/api\/v1\/admin\/riders\/([^/]+)\/business-receipt-email$/.exec(p);
+    if (workEmail && method === "GET" && state.workEmails) {
+      const answer = state.workEmails[decodeURIComponent(workEmail[1]!)];
+      if (typeof answer === "number") return json(route, answer, { code: answer === 403 ? "forbidden" : answer === 404 ? "not_found" : "internal", message: "No.", requestId: `r-${answer}w`, retryable: false });
+      if (answer) return json(route, 200, answer);
+      return json(route, 404, { code: "not_found", message: "No such rider.", requestId: "r-404w", retryable: false, reason: "rider_not_found" });
+    }
+    const payDefaults = /^\/api\/v1\/admin\/riders\/([^/]+)\/payment-defaults$/.exec(p);
+    if (payDefaults && method === "GET" && state.paymentDefaults) {
+      const answer = state.paymentDefaults[decodeURIComponent(payDefaults[1]!)];
+      if (typeof answer === "number") return json(route, answer, { code: answer === 403 ? "forbidden" : answer === 404 ? "not_found" : "internal", message: "No.", requestId: `r-${answer}d`, retryable: false });
+      if (answer) return json(route, 200, answer);
+      return json(route, 404, { code: "not_found", message: "No such rider.", requestId: "r-404d", retryable: false, reason: "rider_not_found" });
     }
     return json(route, 404, { code: "not_found", message: `No route ${method} ${p}`, requestId: "r-404", retryable: false });
   });
