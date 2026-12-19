@@ -9,6 +9,7 @@ import { fullName } from "./format";
 import { DateText, DecisionDialog, ErrorLine, Status, isVersionMismatch } from "./ui";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import type { Fleet, FleetDriver, FleetInvitation, FleetView } from "./types";
+import { LiveFleetSellerDetails } from "./LiveFleetSellerDetails"; // v0.18.226 P1b
 
 const STALE: MessageKey = "Someone else changed this record. It was reloaded; check it and try again.";
 
@@ -153,6 +154,9 @@ function Panel({ fleetId }: { fleetId: string }) {
           </div>
         )}
       </section>
+
+      {/* v0.18.226 P1b (contract.json#sellerDetails.adminWrite): the company as the seller. */}
+      <LiveFleetSellerDetails fleet={fleet} />
 
       <section className="panel">
         <div className="panel-title-row">

@@ -112,6 +112,13 @@ import { frC88PromotionForm } from "./fr/c88-promotion-form.ts";
 import { frC89PromotionsWire } from "./fr/c89-promotions-wire.ts";
 import { frC90CardPayments } from "./fr/c90-card-payments.ts";
 import { frC91WalletPayouts } from "./fr/c91-wallet-payouts.ts";
+import { frC92CardLimits } from "./fr/c92-card-limits.ts";
+import { frC93BankHold } from "./fr/c93-bank-hold.ts";
+import { frC94TwoFactor } from "./fr/c94-two-factor.ts";
+import { frC95SecondApprover } from "./fr/c95-second-approver.ts";
+import { frC99RefundReasons } from "./fr/c99-refund-reasons.ts";
+import { frC92BookMaxSix } from "./fr/c92-book-max-six.ts";
+import { frC94CardDebts } from "./fr/c94-card-debts.ts";
 import { frC92WorkEmail } from "./fr/c92-work-email.ts";
 import { frC92PaymentDefaults } from "./fr/c92-payment-defaults.ts";
 import { frC91CardMoney } from "./fr/c91-card-money.ts";
@@ -121,6 +128,10 @@ import { frC86StaleFix } from "./fr/c86-stale-fix.ts";
 import { frC87OldPositionOffers } from "./fr/c87-old-position-offers.ts";
 import { frC88SilentWhileOnline } from "./fr/c88-silent-while-online.ts";
 import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts";
+import { frC97DocumentNumbers } from "./fr/c97-document-numbers.ts";
+// v0.18.226 P1b
+import { frC96Invoices } from "./fr/c96-invoices.ts";
+import { frC98MoveraFee } from "./fr/c98-movera-fee.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./fr/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -238,6 +249,8 @@ export const fr: Record<MessageKey, string> = {
   ...frC88PromotionForm,
   ...frC89PromotionsWire,
   ...frC90CardPayments,
+  // v0.18.226 P1b
+  ...frC96Invoices,
   ...frC91CardMoney,
   ...frC90PickupLock,
   ...frC91AirportPickup,
@@ -245,6 +258,15 @@ export const fr: Record<MessageKey, string> = {
   ...frC87OldPositionOffers,
   ...frC88SilentWhileOnline,
   ...frC91WalletPayouts,
+  ...frC92CardLimits,
+  ...frC93BankHold,
+  ...frC94TwoFactor,
+  ...frC95SecondApprover,
+  ...frC99RefundReasons,
+  ...frC97DocumentNumbers,
+  ...frC98MoveraFee,
+  ...frC92BookMaxSix,
+  ...frC94CardDebts,
   ...frC92WorkEmail,
   ...frC92PaymentDefaults,
 };

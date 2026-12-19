@@ -5,6 +5,7 @@ import { tr, trn } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney } from "./format";
 import { walletCreditMinor, walletCreditProblem } from "./walletCredit";
+import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 Part B
 
 /**
  * v0.18.29 A2 (fix job 0) (owner G12 Q5 "Real credit + limit", Q-D "Max 250 euro and equivalent", build-spec Q2 "One button on
@@ -47,10 +48,15 @@ export function LiveWalletCredit({ riderId, version, walletMinor, currency }: { 
         value={{ ...(typeof version === "number" ? { expectedVersion: version } : {}), amount: { amountMinor: minor ?? 0, currency: currency ?? "" } }}
         disabled={!canEdit || Boolean(problem)}
         title={problem ?? undefined}
-        onDone={() => { setNotice(tr("Added {0} {1} to the wallet.", [amount, symbol])); setAmount(""); }}
+        onDone={(result) => {
+          // v0.18.226 Part B (contract.json#adminApproval.partB): over the maximum it waits for a second admin.
+          if (result?.status === "pending_approval") { setNotice(tr("Over the limit: waiting for a second admin.")); return; }
+          setNotice(tr("Added {0} {1} to the wallet.", [amount, symbol])); setAmount("");
+        }}
       >
         {tr("Add money to wallet")}
       </CommandButton>
+      <SelfApproveCode withReason disabled={!canEdit || Boolean(problem) || typeof version !== "number"} doneText={tr("Added {0} {1} to the wallet.", [amount, symbol])} send={(secondFactor, reason) => session!.client.post(`/admin/riders/${encodeURIComponent(riderId)}/wallet-credit`, { expectedVersion: version, amount: { amountMinor: minor ?? 0, currency: currency ?? "" }, reason, approvalAware: true, secondFactor })} />
       {notice ? <p role="status">{notice}</p> : null}
     </section>
   );

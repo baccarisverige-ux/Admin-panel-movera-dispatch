@@ -3,6 +3,7 @@ import { rulesOfDispatch } from "../../live/dispatchDoc.ts";
 import { DEFAULT_FEE_CATEGORIES, cancelFeeDefaults, feeRow, type CancelFeeTable } from "../cancelFees.ts";
 import { EXCLUSIVE_REASONS as EXCLUSIVE_REASON_LIST, WAIT_FIELDS as WAIT_FIELD_LIST, cancelReasonLines } from "../offers.ts";
 import { TRIP_RULE_LABELS } from "../tripRules.ts";
+import { CARD_DEBT_RETRY_LABELS } from "../cardDebtRetry.ts";
 import { tr, trx } from "../../i18n/core.ts";
 import { type TabId, type RideTypeRule, RIDE_TYPES, type ZoneDispatch, type CountryDispatch, type Preset, type Control, type Version, type DispatchBook } from "./model.ts";
 import { clone, feeDefaults, raiseCap, complete, liveRules, draftRules, liveCountry } from "./defaults.ts";
@@ -78,6 +79,8 @@ for (const [rule, words] of [["farPickup", "Far pickup"], ["rideTypes.scheduled"
 
 /** Labels for Destination mode and next trips (Round 13). */
 Object.assign(LABELS, TRIP_RULE_LABELS);
+// v0.18.228 (contract.json#debtWallet.settings): Card debt tries.
+Object.assign(LABELS, CARD_DEBT_RETRY_LABELS);
 
 /** Labels for the reservation settings in Dispatch › Reservations. */
 Object.assign(LABELS, {
@@ -333,6 +336,9 @@ const PART_KEYS: Record<TabId, (keyof ZoneDispatch)[]> = {
   safety: ["safety", "pickupPin", "rideCheck", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel"],
   alerts: ["alerts"],
 };
+
+// v0.18.228 (contract.json#debtWallet.settings): Card debt tries are copied with Rides & stops.
+PART_KEYS.rides.push("cardDebtRetry");
 
 export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly TabId[]): ZoneDispatch {
   const next = clone(to) as unknown as Record<string, unknown>;

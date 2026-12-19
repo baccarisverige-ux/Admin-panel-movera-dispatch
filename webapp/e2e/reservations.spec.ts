@@ -39,7 +39,14 @@ test("reservation settings live in Radar · Exclusive · Reservations; the Reser
   await expect(policy.getByLabel("Assignment lead")).toHaveCount(0);
   await expect(policy.getByLabel("Give-up time")).toHaveCount(0);
   await expect(policy.getByLabel("Included waiting")).toHaveValue("5");
-  await expect(page.getByTestId("booking-window").getByLabel("Book up to, days ahead")).toHaveValue("90");
+  // v0.18.227 BOOK-MAX-6-DAYS (owner 2026-12-15/16): 6 days by default; above 6 the owner's warning line shows.
+  const bookUpTo = page.getByTestId("booking-window").getByLabel("Book up to, days ahead");
+  await expect(bookUpTo).toHaveValue("6");
+  await expect(page.getByTestId("max-ahead-warning")).toHaveCount(0);
+  await bookUpTo.fill("7");
+  await expect(page.getByTestId("max-ahead-warning")).toHaveText("Card hold lasts about 7 days; a new hold is placed 1 day before pickup.");
+  await bookUpTo.fill("6");
+  await expect(page.getByTestId("max-ahead-warning")).toHaveCount(0);
   // Rider free cancel and fees are only in Rides & stops › Rider cancel fees, not in the policy.
   await expect(policy.getByLabel("Free cancel after accept")).toHaveCount(0);
   await expect(policy).not.toContainText("Free cancel");

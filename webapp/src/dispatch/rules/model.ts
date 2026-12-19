@@ -248,7 +248,8 @@ export type BookingWindow = {
   noticeWithoutPreferredAreas: boolean;
 };
 
-export const BOOKING_WINDOW_DEFAULT: BookingWindow = { minAheadMin: 15, maxAheadDays: 90, soonBeforeMin: 30, noticeOn: true, noticeMaxDrivers: 20, noDriverAlertMin: 10, riderReminderMin: 60, freeChangeBeforeMin: 60, maxTripKm: null, changeAnswerMin: 15, listAtTimeKm: 5, listAtTimeMin: 30, arriveEarlyMin: 10, takeBackLateMin: 5, takeBackKeepIfDriveMin: 10, takeBackUntilMinBeforePickup: 15, notHeadingNotice: true, notHeadingNoticeEveryMin: 1, noDriverStopAfterMin: 15, maxOpenPerRider: 3, preferredAreasMax: 10, noticeWithoutPreferredAreas: true };
+// v0.18.227 BOOK-MAX-6-DAYS (contract.json#configDefaults.reservations.maxAheadDays, owner 2026-12-15): 6 days (was 90).
+export const BOOKING_WINDOW_DEFAULT: BookingWindow = { minAheadMin: 15, maxAheadDays: 6, soonBeforeMin: 30, noticeOn: true, noticeMaxDrivers: 20, noDriverAlertMin: 10, riderReminderMin: 60, freeChangeBeforeMin: 60, maxTripKm: null, changeAnswerMin: 15, listAtTimeKm: 5, listAtTimeMin: 30, arriveEarlyMin: 10, takeBackLateMin: 5, takeBackKeepIfDriveMin: 10, takeBackUntilMinBeforePickup: 15, notHeadingNotice: true, notHeadingNoticeEveryMin: 1, noDriverStopAfterMin: 15, maxOpenPerRider: 3, preferredAreasMax: 10, noticeWithoutPreferredAreas: true };
 
 /** Limits for each booking window number (contract.json#bookLater, gen_openapi DriverReservations). */
 export const BOOKING_LIMITS: Record<Exclude<keyof BookingWindow, "noticeOn" | "maxTripKm" | "notHeadingNotice" | "noticeWithoutPreferredAreas">, { min: number; max: number }> = {
@@ -563,6 +564,8 @@ export type ZoneDispatch = {
    * the extra % held at booking (default 20). Dispatch › Rides & stops. Sent as the rider and driver documents' cardPayments.
    */
   cardPayments?: import("../cardPayments.ts").CardPayments;
+  /** v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone (rider document cardDebtRetry); not set = the defaults. */
+  cardDebtRetry?: import("../cardDebtRetry.ts").CardDebtRetry;
   /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.

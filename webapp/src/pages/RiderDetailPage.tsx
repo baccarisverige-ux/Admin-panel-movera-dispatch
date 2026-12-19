@@ -61,6 +61,7 @@ import { isLiveData, liveRiderOf, liveTripsOfRider } from "../live/realData";
 import { INCIDENTS_OF_RIDER_LIST } from "../live/incidents";
 import { LiveRiderSavedPlaces } from "../live/LiveProfileData";
 import { LiveRiderModeration } from "../live/LiveRiderModeration";
+import { LiveRiderCardBlock } from "../live/LiveCardLimits";
 import { LiveSessions } from "../live/LiveSessions";
 import { LiveBiometricDevices } from "../live/LiveBiometricDevices";
 import { LiveBlockedPairs } from "../live/LiveBlockedPairs";
@@ -248,6 +249,8 @@ export function RiderDetailPage() {
               {rider.status !== "blocked" ? statusPatch("blocked", "Block", "admin.rider.block", "dash-btn danger") : null}
             </div>
             {liveData ? <LiveRiderModeration riderId={rider.id} moderation={liveRiderOf(rider)?.moderation ?? null} canEdit={can(role, "riders.block")} /> : null}
+            {/* v0.18.226 (contract.json#cardPayments.cardTestingLimits.adminRider): blocked from card payments, with Unblock. */}
+            {liveData ? <LiveRiderCardBlock riderId={rider.id} /> : null}
             {liveData ? <LiveBlockedPairs person={{ riderId: rider.id }} /> : null}
           </div>
         </div>

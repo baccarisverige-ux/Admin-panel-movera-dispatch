@@ -111,6 +111,13 @@ import { enC88PromotionForm } from "./en/c88-promotion-form.ts";
 import { enC89PromotionsWire } from "./en/c89-promotions-wire.ts";
 import { enC90CardPayments } from "./en/c90-card-payments.ts";
 import { enC91WalletPayouts } from "./en/c91-wallet-payouts.ts";
+import { enC92CardLimits } from "./en/c92-card-limits.ts";
+import { enC93BankHold } from "./en/c93-bank-hold.ts";
+import { enC94TwoFactor } from "./en/c94-two-factor.ts";
+import { enC95SecondApprover } from "./en/c95-second-approver.ts";
+import { enC99RefundReasons } from "./en/c99-refund-reasons.ts";
+import { enC92BookMaxSix } from "./en/c92-book-max-six.ts";
+import { enC94CardDebts } from "./en/c94-card-debts.ts";
 import { enC92WorkEmail } from "./en/c92-work-email.ts";
 import { enC92PaymentDefaults } from "./en/c92-payment-defaults.ts";
 import { enC91CardMoney } from "./en/c91-card-money.ts";
@@ -120,6 +127,10 @@ import { enC86StaleFix } from "./en/c86-stale-fix.ts";
 import { enC87OldPositionOffers } from "./en/c87-old-position-offers.ts";
 import { enC88SilentWhileOnline } from "./en/c88-silent-while-online.ts";
 import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts";
+import { enC97DocumentNumbers } from "./en/c97-document-numbers.ts";
+// v0.18.226 P1b
+import { enC96Invoices } from "./en/c96-invoices.ts";
+import { enC98MoveraFee } from "./en/c98-movera-fee.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -237,6 +248,8 @@ export const en = {
   ...enC88PromotionForm,
   ...enC89PromotionsWire,
   ...enC90CardPayments,
+  // v0.18.226 P1b
+  ...enC96Invoices,
   ...enC91CardMoney,
   ...enC90PickupLock,
   ...enC91AirportPickup,
@@ -244,6 +257,15 @@ export const en = {
   ...enC87OldPositionOffers,
   ...enC88SilentWhileOnline,
   ...enC91WalletPayouts,
+  ...enC92CardLimits,
+  ...enC93BankHold,
+  ...enC94TwoFactor,
+  ...enC95SecondApprover,
+  ...enC99RefundReasons,
+  ...enC97DocumentNumbers,
+  ...enC98MoveraFee,
+  ...enC92BookMaxSix,
+  ...enC94CardDebts,
   ...enC92WorkEmail,
   ...enC92PaymentDefaults,
 } as const;

@@ -31,9 +31,11 @@ const CONFIRM_DIALOGS = [
   "ui/CommandButton.tsx", // every CommandButton whose command asks for a reason (the registry's `reason: true`)
   "ui/kit.tsx", // ConfirmDialog (demo screens)
   "live/ui.tsx", // DecisionDialog: every live decision (documents, company review, fleet, legal texts)
+  "live/LicenceNumberDialog.tsx", // v0.18.226: add or correct a licence number (with a reason)
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
   "live/LiveBonusCampaigns.tsx", // End campaign
+  "live/CardDebts.tsx", // v0.18.228 Pause (disputed) / Resume a card debt
   "riders/groups/GroupsTab.tsx", // v0.18.210 Archive a rider group
   "trips/ReverseNoShow.tsx", // Reverse no-show
   "drivers/OnboardingSettingsEditor.tsx", // Turn on the e-mail check?
@@ -45,6 +47,8 @@ const CONFIRM_DIALOGS = [
   "riders/promotions/PromotionActionDialog.tsx", // Start / Pause / End a promotion, Change budget (b4)
   "config/PromotionsCountryPanel.tsx", // Promotions on in this country on / off (b4)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
+  // v0.18.226 P1b: Save invoice settings; Edit company (seller) details; Create invoice (uses the seller's next number).
+  "config/InvoiceSettingsPanel.tsx", "live/LiveFleetSellerDetails.tsx", "live/LiveTripInvoice.tsx",
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */
 const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];
