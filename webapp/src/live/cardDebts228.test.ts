@@ -4,8 +4,11 @@ import { readFileSync } from "node:fs";
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
 import {
-  CARD_DEBT_RETRY_DEFAULTS, KIND_LABEL, RESULT_LABEL, STATUS_LABEL, cardDebtRetryOf, cardDebtRetryProblem, cardDebtsOf, disputeAttempt, disputeErrorText, disputePath, reasonProblem, stopReasonText, triesText,
+  CARD_DEBT_RETRY_DEFAULTS, KIND_LABEL, RESULT_LABEL, STATUS_LABEL, canPauseDebt, canResumeDebt, cardDebtRetryOf, cardDebtRetryProblem, cardDebtStatusText, cardDebtsOf, disputeAttempt, disputeErrorText, disputePath, reasonProblem, stopReasonText, triesText,
 } from "./cardDebts.ts";
+import { en } from "../i18n/en.ts";
+import { sv } from "../i18n/sv.ts";
+import { fr } from "../i18n/fr.ts";
 
 /**
  * v0.18.228 (contract.json#debtWallet.admin / disputed / settings; P3 step 7): the admin panel reads the card debts'
@@ -62,7 +65,7 @@ test("parser: an older server (no tries / negativeBalances) = no new columns, no
 });
 
 test("wording: statuses, tries, stop reasons, kinds, results", () => {
-  assert.deepEqual(STATUS_LABEL, { open: "Open: daily tries running", next_payment: "Waiting: next ride or Pay now", disputed: "Disputed: paused", paid: "Paid", waived: "Waived" });
+  assert.deepEqual(STATUS_LABEL, { open: "Open: daily tries running", next_payment: "Waiting: next ride or Pay now", disputed: "Disputed: paused", paid: "Paid", waived: "Waived", written_off: "Written off" });
   assert.equal(triesText(3, 8), "3 of 8");
   assert.equal(triesText(null, null), "—");
   assert.equal(stopReasonText(null), "—");
@@ -128,4 +131,38 @@ test("no 'secure and encrypted' wording; no e-mail address in this page's texts"
   const code = readFileSync(new URL("./cardDebts.ts", import.meta.url), "utf8");
   assert.doesNotMatch(code, /secure and encrypted/i);
   assert.doesNotMatch(code, /[\w.+-]+@[\w-]+\.[\w.]+/);
+});
+
+/**
+ * v0.18.230 L-ERASED-DEBT-WRITEOFF (contract.json#debtWallet.erasedRider.adminView / adminLabel; owner 2026-12-19
+ * "Build now"): Payments › Card debts shows a written_off debt with "Written off", the date and who wrote it off, read
+ * only (no Pause / Resume); an unknown status shows its raw word and the row stays listed.
+ * Fails before this change: the written_off row was left out of the list.
+ */
+const WO = { ...NEW_SERVER.debts[1]!, tripId: "trp_wo", status: "written_off", disputedReason: null, writtenOffAt: "2026-12-19T03:00:00Z", writtenOffBy: "system:erased_rider" };
+const dict = (d: unknown) => (key: string) => (d as Record<string, string>)[key] ?? key;
+const day = (iso: string) => iso.slice(0, 10);
+
+test("v0.18.230 Card debts: a written_off row is listed with writtenOffAt / writtenOffBy, read only; en / sv / fr words", () => {
+  const CONTRACT_WO = (CONTRACT.debtWallet["erasedRider"] ?? {}) as { adminLabel?: Record<string, string> };
+  const p = cardDebtsOf({ debts: [WO, NEW_SERVER.debts[0]] });
+  assert.deepEqual(p.debts.map((d) => [d.tripId, d.status, d.writtenOffAt, d.writtenOffBy]), [["trp_wo", "written_off", "2026-12-19T03:00:00Z", "system:erased_rider"], ["trp_1", "next_payment", null, null]]);
+  const wo = p.debts[0]!;
+  assert.equal(cardDebtStatusText(wo, dict(en), day), "Written off · 2026-12-19 · By the system (rider erased)");
+  assert.match(cardDebtStatusText(wo, dict(sv), day), /^Avskriven · 2026-12-19 · \S/);
+  assert.match(cardDebtStatusText(wo, dict(fr), day), /^Passée en pertes · 2026-12-19 · \S/);
+  for (const [lang, d] of [["en", en], ["sv", sv], ["fr", fr]] as const) assert.equal((d as Record<string, string>)["Written off"], CONTRACT_WO.adminLabel?.[lang], lang);
+  assert.equal(cardDebtStatusText(p.debts[1]!, dict(en), day), "Waiting: next ride or Pay now");
+  // Read only: no Pause (disputed) and no Resume on a written-off debt; the existing buttons are unchanged.
+  assert.deepEqual([canPauseDebt(wo), canResumeDebt(wo)], [false, false]);
+  assert.deepEqual([canPauseDebt(p.debts[1]!), canResumeDebt(p.debts[1]!)], [true, false]);
+  const disputed = cardDebtsOf(NEW_SERVER).debts[1]!;
+  assert.deepEqual([canPauseDebt(disputed), canResumeDebt(disputed)], [false, true]);
+});
+
+test("v0.18.230 Card debts: an unknown status keeps the row and shows the raw word; no buttons on it", () => {
+  const p = cardDebtsOf({ debts: [{ ...WO, tripId: "trp_new", status: "sent_to_collector", writtenOffAt: null, writtenOffBy: null }, { ...WO, tripId: "trp_empty", status: "" }] });
+  assert.deepEqual(p.debts.map((d) => [d.tripId, d.status, d.writtenOffAt, d.writtenOffBy]), [["trp_new", "sent_to_collector", null, null]]);
+  assert.equal(cardDebtStatusText(p.debts[0]!, () => "TRANSLATED", day), "sent_to_collector");
+  assert.deepEqual([canPauseDebt(p.debts[0]!), canResumeDebt(p.debts[0]!)], [false, false]);
 });

@@ -7,7 +7,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import { cardAlertTitle, transferRefusedOf } from "./transferRefused";
-import { ACCOUNT_STATUS_LABEL, CARD_REFUND_RULE, DEBT_STATUS_LABEL, HELD_OUTCOME_LABEL, HELD_REASON_LABEL, LOST_DISPUTE_RULE, closeCardAlert, loadCardMoney, type CardAlert, type CardMoneyOverview } from "./cardMoney";
+import { ACCOUNT_STATUS_LABEL, CARD_REFUND_RULE, HELD_OUTCOME_LABEL, HELD_REASON_LABEL, LOST_DISPUTE_RULE, closeCardAlert, debtStatusText, loadCardMoney, type CardAlert, type CardMoneyOverview } from "./cardMoney";
 
 // v0.18.228 (admin size budget, Release 3 line-up): the card debt view (CardDebts.tsx + cardDebts.ts) is its own lazy chunk.
 const CardDebts = lazy(() => import("./CardDebts").then((module) => ({ default: module.CardDebts })));
@@ -58,7 +58,7 @@ function Section({ section, data }: { section: CardSection; data: CardMoneyOverv
             <tbody>{data.debts.map((d) => (
               <tr key={`${d.tripId}-${d.createdAt}`} data-testid="card-debt">
                 <td>{tripLink(d.tripId)}</td><td><Link to={`/riders/${encodeURIComponent(d.riderId)}`}>{d.riderId}</Link></td><td>{liveMoney(d.amount)}</td>
-                <td>{trx(DEBT_STATUS_LABEL[d.status])}</td><td>{d.retries}</td><td>{when(d.nextRetryAt)}</td><td>{when(d.createdAt)}</td><td>{when(d.paidAt)}</td>
+                <td data-testid="card-debt-status">{debtStatusText(d, trx, when)}</td><td>{d.retries}</td><td>{when(d.nextRetryAt)}</td><td>{when(d.createdAt)}</td><td>{when(d.paidAt)}</td>
               </tr>
             ))}</tbody>
           </table>

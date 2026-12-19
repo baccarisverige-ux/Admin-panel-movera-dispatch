@@ -9,10 +9,15 @@ import type { LiveClient } from "./session.ts";
  * - POST /admin/payments/card-alerts/{alertKey}/close (finance.edit, body { note? }, Idempotency-Key) → CardAlert.
  * - GET /admin/trips/{tripId} and …/receipt carry cardPayment (CardPaymentState) on a ride ever held on a card.
  * A row the page cannot read is left out (never shown with made-up values).
+ * v0.18.230 (contract.json#debtWallet.erasedRider.adminView, L-ERASED-DEBT-WRITEOFF): a debt status is read as the
+ * server's word: disputed and written_off have labels (written_off rows also carry writtenOffAt / writtenOffBy, read
+ * only); ANY other status shows its raw word, so the row and the trip's card box are never left out for it.
  */
 export type Money = { amountMinor: number; currency: string };
-export type CardDebtStatus = "open" | "next_payment" | "paid" | "waived";
-export type CardDebt = { tripId: string; riderId: string; amount: Money; status: CardDebtStatus; retries: number; nextRetryAt: string | null; createdAt: string; paidAt: string | null };
+export type CardDebtStatus = "open" | "next_payment" | "disputed" | "paid" | "waived" | "written_off";
+/** The server's debt status: one of CardDebtStatus, or a newer word this admin does not know yet (shown raw). */
+export type DebtStatusWord = CardDebtStatus | (string & {});
+export type CardDebt = { tripId: string; riderId: string; amount: Money; status: DebtStatusWord; retries: number; nextRetryAt: string | null; createdAt: string; paidAt: string | null; writtenOffAt: string | null; writtenOffBy: string | null };
 export type CardDispute = { disputeId: string; tripId: string | null; amount: Money; reason: string | null; status: string; createdAt: string; closedAt: string | null; driverShareTaken: Money };
 export type HeldShare = { payoutId: string; tripId: string; driverId: string; amount: Money; kept: Money; reason: "dispute" | "unsettled" | null; outcome: "released" | "forfeited" | null; releasedAt: string | null; createdAt: string };
 export type CardTransfer = { payoutId: string; driverId: string; transferId: string; amount: Money; reversed: Money; createdAt: string };
@@ -20,13 +25,32 @@ export type ConnectAccount = { driverId: string; firstName: string; status: "pen
 export type CardAlert = { alertKey: string; zoneId: string | null; tripId: string | null; driverId: string | null; title: string; detail: string | null; createdAt: string; closedAt: string | null };
 export type CardMoneyOverview = { debts: CardDebt[]; disputes: CardDispute[]; heldShares: HeldShare[]; transfers: CardTransfer[]; accounts: ConnectAccount[]; alerts: CardAlert[] };
 export type CardState = "held" | "captured" | "released" | "debt";
-export type CardPaymentState = { state: CardState; hold: Money | null; captured: Money | null; availableOn: string | null; refundQueued: Money; refundSent: Money; refundRefused: Money; debt: { amount: Money; status: CardDebtStatus } | null; openDisputes: number };
+export type CardPaymentState = { state: CardState; hold: Money | null; captured: Money | null; availableOn: string | null; refundQueued: Money; refundSent: Money; refundRefused: Money; debt: { amount: Money; status: DebtStatusWord } | null; openDisputes: number };
 
 export const CARD_MONEY_PATH = "/admin/payments/card";
 export const closeAlertPath = (alertKey: string) => `/admin/payments/card-alerts/${encodeURIComponent(alertKey)}/close`;
 
 /** Labels (English keys, translated with tr() where shown). */
-export const DEBT_STATUS_LABEL: Record<CardDebtStatus, string> = { open: "Open: retries running", next_payment: "Taken with the next card ride", paid: "Paid", waived: "Waived" };
+export const DEBT_STATUS_LABEL: Record<CardDebtStatus, string> = { open: "Open: retries running", next_payment: "Taken with the next card ride", disputed: "Disputed: paused", paid: "Paid", waived: "Waived", written_off: "Written off" };
+/** contract.json#debtWallet.erasedRider.change: who wrote a debt off; any other value (a later admin:<id>) is shown raw. */
+export const WRITTEN_OFF_BY_LABEL: Readonly<Record<string, string>> = { "system:erased_rider": "By the system (rider erased)" };
+/** Debts still to collect: the card box marks them (open, next_payment, disputed). */
+const DEBT_STATUS_WARN = new Set<string>(["open", "next_payment", "disputed"]);
+
+/**
+ * A debt's status cell in words: the label (through `t`) for a known status, the raw word for any other (never `t`,
+ * never left out); for written_off also the date (`date`) and who (label through `t`, other values raw), when sent.
+ */
+export function statusTextOf(labels: Readonly<Record<string, string>>, d: { status: string; writtenOffAt?: string | null; writtenOffBy?: string | null }, t: (key: string) => string, date: (iso: string) => string): string {
+  const parts = [Object.hasOwn(labels, d.status) ? t(labels[d.status]!) : d.status];
+  if (d.status === "written_off") {
+    if (d.writtenOffAt) parts.push(date(d.writtenOffAt));
+    if (d.writtenOffBy) parts.push(Object.hasOwn(WRITTEN_OFF_BY_LABEL, d.writtenOffBy) ? t(WRITTEN_OFF_BY_LABEL[d.writtenOffBy]!) : d.writtenOffBy);
+  }
+  return parts.join(" · ");
+}
+/** The Card money list's status cell (DEBT_STATUS_LABEL). */
+export const debtStatusText = (d: { status: string; writtenOffAt?: string | null; writtenOffBy?: string | null }, t: (key: string) => string, date: (iso: string) => string): string => statusTextOf(DEBT_STATUS_LABEL, d, t, date);
 export const CARD_STATE_LABEL: Record<CardState, string> = { held: "Held on the card", captured: "Paid by card", released: "Hold released", debt: "Card debt" };
 export const HELD_REASON_LABEL: Record<"dispute" | "unsettled", string> = { dispute: "Open dispute", unsettled: "Money not settled yet" };
 export const HELD_OUTCOME_LABEL: Record<"released" | "forfeited", string> = { released: "Sent to the driver", forfeited: "Kept for a lost dispute" };
@@ -44,17 +68,20 @@ export function moneyOf(v: unknown): Money | null {
   return m && typeof m === "object" && typeof m.amountMinor === "number" && Number.isInteger(m.amountMinor) && typeof m.currency === "string" && m.currency ? { amountMinor: m.amountMinor, currency: m.currency } : null;
 }
 const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | null => (typeof v === "string" && (values as readonly string[]).includes(v) ? (v as T) : null);
-const DEBT_STATUSES = ["open", "next_payment", "paid", "waived"] as const;
+/** A debt status as sent: any non-empty word (known or not); null when it is not a text. */
+const statusWord = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+/** An optional text field: the text, else null (a missing or wrong-typed value never drops the row). */
+const optText = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const rowsOf = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null) : []);
 
 function debtOf(r: Record<string, unknown>): CardDebt | null {
   const amount = moneyOf(r["amount"]);
-  const status = oneOf(r["status"], DEBT_STATUSES);
+  const status = statusWord(r["status"]);
   const retries = int(r["retries"]);
   const nextRetryAt = strOrNull(r["nextRetryAt"]);
   const paidAt = strOrNull(r["paidAt"]);
   if (!str(r["tripId"]) || !str(r["riderId"]) || !amount || !status || retries === null || nextRetryAt === undefined || !str(r["createdAt"]) || paidAt === undefined) return null;
-  return { tripId: r["tripId"] as string, riderId: r["riderId"] as string, amount, status, retries, nextRetryAt, createdAt: r["createdAt"] as string, paidAt };
+  return { tripId: r["tripId"] as string, riderId: r["riderId"] as string, amount, status, retries, nextRetryAt, createdAt: r["createdAt"] as string, paidAt, writtenOffAt: optText(r["writtenOffAt"]), writtenOffBy: optText(r["writtenOffBy"]) };
 }
 
 function disputeOf(r: Record<string, unknown>): CardDispute | null {
@@ -132,7 +159,7 @@ export function cardPaymentStateOf(raw: unknown): CardPaymentState | null {
   const openDisputes = int(r["openDisputes"]);
   const rawDebt = r["debt"] as Record<string, unknown> | null | undefined;
   const debtAmount = rawDebt ? moneyOf(rawDebt["amount"]) : null;
-  const debtStatus = rawDebt ? oneOf(rawDebt["status"], DEBT_STATUSES) : null;
+  const debtStatus = rawDebt ? statusWord(rawDebt["status"]) : null;
   const debt = rawDebt === null ? null : debtAmount && debtStatus ? { amount: debtAmount, status: debtStatus } : undefined;
   if (!state || (hold === null && r["hold"] !== null) || (captured === null && r["captured"] !== null) || availableOn === undefined || !refundQueued || !refundSent || !refundRefused || debt === undefined || openDisputes === null) return null;
   return { state, hold, captured, availableOn, refundQueued, refundSent, refundRefused, debt, openDisputes };
@@ -148,7 +175,7 @@ export function cardStateLines(s: CardPaymentState): CardLine[] {
   if (s.refundQueued.amountMinor > 0) lines.push({ label: "Card refund waiting to be sent", money: s.refundQueued });
   if (s.refundSent.amountMinor > 0) lines.push({ label: "Card refund sent", money: s.refundSent });
   if (s.refundRefused.amountMinor > 0) lines.push({ label: "Card refund refused by Stripe", money: s.refundRefused, warn: true });
-  if (s.debt) lines.push({ label: "Card debt", money: s.debt.amount, text: DEBT_STATUS_LABEL[s.debt.status], warn: s.debt.status === "open" || s.debt.status === "next_payment" });
+  if (s.debt) lines.push({ label: "Card debt", money: s.debt.amount, text: Object.hasOwn(DEBT_STATUS_LABEL, s.debt.status) ? DEBT_STATUS_LABEL[s.debt.status as CardDebtStatus] : s.debt.status, warn: DEBT_STATUS_WARN.has(s.debt.status) });
   if (s.openDisputes > 0) lines.push({ label: "Open disputes", count: s.openDisputes, warn: true });
   return lines;
 }

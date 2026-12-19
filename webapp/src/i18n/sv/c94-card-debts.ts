@@ -50,4 +50,6 @@ export const svC94CardDebts: Record<keyof typeof enC94CardDebts, string> = {
   "Pause (disputed) on the same row stops it again.": "Pausa (bestriden) på samma rad stoppar den igen.",
   "Pause or resume a card debt": "Pausa eller återuppta en kortskuld",
   "Show a card debt's tries": "Visa försöken för en kortskuld",
+  "Written off": "Avskriven",
+  "By the system (rider erased)": "Av systemet (kunden raderad)",
 };

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { LiveClient } from "./session.ts";
-import { CARD_REFUND_RULE, LOST_DISPUTE_RULE, cardMoneyOverviewOf, cardPaymentStateOf, cardStateLines, closeCardAlert, loadCardMoney } from "./cardMoney.ts";
+import { CARD_REFUND_RULE, DEBT_STATUS_LABEL, LOST_DISPUTE_RULE, cardMoneyOverviewOf, cardPaymentStateOf, cardStateLines, closeCardAlert, debtStatusText, loadCardMoney } from "./cardMoney.ts";
 import { liveMoney } from "./format.ts";
 import { COMMANDS } from "../commands/registry.ts";
 import { en } from "../i18n/en.ts";
@@ -40,7 +40,8 @@ test("M8: the contract copy has the admin card views this page reads", () => {
 
 test("M8: CardMoneyOverview is read as the server sent it; unreadable rows are left out, money is the server's", () => {
   const o = cardMoneyOverviewOf(OVERVIEW);
-  assert.deepEqual(o.debts.map((d) => [d.tripId, d.status, d.retries, d.amount.amountMinor]), [["trp_1", "open", 2, 4500]]);
+  // v0.18.230 (contract.json#debtWallet.erasedRider.adminView): an unknown status is listed with its raw word (before: left out).
+  assert.deepEqual(o.debts.map((d) => [d.tripId, d.status, d.retries, d.amount.amountMinor]), [["trp_1", "open", 2, 4500], ["trp_2", "bogus", 0, 1000]]);
   assert.deepEqual(o.disputes.map((d) => [d.disputeId, d.driverShareTaken.amountMinor]), [["dp_1", 2400]]);
   assert.deepEqual(o.heldShares.map((h) => [h.tripId, h.reason, h.outcome, h.kept.amountMinor]), [["trp_3", "dispute", "released", 2400]]);
   assert.deepEqual(o.transfers.map((t) => [t.transferId, t.reversed.amountMinor]), [["tr_1", 0]]);
@@ -56,7 +57,7 @@ test("M8: GET /admin/payments/card; Close POSTs the alert key (encoded) with the
     json: async (path: string) => { calls.push({ method: "GET", path }); return OVERVIEW; },
     post: async (path: string, body: unknown) => { calls.push({ method: "POST", path, body }); return { ...OVERVIEW.alerts[0], closedAt: "2026-12-14T10:00:00Z" }; },
   } as unknown as LiveClient;
-  assert.equal((await loadCardMoney(client)).debts.length, 1);
+  assert.equal((await loadCardMoney(client)).debts.length, 2);
   const closed = await closeCardAlert(client, "refund_failed:trp_1/re 1", "  Called the bank  ");
   assert.equal(closed.closedAt, "2026-12-14T10:00:00Z");
   await closeCardAlert(client, "k2", "   ");
@@ -148,4 +149,64 @@ test("stale texts: Settings › Payment methods follows contract.json#cardPaymen
     assert.ok(key in en, key);
     for (const dict of [sv, fr] as Record<string, string>[]) assert.ok(dict[key] && dict[key] !== key, `${key} translated`);
   }
+});
+
+/**
+ * v0.18.230 L-ERASED-DEBT-WRITEOFF (contract.json#debtWallet.erasedRider.adminView / adminLabel; owner 2026-12-19
+ * "Build now"): the Card money list and the trip / receipt card box read written_off (with writtenOffAt / writtenOffBy
+ * on the list) and disputed, read only; ANY unknown status shows its raw word instead of the row or the box being left out.
+ * Fails before this change: written_off and disputed rows were left out and the card box of such a trip was hidden.
+ */
+const WO_CONTRACT = JSON.parse(readFileSync(new URL("../../../contracts/contract.json", import.meta.url), "utf8")) as { debtWallet: { statuses: string[]; erasedRider: { adminLabel: Record<"en" | "sv" | "fr", string> } } };
+const WO_ROW = { tripId: "trp_wo", riderId: "rdr_9", amount: SEK(4200), status: "written_off", retries: 0, nextRetryAt: null, createdAt: "2026-12-01T08:00:00Z", paidAt: null, writtenOffAt: "2026-12-19T03:00:00Z", writtenOffBy: "system:erased_rider" };
+const dict = (d: unknown) => (key: string) => (d as Record<string, string>)[key] ?? key;
+const day = (iso: string) => iso.slice(0, 10);
+
+test("v0.18.230 Card money list: written_off and disputed rows are listed, with writtenOffAt / writtenOffBy; en / sv / fr words", () => {
+  assert.ok(WO_CONTRACT.debtWallet.statuses.includes("written_off"));
+  const o = cardMoneyOverviewOf({ debts: [WO_ROW, { ...WO_ROW, tripId: "trp_dp", status: "disputed", writtenOffAt: null, writtenOffBy: null }, { ...WO_ROW, tripId: "trp_old", status: "open", writtenOffAt: undefined, writtenOffBy: undefined }] });
+  assert.deepEqual(o.debts.map((d) => [d.tripId, d.status, d.writtenOffAt, d.writtenOffBy]), [["trp_wo", "written_off", "2026-12-19T03:00:00Z", "system:erased_rider"], ["trp_dp", "disputed", null, null], ["trp_old", "open", null, null]]);
+  assert.equal(DEBT_STATUS_LABEL.written_off, "Written off");
+  assert.equal(DEBT_STATUS_LABEL.disputed, "Disputed: paused");
+  const wo = o.debts[0]!;
+  assert.equal(debtStatusText(wo, dict(en), day), "Written off · 2026-12-19 · By the system (rider erased)");
+  assert.equal(debtStatusText(wo, dict(sv), day), `Avskriven · 2026-12-19 · ${(sv as Record<string, string>)["By the system (rider erased)"]}`);
+  assert.equal(debtStatusText(wo, dict(fr), day), `Passée en pertes · 2026-12-19 · ${(fr as Record<string, string>)["By the system (rider erased)"]}`);
+  for (const [lang, d] of [["en", en], ["sv", sv], ["fr", fr]] as const) {
+    assert.equal((d as Record<string, string>)["Written off"], WO_CONTRACT.debtWallet.erasedRider.adminLabel[lang], `${lang}: the contract's adminLabel`);
+    const by = (d as Record<string, string>)["By the system (rider erased)"];
+    assert.ok(by && (lang === "en" || by !== "By the system (rider erased)"), `${lang}: by-line translated`);
+  }
+  assert.equal(debtStatusText(o.debts[1]!, dict(sv), day), "Bestriden: pausad");
+  assert.equal(debtStatusText(o.debts[2]!, dict(en), day), "Open: retries running");
+  // A written-off row from another actor (later: admin:<id>) shows that raw value; without date or by only the label.
+  assert.equal(debtStatusText({ status: "written_off", writtenOffAt: null, writtenOffBy: "admin:adm_1" }, dict(en), day), "Written off · admin:adm_1");
+  assert.equal(debtStatusText({ status: "written_off", writtenOffAt: null, writtenOffBy: null }, dict(fr), day), "Passée en pertes");
+});
+
+test("v0.18.230 Card money list: an unknown status keeps the row and shows the raw word (never translated, never left out)", () => {
+  const o = cardMoneyOverviewOf({ debts: [{ ...WO_ROW, tripId: "trp_new", status: "sent_to_collector", writtenOffAt: null, writtenOffBy: null }, { ...WO_ROW, tripId: "trp_bad", status: "" }, { ...WO_ROW, tripId: "trp_bad2", status: 7 }] });
+  assert.deepEqual(o.debts.map((d) => [d.tripId, d.status]), [["trp_new", "sent_to_collector"]], "an empty / non-text status is still unreadable");
+  assert.equal(debtStatusText(o.debts[0]!, () => "TRANSLATED", day), "sent_to_collector");
+  // writtenOffAt / writtenOffBy of a wrong type: read as null (the row stays).
+  const odd = cardMoneyOverviewOf({ debts: [{ ...WO_ROW, writtenOffAt: 5, writtenOffBy: {} }] });
+  assert.deepEqual(odd.debts.map((d) => [d.status, d.writtenOffAt, d.writtenOffBy]), [["written_off", null, null]]);
+});
+
+test("v0.18.230 trip / receipt card box: disputed and written_off are shown; an unknown status shows the raw word and the box stays", () => {
+  const base = { state: "debt", hold: null, captured: SEK(30000), availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), openDisputes: 0 };
+  const line = (status: unknown) => {
+    const s = cardPaymentStateOf({ ...base, debt: { amount: SEK(1200), status } });
+    assert.ok(s, `the card box is shown for ${String(status)}`);
+    return cardStateLines(s).find((l) => l.label === "Card debt")!;
+  };
+  assert.deepEqual([line("written_off").text, line("written_off").warn], ["Written off", false]);
+  assert.deepEqual([line("disputed").text, line("disputed").warn], ["Disputed: paused", true]);
+  assert.deepEqual([line("next_payment").text, line("next_payment").warn], ["Taken with the next card ride", true]);
+  assert.deepEqual([line("paid").text, line("paid").warn], ["Paid", false]);
+  assert.deepEqual([line("sent_to_collector").text, line("sent_to_collector").warn], ["sent_to_collector", false]);
+  assert.equal(cardPaymentStateOf({ ...base, debt: { amount: SEK(1200), status: "" } }), null, "an empty status is unreadable");
+  assert.equal(cardPaymentStateOf({ ...base, debt: { amount: "x", status: "written_off" } }), null, "a debt without a readable amount is unreadable");
+  // The contract's CardPaymentState.debt.status enum carries both new values.
+  assert.match(OPENAPI, /- waived\n {16}- disputed\n {16}- written_off\n {16}description: 'v0\.18\.230/);
 });

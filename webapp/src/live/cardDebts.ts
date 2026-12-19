@@ -1,6 +1,7 @@
 import { ApiError } from "../api/httpClient.ts";
 import { trx } from "../i18n/index.ts";
 import { newKey, type LiveClient } from "./session.ts";
+import { statusTextOf, type DebtStatusWord } from "./cardMoney.ts";
 
 /**
  * v0.18.228 (contract.json#debtWallet.admin / disputed / settings; P3 step 7). The card debts as the server sends them
@@ -8,14 +9,16 @@ import { newKey, type LiveClient } from "./session.ts";
  * reason, dispute reason and the rider's shown balance; the negative balances; POST
  * /admin/payments/card-debts/{tripId}/dispute; RiderAppConfig.cardDebtRetry. An older server without the new fields
  * reads as no tries / no negative balances (never a crash); a row the page cannot read is left out.
+ * v0.18.230 (contract.json#debtWallet.erasedRider.adminView): written_off ("Written off", with writtenOffAt /
+ * writtenOffBy) is read only (no Pause / Resume); any status this admin does not know shows its raw word (row kept).
  */
 export type Money = { amountMinor: number; currency: string };
-export type DebtStatus = "open" | "next_payment" | "disputed" | "paid" | "waived";
+export type DebtStatus = "open" | "next_payment" | "disputed" | "paid" | "waived" | "written_off";
 export type TryKind = "daily" | "next_ride" | "pay_now";
 export type TryResult = "paid" | "declined" | "action_required";
 export type DebtTry = { n: number; kind: TryKind; result: TryResult; declineCode: string | null; adviceCode: string | null; last4: string | null; at: string };
 export type CardDebtRow = {
-  tripId: string; riderId: string; amount: Money; status: DebtStatus; createdAt: string;
+  tripId: string; riderId: string; amount: Money; status: DebtStatusWord; createdAt: string; writtenOffAt: string | null; writtenOffBy: string | null;
   tries: DebtTry[]; triesCount: number | null; maxTries: number | null; lastTryAt: string | null;
   stopReason: string | null; disputedReason: string | null; shownBalance: Money | null;
 };
@@ -23,7 +26,12 @@ export type NegativeBalance = { riderId: string; currency: string; realBalance: 
 export type CardDebtsView = { debts: CardDebtRow[]; negativeBalances: NegativeBalance[]; serverHasTries: boolean };
 
 /** Labels (English keys, translated with tr() where shown; i18n area c94-card-debts). */
-export const STATUS_LABEL: Record<DebtStatus, string> = { open: "Open: daily tries running", next_payment: "Waiting: next ride or Pay now", disputed: "Disputed: paused", paid: "Paid", waived: "Waived" };
+export const STATUS_LABEL: Record<DebtStatus, string> = { open: "Open: daily tries running", next_payment: "Waiting: next ride or Pay now", disputed: "Disputed: paused", paid: "Paid", waived: "Waived", written_off: "Written off" };
+/** The status cell: label (or the raw word of an unknown status) and, for written_off, the date and who. */
+export const cardDebtStatusText = (d: Pick<CardDebtRow, "status" | "writtenOffAt" | "writtenOffBy">, t: (key: string) => string, date: (iso: string) => string): string => statusTextOf(STATUS_LABEL, d, t, date);
+/** Pause (disputed) only on a debt still tried; Resume only on a disputed one. written_off and unknown statuses: read only. */
+export const canPauseDebt = (d: Pick<CardDebtRow, "status">): boolean => d.status === "open" || d.status === "next_payment";
+export const canResumeDebt = (d: Pick<CardDebtRow, "status">): boolean => d.status === "disputed";
 export const KIND_LABEL: Record<TryKind, string> = { daily: "Daily", next_ride: "Next ride", pay_now: "Pay now" };
 export const RESULT_LABEL: Record<TryResult, string> = { paid: "Paid", declined: "Declined", action_required: "Bank asks the rider" };
 const OFF_SESSION_STOPS = new Set(["authentication_required", "authentication_not_handled"]);
@@ -59,7 +67,8 @@ function tryOf(r: Record<string, unknown>): DebtTry | null {
 
 function debtOf(r: Record<string, unknown>): CardDebtRow | null {
   const amount = moneyOf(r["amount"]);
-  const status = oneOf(r["status"], ["open", "next_payment", "disputed", "paid", "waived"] as const);
+  // Any non-empty status word is kept (an unknown one is shown raw, never left out).
+  const status = str(r["status"]);
   if (!str(r["tripId"]) || !str(r["riderId"]) || !amount || !status || !str(r["createdAt"])) return null;
   const hasTries = Array.isArray(r["tries"]);
   const tries = rowsOf(r["tries"]).map(tryOf).filter((t): t is DebtTry => t !== null);
@@ -67,6 +76,7 @@ function debtOf(r: Record<string, unknown>): CardDebtRow | null {
   const shown = moneyOf(r["shownBalance"]);
   return {
     tripId: r["tripId"] as string, riderId: r["riderId"] as string, amount, status, createdAt: r["createdAt"] as string,
+    writtenOffAt: str(r["writtenOffAt"]), writtenOffBy: str(r["writtenOffBy"]),
     tries, triesCount: hasTries ? tries.length : null, maxTries: typeof max === "number" && Number.isInteger(max) ? max : null,
     lastTryAt: str(r["lastTryAt"]) ?? (tries.length > 0 ? tries[tries.length - 1]!.at : null),
     stopReason: str(r["stopReason"]), disputedReason: str(r["disputedReason"]), shownBalance: shown && shown.currency === amount.currency ? shown : null,

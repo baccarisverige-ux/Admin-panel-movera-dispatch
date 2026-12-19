@@ -50,4 +50,6 @@ export const frC94CardDebts: Record<keyof typeof enC94CardDebts, string> = {
   "Pause (disputed) on the same row stops it again.": "Mettre en pause (contestée) sur la même ligne l'arrête à nouveau.",
   "Pause or resume a card debt": "Mettre en pause ou reprendre une dette carte",
   "Show a card debt's tries": "Afficher les essais d'une dette carte",
+  "Written off": "Passée en pertes",
+  "By the system (rider erased)": "Par le système (client effacé)",
 };

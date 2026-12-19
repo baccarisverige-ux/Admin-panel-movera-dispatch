@@ -7,7 +7,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
-import { KIND_LABEL, RESULT_LABEL, STATUS_LABEL, disputeAttempt, disputeErrorText, loadCardDebts, reasonProblem, type CardDebtRow, type CardDebtsView } from "./cardDebts";
+import { KIND_LABEL, RESULT_LABEL, canPauseDebt, canResumeDebt, cardDebtStatusText, disputeAttempt, disputeErrorText, loadCardDebts, reasonProblem, type CardDebtRow, type CardDebtsView } from "./cardDebts";
 
 /**
  * v0.18.228 (contract.json#debtWallet.admin / disputed; owner D1, W1-W3 2026-12-15; P3 step 7): Payments › card money
@@ -30,7 +30,6 @@ function stopShown(code: string | null): string {
   return tr("Card stopped: {0}", [code]);
 }
 const triesShown = (d: CardDebtRow) => (d.triesCount === null || d.maxTries === null ? "—" : tr("{0} of {1}", [String(d.triesCount), String(d.maxTries)]));
-const canPause = (d: CardDebtRow) => d.status === "open" || d.status === "next_payment";
 
 export function CardDebts({ old }: { old: ReactNode }) {
   const session = useLiveSessionMaybe();
@@ -90,13 +89,13 @@ function DebtsView({ data }: { data: CardDebtsView }) {
                 <tr data-testid="card-debt">
                   <td>{tripLink(d.tripId)}</td><td>{riderLink(d.riderId)}</td><td>{liveMoney(d.amount)}</td>
                   <td className={d.shownBalance && d.shownBalance.amountMinor < 0 ? "warn" : undefined}>{d.shownBalance ? liveMoney(d.shownBalance) : "—"}</td>
-                  <td>{trx(STATUS_LABEL[d.status])}{d.disputedReason ? <> · {d.disputedReason}</> : null}</td>
+                  <td data-testid="card-debt-status">{cardDebtStatusText(d, trx, when)}{d.disputedReason ? <> · {d.disputedReason}</> : null}</td>
                   <td>{triesShown(d)}</td><td>{stopShown(d.stopReason)}</td><td>{when(d.lastTryAt)}</td><td>{when(d.createdAt)}</td>
                   <td>
                     <div className="op-inline wrap">
                       {d.tries.length > 0 ? <button type="button" data-command="admin.ui.cardDebtTries" className="dash-btn small" aria-expanded={open === d.tripId} onClick={() => setOpen(open === d.tripId ? null : d.tripId)}>{tr("Tries")}</button> : null}
-                      {canEdit && canPause(d) ? <button type="button" data-command="admin.server.cardDebtDispute" className="dash-btn small" disabled={busy} onClick={() => start(d, true)}>{tr("Pause (disputed)")}</button> : null}
-                      {canEdit && d.status === "disputed" ? <button type="button" data-command="admin.server.cardDebtDispute" className="dash-btn small" disabled={busy} onClick={() => start(d, false)}>{tr("Resume")}</button> : null}
+                      {canEdit && canPauseDebt(d) ? <button type="button" data-command="admin.server.cardDebtDispute" className="dash-btn small" disabled={busy} onClick={() => start(d, true)}>{tr("Pause (disputed)")}</button> : null}
+                      {canEdit && canResumeDebt(d) ? <button type="button" data-command="admin.server.cardDebtDispute" className="dash-btn small" disabled={busy} onClick={() => start(d, false)}>{tr("Resume")}</button> : null}
                     </div>
                   </td>
                 </tr>
