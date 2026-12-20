@@ -48,4 +48,7 @@ export const enC94CardDebts = {
   "Pause (disputed) on the same row stops it again.": "Pause (disputed) on the same row stops it again.",
   "Pause or resume a card debt": "Pause or resume a card debt",
   "Show a card debt's tries": "Show a card debt's tries",
+  "Written off": "Written off",
+  "By the system (rider erased)": "By the system (rider erased)",
+  "This debt is already closed (paid, waived or written off).": "This debt is already closed (paid, waived or written off).",
 };

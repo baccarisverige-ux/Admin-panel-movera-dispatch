@@ -71,7 +71,7 @@ test("card money page: the debts with tries, negative balances and the dispute p
   assert.ok(DEBTS_UI.includes('can("finance.edit")'));
   assert.ok(DEBTS_UI.includes("disputeAttempt(") && DEBTS_UI.includes('data-command="admin.server.cardDebtDispute"'));
   assert.ok(DEBTS_UI.includes('data-testid="card-negative-balances"') && DEBTS_UI.includes('data-testid="card-debt-tries"'));
-  for (const key of ["Negative balances", "Shown balance", "Pause (disputed)", "Resume", "Why? (3 to 500 characters)", "Open: daily tries running", "Waiting: next ride or Pay now", "Disputed: paused", "Max tries used", "The bank asks the rider", "Card stopped: {0}", "{0} of {1}", "Daily", "Next ride", "Pay now", "Bank asks the rider", "Write a reason (3 to 500 characters).", "A payment is being made right now. Try again in a moment.", "This debt is already paid or waived.", "This debt was not found (or it is in a zone you do not cover).", "Your role cannot do this.", "Debt paused.", "Debt resumed."]) {
+  for (const key of ["Negative balances", "Shown balance", "Pause (disputed)", "Resume", "Why? (3 to 500 characters)", "Open: daily tries running", "Waiting: next ride or Pay now", "Disputed: paused", "Max tries used", "The bank asks the rider", "Card stopped: {0}", "{0} of {1}", "Daily", "Next ride", "Pay now", "Bank asks the rider", "Write a reason (3 to 500 characters).", "A payment is being made right now. Try again in a moment.", "This debt is already closed (paid, waived or written off).", "This debt was not found (or it is in a zone you do not cover).", "Your role cannot do this.", "Debt paused.", "Debt resumed."]) {
     assert.ok(key in en && key in sv && key in fr, `${key} translated`);
   }
 });
