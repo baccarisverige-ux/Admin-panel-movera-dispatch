@@ -118,7 +118,10 @@ import { svC94TwoFactor } from "./sv/c94-two-factor.ts";
 import { svC95SecondApprover } from "./sv/c95-second-approver.ts";
 import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
+import { svC95PayInTheApp } from "./sv/c95-pay-in-the-app.ts";
 import { svC94CardDebts } from "./sv/c94-card-debts.ts";
+import { svC92WorkEmail } from "./sv/c92-work-email.ts";
+import { svC92PaymentDefaults } from "./sv/c92-payment-defaults.ts";
 import { svC91CardMoney } from "./sv/c91-card-money.ts";
 import { svC90PickupLock } from "./sv/c90-pickup-lock.ts";
 import { svC91AirportPickup } from "./sv/c91-airport-pickup.ts";
@@ -264,5 +267,8 @@ export const sv: Record<MessageKey, string> = {
   ...svC97DocumentNumbers,
   ...svC98MoveraFee,
   ...svC92BookMaxSix,
+  ...svC95PayInTheApp,
   ...svC94CardDebts,
+  ...svC92WorkEmail,
+  ...svC92PaymentDefaults,
 };

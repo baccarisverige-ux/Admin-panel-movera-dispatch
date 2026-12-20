@@ -502,8 +502,11 @@ export const COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY: readonly string[] = []; // 
  *
  * v0.18.213 promotions (contract.json#promotions.setting: ONE setting in each country's Standard country rules) is written
  * by Riders › Promotions only (riders/promotionForm/countrySetting.ts), kept here.
+ *
+ * v0.18.229 appPaymentMethods (contract.json#appPaymentMethods.switch, country Standard only) is written by Settings › Pay
+ * in the app only (config/AppPaymentMethodsPanel.tsx), kept here.
  */
-export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit", "mapCars", "promotions"] as const;
+export const COUNTRY_RULES_STANDARD_ONLY_KEPT = ["payoutMode", "payoutSchedule", "maxRiderDebt", "driverOwesLimit", "driverPayRequest", "accountDeletion", "smsSignInOtherCountries", "moveraCredit", "mapCars", "promotions", "appPaymentMethods"] as const;
 /** v0.18.136 stripeFees (in the contract copy since the launch re-sync to 0.18.154): Standard-only too, never in a zone's own rules. */
 export const COUNTRY_RULES_DRAFT_STANDARD_ONLY = ["riderFeeStripe"] as const;
 

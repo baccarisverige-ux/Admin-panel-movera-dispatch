@@ -203,7 +203,8 @@ export function liveTrip(
   };
 }
 
-const METHOD: Record<string, string> = { cash: "Cash", card: "Card", wallet: "Wallet", apple_pay: "Apple Pay", google_pay: "Google Pay" };
+// v0.18.229 (contract.json#appPaymentMethods.viewers.admin): the admin reads the real id of an app method.
+const METHOD: Record<string, string> = { cash: "Cash", card: "Card", wallet: "Wallet", apple_pay: "Apple Pay", google_pay: "Google Pay", klarna: "Klarna", revolut_pay: "Revolut Pay", link: "Link" };
 
 /**
  * Live build: the driver's current trip from the server's trip (places, category, fare, payment method, times).
