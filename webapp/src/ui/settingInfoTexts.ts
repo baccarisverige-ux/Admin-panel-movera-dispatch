@@ -6,6 +6,7 @@ import { DISPATCH_ZONE_INFO } from "./settingInfo/dispatchZone.ts";
 import { DISPATCH_OFFERS_INFO } from "./settingInfo/dispatchOffers.ts";
 import { MORE_INFO, MORE_INFO_2 } from "./settingInfo/more.ts";
 import { PROMOTIONS_INFO } from "./settingInfo/promotions.ts";
+import { PAY_IN_APP_INFO } from "./settingInfo/payInApp.ts";
 // v0.18.226 P1b: Settings › Invoices.
 import { INVOICE_INFO } from "./settingInfo/invoices.ts";
 
@@ -22,6 +23,7 @@ export const SETTING_INFO: SettingInfoTexts = {
   ...MORE_INFO,
   ...MORE_INFO_2,
   ...PROMOTIONS_INFO,
+  ...PAY_IN_APP_INFO,
   // v0.18.226 P1b
   ...INVOICE_INFO,
 };

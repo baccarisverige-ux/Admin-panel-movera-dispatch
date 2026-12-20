@@ -46,6 +46,7 @@ const CONFIRM_DIALOGS = [
   "riders/promotions/BadgesLookTab.tsx", // Show ride badges in the rider app on / off (job 1)
   "riders/promotions/PromotionActionDialog.tsx", // Start / Pause / End a promotion, Change budget (b4)
   "config/PromotionsCountryPanel.tsx", // Promotions on in this country on / off (b4)
+  "config/AppPaymentMethodsPanel.tsx", // v0.18.229 Pay in the app: Klarna / Revolut Pay / Link on / off (P2 K3)
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
   // v0.18.226 P1b: Save invoice settings; Edit company (seller) details; Create invoice (uses the seller's next number).
   "config/InvoiceSettingsPanel.tsx", "live/LiveFleetSellerDetails.tsx", "live/LiveTripInvoice.tsx",

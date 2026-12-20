@@ -30,11 +30,14 @@ const NOW = "2026-10-19T08:00:00Z";
 const state = () => appConfigState({ now: NOW });
 
 test("contract v0.7.2: version, X-Api-Version, payment methods, languages and ratings", () => {
-  assert.equal(contract.version, "0.18.228");
+  assert.equal(contract.version, "0.18.229");
   assert.equal(contract.headers["X-Api-Version"], "0.5");
   assert.deepEqual([...PAYMENT_METHODS], contract.paymentMethods);
   assert.ok(!contract.paymentMethods.includes("swish") && !contract.paymentMethods.includes("d17"));
-  assert.deepEqual([...ZONE_PAYMENT_METHODS], contract.zonePaymentMethods.values);
+  // v0.18.229 (appPaymentMethods): Klarna, Revolut Pay and Link are zone methods in the contract; the admin sets them in
+  // Settings › Pay in the app (config/AppPaymentMethodsPanel.tsx), not as Payment methods columns (P2 K3).
+  const app = (contract as unknown as { appPaymentMethods: { methods: string[] } }).appPaymentMethods.methods;
+  assert.deepEqual([...ZONE_PAYMENT_METHODS, ...app], contract.zonePaymentMethods.values);
   assert.deepEqual([...APP_LANGUAGES], contract.languages.values);
   assert.deepEqual([contract.ratings.min, contract.ratings.max, contract.ratings.step], [1, 5, 1], "whole stars 1-5 (Q38)");
   for (const [alias, id] of Object.entries(contract.paymentMethodAliases)) if (alias !== "note") assert.equal(zonePaymentMethodOf(alias), id);

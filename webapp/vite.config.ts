@@ -26,6 +26,8 @@ const proxyTarget = process.env.MOVERA_DEV_PROXY;
 export default defineConfig({
   plugins: [react(), entryGuard()],
   base: "/",
+  // Big contract JSON sections become object literals so unread parts are tree-shaken (budget: scripts/check-bundle.mjs).
+  json: { stringify: false },
   // Load-time job (owner 2026-11-03, audit F9): the libraries every page needs go into their own files, so the entry
   // script stays under its size budget (scripts/check-bundle.mjs) and a new admin build does not make browsers
   // download React again. Only the start-up libraries are named here; maps and drawing stay loaded on demand.
