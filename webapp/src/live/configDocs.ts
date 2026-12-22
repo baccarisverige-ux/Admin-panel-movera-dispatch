@@ -21,6 +21,7 @@ import type { ZoneDispatch } from "../dispatch/rules.ts";
 import { staleFixPart } from "../config/staleFix.ts";
 import { pickupLockOf, pickupLockOutgoing } from "../pricing/pickupLock.ts";
 import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
+import { reofferPart } from "../dispatch/reoffer.ts";
 
 export type ConfigDocName = "rider_app_config" | "driver_app_config" | "pricing" | "dispatch" | "country_rules" | "onboarding";
 export type Doc = Record<string, unknown>;
@@ -252,6 +253,8 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     // v0.18.39 §63 (owner N2): "No driver nearby" once, afterSec after the search started (live rides).
     // v0.18.39 §63: like start/limits, written only when the server document has it or the admin changed it from the default.
     ...n2Parts(zone, base),
+    // v0.18.241 (contract.json#dispatchReoffer): only once the admin changed it, or when the server document has it.
+    ...reofferPart(zone.reoffer, base),
     // v0.18.163 (contract.json#liveTraffic.setting): only once the admin set it (else the country default on the server).
     ...(zone.liveTraffic ? { liveTraffic: { ...zone.liveTraffic } } : {}),
     // v0.18.204 (contract.json#livePickupEta.setting): only once the admin set it (else off on the server).

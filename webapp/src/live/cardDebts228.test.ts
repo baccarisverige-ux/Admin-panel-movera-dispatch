@@ -5,6 +5,7 @@ import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
 import {
   CARD_DEBT_RETRY_DEFAULTS, KIND_LABEL, RESULT_LABEL, STATUS_LABEL, canPauseDebt, canResumeDebt, debtNotOpen, cardDebtRetryOf, cardDebtRetryProblem, cardDebtStatusText, cardDebtsOf, disputeAttempt, disputeErrorText, disputePath, reasonProblem, stopReasonText, triesText,
+  WRITTEN_OFF_REASON_LABEL, writtenOffByReason, writtenOffReasonText,
 } from "./cardDebts.ts";
 import { en } from "../i18n/en.ts";
 import { sv } from "../i18n/sv.ts";
@@ -177,4 +178,41 @@ test("v0.18.230 Fable F1: 409 card_debt_not_open says closed (paid, waived or wr
     assert.ok(text && (lang === "en" || text !== key), `${lang}: translated`);
     assert.ok("This debt is already paid or waived." in d, `${lang}: the old key is kept (Rule 21)`);
   }
+});
+
+/**
+ * v0.18.234 (contract.json#debtWallet.erasedRider.writtenOffSums): CardMoneyOverview.writtenOff, what Movera wrote off:
+ * one line per reason, each currency with its own amount and count (the server's, never added up here).
+ * Fails before this change: the page did not read the list.
+ */
+const SUMS = [
+  { currency: "EUR", reason: "under_minimum", count: 1, amount: { amountMinor: 35, currency: "EUR" } },
+  { currency: "SEK", reason: "erased_rider", count: 2, amount: { amountMinor: 5000, currency: "SEK" } },
+  { currency: "SEK", reason: "under_minimum", count: 3, amount: { amountMinor: 60, currency: "SEK" } },
+];
+
+test("v0.18.234 written off: one line per reason, the currencies apart; an unknown reason shows its raw word", () => {
+  const sums = cardDebtsOf({ ...NEW_SERVER, writtenOff: SUMS }).writtenOff;
+  assert.deepEqual(sums, SUMS);
+  assert.deepEqual(writtenOffByReason(sums).map((r) => [r.reason, r.sums.map((s) => [s.currency, s.count, s.amount.amountMinor])]), [["under_minimum", [["EUR", 1, 35], ["SEK", 3, 60]]], ["erased_rider", [["SEK", 2, 5000]]]]);
+  assert.deepEqual(["erased_rider", "under_minimum", "later_reason", "toString"].map((r) => writtenOffReasonText(r, dict(en))), ["Written off, rider erased", "Written off, under the smallest card charge", "later_reason", "toString"]);
+});
+
+test("v0.18.234 written off: nothing when the server sends none or an older server leaves it out; an unreadable row is left out", () => {
+  for (const body of [NEW_SERVER, { ...NEW_SERVER, writtenOff: [] }, { ...NEW_SERVER, writtenOff: "x" }, null]) {
+    assert.equal(cardDebtsOf(body).writtenOff, undefined);
+    assert.deepEqual(writtenOffByReason(cardDebtsOf(body).writtenOff), []);
+  }
+  const bad = [{ ...SUMS[0], count: 0 }, { ...SUMS[0], count: 1.5 }, { ...SUMS[0], reason: "" }, { ...SUMS[0], currency: "SEK" }, { ...SUMS[0], amount: null }, null];
+  assert.deepEqual(cardDebtsOf({ writtenOff: [...bad, SUMS[1]] }).writtenOff, [SUMS[1]]);
+});
+
+test("v0.18.234 written off: the words in en / sv / fr; the contract lists exactly these reasons", () => {
+  for (const key of [...Object.values(WRITTEN_OFF_REASON_LABEL), "{0} (debts: {1})"]) {
+    assert.equal((en as Record<string, string>)[key], key);
+    for (const d of [sv, fr]) assert.ok((d as Record<string, string>)[key] && (d as Record<string, string>)[key] !== key, key);
+  }
+  const block = OPENAPI.slice(OPENAPI.indexOf("\n        writtenOff:\n"));
+  const reasons = /reason:\n\s+type: string\n\s+enum:\n((?:\s+- \w+\n)+)/.exec(block)![1]!.match(/\w+/g);
+  assert.deepEqual(reasons, Object.keys(WRITTEN_OFF_REASON_LABEL));
 });

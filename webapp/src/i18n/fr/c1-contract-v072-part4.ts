@@ -572,7 +572,7 @@ export const frC1ContractV072Part4: Record<keyof typeof enC1ContractV072Part4, s
   "Ride check, rider: no answer yet": "Contrôle de course, passager : pas encore de réponse",
   "Ride check, driver: {0}": "Contrôle de course, chauffeur : {0}",
   "Ride check, rider: {0}": "Contrôle de course, passager : {0}",
-  "{0}: {1}": "{0} : {1}",
+  "{0}: {1}": "{0} : {1}",
   "This saves the payment methods and languages of every country and sends them to every zone. Keep this page open until it is done.": "Cela enregistre les moyens de paiement et les langues de chaque pays et les envoie à chaque zone. Gardez cette page ouverte jusqu'à la fin.",
   "Standard {0}": "Standard {0}",
   "Saved. No payment method changed.": "Enregistré. Aucun moyen de paiement n’a changé.",

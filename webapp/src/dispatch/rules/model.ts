@@ -1,3 +1,4 @@
+import type { ReofferRules } from "../reoffer.ts";
 import type { UpgradeOffer, UpgradePopup } from "../upgradeOffer.ts";
 import { market, type MarketId } from "../../markets/markets.ts";
 import { PICKUP_MOVE_RANGE } from "../offerRules.ts";
@@ -465,6 +466,8 @@ export type ZoneDispatch = {
   reaskLimit: number;
   /** Search limit (owner 2026-12-22): a live ride with no driver ends by itself after these minutes (5–120, default 15; rules/searchStop.ts). */
   searchStopAfterMin: number;
+  /** v0.18.241 (contract.json#dispatchReoffer): may a ride come back to a driver who declined it or let it run out (../reoffer.ts). */
+  reoffer: ReofferRules;
   /** v0.18.9: drivers of these zones also get offers from search step afterStep (0 = the last step). */
   neighbours: { on: boolean; zoneIds: string[]; afterStep: number };
   /**

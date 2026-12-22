@@ -19,6 +19,7 @@ import { CONFIG_DEFAULTS, headingValue } from "../config/zoneDefaults.ts";
 import { AUTO_ARRIVE_DEFAULT_METERS, LEAVE_DEFAULT_METERS, validAutoArrive } from "../dispatch/offerRules.ts";
 import { validPickupMove, validRaiseFactor, validSamePoint } from "../dispatch/offerRules.ts";
 import { oldPositionSecondsOf } from "../dispatch/oldPosition.ts";
+import { reofferOf } from "../dispatch/reoffer.ts";
 import { silentFromDoc } from "../dispatch/silent.ts";
 
 type Doc = Record<string, unknown>;
@@ -63,6 +64,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     // Search limit (owner 2026-12-22): missing or out of 5–120 = the default, as the server reads it.
     const stop = (doc as { searchStopAfterMin?: unknown }).searchStopAfterMin;
     zone.searchStopAfterMin = isSearchStop(stop) ? stop : SEARCH_STOP.default;
+    // v0.18.241 (contract.json#dispatchReoffer): missing or wrong = its start value, never what the page showed before.
+    zone.reoffer = reofferOf(doc["reoffer"]);
     // v0.18.163 (contract.json#liveTraffic.setting): set in the document, else not set (the country default).
     const traffic = liveTrafficFromDoc(doc);
     if (traffic) zone.liveTraffic = traffic;

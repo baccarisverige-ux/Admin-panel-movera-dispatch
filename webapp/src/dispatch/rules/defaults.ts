@@ -1,3 +1,4 @@
+import { REOFFER_DEFAULT } from "../reoffer.ts";
 import { searchingSheetDefault } from "../searchingSheet.ts";
 import { busyLabelDefault } from "../busyLabel.ts";
 import { cardPaymentsDefault } from "../cardPayments.ts";
@@ -87,6 +88,7 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     noDriverNearby: { ...NO_DRIVER_NEARBY.noDriverNearby },
     reaskLimit: NO_DRIVER_NEARBY.reaskLimit,
     searchStopAfterMin: SEARCH_STOP.default,
+    reoffer: structuredClone(REOFFER_DEFAULT),
     neighbours: { on: false, zoneIds: [], afterStep: 0 },
     factors: [
       { id: "eta", on: true, weight: 40 },
