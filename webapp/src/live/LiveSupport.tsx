@@ -143,6 +143,12 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   );
 }
 
+/** What an admin has typed on one ticket; it belongs to that ticket and is never shown on, or sent to, another one. */
+type Draft = { text: string; after: "pending" | "resolved" | "closed"; reason: string; note: string; assignee: string };
+const EMPTY_DRAFT: Draft = { text: "", after: "pending", reason: "", note: "", assignee: "" };
+/** Whose ticket it is: staff open tickets for riders too (openedBy admin). */
+const isRiderTicket = (item: SupportTicket) => (item.openedBy === "admin" ? Boolean(item.riderId) : item.openedBy === "rider");
+
 export function LiveSupport() {
   const { client, admin } = useLiveSession();
   const queryClient = useQueryClient();
@@ -153,12 +159,10 @@ export function LiveSupport() {
   // v0.18.202 (moveraSend): Movera tickets filter and the "New message" panel.
   const [origin, setOrigin] = useState<"" | "movera" | "person">("");
   const [composing, setComposing] = useState(false);
-  const [selected, setSelected] = useState("");
-  const [text, setText] = useState("");
-  const [after, setAfter] = useState<"pending" | "resolved" | "closed">("pending");
-  const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
-  const [assignee, setAssignee] = useState("");
+  // The open ticket stays the open one, whatever a refresh does to the list (an answer went to another person's ticket
+  // when this was "the clicked one, else the first in the list"). chosen: clicked, typed on or acted on.
+  const [opened, setOpened] = useState<{ id: string; chosen: boolean } | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
@@ -178,15 +182,30 @@ export function LiveSupport() {
     getNextPageParam: (last) => last.nextCursor,
   });
   const items = joinInboxPages(list.data?.pages ?? []);
-  const current = items.find((item) => item.ticketId === selected) ?? items[0];
-  const detail = useQuery({ queryKey: ["live", "ticket", current?.ticketId], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(current!.ticketId)}`), enabled: Boolean(current) });
-  // Admins to hand a ticket to: me and the admins already working on tickets in this list (the Team list is its own area).
+  // The first ticket opens by itself; a filter picked by the admin may open another first one while nothing was chosen.
+  const listKey = [status, assigned, origin, zoneQuery].join("|");
+  const [shownKey, setShownKey] = useState(listKey);
+  if (shownKey !== listKey) {
+    setShownKey(listKey);
+    if (opened && !opened.chosen) setOpened(null);
+  } else if (!opened && items[0]) setOpened({ id: items[0].ticketId, chosen: false });
+  const openId = opened?.id ?? "";
+  const inList = items.find((item) => item.ticketId === openId);
+  const detail = useQuery({ queryKey: ["live", "ticket", openId], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(openId)}`), enabled: Boolean(openId) });
+  const { text, after, reason, note, assignee } = drafts[openId] ?? EMPTY_DRAFT;
+  const editDraft = (id: string, part: Partial<Draft>) => {
+    setDrafts((all) => ({ ...all, [id]: { ...(all[id] ?? EMPTY_DRAFT), ...part } }));
+    setOpened((now) => (now?.id === id ? { id, chosen: true } : now));
+  };
+  // Admins to hand a ticket to: me, the country's support staff (the server's own list) and who works in this list.
   const people = new Map<string, string>();
   if (admin) people.set(admin.adminId, adminLabel(admin.firstName));
+  for (const agent of supportSettings.data?.agents ?? []) if (!people.has(agent.adminId)) people.set(agent.adminId, adminLabel(agent.name));
   for (const item of items) if (item.assignedTo) people.set(item.assignedTo.adminId, adminLabel(item.assignedTo.name));
 
-  async function run(call: () => Promise<unknown>, done: string) {
-    if (!current || busy) return;
+  async function run(ticketId: string, call: () => Promise<unknown>, done: string) {
+    if (!ticketId || busy) return;
+    setOpened((now) => (now?.id === ticketId ? { id: ticketId, chosen: true } : now));
     setBusy(true);
     setError(null);
     setNotice("");
@@ -194,7 +213,7 @@ export function LiveSupport() {
       await call();
       setNotice(done);
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
-      void queryClient.invalidateQueries({ queryKey: ["live", "ticket", current.ticketId] });
+      void queryClient.invalidateQueries({ queryKey: ["live", "ticket", ticketId] });
     } catch (failure) {
       setError(failure);
     } finally {
@@ -202,12 +221,13 @@ export function LiveSupport() {
     }
   }
   const desk = (verb: Parameters<typeof deskCall>[1], body: Record<string, unknown>, done: string) => {
-    if (!current) return;
-    const callIt = deskCall(current.ticketId, verb, body);
-    void run(() => client.post(callIt.path, callIt.body), done);
+    if (!openId) return;
+    const callIt = deskCall(openId, verb, body);
+    void run(openId, () => client.post(callIt.path, callIt.body), done);
   };
-  const reply = () => void run(async () => { await client.post(`/admin/tickets/${encodeURIComponent(current!.ticketId)}/reply`, { text: text.trim(), status: after }); setText(""); }, tr("Answer sent. It shows in their app."));
-  const ticket = detail.data ?? current;
+  // The ticket id and the text come from the same draft, so an answer can only reach the ticket it was written on.
+  const reply = (id: string, draft: Draft) => void run(id, async () => { await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: draft.text.trim(), status: draft.after }); editDraft(id, { text: "" }); }, tr("Answer sent. It shows in their app."));
+  const ticket = detail.data ?? inList;
   const solved = ticket ? ticket.status === "resolved" || ticket.status === "closed" : false;
   // Checker MED1 (owner "Never" + "Leave ticket"): another admin's claimed ticket is read-only here.
   const othersClaim = Boolean(ticket?.assignedTo && ticket.assignedTo.adminId !== admin?.adminId);
@@ -225,7 +245,7 @@ export function LiveSupport() {
       {view === "settings" ? <LiveSupportSettings country={country} /> : (
         <>
           {composing ? <MoveraComposer onSent={(done) => { setNotice(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
-          {notice && !current ? <p role="status">{notice}</p> : null}
+          {notice && !ticket ? <p role="status">{notice}</p> : null}
           <div className="op-inline wrap">
             <label className="field">{tr("Ticket origin")}
               <select aria-label={tr("Ticket origin")} value={origin} onChange={(event) => setOrigin(event.target.value as typeof origin)}>
@@ -248,17 +268,17 @@ export function LiveSupport() {
               </select>
             </label>
           </div>
-          {list.isLoading ? <p className="state-line">{tr("Loading.")}</p> : list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : items.length === 0 ? <p className="dx-calm">{tr("No tickets.")}</p> : (
+          {list.isLoading ? <p className="state-line">{tr("Loading.")}</p> : list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : items.length === 0 && !openId ? <p className="dx-calm">{tr("No tickets.")}</p> : (
             <div className="sp-grid">
-              <ul className="pm-list" aria-label={tr("Tickets")} data-testid="live-ticket-list">
+              {items.length === 0 ? <p className="dx-calm">{tr("No tickets.")}</p> : <ul className="pm-list" aria-label={tr("Tickets")} data-testid="live-ticket-list">
                 {items.map((item) => {
                   const waiting = waitingSinceText(item, when);
                   return (
-                  <li key={item.ticketId} className={item.ticketId === current?.ticketId ? "selected" : undefined}>
-                    <button type="button" className="link-action" data-command="admin.ticket.view" onClick={() => { setSelected(item.ticketId); setNotice(""); setError(null); }}>
+                  <li key={item.ticketId} className={item.ticketId === openId ? "selected" : undefined}>
+                    <button type="button" className="link-action" data-command="admin.ticket.view" onClick={() => { setOpened({ id: item.ticketId, chosen: true }); setNotice(""); setError(null); }}>
                       <b>{item.subject}</b>
                       <small>
-                        {isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)} · {item.openedBy === "rider" ? tr("Rider") : tr("Driver")} · {tr(STATUS_LABEL[item.status] as Parameters<typeof tr>[0])} · {when(item.updatedAt)}
+                        {isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)} · {isRiderTicket(item) ? tr("Rider") : tr("Driver")} · {tr(STATUS_LABEL[item.status] as Parameters<typeof tr>[0])} · {when(item.updatedAt)}
                         {item.assignedTo ? <> · {adminLabel(item.assignedTo.name)}</> : null}
                         {item.late?.reply || item.late?.solve || item.late?.followUp ? <> · <b className="danger-text">{tr("Late")}</b></> : null}
                         {waiting ? <> · <span data-testid="live-ticket-waiting">{waiting}</span></> : null}
@@ -269,13 +289,14 @@ export function LiveSupport() {
                   );
                 })}
                 {list.hasNextPage ? <li className="pm-list-more" data-testid="live-ticket-more"><LoadMore hasMore={Boolean(list.hasNextPage)} loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} /></li> : null}
-              </ul>
-              {current && ticket ? (
+              </ul>}
+              {ticket ? (
                 <article className="panel" data-testid="live-ticket">
                   <h3>{ticket.subject}</h3>
+                  {!inList && !list.isLoading ? <p className="op-help" data-testid="live-ticket-gone">{tr("This ticket is no longer in this list.")}</p> : null}
                   {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} />{followUpText(ticket, when) ? <><br /><b className={ticket.late?.followUp ? "danger-text" : undefined} data-testid="ticket-follow-up">{followUpText(ticket, when)}</b></> : null}<br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
                   <p className="op-help">
-                    {categoryLabel(ticket.category)} · {ticket.openedBy === "rider" && ticket.riderId ? <Link to={`/riders/${ticket.riderId}`}>{tr("Rider")} {ticket.riderId}</Link> : ticket.driverId ? <Link to={`/drivers/${ticket.driverId}`}>{tr("Driver")} {ticket.driverId}</Link> : null}
+                    {categoryLabel(ticket.category)} · {isRiderTicket(ticket) && ticket.riderId ? <Link to={`/riders/${ticket.riderId}`}>{tr("Rider")} {ticket.riderId}</Link> : ticket.driverId ? <Link to={`/drivers/${ticket.driverId}`}>{tr("Driver")} {ticket.driverId}</Link> : null}
                     {ticket.tripId ? <> · <Link to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
                   </p>
                   <p className="op-help" data-testid="live-ticket-desk">
@@ -302,7 +323,7 @@ export function LiveSupport() {
                     {othersClaim && admin?.role === "super" && !solved ? <button type="button" className="secondary-btn" data-command="admin.support.claim" disabled={busy} onClick={() => desk("claim", {}, tr("You took over this ticket. It is written in the audit log."))}>{tr("Take over")}</button> : null}
                     {ticket.assignedTo?.adminId === admin?.adminId && !solved ? <button type="button" className="secondary-btn" data-command="admin.support.claim" disabled={othersClaim || busy} onClick={() => desk("leave", {}, tr("You left the ticket. It waits for any admin again."))}>{tr("Leave ticket")}</button> : null}
                     <label className="field">{tr("Hand to")}
-                      <select aria-label={tr("Hand to")} value={assignee} onChange={(event) => setAssignee(event.target.value)}>
+                      <select aria-label={tr("Hand to")} value={assignee} onChange={(event) => editDraft(openId, { assignee: event.target.value })}>
                         <option value="">{tr("Choose")}</option>
                         {[...people].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                         <option value="-">{tr("Nobody")}</option>
@@ -317,14 +338,14 @@ export function LiveSupport() {
                     </label>
                     {!solved ? <button type="button" className="secondary-btn" data-command="admin.ticket.waiting" disabled={othersClaim || busy} onClick={() => desk("waiting", { waiting: ticket.status !== "pending" }, ticket.status === "pending" ? tr("Back in the queue.") : tr("Waiting for their answer."))}>{ticket.status === "pending" ? tr("They answered") : tr("Waiting for them")}</button> : null}
                   </div>
-                  <label className="field">{tr("Reason (assign, reopen, safety case)")}<input aria-label={tr("Reason")} value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
+                  <label className="field">{tr("Reason (assign, reopen, safety case)")}<input aria-label={tr("Reason")} value={reason} maxLength={500} onChange={(event) => editDraft(openId, { reason: event.target.value })} /></label>
                   <div className="op-inline wrap">
                     {!solved ? (
                       <>
-                        <label className="field">{tr("Private note (not sent to the app)")}<input aria-label={tr("Private note")} value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} /></label>
+                        <label className="field">{tr("Private note (not sent to the app)")}<input aria-label={tr("Private note")} value={note} maxLength={2000} onChange={(event) => editDraft(openId, { note: event.target.value })} /></label>
                         <button type="button" className="primary-btn" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Mark solved")}</button>
                         {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
-                        <button type="button" className="secondary-btn" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(async () => { await client.post(call.path, call.body); setText(""); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
+                        <button type="button" className="secondary-btn" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(openId, async () => { await client.post(call.path, call.body); editDraft(openId, { text: "" }); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
                       </>
                     ) : (
                       showReopen(ticket) ? <button type="button" className="secondary-btn" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button> : null
@@ -337,21 +358,21 @@ export function LiveSupport() {
                     <div className="sp-reply">
                       {readyReplies.length ? (
                         <label className="field">{tr("Ready reply")}
-                          <select aria-label={tr("Ready reply")} value="" onChange={(event) => { const picked = readyReplies.find((r) => r.id === event.target.value); if (picked) setText(picked.text); }}>
+                          <select aria-label={tr("Ready reply")} value="" onChange={(event) => { const picked = readyReplies.find((r) => r.id === event.target.value); if (picked) editDraft(openId, { text: picked.text }); }}>
                             <option value="">{tr("Choose")}</option>
                             {readyReplies.map((r) => <option key={r.id} value={r.id}>{r.lang} · {r.title}</option>)}
                           </select>
                         </label>
                       ) : null}
-                      <label className="field">{tr("Answer")}<textarea aria-label={tr("Answer")} value={text} maxLength={5000} onChange={(event) => setText(event.target.value)} /></label>
+                      <label className="field">{tr("Answer")}<textarea aria-label={tr("Answer")} value={text} maxLength={5000} onChange={(event) => editDraft(openId, { text: event.target.value })} /></label>
                       <label className="field">{tr("Then")}
-                        <select aria-label={tr("Ticket status after the answer")} value={after} onChange={(event) => setAfter(event.target.value as typeof after)}>
+                        <select aria-label={tr("Ticket status after the answer")} value={after} onChange={(event) => editDraft(openId, { after: event.target.value as Draft["after"] })}>
                           <option value="pending">{tr("Waiting for them")}</option>
                           <option value="resolved">{tr("Solved")}</option>
                           <option value="closed">{tr("Closed")}</option>
                         </select>
                       </label>
-                      <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={othersClaim || busy || !text.trim()} onClick={reply}>{tr("Send answer")}</button>
+                      <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={othersClaim || busy || !text.trim()} onClick={() => reply(openId, { text, after, reason, note, assignee })}>{tr("Send answer")}</button>
                     </div>
                   )}
                 </article>
