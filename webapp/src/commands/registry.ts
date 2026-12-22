@@ -286,6 +286,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.ticket.view", label: "Support view", reason: false, permission: "support.reply" },
   { id: "admin.ticket.topic", label: "Change a ticket topic", reason: false, permission: "support.reply" },
   { id: "admin.ticket.waiting", label: "Mark a ticket waiting for the customer", reason: false, permission: "support.reply" },
+  { id: "admin.ticket.finish", label: "Finish a support chat", reason: false, permission: "support.reply" },
   { id: "admin.ticket.solve", label: "Solve a ticket", reason: false, permission: "support.reply" },
   { id: "admin.ticket.reopen", label: "Reopen a ticket", reason: true, permission: "support.reply" },
   { id: "admin.ticket.case", label: "Open an incident from a ticket", reason: true, permission: "support.reply" },

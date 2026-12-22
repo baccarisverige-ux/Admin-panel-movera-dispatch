@@ -20,11 +20,11 @@ export function myChats(items: readonly SupportTicket[], adminId: string | undef
 export const NO_ZONE_REFRESH_MS = 30_000;
 export const refreshEvery = (chats: readonly SupportTicket[]): number | false => (chats.some((c) => !c.zoneId) ? NO_ZONE_REFRESH_MS : false);
 
-/** The person's messages after support's last answer that I have not seen; seen = the last message I had on screen. */
+/** The person's messages after support's last answer (an automatic message is no answer) that I have not seen; seen = the last message I had on screen. */
 export function unreadCount(messages: readonly TicketMessage[] | undefined, seen: string | undefined): number {
   const all = messages ?? [];
-  const from = Math.max(all.map((m) => m.from).lastIndexOf("support"), seen ? all.findIndex((m) => m.messageId === seen) : -1);
-  return all.length - 1 - from;
+  const from = Math.max(all.map((m) => m.from === "support" && !m.auto).lastIndexOf(true), seen ? all.findIndex((m) => m.messageId === seen) : -1);
+  return all.slice(from + 1).filter((m) => m.from !== "support").length;
 }
 
 /** The page of the person who wrote (or was written to). */

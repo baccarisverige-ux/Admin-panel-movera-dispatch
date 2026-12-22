@@ -4,6 +4,7 @@
  * through.
  */
 import type { Role } from "../auth/permissions.ts";
+import type { AutoMessage } from "../support/autoMessages/model";
 
 export type AdminScope = { zones: "all" | string[]; countries?: string[]; fleetPartnerId?: string };
 
@@ -412,14 +413,20 @@ export type NearbyDriver = { driverId: string; firstName: string; onlineStatus: 
 export type AdminRating = { tripId: string; from: "rider" | "driver"; stars: number; tags: string[]; comment?: string; at: string; riderId: string; riderName?: string; /** v0.18.205 */ guestName?: string; driverId?: string; driverName?: string; zoneId: string; hidden: boolean; hiddenBy?: string; hiddenAt?: string; hideReason?: string };
 
 /** GET /admin/tickets (SupportTicket, contract v0.9.0). */
-export type TicketMessage = { messageId: string; from: "rider" | "driver" | "support"; text: string; at: string; adminName?: string };
+export type TicketMessage = { messageId: string; from: "rider" | "driver" | "support"; text: string; at: string; adminName?: string;
+  /** v0.18.231 (contract.json#supportDesk.autoMessages.message): an automatic message (never an answer); no adminName except support_took. */
+  auto?: "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished" };
 export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "rider" | "driver" | "admin"; riderId?: string; driverId?: string; category: string; subject: string; status: "open" | "pending" | "resolved" | "closed"; priority?: string; createdAt: string; updatedAt: string; zoneId?: string; lastMessageAt?: string; messages?: TicketMessage[];
   /** v0.18.15 support desk (contract.json#supportDesk.adminView). */
-  assignedTo?: { adminId: string; name?: string }; solvedBy?: string; solvedAt?: string; incidentId?: string; feedback?: { text: string; at: string }; firstReplyAt?: string; firstReplyDueAt?: string; solveDueAt?: string; late?: { reply: boolean; solve: boolean; followUp?: boolean }; /** v0.18.188 (contract.json#deletionFollowUp.deadline): account_deletion tickets only. */ followUpDueAt?: string;
+  assignedTo?: { adminId: string; name?: string }; solvedBy?: string; solvedAt?: string; incidentId?: string; feedback?: { /** v0.18.231: 1-5; absent = only a comment. */ stars?: number; text: string; at: string }; firstReplyAt?: string; firstReplyDueAt?: string; solveDueAt?: string; late?: { reply: boolean; solve: boolean; followUp?: boolean }; /** v0.18.188 (contract.json#deletionFollowUp.deadline): account_deletion tickets only. */ followUpDueAt?: string;
   /** v0.18.112 BQ-A04 (contract.json#supportDesk.inboxOrder.waitingSince): open + the first rider / driver message with no support answer after it. */
   waitingSince?: string;
   /** v0.18.202 (contract.json#driverNoticeGroups.moveraSend): movera = a message from Movera to a driver; unreadForAdmin = the person wrote last. */
-  origin?: "person" | "movera"; unreadForAdmin?: boolean };
+  origin?: "person" | "movera"; unreadForAdmin?: boolean;
+  /** v0.18.231 (contract.json#supportDesk.adminState): the person's first name only; blocked = a paused or banned rider. */
+  person?: { firstName?: string; blocked?: boolean };
+  /** v0.18.231: somebody worked on it and left, or it became free by itself, and nobody has taken it since. */
+  notFinished?: boolean; leftAt?: string; leftReason?: "left" | "auto" | "staff_off"; leftBy?: { adminId: string; name?: string }; takenAt?: string; workedBefore?: string[] };
 /** v0.18.15 GET|PUT /admin/support/settings (contract.json#supportDesk.settings). */
 export type SupportTopicSetting = { code: string; on: boolean; firstReplyMin: number; solveHours: number; assignTo?: string | undefined };
 /** v0.18.15 (owner "Yes"): a ready reply in one language. */
@@ -428,7 +435,9 @@ export type SupportSettings = { country: "SE" | "FR" | "TN"; rev?: number;
   /** Read only (checker LOW): the admins a topic may send its tickets to. */
   agents?: { adminId: string; name: string }[]; replies?: ReadyReply[]; topics: SupportTopicSetting[]; updatedAt?: string; updatedBy?: string;
   /** v0.18.188 (owner "Yes, 30 days alert"): days before an open account_deletion ticket raises deletion_follow_up (1-365, default 30). */
-  deletionFollowUpDays?: number };
+  deletionFollowUpDays?: number;
+  /** v0.18.231 (contract.json#supportDesk.autoMessages, #supportDesk.autoFree); absent from an older server. */
+  autoMessages?: AutoMessage[]; autoFreeMinutes?: number };
 
 /** GET /admin/risk/signals (RiskPerson, contract v0.9.0). */
 export type RiskSignal = { value: number; count: number; total?: number };

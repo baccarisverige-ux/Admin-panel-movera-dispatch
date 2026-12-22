@@ -42,6 +42,7 @@ export const frC2ServerAlerts = {
   "Enough drivers again {0}": "Assez de chauffeurs à nouveau {0}",
   "Back online {0}": "De nouveau en ligne {0}",
   "New document approved {0}": "Nouveau document validé {0}",
+  "Answered in Support {0}": "Répondu dans le Support {0}",
   "Taken or answered in Support {0}": "Pris ou répondu dans Support {0}",
   "The rule no longer holds {0}": "La règle n’est plus remplie {0}",
   "Solved by itself {0}": "Résolu tout seul {0}",
