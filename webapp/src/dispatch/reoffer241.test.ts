@@ -234,3 +234,15 @@ test("each row has its 'i' text, and the older-server text and the hints are in 
   assert.match(SETTING_INFO["dispatch.offer.reofferWait"]!.range, /1 to 600/);
   for (const dictionary of [sv, fr] as Record<string, string>[]) assert.ok(dictionary[REOFFER_SERVER_OLD] && dictionary[REOFFER_SERVER_OLD] !== REOFFER_SERVER_OLD);
 });
+
+// ANSWERS-B 17:53 (from H): the wait's box shows its "s" after the number in Swedish too, as in French and English;
+// and the note "Ask one driver at most: … Change it in …." has no space before its full stop (.dx-note is a flex box
+// with a gap: the text goes in one span, like the Ride check note).
+test("the wait shows 's' in sv like fr and en; the note at ComebackCard has no gap before its full stop", () => {
+  // "s" is also the plural ending ("rider{1}"), empty in Swedish on purpose: it stays. The box's unit is not that word.
+  assert.equal((sv as Record<string, string>)["s"], "");
+  const fields = readFileSync(new URL("./fields.tsx", import.meta.url), "utf8");
+  assert.ok(fields.includes('unit={unit === "s" ? "s" : trx(unit)}'), "a seconds box shows s in every language");
+  const card = readFileSync(new URL("./ComebackCard.tsx", import.meta.url), "utf8");
+  assert.ok(card.includes('<p className="dx-note"><span>{trn("Ask one driver at most: {0}. Change it in {1}.",'), "the note's text is one span");
+});

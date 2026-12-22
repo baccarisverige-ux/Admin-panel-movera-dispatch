@@ -51,7 +51,7 @@ export function Num({ label, value, unit, onChange, min = 0, max, step = 1, disa
   return (
     <span className="dx-num" style={{ "--u": (unit ?? "").length } as CSSProperties}>
       {before ? <small>{trx(before)}</small> : null}
-      <NumberField label={label} value={value} unit={trx(unit)} min={min} max={max} step={step} disabled={disabled} invalid={invalid} onChange={onChange} info={info} />
+      <NumberField label={label} value={value} unit={unit === "s" ? "s" : trx(unit)} min={min} max={max} step={step} disabled={disabled} invalid={invalid} onChange={onChange} info={info} />
     </span>
   );
 }

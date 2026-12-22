@@ -39,7 +39,7 @@ export function ComebackCard({ zone, onChange, disabled, zoneId }: { zone: ZoneD
       </Row>
       {reofferWarnings(zone).map((id) => <p key={id} className="dx-note warn" role="status">{warning[id]}</p>)}
       <p className="dx-note">{tr('How they combine: "Ask one driver at most" is the hard limit and always wins. A "No" above stops it after the first time. "Other drivers first" and the wait must BOTH be met before it comes back.')}</p>
-      <p className="dx-note">{trn("Ask one driver at most: {0}. Change it in {1}.", zone.reaskLimit, <Link to={`/dispatch?tab=best&zone=${zoneId}&card=Pickup+limits`}>{tr("Dispatch › Best driver")}</Link>)}</p>
+      <p className="dx-note"><span>{trn("Ask one driver at most: {0}. Change it in {1}.", zone.reaskLimit, <Link to={`/dispatch?tab=best&zone=${zoneId}&card=Pickup+limits`}>{tr("Dispatch › Best driver")}</Link>)}</span></p>
     </Card>
   );
 }
