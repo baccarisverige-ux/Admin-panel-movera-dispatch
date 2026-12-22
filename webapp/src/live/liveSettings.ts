@@ -18,7 +18,7 @@ import { SMS_OTHER_HOME, smsOtherOf, smsSignInOf } from "../config/smsSignIn.ts"
 import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
 import { normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
-import { catalogChanges, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
+import { catalogChanges, explainCleaningFee, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
 import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
 import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
@@ -64,9 +64,10 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
-import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
+import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
+import { REOFFER_DEFAULT, REOFFER_SERVER_OLD, REOFFER_SINCE, reofferOf, sameReoffer, type ReofferRules } from "../dispatch/reoffer.ts";
 import { readDispatchTools, sendToolCalls, toolCalls, toolRefusal, toolsOf, type DispatchTools } from "./dispatchTools.ts";
 
 /** Every zone of the admin's markets and each country's Standard. */
@@ -270,7 +271,10 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const row = rev === null ? null : historyIndex.get(rev);
     if (!row) throw new Error("That revision is not on the server.");
     // A Standard's row (standard-<CC>) is restored by its country (live 2026-11-16, server commit fad59d5).
-    await http.post("/admin/config/pricing/restore", { ...scopeOf(row.zoneId), version: row.version, expectedVersion: row.liveVersion });
+    // B10: a revision with a cleaning fee above the maximum is refused; the panel says so in its own words.
+    const restoredFee = pricingSlice().history.find((item) => item.rev === rev)?.books[row.zoneId]?.fees.cleaningFee;
+    const liveFee = zoneBook(pricingSlice(), row.zoneId).fees.cleaningFee;
+    await http.post("/admin/config/pricing/restore", { ...scopeOf(row.zoneId), version: row.version, expectedVersion: row.liveVersion }).catch((error: unknown) => { throw explainCleaningFee(error, row.zoneId, restoredFee, liveFee); });
     drafts.delete(key("pricing", row.zoneId));
     await readPricing(pricingSlice());
     return "Restored.";
@@ -614,7 +618,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
       const lock = zoneBook(store, id).fees.pickupLock;
       const merged = current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built;
-      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys);
+      // B10: a cleaning fee above the maximum is refused (400 invalid_document); the panel says so in its own words.
+      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys)
+        .catch((error: unknown) => { throw explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee); });
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
       drafts.delete(key("pricing", id));
@@ -659,6 +665,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
    */
   async function saveTools(book: DispatchBook, done: string): Promise<string | SettingsAnswer> {
     const calls = toolCalls(lastTools, toolsOf(book));
+    // Job 34: a preset holds a dispatch document's parts, so the same rule as for a zone.
+    await requireReofferServer(calls.map((call) => ({ before: REOFFER_DEFAULT, after: reofferOf((call.body as { values?: Doc } | undefined)?.values?.["reoffer"]) })));
     let applied: DispatchTools | null;
     try {
       applied = await sendToolCalls(toolsHttp, calls, lastTools);
@@ -689,8 +697,12 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const chosen = (scope ?? "").split(",").filter((id) => settingsScopes().includes(id));
     const zoneIds = Object.keys(book.draft).filter((id) => settingsScopes().includes(id) && (!chosen.length || chosen.includes(id)));
     if (!zoneIds.length) throw new Error("Nothing to save. Change a rule first.");
+    // Every zone is read before the first is written: a refused change writes nothing (job 34).
+    const stored = new Map<string, Awaited<ReturnType<typeof draft>>>();
+    for (const id of zoneIds) stored.set(id, await draft("dispatch", id, true));
+    await requireReofferServer(zoneIds.map((id) => ({ before: reofferOf(stored.get(id)?.document["reoffer"]), after: draftRules(book, id).reoffer })));
     for (const id of zoneIds) {
-      const current = await draft("dispatch", id, true);
+      const current = stored.get(id) ?? null;
       const built = dispatchDocumentOf(draftRules(book, id), id, current?.document ?? null);
       // U1 (safe config saves): start from the stored document, like publishDispatch; only what the panel changed is written.
       // The "before" falls back to the zone default (never the edited rules), so an edit of a key the stored document lacks is sent.
@@ -725,6 +737,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // v0.18.233 (job 32): asked only when the change needs it, and before anything is written.
     const priorBook = normalizeDispatchBook(prior);
     if (zoneIds.some((id) => needsRideCheckServer(liveRules(priorBook, id).rideCheck, liveRules(book, id).rideCheck))) await requireRideCheckServer();
+    await requireReofferServer(zoneIds.map((id) => ({ before: liveRules(priorBook, id).reoffer, after: liveRules(book, id).reoffer })));
     await requireLongRide(zoneIds.map((id) => ({ id, before: liveRules(priorBook, id).longRide, after: liveRules(book, id).longRide })));
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same
@@ -1028,6 +1041,12 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (!contractAtLeast(await http.serverContract?.(), RIDE_CHECK_SINCE)) throw new Error(tr(RIDE_CHECK_SERVER_OLD));
   }
 
+  /** Job 34 (contract v0.18.241, contract.json#dispatchReoffer): the same for "Coming back to a driver". No change = nothing is asked. */
+  async function requireReofferServer(changes: readonly { before: ReofferRules; after: ReofferRules }[]): Promise<void> {
+    if (changes.every((change) => sameReoffer(change.before, change.after))) return;
+    if (!contractAtLeast(await http.serverContract?.(), REOFFER_SINCE)) throw new Error(tr(REOFFER_SERVER_OLD));
+  }
+
   /**
    * Job 21 (contract v0.18.236, contract.json#longRide): stops a changed long ride before anything is written. Only a
    * Super admin, only a server that keeps it, never On in a country's Standard, and On only with the country's VAT rule
@@ -1035,12 +1054,36 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
    */
   async function requireLongRide(changes: readonly { id: string; before: unknown; after: unknown }[]): Promise<void> {
     const changed = changes.filter((change) => !sameLongRide(change.before, change.after));
+    longRideWriting = changed;
     if (!changed.length) return;
     if (http.adminRole?.() !== "super") throw new Error(tr(LONG_RIDE_SUPER_ONLY));
     if (!contractAtLeast(await http.serverContract?.(), LONG_RIDE_SINCE)) throw new Error(tr(LONG_RIDE_SERVER_OLD));
     for (const change of changed.filter((item) => turnsLongRideOn(item.before, item.after))) {
       if (countryOfStandard(change.id)) throw new Error(tr(LONG_RIDE_STANDARD_ON));
       if (!(await readVatRuleReady(http, marketOfZone(change.id)?.id ?? ""))) throw new Error(tr(LONG_RIDE_NO_VAT));
+    }
+  }
+
+  /** B14 (row L-LONG-RIDE-ENGLISH): the long ride changes the running command writes, for a late refusal. */
+  let longRideWriting: readonly { id: string; before: unknown; after: unknown }[] = [];
+  /** Runs a command that may write the long ride; a late refusal of it is said with the page's own words. */
+  async function writingLongRide(run: () => Promise<string>): Promise<string> {
+    longRideWriting = [];
+    try {
+      return await run();
+    } catch (error) {
+      const changes = longRideWriting;
+      longRideWriting = [];
+      if (!(error instanceof ApiError) || !changes.length) throw error;
+      const noVat = new Set<string>();
+      if (error.status === 400 && error.reason === "invalid_document") {
+        for (const change of changes.filter((item) => longRideOf(item.after).mode === "on")) {
+          const ready = await readVatRuleReady(http, marketOfZone(change.id)?.id ?? "").catch(() => true);
+          if (!ready) noVat.add(change.id);
+        }
+      }
+      const words = longRideRefusal(error, changes, noVat);
+      throw words ? new Error(tr(words), { cause: error }) : error;
     }
   }
 
@@ -1206,7 +1249,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (action === "admin.pricing.startSurge" || action === "admin.pricing.stopSurge" || action === "admin.pricing.stopAllSurges") return sendSurges(normalizeStore(input.value));
     if (action === "admin.pricing.restore") return restore(Number(/(\d+)$/.exec(input.targetId)?.[1] ?? NaN));
     if (action === "admin.pricing.undo") return undoLast();
-    if (action === "admin.dispatch.publish") return publishDispatch(normalizeDispatchBook(input.value));
+    if (action === "admin.dispatch.publish") return writingLongRide(() => publishDispatch(normalizeDispatchBook(input.value)));
     if (action === "admin.dispatch.saveDraft") return saveDispatchDraft(normalizeDispatchBook(input.value), input.scope);
     if (action === "admin.dispatch.undo") return undoDispatch(input.targetId);
     // v0.18.6 (G4-F2..F4, F6): the dispatch tools are the server's.
@@ -1228,7 +1271,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (action === "admin.pricing.saveCountry") return saveCountries(input.value as CountrySettingsBook, (input.scope ?? "").split(",").filter((id) => settingsScopes().includes(id)));
     if (action === "admin.config.copyAppToZones") return copyAppToZones(input.targetId);
     if (action === "admin.config.publishAppDraft") return publishAppDraft(input.targetId);
-    if (action === "admin.config.useStandard") return backToStandard(input.targetId, ((input.value as { docs?: string[] } | undefined)?.docs ?? ["pricing"]) as ConfigDocName[]);
+    if (action === "admin.config.useStandard") return writingLongRide(() => backToStandard(input.targetId, ((input.value as { docs?: string[] } | undefined)?.docs ?? ["pricing"]) as ConfigDocName[]));
     return null;
   }
 }

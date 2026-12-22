@@ -5,4 +5,5 @@ export const enC100RideCheck = {
   "The trip takes much longer than the time shown at booking. A traffic jam can start it too.": "The trip takes much longer than the time shown at booking. A traffic jam can start it too.",
   "longer than expected": "longer than expected",
   "Ride check: the server must be updated before you can save more than 5 000 m or change these switches. Nothing was saved.": "Ride check: the server must be updated before you can save more than 5 000 m or change these switches. Nothing was saved.",
+  "When Ride check is off for the zone, the crash question is off too.": "When Ride check is off for the zone, the crash question is off too.",
 } as const;

@@ -288,3 +288,93 @@ test("the result: only measured, or the rider's answer; an unknown answer is no 
   assert.equal(longRideResult({ mode: "measure" }), "Only measured");
   assert.equal(longRideResult({ mode: "on", state: "something_new" }), null);
 });
+
+// B10b (row L-LONG-RIDE-CARD-REFUSED): a server without the long ride refuses Measure only and On. While the server's
+// contract (GET /healthz) is older than 0.18.236 the card locks both, with one sentence; Off stays.
+test("B10b: Measure only and On are locked while the server has no long ride; Off stays", async () => {
+  const { longRideModeLocked, longRideServerReady, LONG_RIDE_SERVER_LOCKED } = await import("./longRide.ts");
+  assert.equal(longRideServerReady("0.18.235"), false);
+  assert.equal(longRideServerReady(null), false, "a server that does not say is not trusted (like the publish check)");
+  assert.equal(longRideServerReady("0.18.236"), true);
+  const old = { noServer: true, noVat: false };
+  assert.equal(longRideModeLocked("off", "measure", old), false, "Off is never locked");
+  assert.equal(longRideModeLocked("measure", "off", old), true);
+  assert.equal(longRideModeLocked("on", "off", old), true);
+  assert.equal(longRideModeLocked("measure", "measure", old), false, "the stored choice stays shown");
+  const ready = { noServer: false, noVat: true };
+  assert.equal(longRideModeLocked("measure", "off", ready), false);
+  assert.equal(longRideModeLocked("on", "off", ready), true, "On still needs the VAT rule");
+  assert.equal(longRideModeLocked("on", "off", { noServer: false, noVat: false }), false);
+  assert.equal(LONG_RIDE_SERVER_LOCKED, "Measure only and On are locked: this server does not keep long rides yet.");
+  assert.equal(sv[LONG_RIDE_SERVER_LOCKED], "Mät bara och På är låsta: den här servern sparar inte långa resor ännu.");
+  assert.equal(fr[LONG_RIDE_SERVER_LOCKED], "Mesurer seulement et Activé sont verrouillés : ce serveur ne gère pas encore les courses longues.");
+  const card = readFileSync(new URL("./LongRideCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /readServerContract\(session!\.client\.baseUrl\)/, "the card asks the server what it keeps");
+  assert.match(card, /disabled: longRideModeLocked\(id, shown\.mode, \{ noServer, noVat \}\)/);
+  assert.match(card, /data-testid="long-ride-server"/);
+});
+
+// B10b follow-up (ANSWERS-B 21:05): the support server says 0.18.245 on /healthz and has no long ride. Both signals lock:
+// a number below 0.18.236 OR the list /admin/long-rides answering 404.
+test("B10b: a server whose long-ride list answers 404 has no long ride; other answers do not lock", async () => {
+  const { longRideListThere } = await import("./longRideLive.ts");
+  const paths: string[] = [];
+  const answering = (status: number | null) => ({ json: async <T,>(path: string): Promise<T> => { paths.push(path); if (status === null) return { items: [], total: 0, nextCursor: null } as T; throw Object.assign(new Error("no"), { status }); } });
+  assert.equal(await longRideListThere(answering(null)), true);
+  assert.equal(await longRideListThere(answering(404)), false);
+  assert.equal(await longRideListThere(answering(403)), true, "a role without trips.read: not a sign of an old server");
+  assert.equal(await longRideListThere(answering(0)), true, "no connection: the publish check still decides");
+  assert.deepEqual(paths[0], "/admin/long-rides?limit=1");
+  const card = readFileSync(new URL("./LongRideCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /longRideListThere\(session!\.client\)/);
+  assert.match(card, /const noServer = Boolean\(session\) && \(\(server\.isSuccess && !longRideServerReady\(server\.data\)\) \|\| list\.data === false\);/);
+});
+
+// B14 (row L-LONG-RIDE-ENGLISH): two admins at once. The page's own checks pass, then the server refuses the long ride
+// setting: the panel says it in sv/fr/en with the words it already has (contract.json#longRide.adminTexts).
+async function lateRefusal(refusal: { status: number; code: string; reason: string }, patch: Partial<LongRide>, language: "en" | "sv" | "fr", vatGone = false) {
+  const { ApiError } = await import("../api/httpClient.ts");
+  const { errorText } = await import("../live/format.ts");
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  const lineRules: Doc = { delay: { rule: "no_vat" } };
+  const server = keepingServer("0.18.245", {}, "super", lineRules);
+  let invoiceReads = 0;
+  const json = server.http.json;
+  server.http.json = async <T,>(path: string) => {
+    // The other admin takes the VAT rule away right after this page checked it.
+    if (path.startsWith("/admin/invoice-settings/") && vatGone && ++invoiceReads > 1) delete lineRules["delay"];
+    return json<T>(path);
+  };
+  server.http.put = async () => { throw new ApiError(refusal.status, "Server English sentence.", { code: refusal.code as never, reason: refusal.reason, serverMessage: true }); };
+  setLanguage(language);
+  try {
+    const out = await answering(true, () => save(server, patch));
+    assert.equal(out.out.status, "rejected");
+    return errorText((out.out as PromiseRejectedResult).reason);
+  } finally {
+    setLanguage("en");
+  }
+}
+
+test("B14: a late refusal of On because the VAT rule was taken away meanwhile: the existing words, in sv/fr/en", async () => {
+  const vat = { status: 400, code: "invalid_request", reason: "invalid_document" };
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "en", true), en["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "sv", true), sv["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "fr", true), fr["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+});
+
+test("B14: a late super_admin_only (the role changed meanwhile): the existing words, in sv/fr/en", async () => {
+  const role = { status: 403, code: "forbidden", reason: "super_admin_only" };
+  for (const language of ["en", "sv", "fr"] as const) {
+    const dictionary = { en, sv, fr }[language] as Record<string, string>;
+    assert.equal(await lateRefusal(role, { mode: "measure" }, language), dictionary["Long ride: only a Super admin can change these settings. Nothing was saved."]);
+  }
+});
+
+test("B14: a refusal with no known cause keeps today's text (the panel's sentence and the server's own)", async () => {
+  const other = { status: 400, code: "invalid_request", reason: "invalid_document" };
+  assert.equal(await lateRefusal(other, { mode: "measure" }, "en"), "Server English sentence.");
+  assert.equal(await lateRefusal(other, { mode: "on" }, "en"), "Server English sentence.", "VAT rule still there: not that cause");
+});

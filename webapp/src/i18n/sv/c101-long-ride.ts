@@ -64,4 +64,5 @@ export const svC101LongRide = {
   "Long ride: percent counts only above (min)": "Lång resa: procent räknas bara över (min)",
   "Long ride: highest raise (%)": "Lång resa: högsta höjning (%)",
   "Long ride: reminder after (min)": "Lång resa: påminnelse efter (min)",
+  "Measure only and On are locked: this server does not keep long rides yet.": "Mät bara och På är låsta: den här servern sparar inte långa resor ännu.",
 } as const;

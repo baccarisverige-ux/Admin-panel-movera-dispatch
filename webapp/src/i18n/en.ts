@@ -122,6 +122,7 @@ import { enC95PayInTheApp } from "./en/c95-pay-in-the-app.ts";
 import { enC94CardDebts } from "./en/c94-card-debts.ts";
 import { enC92WorkEmail } from "./en/c92-work-email.ts";
 import { enC92PaymentDefaults } from "./en/c92-payment-defaults.ts";
+import { enC103ServerWords } from "./en/c103-server-words.ts";
 import { enC91CardMoney } from "./en/c91-card-money.ts";
 import { enC90PickupLock } from "./en/c90-pickup-lock.ts";
 import { enC91AirportPickup } from "./en/c91-airport-pickup.ts";
@@ -136,6 +137,7 @@ import { enC100IdentityCheck } from "./en/c100-identity-check.ts";
 import { enC98MoveraFee } from "./en/c98-movera-fee.ts";
 import { enC100RideCheck } from "./en/c100-ride-check.ts";
 import { enC101LongRide } from "./en/c101-long-ride.ts";
+import { enC102Reoffer } from "./en/c102-reoffer.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -278,6 +280,8 @@ export const en = {
   ...enC100RideCheck,
   ...enC100IdentityCheck,
   ...enC101LongRide,
+  ...enC102Reoffer,
+  ...enC103ServerWords,
 } as const;
 
 export type MessageKey = keyof typeof en;

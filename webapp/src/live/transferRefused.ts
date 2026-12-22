@@ -10,6 +10,7 @@
  */
 import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
+import { cardAlertWords } from "./cardAlertWords.ts";
 import { errorText } from "./format.ts";
 
 export const PAID_REASON_MIN = 5;
@@ -71,10 +72,10 @@ export function markPaidErrorText(error: unknown): string {
   return errorText(error);
 }
 
-/** A transfer_refused alert reads clearly and names the payout; every other alert keeps the server's title. */
+/** A transfer_refused alert names the payout; the other known keys have their words; an unknown key keeps the server's title. */
 export function cardAlertTitle(alert: { alertKey: string; title: string }): string {
   const refused = transferRefusedOf(alert.alertKey);
-  if (!refused) return alert.title;
+  if (!refused) return cardAlertWords(alert.alertKey) ?? alert.title;
   return refused.tripId
     ? tr("Stripe refused the release of a held share: payout {0}, trip {1}", [refused.payoutId, refused.tripId])
     : tr("Stripe refused the transfer to the driver: payout {0}", [refused.payoutId]);

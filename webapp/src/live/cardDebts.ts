@@ -12,6 +12,8 @@ import { statusTextOf, type DebtStatusWord } from "./cardMoney.ts";
  * reads as no tries / no negative balances (never a crash); a row the page cannot read is left out.
  * v0.18.230 (contract.json#debtWallet.erasedRider.adminView): written_off ("Written off", with writtenOffAt /
  * writtenOffBy) is read only (no Pause / Resume); any status this admin does not know shows its raw word (row kept).
+ * v0.18.234 (erasedRider.writtenOffSums): writtenOff, how many debts Movera wrote off and how much, per currency and
+ * reason; absent when the server sends none.
  */
 export type Money = { amountMinor: number; currency: string };
 export type DebtStatus = "open" | "next_payment" | "disputed" | "paid" | "waived" | "written_off";
@@ -24,7 +26,8 @@ export type CardDebtRow = {
   stopReason: string | null; disputedReason: string | null; shownBalance: Money | null;
 };
 export type NegativeBalance = { riderId: string; currency: string; realBalance: Money; cardDebt: Money; disputed: Money; shownBalance: Money; oldestAt: string };
-export type CardDebtsView = { debts: CardDebtRow[]; negativeBalances: NegativeBalance[]; serverHasTries: boolean };
+export type WrittenOffSum = { currency: string; reason: string; count: number; amount: Money };
+export type CardDebtsView = { debts: CardDebtRow[]; negativeBalances: NegativeBalance[]; writtenOff?: WrittenOffSum[]; serverHasTries: boolean };
 
 /** Labels (English keys, translated with tr() where shown; i18n area c94-card-debts). */
 export const STATUS_LABEL: Record<DebtStatus, string> = { open: "Open: daily tries running", next_payment: "Waiting: next ride or Pay now", disputed: "Disputed: paused", paid: "Paid", waived: "Waived", written_off: "Written off" };
@@ -35,6 +38,13 @@ export const canPauseDebt = (d: Pick<CardDebtRow, "status">): boolean => d.statu
 export const canResumeDebt = (d: Pick<CardDebtRow, "status">): boolean => d.status === "disputed";
 export const KIND_LABEL: Record<TryKind, string> = { daily: "Daily", next_ride: "Next ride", pay_now: "Pay now" };
 export const RESULT_LABEL: Record<TryResult, string> = { paid: "Paid", declined: "Declined", action_required: "Bank asks the rider" };
+export const WRITTEN_OFF_REASON_LABEL: Readonly<Record<string, string>> = { erased_rider: "Written off, rider erased", under_minimum: "Written off, under the smallest card charge" };
+/** The reason in words; one this admin does not know shows its raw word. */
+export const writtenOffReasonText = (reason: string, t: (key: string) => string): string => (Object.hasOwn(WRITTEN_OFF_REASON_LABEL, reason) ? t(WRITTEN_OFF_REASON_LABEL[reason]!) : reason);
+/** One line per reason; its currencies stay apart (never added up). */
+export function writtenOffByReason(sums: readonly WrittenOffSum[] = []): { reason: string; sums: WrittenOffSum[] }[] {
+  return [...new Set(sums.map((s) => s.reason))].map((reason) => ({ reason, sums: sums.filter((s) => s.reason === reason) }));
+}
 const OFF_SESSION_STOPS = new Set(["authentication_required", "authentication_not_handled"]);
 
 /** debtWallet.hardStop / dailyRetry: why the daily tries stopped, in words. */
@@ -93,11 +103,21 @@ function negativeOf(r: Record<string, unknown>): NegativeBalance | null {
   return { riderId: r["riderId"] as string, currency, realBalance: realBalance!, cardDebt: cardDebt!, disputed: disputed!, shownBalance: shownBalance!, oldestAt: r["oldestAt"] as string };
 }
 
+function writtenOffOf(r: Record<string, unknown>): WrittenOffSum | null {
+  const currency = str(r["currency"]);
+  const reason = str(r["reason"]);
+  const amount = moneyOf(r["amount"]);
+  const count = r["count"];
+  if (!currency || !reason || !amount || amount.currency !== currency || typeof count !== "number" || !Number.isInteger(count) || count < 1) return null;
+  return { currency, reason, count, amount };
+}
+
 /** The card debts part of GET /admin/payments/card (the raw body; cardMoney.ts keeps its own older view). */
 export function cardDebtsOf(body: unknown): CardDebtsView {
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const debts = rowsOf(b["debts"]).map(debtOf).filter((d): d is CardDebtRow => d !== null);
-  return { debts, negativeBalances: rowsOf(b["negativeBalances"]).map(negativeOf).filter((n): n is NegativeBalance => n !== null), serverHasTries: debts.some((d) => d.triesCount !== null) };
+  const writtenOff = rowsOf(b["writtenOff"]).map(writtenOffOf).filter((w): w is WrittenOffSum => w !== null);
+  return { debts, negativeBalances: rowsOf(b["negativeBalances"]).map(negativeOf).filter((n): n is NegativeBalance => n !== null), ...(writtenOff.length > 0 ? { writtenOff } : {}), serverHasTries: debts.some((d) => d.triesCount !== null) };
 }
 
 export const CARD_DEBTS_PATH = "/admin/payments/card";

@@ -189,7 +189,7 @@ console.log("zone pricing ok");
   assert(!validateZoneBook(paris, store.categories).some((problem) => problem.path === "fees.cleaningFee"), "150 € is allowed");
   // A higher fee saved earlier is shown as it is, with the maximum in words; it is never lowered by itself.
   paris.fees.cleaningFee = 190;
-  assert(validateZoneBook(paris, store.categories).some((problem) => problem.path === "fees.cleaningFee" && problem.message === "Fees can be at most 150 €."), "190 € is refused");
+  assert(validateZoneBook(paris, store.categories).some((problem) => problem.path === "fees.cleaningFee" && problem.message === "Cleaning or damage fee can be at most 150 €."), "190 € is refused");
   assert(paris.fees.cleaningFee === 190, "the saved fee is not changed");
   // Already published at 190 €: it may stay and never blocks another change; any other fee above 150 € is refused.
   const highStore = { ...store, zones: { ...store.zones, "FR-PC": paris } };

@@ -89,3 +89,10 @@ assert(login.includes("<label>"), "login fields have labels");
 assert(/inputMode="numeric" autoComplete="one-time-code" value=\{code\}/.test(login), "OTP field offers one-time-code autofill (WCAG 3.3.8)");
 
 console.log("acceptance ok");
+
+// B18 (ANSWERS-B 17:45): "Delete role" gets the red text of a delete: white button, red text, the existing look of
+// zones.css (.dash-btn.danger-ghost), nothing else.
+const teamParts = readFileSync(new URL("./platform/TeamParts.tsx", import.meta.url), "utf8");
+const zonesCss = readFileSync(new URL("./styles/zones.css", import.meta.url), "utf8");
+assert(/<CommandButton command="admin\.team\.roleRemove"[^>]*className="dash-btn small danger-ghost"/.test(teamParts), "Delete role has the look of a delete (danger-ghost)");
+assert(/\.dash-btn\.danger-ghost \{ background: #fff; color: var\(--status-critical\);/.test(zonesCss), "danger-ghost is red text on a white button");

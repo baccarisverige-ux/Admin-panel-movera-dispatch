@@ -222,7 +222,7 @@ test("v0.18.230 Fable F2: a debt status without a label is marked raw (shown wit
   assert.ok(view.includes("line.rawText ? line.text : trx(line.text)"), "the card box renders a raw text without trx()");
 });
 
-/** v0.18.234 (adminView): system:under_minimum had no label, so the row showed the raw word. */
+/** v0.18.234 (adminView): system:under_minimum had no label, so the row showed the raw word. Same words as the written-off line. */
 test("v0.18.234 Card money: a debt under the smallest card charge says so in the status, en / sv / fr", () => {
   const small = { status: "written_off", writtenOffAt: "2026-12-22T03:00:00Z", writtenOffBy: "system:under_minimum" };
   assert.equal(debtStatusText(small, dict(en), day), "Written off · 2026-12-22 · By the system (under the smallest card charge)");

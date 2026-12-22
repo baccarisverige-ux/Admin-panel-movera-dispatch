@@ -71,3 +71,33 @@ test("an older server without the fields: said so, never filled in by the panel"
   const older = Object.fromEntries(Object.entries(stored()).filter(([key]) => !key.startsWith("auto")));
   await assert.rejects(server(older).adapter.load("SE"), /does not have automatic messages yet/);
 });
+
+// B11 (row L-AUTO-MESSAGES-OWN-SAVE): the admin's own save of the support settings (topics, replies, follow-up days;
+// the PUT without autoMessages keeps the stored list) must not make the same admin's unsaved automatic messages a
+// conflict. A save by anybody else in between still is.
+test("B11: after my own support settings save, my automatic messages still save, on the new rev", async () => {
+  const { noteOwnSettingsSave } = await import("./drafts.ts");
+  const { adapter, puts } = server({ ...stored(), country: "FR", rev: 6 });
+  noteOwnSettingsSave("FR", 4, 5);
+  noteOwnSettingsSave("FR", 5, 6);
+  const saved = await adapter.save(saveBody("FR", 4, { messages: [...DEFAULT_MESSAGES], autoFreeMinutes: null }, false));
+  assert.equal(puts.length, 1);
+  assert.equal(puts[0]!.expectedRev, 6, "sent on the version my own saves made");
+  assert.equal(saved.rev, 5);
+});
+
+test("B11: a save by another admin in between is still 'Somebody else saved first', also after my own", async () => {
+  const { noteOwnSettingsSave } = await import("./drafts.ts");
+  const other = server({ ...stored(), country: "TN", rev: 7 });
+  noteOwnSettingsSave("TN", 4, 5); // mine; 5 → 6 and 6 → 7 were somebody else's
+  await assert.rejects(other.adapter.save(saveBody("TN", 4, { messages: [...DEFAULT_MESSAGES], autoFreeMinutes: null }, false)), AutoMessagesConflict);
+  assert.equal(other.puts.length, 0);
+  noteOwnSettingsSave("TN", 6, 7); // a later own save does not hide the other admin's 5 → 6
+  await assert.rejects(other.adapter.save(saveBody("TN", 4, { messages: [...DEFAULT_MESSAGES], autoFreeMinutes: null }, false)), AutoMessagesConflict);
+  assert.equal(other.puts.length, 0);
+});
+
+test("B11: the support settings page tells the automatic messages about its own saves", () => {
+  const page = readFileSync(new URL("../../live/LiveSupport.tsx", import.meta.url), "utf8");
+  assert.match(page, /noteOwnSettingsSave\(c, saved\.data\?\.rev \?\? 1, done\.rev\)/);
+});

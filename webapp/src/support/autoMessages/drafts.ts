@@ -37,3 +37,22 @@ export function subscribeDrafts(listener: () => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
+
+/**
+ * B11 (row L-AUTO-MESSAGES-OWN-SAVE): the versions this page's own Support settings saves made, per country (the rev it
+ * was saved on → the rev the server answered). That PUT has no autoMessages, so the stored list stays as it was.
+ */
+const ownSaves = new Map<string, number>();
+export function noteOwnSettingsSave(country: string, fromRev: number, toRev: number | undefined): void {
+  if (typeof toRev === "number" && toRev > fromRev) ownSaves.set(`${country}/${fromRev}`, toRev);
+}
+/** Every version from `fromRev` up to `toRev` was made by this page's own Support settings saves (none by anybody else). */
+export function onlyOwnSavesBetween(country: string, fromRev: number, toRev: number): boolean {
+  let rev = fromRev;
+  while (rev < toRev) {
+    const next = ownSaves.get(`${country}/${rev}`);
+    if (next === undefined) return false;
+    rev = next;
+  }
+  return rev === toRev;
+}

@@ -97,4 +97,5 @@ export const frC96Invoices: Record<keyof typeof enC96Invoices, string> = {
   "Create a ride invoice": "Créer la facture d’une course",
   "Download a ride invoice": "Télécharger la facture d’une course",
   "Download a credit note": "Télécharger un avoir",
+  "The card is not charged yet. Try again in a few minutes.": "La carte n'est pas encore débitée. Réessayez dans quelques minutes.",
 };

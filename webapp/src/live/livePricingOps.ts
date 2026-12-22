@@ -10,7 +10,8 @@
  * Pure over a ConfigHttp, so node --test covers them.
  */
 import type { CategoryDef, ManualSurge, PricingStore, Revision, ZoneLive } from "../pricing/zonePricing.ts";
-import { zoneBook } from "../pricing/zonePricing.ts";
+import { currencyOf, feeMax, feeMaxText, zoneBook } from "../pricing/zonePricing.ts";
+import { ApiError } from "../api/httpClient.ts";
 import { isStandardZone, zoneById } from "../markets/markets.ts";
 import { bookOfPricing, scopeOf, type ConfigHttp, type Doc } from "./configDocs.ts";
 
@@ -154,4 +155,23 @@ export function surgeChanges(before: PricingStore, after: PricingStore): Array<{
     if (JSON.stringify(was) !== JSON.stringify(now)) out.push({ zoneId, manual: now });
   }
   return out;
+}
+
+/**
+ * B10 (contract.json pricing cleaningFeeMax): the server refuses a new or changed cleaning fee above the maximum with
+ * 400 invalid_document and an English sentence. When the fee sent is above it and is not the fee already live, the
+ * panel says it in its own words (the words of B5). Anything else: null, the usual text stays.
+ */
+export function cleaningFeeRefusal(error: unknown, zoneId: string, fee?: number, liveFee?: number): string | null {
+  if (!(error instanceof ApiError) || error.status !== 400 || error.reason !== "invalid_document") return null;
+  if (typeof fee !== "number" || fee === liveFee) return null;
+  const currency = currencyOf(zoneId);
+  return fee > feeMax("cleaningFee", currency) ? feeMaxText("cleaningFee", currency) : null;
+}
+
+/** The same refusal, with the panel's words in place of the server's (the error is passed on otherwise). */
+export function explainCleaningFee(error: unknown, zoneId: string, fee?: number, liveFee?: number): unknown {
+  const text = cleaningFeeRefusal(error, zoneId, fee, liveFee);
+  if (!text || !(error instanceof ApiError)) return error;
+  return new ApiError(error.status, text, { code: error.code, reason: error.reason ?? undefined, details: [...error.details], requestId: error.requestId ?? undefined, retryable: false });
 }

@@ -291,6 +291,7 @@ export const svA2BC: Record<keyof typeof enA2BC, string> = {
   "Claim ticket": "Ta ärendet",
   "Clashing rides leave the list": "Krockande resor försvinner från listan",
   "Cleaning or damage fee": "Avgift för städning eller skada",
+  "{0} can be at most {1}.": "{0} får vara högst {1}.",
   "Clear": "Rensa",
   "Clear drawing": "Rensa ritningen",
   "Clear filters": "Rensa filter",

@@ -62,7 +62,7 @@ export function RolesView({ editable, by, onNotice }: { editable: boolean; by: s
         {draft ? (
           <div className="actions">
             <CommandButton command="admin.team.role" confirmTarget={false} className="dash-btn small" sliceKey={TEAM_OPS_KEY} value={result?.ops} expectedSliceRev={ops.draftRev} targetId={draft.id} disabled={!editable || Boolean(result?.error) || slice.loading} onDone={() => { onNotice(tr("Role {0} saved.", [draft.name.trim()])); setDraft(null); }}>{tr("Save role")}</CommandButton>
-            {ops.customRoles.some((item) => item.id === draft.id) ? <CommandButton command="admin.team.roleRemove" confirmTarget={false} className="dash-btn small ghost danger-text" sliceKey={TEAM_OPS_KEY} value={removeRole(ops, draft.id)} expectedSliceRev={ops.draftRev} targetId={draft.id} disabled={!editable} onDone={() => { onNotice(tr("Role {0} deleted.", [draft.name])); setDraft(null); }}>{tr("Delete role")}</CommandButton> : null}
+            {ops.customRoles.some((item) => item.id === draft.id) ? <CommandButton command="admin.team.roleRemove" confirmTarget={false} className="dash-btn small danger-ghost" sliceKey={TEAM_OPS_KEY} value={removeRole(ops, draft.id)} expectedSliceRev={ops.draftRev} targetId={draft.id} disabled={!editable} onDone={() => { onNotice(tr("Role {0} deleted.", [draft.name])); setDraft(null); }}>{tr("Delete role")}</CommandButton> : null}
             <button data-command="admin.team.view" type="button" className="dash-btn small ghost" onClick={() => setDraft(null)}>{tr("Close")}</button>
           </div>
         ) : null}

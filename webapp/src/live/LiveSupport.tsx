@@ -19,6 +19,7 @@ import { answerSent, editAnswerDraft, useAnswerDraft, type AnswerDraft } from ".
 import { MoveraComposer } from "./MoveraComposer";
 import { closeCall, showReopen, ticketTags } from "./moveraMessages";
 import { FOLLOW_UP_DAYS_DEFAULT, followUpText, isDeletionTicket, openSinceText } from "./deletedAccounts";
+import { noteOwnSettingsSave } from "../support/autoMessages/drafts";
 
 /**
  * Live builds only (contract v0.9.0 §16; v0.18.15 §37 support desk, owner 2026-11-02 decisions/other-support-promos.md
@@ -79,7 +80,9 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
     try {
       const { country: c, topics, replies, deletionFollowUpDays } = current;
       // Checker LOW: the revision read; someone else's newer save gives a clear error to reload.
-      await client.put(`/admin/support/settings`, { country: c, expectedRev: saved.data?.rev ?? 1, topics, replies: replies ?? [], ...(deletionFollowUpDays !== undefined ? { deletionFollowUpDays } : {}) });
+      const done = await client.put<SupportSettings>(`/admin/support/settings`, { country: c, expectedRev: saved.data?.rev ?? 1, topics, replies: replies ?? [], ...(deletionFollowUpDays !== undefined ? { deletionFollowUpDays } : {}) });
+      // B11 (row L-AUTO-MESSAGES-OWN-SAVE): this save keeps the stored automatic messages; their unsaved changes stay savable.
+      noteOwnSettingsSave(c, saved.data?.rev ?? 1, done.rev);
       setDraft(null);
       setNotice(tr("Support settings saved."));
       void queryClient.invalidateQueries({ queryKey: ["live", "supportSettings", country] });

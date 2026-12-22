@@ -7,7 +7,7 @@ import { tr, trx } from "../i18n";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean };
 const LANGS = [["sv", "Svenska"], ["fr", "Français"], ["en", "English"]] as const;
-const NAMES: Record<SearchingCard["id"], string> = { safety: "Your safety", payment: "Pay in the car", places: "Save your places", game: "Movera Park" };
+const NAMES: Record<SearchingCard["id"], string> = { safety: "Your safety", payment: "Pay in the car", places: "Save your places", game: "Movera Race" };
 
 /** An image field: upload (compressed in the browser) or an https link; Remove = the app's built-in picture. */
 function ImageField({ value, label, disabled, onChange }: { value: string | null; label: string; disabled: boolean; onChange: (next: string | null) => void }) {
@@ -39,7 +39,7 @@ export function SearchingSheetCard({ zone, onChange, disabled }: Props) {
       <Row info="dispatch.searchingSheet.autoAdvanceSeconds" label={tr("Auto-advance (s)")} help={tr("0 = off, or 3 to 60 s. The cards change by themselves for one round, then stop on the first card.")}>
         <Num label={tr("Auto-advance (s)")} value={sheet.autoAdvanceSeconds} unit="s" min={0} max={60} disabled={disabled} onChange={(s) => { const v = Math.min(60, Math.max(0, Math.round(s))); save({ ...sheet, autoAdvanceSeconds: v > 0 && v < 3 ? 3 : v }); }} />
       </Row>
-      <Row info="dispatch.searchingSheet.gameOn" label={tr("Movera Park game")} help={tr("Off: the game card is not shown.")} on={sheet.gameOn} disabled={disabled} onToggle={(gameOn) => save({ ...sheet, gameOn })} />
+      <Row info="dispatch.searchingSheet.gameOn" label={tr("Movera Race game")} help={tr("Off: the game card is not shown.")} on={sheet.gameOn} disabled={disabled} onToggle={(gameOn) => save({ ...sheet, gameOn })} />
       <Row info="dispatch.searchingSheet.popupImage" label={tr("Popup image")} help={tr("The picture behind the faster pickup popup. Remove = the built-in clock picture.")}>
         <ImageField value={sheet.popupImage} label={tr("Popup image")} disabled={disabled} onChange={(popupImage) => save({ ...sheet, popupImage })} />
       </Row>
