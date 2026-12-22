@@ -22,6 +22,6 @@ export function leftFleetOf(reason: string | undefined): string | null {
 export function releaseWarnings(reason: string): string[] {
   return leftFleetOf(reason) === null ? [] : [
     tr("Releasing sends ALL waiting money to the driver, also the part earned in the fleet."),
-    tr('To pay the fleet instead: pay it outside Movera and close the payout with "Mark as paid" and a reason.'),
+    tr('To pay the fleet instead: first press "Create payout" for this driver, so that the money not yet in a payout becomes one (it also takes what the driver earned after leaving). Pay the fleet outside Movera. Close those payouts with "Mark as paid" and a reason. Then release the pause for the rest.'),
   ];
 }

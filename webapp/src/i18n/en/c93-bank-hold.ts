@@ -24,7 +24,7 @@ export const enC93BankHold = {
   "Stripe payouts: still manual; the usual schedule is being set back.": "Stripe payouts: still manual; the usual schedule is being set back.",
   "No longer in fleet {0}, with money earned there": "No longer in fleet {0}, with money earned there",
   "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.": "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.",
-  "To pay the fleet instead: pay it outside Movera and close the payout with \"Mark as paid\" and a reason.": "To pay the fleet instead: pay it outside Movera and close the payout with \"Mark as paid\" and a reason.",
+  "To pay the fleet instead: first press \"Create payout\" for this driver, so that the money not yet in a payout becomes one (it also takes what the driver earned after leaving). Pay the fleet outside Movera. Close those payouts with \"Mark as paid\" and a reason. Then release the pause for the rest.": "To pay the fleet instead: first press \"Create payout\" for this driver, so that the money not yet in a payout becomes one (it also takes what the driver earned after leaving). Pay the fleet outside Movera. Close those payouts with \"Mark as paid\" and a reason. Then release the pause for the rest.",
   "This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.": "This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.",
   "Write how the fleet was paid to mark it paid.": "Write how the fleet was paid to mark it paid.",
 } as const;

@@ -67,8 +67,11 @@ export function postPayoutPaid(client: { post: (path: string, body: unknown) => 
 }
 
 /** The Mark as paid refusals in the admin's language (reason_required here says what to write). */
+/** The server's own word that the money is a fleet's (400 reason_required, details ["company"]): also for a driver this page did not read. */
+export const isFleetMoney = (error: unknown): boolean => needsPaidReason(error) && Boolean((error as ApiError).details?.includes("company"));
+
 export function markPaidErrorText(error: unknown, fleetMoney = false): string {
-  if (needsPaidReason(error) && fleetMoney) return tr("Write how the fleet was paid to mark it paid.");
+  if (needsPaidReason(error) && (fleetMoney || isFleetMoney(error))) return tr("Write how the fleet was paid to mark it paid.");
   if (needsPaidReason(error)) return tr("Stripe refused this payout's transfer. Write how it was paid to mark it paid.");
   return errorText(error);
 }
