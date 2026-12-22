@@ -150,6 +150,7 @@ export const svB8DriverMoneySupplyDemand: Record<keyof typeof enB8DriverMoneySup
   "The driver asked to join": "Föraren bad om att gå med",
   "The owner invited": "Ägaren bjöd in",
   "not signed up yet": "inte registrerad ännu",
+  "Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.": "Stängd för den här föraren: föraren gick med i en annan flotta efter den här inbjudan. Skicka en ny inbjudan.",
   "Accept is possible once that number has signed up.": "Det går att acceptera när numret har registrerat sig.",
   "Cancel invitation": "Avbryt inbjudan",
   "Accept invitation": "Acceptera inbjudan",

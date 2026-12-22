@@ -148,6 +148,7 @@ export const enB8DriverMoneySupplyDemand = {
   "The driver asked to join": "The driver asked to join",
   "The owner invited": "The owner invited",
   "not signed up yet": "not signed up yet",
+  "Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.": "Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.",
   "Accept is possible once that number has signed up.": "Accept is possible once that number has signed up.",
   "Cancel invitation": "Cancel invitation",
   "Accept invitation": "Accept invitation",

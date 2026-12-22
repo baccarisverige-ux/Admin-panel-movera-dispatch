@@ -63,3 +63,34 @@ test("fleet invitation accept: 409 joined_other_fleet_since has its own text in 
     setLanguage("en");
   }
 });
+
+/**
+ * L-INVITE-GONE-HINT (words: Rules plan/following-a-plan/words-same-ride-and-closed-invitation-fable-3.md part 2, first
+ * line): an invitation closed because the driver joined another fleet (cannotAccept joined_other_fleet_since, admins only)
+ * says so instead of "not signed up yet". Without the field the list stays as before.
+ */
+test("fleet invitation: cannotAccept joined_other_fleet_since has its own line in en / sv / fr, and only then", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { en } = await import("../i18n/en.ts");
+  const line = "Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.";
+  assert.equal((en as Record<string, string>)[line], line);
+  assert.equal((sv as Record<string, string>)[line], "Stängd för den här föraren: föraren gick med i en annan flotta efter den här inbjudan. Skicka en ny inbjudan.");
+  assert.equal((fr as Record<string, string>)[line], "Fermée pour ce chauffeur : il a rejoint une autre flotte après cette invitation. Envoyez une nouvelle invitation.");
+  const panel = readFileSync(new URL("./LiveFleetPanel.tsx", import.meta.url), "utf8");
+  const who = panel.slice(panel.indexOf("function InvitationWho"), panel.indexOf("\n}\n", panel.indexOf("function InvitationWho")));
+  assert.match(who, /closedForDriver\(invitation\)/);
+  assert.match(who, new RegExp(`tr\\("${line.replace(/[.:]/g, "\\$&")}"\\)`));
+  assert.match(who, /tr\("not signed up yet"\)/, "without the field the old line stays");
+  const types = readFileSync(new URL("./types.ts", import.meta.url), "utf8");
+  assert.match(types, /cannotAccept\?: string;/);
+});
+
+/** L-INVITE-GONE-HINT (Rules ANSWERS-B 14:00 "YES"): on such an invitation the Accept hint does not show; without the field nothing changes. */
+test("fleet invitation: the Accept hint is hidden only when cannotAccept is joined_other_fleet_since", async () => {
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(new URL("./LiveFleetPanel.tsx", import.meta.url), "utf8");
+  const hint = 'tr("Accept is possible once that number has signed up.")';
+  assert.match(panel, /const closedForDriver = \(invitation: FleetInvitation\) => invitation\.cannotAccept === "joined_other_fleet_since";/);
+  assert.ok(panel.includes(`title={invitation.driverId || closedForDriver(invitation) ? undefined : ${hint}}`), "title hidden");
+  assert.ok(panel.includes(`{invitation.driverId || closedForDriver(invitation) ? null : <span className="live-muted">{${hint}}</span>}`), "line hidden");
+});
