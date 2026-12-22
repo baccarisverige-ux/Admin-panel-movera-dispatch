@@ -61,9 +61,9 @@ export function EmergencyNumbersEditor({ rows, canEdit, onStandard, onChange, so
         <small>{tr("When a driver presses SOS during a trip, each of their emergency contacts gets one SMS with their position. Off: no SMS; the call and the Movera alert stay. Sent only once an SMS company is connected.")}</small>
       </div>
       <label className="mini-switch big">
-        <input type="checkbox" aria-label={tr("SMS to the driver's emergency contacts on SOS")} data-testid="sos-contacts-sms" checked={sosSms} disabled={!editable} onChange={(event) => onSosSms(event.target.checked)} /><SettingInfo id="tips.sosContactsSms" label={tr("SMS to the driver's emergency contacts on SOS")} />
+        <input type="checkbox" aria-label={tr("SMS to the driver's emergency contacts on SOS")} data-testid="sos-contacts-sms" checked={sosSms} disabled={!editable} onChange={(event) => onSosSms(event.target.checked)} />
         <span aria-hidden="true"><i /></span>
-        {sosSms ? tr("On") : tr("Off")}
+        {sosSms ? tr("On") : tr("Off")}<SettingInfo id="tips.sosContactsSms" label={tr("SMS to the driver's emergency contacts on SOS")} />
       </label>
     </div>
   );
