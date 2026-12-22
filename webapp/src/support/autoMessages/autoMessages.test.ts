@@ -122,5 +122,5 @@ test("unsaved changes: kept per admin and country; a finished save drops only wh
 test("the standard texts (three of them on) are never a fallback in the panel: only the stand-in and tests read them", () => {
   const dir = new URL("./", import.meta.url);
   const readers = readdirSync(dir).filter((name) => /from "\.\/(defaults|standIn)(\.ts)?"/.test(readFileSync(new URL(name, dir), "utf8")));
-  assert.deepEqual(readers.sort(), ["autoMessages.test.ts", "standIn.ts"]);
+  assert.deepEqual(readers.sort(), ["autoMessages.test.ts", "liveAdapter.test.ts", "standIn.ts"]);
 });

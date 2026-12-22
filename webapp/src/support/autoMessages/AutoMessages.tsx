@@ -28,7 +28,9 @@ export function AutoMessages(props: Props) {
 
 function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Props) {
   const queryClient = useQueryClient();
-  const queryKey = ["support", "autoMessages", country];
+  // Under the key of the other support settings: a save there reads this again too, so its new rev is known here.
+  const settingsKey = ["live", "supportSettings", country];
+  const queryKey = [...settingsKey, "autoMessages"];
   const loaded = useQuery({ queryKey, queryFn: () => adapter.load(country) });
   const key = draftKey(adminId, country);
   const draft = useSyncExternalStore(subscribeDrafts, () => draftOf(key));
@@ -76,6 +78,7 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
       const next = await adapter.save(saveBody(country, draft.rev, draft, isSuper));
       queryClient.setQueryData(queryKey, next);
       draftSaved(key, draft, next.rev);
+      void queryClient.invalidateQueries({ queryKey: settingsKey });
       setTried(false);
       setNotice(say("saved"));
     } catch (failure) {

@@ -47,6 +47,7 @@ const EN = {
   badFree: "Write a whole number, from 10 minutes to 24 hours: {message}",
   noName: "{placeholder} only works when support takes the chat or finishes it. Remove it from: {message}",
   full: "No more than {n} messages.",
+  notYet: "The server does not have automatic messages yet.",
   conflict: "Somebody else saved first. Your changes are still here. Copy what you need, then press Undo changes to see theirs.",
 } as const;
 export type TextKey = keyof typeof EN;
@@ -93,6 +94,7 @@ const SV: Record<TextKey, string> = {
   badFree: "Skriv ett heltal, från 10 minuter till 24 timmar: {message}",
   noName: "{placeholder} fungerar bara när supporten tar chatten eller avslutar den. Ta bort det från: {message}",
   full: "Högst {n} meddelanden.",
+  notYet: "Servern har inte automatiska meddelanden än.",
   conflict: "Någon annan sparade först. Dina ändringar finns kvar här. Kopiera det du behöver och tryck sedan på Ångra ändringar för att se deras.",
 };
 
@@ -138,6 +140,7 @@ const FR: Record<TextKey, string> = {
   badFree: "Écrivez un nombre entier, de 10 minutes à 24 heures : {message}",
   noName: "{placeholder} fonctionne seulement quand le support prend le chat ou le termine. Retirez-le de : {message}",
   full: "{n} messages au maximum.",
+  notYet: "Le serveur n'a pas encore les messages automatiques.",
   conflict: "Quelqu'un d'autre a enregistré avant vous. Vos modifications sont toujours ici. Copiez ce qu'il vous faut, puis appuyez sur Annuler les modifications pour voir les siennes.",
 };
 export const PAGE_TEXTS: Record<MessageLang, Record<TextKey, string>> = { en: EN, sv: SV, fr: FR };

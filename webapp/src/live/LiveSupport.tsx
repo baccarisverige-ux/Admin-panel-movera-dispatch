@@ -9,6 +9,7 @@ import type { Page, ReadyReply, SupportSettings, SupportTicket } from "./types";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { deskCall, settingsIssue } from "./supportDesk";
+import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, joinInboxPages, waitingSinceText } from "./supportInbox";
 import { MoveraComposer } from "./MoveraComposer";
@@ -242,7 +243,7 @@ export function LiveSupport() {
           {view === "tickets" ? <button type="button" className={composing ? "primary-btn" : "secondary-btn"} data-command="admin.ticket.view" data-testid="movera-new" aria-pressed={composing} onClick={() => setComposing(!composing)}>{tr("New message")}</button> : null}
         </div>
       </header>
-      {view === "settings" ? <LiveSupportSettings country={country} /> : (
+      {view === "settings" ? <><LiveAutoMessages country={country} /><LiveSupportSettings country={country} /></> : (
         <>
           {composing ? <MoveraComposer onSent={(done) => { setNotice(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
           {notice && !ticket ? <p role="status">{notice}</p> : null}

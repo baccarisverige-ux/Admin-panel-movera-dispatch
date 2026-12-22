@@ -4,6 +4,7 @@
  * through.
  */
 import type { Role } from "../auth/permissions.ts";
+import type { AutoMessage } from "../support/autoMessages/model";
 
 export type AdminScope = { zones: "all" | string[]; countries?: string[]; fleetPartnerId?: string };
 
@@ -428,7 +429,9 @@ export type SupportSettings = { country: "SE" | "FR" | "TN"; rev?: number;
   /** Read only (checker LOW): the admins a topic may send its tickets to. */
   agents?: { adminId: string; name: string }[]; replies?: ReadyReply[]; topics: SupportTopicSetting[]; updatedAt?: string; updatedBy?: string;
   /** v0.18.188 (owner "Yes, 30 days alert"): days before an open account_deletion ticket raises deletion_follow_up (1-365, default 30). */
-  deletionFollowUpDays?: number };
+  deletionFollowUpDays?: number;
+  /** v0.18.231 (contract.json#supportDesk.autoMessages, #supportDesk.autoFree); absent from an older server. */
+  autoMessages?: AutoMessage[]; autoFreeMinutes?: number };
 
 /** GET /admin/risk/signals (RiskPerson, contract v0.9.0). */
 export type RiskSignal = { value: number; count: number; total?: number };

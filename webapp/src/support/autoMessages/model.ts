@@ -1,9 +1,7 @@
 /**
- * Automatic messages of the support chat (owner 2026-12-22, FOLLOWING-A-PLAN.md section 19): what the page edits, its
- * limits and its checks. The contract is being written; until it is there the page talks to AutoMessagesAdapter only,
- * so the real server calls come in as one new adapter and nothing on the page changes. That adapter saves the whole
- * SupportSettings with one shared rev: it must send the stored topics and replies too, and a save elsewhere in Settings
- * is an AutoMessagesConflict here.
+ * Automatic messages of the support chat (owner 2026-12-22, FOLLOWING-A-PLAN.md section 19; contract v0.18.231,
+ * contract.json#supportDesk.autoMessages): what the page edits, its limits and its checks. The page talks to
+ * AutoMessagesAdapter only: liveAdapter.ts is the server, standIn.ts is for tests.
  */
 export const MESSAGE_LANGS = ["en", "sv", "fr"] as const;
 export type MessageLang = (typeof MESSAGE_LANGS)[number];

@@ -2,7 +2,7 @@ import { DEFAULT_MESSAGES } from "./defaults.ts";
 import { AutoMessagesConflict, FREE_AFTER_DEFAULT, type AutoMessagesAdapter, type AutoMessagesSave, type AutoMessagesSaved, type Country } from "./model.ts";
 
 /**
- * Stand-in for the server until the contract is there: keeps everything in memory, for tests only. The page takes its
+ * Stand-in for the server: keeps everything in memory, for tests only. The page takes its
  * adapter as a required prop, so this one can never end up in the panel by default and look as if it saved.
  */
 export function standInAdapter({ isSuper }: { isSuper: boolean }): AutoMessagesAdapter & { saves: AutoMessagesSave[]; saveAsSomebodyElse: (country: Country) => void } {
