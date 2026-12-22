@@ -6,6 +6,6 @@ export const enC24FleetCountry = {
   // Server #465: Accept refused, 409 invitation_not_linked.
   "This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.": "This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.",
   "Cannot be accepted: fleet owner's account": "Cannot be accepted: fleet owner's account",
-  "Cannot be accepted: the driver is in another fleet": "Cannot be accepted: the driver is in another fleet",
+  "Cannot be accepted: driver is in another fleet": "Cannot be accepted: driver is in another fleet",
   "Cannot be accepted: driver of another country": "Cannot be accepted: driver of another country",
 } as const;
