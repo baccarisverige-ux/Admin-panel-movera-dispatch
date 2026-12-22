@@ -24,4 +24,5 @@ export const svC103ServerWords = {
   "Stripe refused to hold a driver's payouts after a bank change": "Stripe nekade att pausa en förares utbetalningar efter ett bankbyte",
   "Stripe refused to set a driver's payout schedule back after a bank change": "Stripe nekade att återställa en förares utbetalningsschema efter ett bankbyte",
   "A disputed card debt of an erased account waits for an admin": "En bestriden kortskuld på ett raderat konto väntar på en admin",
+  "A ride's card payment is not finished": "En resas kortbetalning är inte klar",
 };

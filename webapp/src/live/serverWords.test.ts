@@ -25,6 +25,7 @@ const KEYS = [
   "erased_disputed:DB1", "payout_schedule:payout_pause:acct_1:H1", "payout_schedule:payout_restore:acct_1:H1",
   "transfer_refused:payout_pause:acct_1:H1", "transfer_refused:payout_restore:acct_1:H1",
   "card_debt_stuck:debt:DB1:pay:1", "company_payout_stop:D1:F1", "hold_outside:pi_1",
+  "card_held_late:t1",
 ];
 const UNKNOWN = ["", "new_kind:1", "dispute", "disputes:1", "connect_webhook_secret_missing_2", "refund_failed_twice:re_1", "payout_schedule:other:1", "payout_schedule:payout_paused:1", "transfer_refused:other:1", "constructor", "__proto__:1"];
 
@@ -95,4 +96,23 @@ test("only the title changes: level, start and order stay the server's", () => {
 test("no server sentence is compared", () => {
   const code = readFileSync(new URL("./cardAlertWords.ts", import.meta.url), "utf8");
   assert.doesNotMatch(code, /\.title|\.detail|\.message/);
+});
+
+// Order M26 (server F22 4A, f3b052fb; words: the leading session's own, ANSWERS-F 18:57): the new alert of a ride whose
+// card is still held an hour after its end, card_held_late:<trip>, reads in the admin's language on Payments and Alerts.
+test("card_held_late: a ride's card payment is not finished, in en, sv and fr", async () => {
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  const english = "A ride's card payment is not finished";
+  const want = { en: english, sv: "En resas kortbetalning är inte klar", fr: "Le paiement par carte d'une course n'est pas terminé" } as const;
+  try {
+    for (const language of ["en", "sv", "fr"] as const) {
+      setLanguage(language);
+      assert.equal(cardAlertTitle({ alertKey: "card_held_late:t1", title: english }), want[language], `Payments, ${language}`);
+      assert.equal(alertTitle({ ...found("card:card_held_late:t1"), title: english, titleT: { t: english, a: [] } } as FoundAlert), want[language], `Alerts, ${language}`);
+    }
+  } finally {
+    setLanguage("en");
+  }
 });

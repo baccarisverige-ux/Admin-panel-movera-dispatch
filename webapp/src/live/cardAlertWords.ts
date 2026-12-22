@@ -33,6 +33,8 @@ export const CARD_ALERT_WORDS = {
   "transfer_refused:payout_pause": "Stripe refused to hold a driver's payouts after a bank change",
   "transfer_refused:payout_restore": "Stripe refused to set a driver's payout schedule back after a bank change",
   "erased_disputed": "A disputed card debt of an erased account waits for an admin",
+  // Server F22 4A (f3b052fb): a ride whose card is still held an hour after its end (words: ANSWERS-F 18:57).
+  "card_held_late": "A ride's card payment is not finished",
 } as const satisfies Record<string, MessageKey>;
 
 export function cardAlertWords(alertKey: string): string | null {
