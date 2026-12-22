@@ -105,7 +105,7 @@ test("the bell shows the newest alerts and links to all of them", async ({ page 
   await expect(pop.getByRole("status")).toContainText("You are working on");
   await pop.getByRole("link", { name: /See all alerts/ }).click();
   await expect(page).toHaveURL(/\/alerts/);
-  await page.getByRole("region", { name: "Alerts at a glance" }).getByRole("button", { name: /Mine/ }).click();
+  await page.getByRole("region", { name: "Alerts at a glance" }).getByRole("button", { name: /My alerts/ }).click();
   await expect(list(page).getByRole("listitem")).toHaveCount(1);
 });
 
@@ -124,7 +124,7 @@ test("settings: older alert parts are off, Inbox comes back when switched on, le
   await topbarMore(page);
   await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Open" }).click();
+  await page.getByRole("tab", { name: "Open alerts" }).click();
   const alert = row(page, /licence has expired/);
   await alert.locator(".al-row-main").click();
   const detail = page.getByRole("complementary", { name: "Alert details" });
@@ -158,7 +158,7 @@ test("your own rule: preview, save, and it shows as an alert", async ({ page }) 
   await page.getByRole("button", { name: "Save rule" }).click();
   await confirm(page);
   await expect(page.getByRole("list", { name: "Your rules" })).toContainText("When free drivers is below 50 for 10 min in Norrmalm");
-  await page.getByRole("tab", { name: "Open" }).click();
+  await page.getByRole("tab", { name: "Open alerts" }).click();
   await expect(list(page)).toContainText("Norrmalm short of drivers");
 });
 
