@@ -187,7 +187,7 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
     `${MONEY} 0 to 2 000 kr in Sweden, 0 to 150 € in France.`,
     "300 kr.",
     "A rider spills a drink: the saved 300 kr is not added to the ride and nobody is charged.",
-    "0 or 2 000 kr: no ride costs more or less today. A fee over the maximum cannot be saved.",
+    "0 or 2 000 kr: no ride costs more or less today. A new fee over the maximum cannot be saved.",
   ),
   "pricing.fee.rounding": t(
     "The final price is rounded to this step.",

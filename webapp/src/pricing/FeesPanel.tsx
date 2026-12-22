@@ -35,6 +35,10 @@ const FEE_ROWS: { key: "airportPickup" | "airportDropoff" | "reservationFee" | "
 export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, published, problems, canEdit, onChange }: FeesProps) {
   const symbol = currencySymbol(currency);
   const bad = new Set(problems.map((problem) => problem.path));
+  // Job 23: a published cleaning fee above the maximum may stay, so its box has no hard limit; the note says the maximum
+  // and validateZoneBook stops any other fee above it.
+  const cleaningMax = feeMax("cleaningFee", currency);
+  const highFeeLive = published.fees.cleaningFee > cleaningMax;
   // Q5/Q6: tips are one list per country (Pricing › Tips & limits); the zone's old tip presets are no longer used.
   const tips = countrySettingsOf(useCountrySettings().book, currency).tips;
   return (
@@ -45,7 +49,8 @@ export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, publ
             <strong>{trx(row.label)}</strong>
             <small>{trx(row.hint)}</small>
           </div>
-          <NumberField info={`pricing.fee.${row.key}`} label={trx(row.label)} value={book.fees[row.key]} unit={symbol} step={inputStep(currency)} max={feeMax(row.key, currency)} disabled={!canEdit} changed={book.fees[row.key] !== published.fees[row.key]} invalid={bad.has(`fees.${row.key}`)} onChange={(value) => onChange({ [row.key]: value })} />
+          <NumberField info={`pricing.fee.${row.key}`} label={trx(row.label)} value={book.fees[row.key]} unit={symbol} step={inputStep(currency)} max={row.key === "cleaningFee" && highFeeLive ? undefined : feeMax(row.key, currency)} disabled={!canEdit} changed={book.fees[row.key] !== published.fees[row.key]} invalid={bad.has(`fees.${row.key}`)} onChange={(value) => onChange({ [row.key]: value })} />
+          {row.key === "cleaningFee" && highFeeLive && book.fees.cleaningFee > cleaningMax ? <small className="fee-note" data-testid="cleaning-fee-high" role="status">{tr("Above the maximum of {0}. The saved fee can stay; a new fee can be at most {0}.", [money(cleaningMax, currency)])}</small> : null}
           {row.key.startsWith("airport") && !airport && book.fees[row.key] > 0 ? <small className="fee-note">{trn("{0} is not an airport zone, so this only applies to rides to or from an airport.", zoneName)}</small> : null}
         </div>
       ))}

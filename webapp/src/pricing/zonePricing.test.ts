@@ -191,6 +191,18 @@ console.log("zone pricing ok");
   paris.fees.cleaningFee = 190;
   assert(validateZoneBook(paris, store.categories).some((problem) => problem.path === "fees.cleaningFee" && problem.message === "Fees can be at most 150 €."), "190 € is refused");
   assert(paris.fees.cleaningFee === 190, "the saved fee is not changed");
+  // Already published at 190 €: it may stay and never blocks another change; any other fee above 150 € is refused.
+  const highStore = { ...store, zones: { ...store.zones, "FR-PC": paris } };
+  const otherFee = structuredClone(paris);
+  otherFee.fees.reservationFee = 3;
+  assert(validateZoneBook(otherFee, store.categories, paris).length === 0, "190 € already live is no problem");
+  const kept = publishZones(highStore, { "FR-PC": otherFee }, "A-1", "Reservation fee", AT);
+  assert(!kept.error && zoneBook(kept.store, "FR-PC").fees.cleaningFee === 190 && zoneBook(kept.store, "FR-PC").fees.reservationFee === 3, "another fee is published, the cleaning fee is still 190 €");
+  for (const fee of [189, 191, 151]) {
+    const changed = structuredClone(paris);
+    changed.fees.cleaningFee = fee;
+    assert(publishZones(highStore, { "FR-PC": changed }, "A-1", "Fee", AT).error?.includes("at most 150 €"), `${fee} € is refused`);
+  }
 }
 console.log("pricing bounds ok");
 
