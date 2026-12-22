@@ -34,7 +34,7 @@ const SETTINGS = { supportSettings: { country: "SE", rev: 1, agents: [], topics:
 test("window: Finish sends the written answer with it in ONE call, for this chat only, and the tab goes away", async ({ page }) => {
   const { posts } = await start(page);
   await openTab(page, "TKA");
-  await expect(pop(page).getByRole("button", { name: "Finish chat", exact: true })).toBeEnabled();
+  await expect(pop(page).getByRole("button", { name: "Finish", exact: true })).toBeEnabled();
   await box(page).fill("You get it back today.");
   await pop(page).getByRole("button", { name: "Send and finish" }).click();
   await expect(tab(page, "TKA")).toHaveCount(0);
@@ -46,7 +46,7 @@ test("window: Finish sends the written answer with it in ONE call, for this chat
 test("window: Finish without words sends no text; when the server refuses, the chat and the words stay", async ({ page }) => {
   const { posts } = await start(page);
   await openTab(page, "TKB");
-  await pop(page).getByRole("button", { name: "Finish chat", exact: true }).click();
+  await pop(page).getByRole("button", { name: "Finish", exact: true }).click();
   await expect(tab(page, "TKB")).toHaveCount(0);
   expect(posts()).toEqual(["TKB/finish {}"]);
   await page.route(`${API}/api/v1/admin/tickets/TKA/finish`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_not_yours", message: "Another admin works on it.", requestId: "r1", retryable: false }) }));
@@ -74,7 +74,7 @@ test("left chat: the list says it needs someone, the chat says who left and when
   await menu(page, "Support");
   await expect(page.getByTestId("live-ticket-unfinished")).toHaveText("Not finished · needs someone");
   await expect(page.getByTestId("live-ticket-not-finished")).toContainText("Not finished. Erik did not answer in time, so this chat became free at");
-  await expect(chat(page)).toContainText("Earlier: Erik, Sara");
+  await expect(chat(page)).toContainText("Before: Erik, Sara");
   if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/left.png` });
   await chat(page).getByRole("button", { name: "Claim", exact: true }).click();
   await expect(page.getByTestId("live-ticket-unfinished")).toHaveCount(0);

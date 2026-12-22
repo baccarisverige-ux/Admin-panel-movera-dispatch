@@ -6,7 +6,7 @@ import { LANGUAGE_LOCALE } from "./languages.ts";
  * A small typed dictionary: the English text is the key, and fr.ts / sv.ts must have every key of en.ts
  * (the compiler checks it; i18n.test.ts checks the placeholders too). Placeholders are {0}, {1} or {name}.
  * Audit data and text people typed are never passed through here: they stay as they are.
- * English needs no dictionary at run time (a key is its own English text); French and Swedish load on first use,
+ * English needs no dictionary at run time (a key is its own English text, except OWN_ENGLISH); French and Swedish load on first use,
  * so the panel only downloads the language the admin reads.
  */
 export type { MessageKey };
@@ -129,9 +129,12 @@ export function fill(text: string, vars?: Vars): string {
   });
 }
 
+/** The few keys whose English text is not the key itself; i18n.test.ts names each one and says why. */
+const OWN_ENGLISH: Readonly<Record<string, string>> = { "Finish chat": "Finish", "Earlier: {0}": "Before: {0}" };
+
 /** The text of a key in a language; the key itself (its English) when the language has nothing for it. */
 export function translate(language: AppLanguage, key: string, vars?: Vars): string {
-  const dictionary = loaded[language];
+  const dictionary = language === "en" ? OWN_ENGLISH : loaded[language];
   const text = dictionary && Object.hasOwn(dictionary, key) ? dictionary[key] : key;
   return fill(text, vars);
 }
