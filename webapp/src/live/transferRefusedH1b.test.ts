@@ -98,6 +98,6 @@ test("H1b: no reason is asked for a paid payout, even while a stale alert or an 
 
 test("H1b wiring: LivePayouts uses markPaidOutcome and needsReasonFor and re-reads the card alerts after Mark as paid", () => {
   assert.ok(PAYOUTS_UI.includes("markPaidOutcome("), "outcome");
-  assert.ok(PAYOUTS_UI.includes("needsReasonFor(selected, reasonAsked, refusedIds)"), "needs reason");
+  assert.ok(PAYOUTS_UI.includes("needsReasonFor(selected, reasonAsked, refusedIds, fleet !== null)"), "needs reason");
   assert.ok(PAYOUTS_UI.includes("await queryClient.invalidateQueries({ queryKey: CARD_MONEY_KEY })"), "re-read of the open card alerts");
 });

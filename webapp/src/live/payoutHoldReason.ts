@@ -13,7 +13,15 @@ export function payoutHoldReason(reason: string): string {
   return fleet && !fleet.includes(TAIL) ? tr("No longer in fleet {0}, with money earned there", [fleet]) : reason;
 }
 
-/** Said in the Release dialog when fleet money is waiting (also when the reason was joined to an older one); else null. */
-export function releaseWarning(reason: string): string | null {
-  return /(^| · )left company .+ with money earned there( · |$)/.test(reason) ? tr("Releasing sends ALL waiting money to the driver, also the part earned in the fleet.") : null;
+/** The fleet whose money waits, also when the reason was joined to an older one; null = no fleet money. */
+export function leftFleetOf(reason: string | undefined): string | null {
+  return /(?:^| · )left company (.+?) with money earned there(?: · |$)/.exec(reason ?? "")?.[1] ?? null;
+}
+
+/** Said in the Release dialog when fleet money is waiting; [] = nothing to say. */
+export function releaseWarnings(reason: string): string[] {
+  return leftFleetOf(reason) === null ? [] : [
+    tr("Releasing sends ALL waiting money to the driver, also the part earned in the fleet."),
+    tr('To pay the fleet instead: pay it outside Movera and close the payout with "Mark as paid" and a reason.'),
+  ];
 }
