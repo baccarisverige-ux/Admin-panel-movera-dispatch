@@ -188,7 +188,7 @@ test("Create payout says the period the server used, and its two fleet refusals 
   const create = box.getByRole("button", { name: "Create payout" });
   await create.click();
   await expect(page.getByText(/Payout created for .*21 Oct.*\d\d:35/)).toBeVisible();
-  for (const [reason, words] of [["nothing_for_company", "Everything in this range was earned after the driver left: it is the driver's own and is paid after the pause is released."], ["holds_own_money", "This payout also holds the driver's own money, so it cannot be closed as paid to the fleet."]] as const) {
+  for (const [reason, words] of [["nothing_for_company", "Nothing in this period was earned in the fleet: it was earned before the driver joined or after the driver left. It is the driver's own money and is paid when the pause is released."], ["holds_own_money", "This payout also holds money the driver earned outside the fleet, before joining or after leaving. That part is the driver's own, so the payout cannot be closed as paid to the fleet."]] as const) {
     refuse = reason;
     await create.click();
     await expect(page.getByText(words)).toBeVisible();
