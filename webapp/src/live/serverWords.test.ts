@@ -19,18 +19,18 @@ const DICTIONARIES = { en, sv, fr } as unknown as Record<string, Record<string, 
 
 /** One real key of every kind of card alert the server writes (main, S1, #444, #446). */
 const KEYS = [
-  "approved_fee_refund_not_sent:refund:T1", "payout_schedule:payout_pause:acct_1:H1", "payout_schedule:payout_restore:acct_1:H1",
-  "erased_disputed:DB1", "payout_failed:po_1", "dispute:dp_1", "refund_failed:re_1", "refund_outside:ch_1:500",
+  "approved_fee_refund_not_sent:refund:T1", "payout_failed:po_1", "dispute:dp_1", "refund_failed:re_1", "refund_outside:ch_1:500",
   "transfer.failed:tr_1", "transfer.reversed:tr_1", "stripe_auth_refused:2026-12-22", "connect_webhook_secret_missing",
   "card_job_stuck:T1", "refund_refused:refund:T1", "transfer_unrecorded:P1", "low_balance:SEK:2026-12-22", "renewal_refused:T1:1766390000000",
-  "transfer_refused:payout_pause:acct_1:H1", "transfer_refused:payout_restore:acct_1:H1",
   "card_debt_stuck:debt:DB1:pay:1", "company_payout_stop:D1:F1", "hold_outside:pi_1",
 ];
+/** Their words are not decided yet: the server's title stays. */
+const WAITING = ["erased_disputed:DB1", "payout_schedule:payout_pause:acct_1:H1", "payout_schedule:payout_restore:acct_1:H1", "transfer_refused:payout_pause:acct_1:H1", "transfer_refused:payout_restore:acct_1:H1"];
 const UNKNOWN = ["", "new_kind:1", "dispute", "disputes:1", "connect_webhook_secret_missing_2", "refund_failed_twice:re_1", "payout_schedule:other:1", "constructor", "__proto__:1"];
 
 const found = (causeKey: string | undefined, kind = "payment_failed"): FoundAlert => ({ alertId: "a1", ...(causeKey === undefined ? {} : { causeKey }), kind: kind as FoundAlert["kind"], level: "important", title: SERVER, titleT: { t: SERVER, a: [] }, detail: "T1", since: "2026-12-22T10:00:00Z", state: "open" });
 const alertTitle = (alert: FoundAlert) => alertsFromServer([alert], [])[0]!.title;
-const refusal = (status: number, reason: string, details: string[] = []) => new ApiError(status, { code: status === 403 ? "forbidden" : status === 409 ? "conflict" : "invalid_request", message: SERVER, requestId: "r1", retryable: false, reason, details });
+const refusal = (status: number, reason: string, details: string[] = []) => new ApiError(status, SERVER, { code: status === 403 ? "forbidden" : status === 409 ? "conflict" : "invalid_request", reason, details });
 
 test("every card alert has our words, on Payments and on the Alerts page", () => {
   for (const key of KEYS) {
@@ -50,7 +50,7 @@ test("a refused transfer names its payout on the Alerts page as on Payments", ()
 });
 
 test("an unknown key keeps the server's title, so a new alert is never hidden", () => {
-  for (const key of UNKNOWN) {
+  for (const key of [...UNKNOWN, ...WAITING]) {
     assert.equal(cardAlertTitle({ alertKey: key, title: SERVER }), SERVER, `Payments: ${key}`);
     assert.equal(alertTitle(found(`card:${key}`)), SERVER, `Alerts: ${key}`);
   }
@@ -61,7 +61,7 @@ test("an unknown key keeps the server's title, so a new alert is never hidden", 
 
 test("the words are in English, Swedish and French", () => {
   const words = Object.values(CARD_ALERT_WORDS);
-  assert.ok(words.length >= 20);
+  assert.ok(words.length === KEYS.length);
   for (const text of words) {
     for (const [language, dictionary] of Object.entries(DICTIONARIES)) assert.ok(dictionary[text]?.trim(), `${language}: ${text}`);
     assert.notEqual(DICTIONARIES["sv"]![text], text, `sv: ${text}`);
@@ -71,7 +71,7 @@ test("the words are in English, Swedish and French", () => {
 
 test("one key for two cases: the words do not say which one", () => {
   assert.doesNotMatch(cardAlertWords("hold_outside:pi_1") ?? "", /captur|cancel|taken|released/i);
-  assert.doesNotMatch(cardAlertWords("company_payout_stop:D1:F1") ?? "", /left|paused/i);
+  assert.doesNotMatch(cardAlertWords("company_payout_stop:D1:F1") ?? "", /left|paused|goes to/i);
 });
 
 test("the refusals have our words in three languages", () => {
@@ -88,6 +88,11 @@ test("the refusals have our words in three languages", () => {
   assert.equal(markPaidErrorText(refusal(409, "payout_goes_to_company")), errorText(refusal(409, "payout_goes_to_company")));
   assert.equal(errorText(refusal(403, "another_reason")), "Your role cannot do that.");
   assert.equal(errorText(refusal(400, "a_new_reason")), SERVER);
+});
+
+test("only the title changes: level, start and order stay the server's", () => {
+  const list = KEYS.map((key, i): FoundAlert => ({ ...found(`card:${key}`), alertId: `a${i}`, level: i % 2 ? "critical" : "info" }));
+  assert.deepEqual(alertsFromServer(list, []).map((a) => [a.id, a.kind, a.level, a.since, a.detail]), list.map((a) => [a.alertId, a.kind, a.level, Date.parse(a.since), a.detail]));
 });
 
 test("no server sentence is compared", () => {

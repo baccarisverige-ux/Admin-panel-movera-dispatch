@@ -2,6 +2,7 @@ import { isLiveData } from "../live/realData.ts";
 import type { Role } from "../auth/permissions.ts";
 import { csvCell } from "../reports/csv.ts";
 import { tr, trx } from "../i18n/core.ts";
+import { cardAlertTitle } from "../live/transferRefused.ts";
 import { parkedJobDetail } from "./parkedJobs.ts";
 
 /** Alerts: one list of everything that needs an admin, with levels, who gets it, and who works on it. */
@@ -349,6 +350,12 @@ function foundPath(alert: FoundAlert): string | undefined {
  * Live (v0.18.20, server-side alerts): the alerts are the server's, never worked out in the panel; only the zones the
  * top bar shows. rideCheckOf finds the panel's ride check of an incident (for the red banner).
  */
+/** A card alert (causeKey "card:" + its key on the Payments page) has the same title here as there. */
+function cardTitle(item: FoundAlert): string | null {
+  if (item.kind !== "payment_failed" || !item.causeKey?.startsWith("card:")) return null;
+  return cardAlertTitle({ alertKey: item.causeKey.slice(5), title: foundText(item.titleT, item.title) });
+}
+
 export function alertsFromServer(found: readonly FoundAlert[], zones: readonly { id: string }[], rideCheckOf: (incidentId: string) => string | undefined = () => undefined): Alert[] {
   const inZones = new Set(zones.map((zone) => zone.id));
   return found
@@ -364,7 +371,7 @@ export function alertsFromServer(found: readonly FoundAlert[], zones: readonly {
         kind: item.kind,
         group: def?.group ?? "system",
         level: item.level,
-        title: foundText(item.titleT, item.title),
+        title: cardTitle(item) ?? foundText(item.titleT, item.title),
         // S4 B1.1 SF-1 (contract v0.18.121): a parked pickup_geofence job is named in plain words.
         detail: parkedJobDetail(item.kind, item.detailT) ?? foundText(item.detailT, item.detail ?? ""),
         zoneId: item.zoneId ?? null,

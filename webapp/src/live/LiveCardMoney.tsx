@@ -179,10 +179,12 @@ function Alerts({ alerts }: { alerts: readonly CardAlert[] }) {
           {alerts.map((a) => (
             <li key={a.alertKey} data-testid="card-alert">
               {/* Fable security H1: a transfer_refused alert names its payout and links to it (Mark as paid with a reason). */}
-              <b>{cardAlertTitle(a)}</b>{a.detail ? <> · {a.detail}</> : null} · {when(a.createdAt)}
+              <b>{cardAlertTitle(a)}</b> · {when(a.createdAt)}
               {transferRefusedOf(a.alertKey) ? <> · <Link to={`/payouts?payout=${encodeURIComponent(transferRefusedOf(a.alertKey)!.payoutId)}`} data-testid="card-alert-payout">{tr("Open payout")}</Link></> : null}
               {a.tripId ? <> · {tr("Trip")} {tripLink(a.tripId)}</> : null}
               {a.driverId ? <> · {tr("Driver")} {driverLink(a.driverId)}</> : null}
+              {/* The server's own detail line: ids and amounts, not translated. */}
+              {a.detail ? <small className="dx-note" lang="en" style={{ flexBasis: "100%" }}>{a.detail}</small> : null}
               {a.closedAt ? <> · {tr("Closed {0}", [when(a.closedAt)])}</> : canEdit ? (
                 <div className="op-inline wrap">
                   <input aria-label={tr("Note (optional)")} maxLength={1000} placeholder={tr("Note (optional)")} value={notes[a.alertKey] ?? ""} onChange={(event) => setNotes((all) => ({ ...all, [a.alertKey]: event.target.value }))} />

@@ -185,6 +185,8 @@ export function errorText(error: unknown): string {
   if (error.status === 403 && error.reason === "zone_out_of_scope") return tr("This is outside your zones.");
   // v0.18.226 P1 step 4 (contract.json#adminApproval.errorTexts): over the limit says what to do, never "Your role…".
   const approval = approvalErrorText(error); if (approval) return approval;
+  // Rule 0 (auditor 2026-12-22; words Fable 3): refusals that were shown in the server's English.
+  if (error.reason === "super_admin_only") return tr("Only a Super admin can do this.");
   if (error.status === 403) return tr("Your role cannot do that.");
   if (error.status === 401) return tr("Sign in again.");
   if (error.status === 409 && error.code === "version_mismatch") return tr("Someone else changed this record. It was reloaded; check it and try again.");
@@ -274,6 +276,10 @@ export function errorText(error: unknown): string {
   if (error.reason === "pin_not_now") return tr("The PIN can only be checked while the driver is at the pickup.");
   if (error.reason === "pin_blocked") return tr("Too many wrong codes: the PIN is blocked until an admin unlocks it.");
   if (error.reason === "reason_required") return tr("Write a reason.");
+  if (error.reason === "payout_goes_to_company") return tr("This driver drives for a fleet: the payout goes to the fleet, not to the driver.");
+  if (error.reason === "refund_too_large") return tr("That is more than is left to refund on this ride.");
+  if (error.reason === "auto_message_invalid") return tr("This automatic message is not valid. Check its text and times.");
+  if (error.reason === "auto_message_name_not_allowed") return tr("{name} cannot be used in this message.");
   // Fable security H1 (contract.json#cardPayments.transferRefused): a payout Stripe pays by card transfer, not refused.
   // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running): nothing was closed; press again later.
   if (error.status === 409 && error.reason === "card_job_running") return tr("Card payouts are being sent right now. Try again in a minute.");

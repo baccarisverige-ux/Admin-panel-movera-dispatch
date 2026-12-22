@@ -135,6 +135,7 @@ import { enC100IdentityCheck } from "./en/c100-identity-check.ts";
 import { enC98MoveraFee } from "./en/c98-movera-fee.ts";
 import { enC100RideCheck } from "./en/c100-ride-check.ts";
 import { enC101LongRide } from "./en/c101-long-ride.ts";
+import { enC103ServerWords } from "./en/c103-server-words.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -276,6 +277,7 @@ export const en = {
   ...enC100RideCheck,
   ...enC100IdentityCheck,
   ...enC101LongRide,
+  ...enC103ServerWords,
 } as const;
 
 export type MessageKey = keyof typeof en;
