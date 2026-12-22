@@ -21,6 +21,7 @@ export const frC1ContractV072Part2: Record<keyof typeof enC1ContractV072Part2, s
   "Since {0}": "Depuis {0}",
   "Critical alerts": "Alertes critiques",
   "Open alerts": "Alertes ouvertes",
+  "My alerts": "Mes alertes",
   "Being worked on": "En cours de traitement",
   "Nobody has taken these yet": "Personne ne les a encore prises",
   "Every alert has someone.": "Chaque alerte a quelqu'un.",

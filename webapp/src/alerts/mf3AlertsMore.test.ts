@@ -39,3 +39,25 @@ test("the line in en / sv / fr (Swedish neutral)", () => {
     assert.ok(file.includes(`${JSON.stringify(key)}: ${JSON.stringify(want[lang])}`), lang);
   }
 });
+
+/**
+ * L-ADMIN-FRENCH-WORDS, first half (Rules plan/second-account/ANSWERS-B.md 13:45, choice 1): the three alert places say
+ * "Open alerts" and "My alerts" (fr "Alertes ouvertes" / "Mes alertes", sv "Öppna larm" / "Mina larm"). The shared keys
+ * "Open" and "Mine" keep their words everywhere else.
+ */
+test("alert words: tab, filter and counter use Open alerts / My alerts; Open and Mine stay as they are", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { en } = await import("../i18n/en.ts");
+  const { fr } = await import("../i18n/fr.ts");
+  const { sv } = await import("../i18n/sv.ts");
+  const words = { en, fr, sv } as Record<string, Record<string, string>>;
+  assert.deepEqual(["en", "fr", "sv"].map((l) => words[l]["Open alerts"]), ["Open alerts", "Alertes ouvertes", "Öppna larm"]);
+  assert.deepEqual(["en", "fr", "sv"].map((l) => words[l]["My alerts"]), ["My alerts", "Mes alertes", "Mina larm"]);
+  assert.equal(fr["Open"], "Ouvrir");
+  assert.equal(fr["Mine"], "Les miens");
+  const page = readFileSync(new URL("../pages/AlertsPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /\{ id: "open", get label\(\) \{ return tr\("Open alerts"\); \}/);
+  const view = readFileSync(new URL("./OpenView.tsx", import.meta.url), "utf8");
+  assert.match(view, /\{ id: "mine", label: tr\("My alerts"\)/);
+  assert.match(view, /\["open", "Open alerts"\], \["snoozed", "Snoozed"\]/);
+});

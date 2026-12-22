@@ -21,6 +21,7 @@ export const svC1ContractV072Part2: Record<keyof typeof enC1ContractV072Part2, s
   "Since {0}": "Sedan {0}",
   "Critical alerts": "Kritiska larm",
   "Open alerts": "Öppna larm",
+  "My alerts": "Mina larm",
   "Being worked on": "Under arbete",
   "Nobody has taken these yet": "Ingen har tagit dessa än",
   "Every alert has someone.": "Alla larm har någon.",
