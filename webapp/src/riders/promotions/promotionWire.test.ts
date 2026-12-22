@@ -38,7 +38,7 @@ test("a new draft becomes the contract's PromotionInput: country facts, audience
     ridesPerRider: 2, budgetMinor: 5_000_000, maxRiders: 100, minDistanceMeters: 1_500,
     startsLocal: "2026-12-15T00:00", cardId: "pcd_placeholder",
     names: { sv: "Vintervälkomst", en: "Winter welcome", fr: "Bienvenue d'hiver" }, texts: { sv: "20 % rabatt", en: "20% off", fr: "20 % de remise" },
-    endsLocal: "2027-01-15T23:59", bandColour: "#111111", tagColour: "#2563EB", showOnHome: false, designs: [],
+    endsLocal: "2027-01-15T23:59", bandColour: "#111111", tagColour: "#347F54", showOnHome: false, designs: [],
   });
   const everyone = inputOfDraft(draft({ who: { kind: "everyone" }, name: { en: "Only English", sv: "", fr: " " } }), SE);
   assert.deepEqual([everyone.audience, everyone.groupId, everyone.pickedRiderIds, everyone.names], ["everyone", null, [], { en: "Only English" }]);
@@ -65,6 +65,21 @@ test("edit keeps what the form does not show: the server's own times, zones, and
   assert.deepEqual([same.zoneIds, same.categoryIds, same.startsLocal, same.endsLocal], [["Z001"], [], "2026-12-15T18:00", "2027-01-15T12:00"]);
   const moved = inputOfDraft({ ...d, dates: { start: "2026-12-16", end: "2027-01-20" }, discount: { ...d.discount, rideTypes: ["xl"] } }, SE, { base: saved, rideTypeIds: TYPES });
   assert.deepEqual([moved.categoryIds, moved.startsLocal, moved.endsLocal], [["xl"], "2026-12-16T00:00", "2027-01-20T23:59"]);
+});
+
+test("a stored colour stays: opening and saving an old promotion never changes its price tag to the new default", async () => {
+  const { http } = createPromotionsDemo({ seed: false, rules: ON });
+  // The old default blue, and a colour someone chose: as a draft and once running.
+  for (const tagColour of ["#2563EB", "#FF0000"]) {
+    const created = await createPromotion(http, { ...inputOfDraft(draft(), SE, { rideTypeIds: TYPES }), tagColour });
+    const opened = draftOfPromotion(created, TYPES);
+    assert.equal(opened.look.priceTag, tagColour);
+    const saved = await editPromotion(http, created.promotionId, created.version, inputOfDraft(opened, SE, { base: created, rideTypeIds: TYPES }));
+    assert.equal(saved.look.tagColour, tagColour, "draft");
+    const running = await promotionStep(http, saved.promotionId, "start", saved.version);
+    const again = await editPromotion(http, running.promotionId, running.version, inputOfDraft(draftOfPromotion(running, TYPES), SE, { base: running, rideTypeIds: TYPES }));
+    assert.equal(again.look.tagColour, tagColour, "running");
+  }
 });
 
 test("locked fields rule: once running, the form's save can only change name, text, end date, colours and Home", async () => {
