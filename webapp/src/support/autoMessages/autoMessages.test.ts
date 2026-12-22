@@ -20,6 +20,16 @@ test("the standard messages: one per 'when', the approved English, 10 minutes an
   assert.equal(FREE_AFTER_DEFAULT, 60);
 });
 
+test("the Swedish and French the owner approved (2026-12-22), word for word", () => {
+  assert.deepEqual(DEFAULT_MESSAGES.map((m) => [m.when, m.texts.sv, m.texts.fr]), [
+    ["person_wrote", "Tack för ditt meddelande. Vi har tagit emot det och svarar dig här så snart vi kan.", "Merci pour votre message. Nous l'avons bien reçu et nous vous répondrons ici dès que possible."],
+    ["support_took", "Hej, jag är {name} från Movera Support. Jag hjälper dig med det här.", "Bonjour, je suis {name} du support Movera. Je vais vous aider."],
+    ["support_silent", "Tack för att du väntar. Vi arbetar fortfarande med din fråga.", "Merci de votre patience. Nous travaillons toujours sur votre question."],
+    ["person_silent", "Behöver du fortfarande hjälp? Skriv till oss här.", "Avez-vous encore besoin d'aide ? Écrivez-nous ici."],
+    ["finished", "Din konversation är nu avslutad. Tack för att du kontaktade Movera. Om du behöver mer hjälp är du välkommen att skriva till oss igen.", "Votre conversation est maintenant terminée. Merci d'avoir contacté Movera. Si vous avez encore besoin d'aide, n'hésitez pas à nous écrire à nouveau."],
+  ]);
+});
+
 test("{name} and the other places are the same in all three languages, and nothing is left in English", () => {
   const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
   for (const m of DEFAULT_MESSAGES) for (const lang of ["sv", "fr"] as const) {

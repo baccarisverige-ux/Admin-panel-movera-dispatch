@@ -2,7 +2,7 @@ import type { AutoMessage } from "./model.ts";
 
 /**
  * The standard messages. English: approved by the owner 2026-12-22 (job-19-admin-automatic-messages.png). Swedish and
- * French are translations that wait for the owner's yes. On/off as in the picture; what really is on in a country is
+ * French: approved by the owner 2026-12-22. On/off as in the picture; what really is on in a country is
  * the server's answer, never this list.
  */
 export const DEFAULT_MESSAGES: readonly AutoMessage[] = [
@@ -19,7 +19,7 @@ export const DEFAULT_MESSAGES: readonly AutoMessage[] = [
     texts: {
       en: "Hi, I am {name} from Movera Support. I will help you with this.",
       sv: "Hej, jag är {name} från Movera Support. Jag hjälper dig med det här.",
-      fr: "Bonjour, je suis {name} de Movera Support. Je vais vous aider.",
+      fr: "Bonjour, je suis {name} du support Movera. Je vais vous aider.",
     },
   },
   {
@@ -27,15 +27,15 @@ export const DEFAULT_MESSAGES: readonly AutoMessage[] = [
     texts: {
       en: "Thank you for waiting. We are still working on your question.",
       sv: "Tack för att du väntar. Vi arbetar fortfarande med din fråga.",
-      fr: "Merci de patienter. Nous travaillons toujours sur votre question.",
+      fr: "Merci de votre patience. Nous travaillons toujours sur votre question.",
     },
   },
   {
     id: "person_silent", when: "person_silent", on: false, afterMinutes: 1440,
     texts: {
       en: "Do you still need help? Just write to us here.",
-      sv: "Behöver du fortfarande hjälp? Skriv bara till oss här.",
-      fr: "Avez-vous encore besoin d'aide ? Écrivez-nous simplement ici.",
+      sv: "Behöver du fortfarande hjälp? Skriv till oss här.",
+      fr: "Avez-vous encore besoin d'aide ? Écrivez-nous ici.",
     },
   },
   {
