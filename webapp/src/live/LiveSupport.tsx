@@ -308,7 +308,7 @@ export function LiveSupport() {
                   {ticket.person?.blocked ? <p className="op-help" data-testid="live-ticket-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
                   <p className="op-help" data-testid="live-ticket-desk">
                     {ticket.assignedTo ? tr("Works on it: {0}", [adminLabel(ticket.assignedTo.name)]) : tr("Nobody works on it yet.")}
-                    {ticket.workedBefore?.length ? <> · {tr("Before: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null}
+                    {ticket.workedBefore?.length ? <> · {tr("Earlier: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null}
                     {ticket.firstReplyDueAt && !ticket.firstReplyAt ? <> · {tr("Answer by {0}", [when(ticket.firstReplyDueAt)])}</> : null}
                     {ticket.solveDueAt && !solved ? <> · {tr("Solve by {0}", [when(ticket.solveDueAt)])}</> : null}
                     {ticket.late?.reply ? <> · <b className="danger-text">{tr("First answer late")}</b></> : null}
@@ -381,7 +381,7 @@ export function LiveSupport() {
                         </select>
                       </label>
                       <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={othersClaim || busy || !text.trim()} onClick={() => reply(openId, { text, after, reason, note, assignee })}>{tr("Send answer")}</button>
-                      {!solved ? <button type="button" className="secondary-btn chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish")}</button> : null}
+                      {!solved ? <button type="button" className="secondary-btn chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish chat")}</button> : null}
                     </div>
                   )}
                 </article>
