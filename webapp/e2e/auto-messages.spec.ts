@@ -81,10 +81,10 @@ test("text, switch and time are saved together, in the language that was open", 
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("status")).toHaveText("Saved.");
   const [body] = await saves(page);
-  expect(body).toMatchObject({ country: "SE", expectedRev: 1, freeAfterMinutes: 60 });
-  expect(body!.messages[0]!.texts).toMatchObject({ sv: "Tack! Vi svarar snart.", en: expect.stringContaining("Thank you for your message") });
-  expect(body!.messages[2]).toMatchObject({ on: true, afterMinutes: 60 });
-  expect(body!.messages[3]).toMatchObject({ on: false, afterMinutes: 2 });
+  expect(body).toMatchObject({ country: "SE", expectedRev: 1, autoFreeMinutes: 60 });
+  expect(body!.messages[0]!.text).toMatchObject({ sv: "Tack! Vi svarar snart.", en: expect.stringContaining("Thank you for your message") });
+  expect(body!.messages[2]).toMatchObject({ on: true, minutes: 60 });
+  expect(body!.messages[3]).toMatchObject({ on: false, minutes: 2 });
 });
 
 test("add a message: choose when, all three languages needed, remove it again", async ({ page }) => {
@@ -108,12 +108,27 @@ test("add a message: choose when, all three languages needed, remove it again", 
   await added.getByRole("textbox", { name: /\(Français\)/ }).fill("Rebonjour");
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("status")).toHaveText("Saved.");
-  expect((await saves(page))[0]!.messages[5]).toMatchObject({ when: "person_silent", on: false, afterMinutes: 180, texts: { en: "Hello again", sv: "Hej igen", fr: "Rebonjour" } });
+  expect((await saves(page))[0]!.messages[5]).toMatchObject({ when: "person_silent", on: false, minutes: 180, text: { en: "Hello again", sv: "Hej igen", fr: "Rebonjour" } });
   // The standard messages cannot be removed, the added one can.
   await expect(box.getByRole("button", { name: "Remove this message" })).toHaveCount(1);
   await box.getByRole("button", { name: "Remove this message" }).click();
   await box.getByRole("button", { name: "Save" }).click();
   await expect.poll(async () => (await saves(page))[1]?.messages.length).toBe(5);
+});
+
+test("{name} is refused where nobody has the chat, and 30 messages is the most", async ({ page }) => {
+  const box = await open(page);
+  const text = box.getByLabel("When the person writes (English)");
+  await expect(text).toHaveAttribute("maxlength", "1000");
+  await text.fill("Hi {name}");
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("alert")).toHaveText("{name} only works when support takes the chat or finishes it. Remove it from: When the person writes");
+  expect(await saves(page)).toEqual([]);
+  const add = box.getByRole("button", { name: "+ Add a message" });
+  for (let count = 5; count < 30; count += 1) await add.last().click();
+  await expect(box.locator(".am-box[data-when]")).toHaveCount(30);
+  await expect(add).toHaveCount(0);
+  await expect(box).toContainText("No more than 30 messages.");
 });
 
 test("a Super admin changes the hour: 30 minutes, 2 hours or an own number", async ({ page }) => {
@@ -124,12 +139,12 @@ test("a Super admin changes the hour: 30 minutes, 2 hours or an own number", asy
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("status")).toHaveText("Saved.");
   await free.getByRole("combobox").selectOption("own");
-  await free.getByLabel(/^Time:/).fill("");
+  await free.getByLabel(/^Time:/).fill("9");
   await box.getByRole("button", { name: "Save" }).click();
-  await expect(box.getByRole("alert")).toContainText("Free a chat when support has not answered for");
+  await expect(box.getByRole("alert")).toHaveText("Write a whole number, from 10 minutes to 24 hours: Free a chat when support has not answered for");
   await free.getByLabel(/^Time:/).fill("45");
   await box.getByRole("button", { name: "Save" }).click();
-  await expect.poll(async () => (await saves(page)).map((body) => body.freeAfterMinutes)).toEqual([30, 45]);
+  await expect.poll(async () => (await saves(page)).map((body) => body.autoFreeMinutes)).toEqual([30, 45]);
 });
 
 test("not a Super admin: sees the hour, cannot change it, and a save never carries it", async ({ page }) => {
@@ -141,7 +156,7 @@ test("not a Super admin: sees the hour, cannot change it, and a save never carri
   await box.getByRole("switch", { name: "When the person writes" }).uncheck();
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("status")).toHaveText("Saved.");
-  expect("freeAfterMinutes" in (await saves(page))[0]!).toBe(false);
+  expect("autoFreeMinutes" in (await saves(page))[0]!).toBe(false);
 });
 
 test("an admin who cannot edit settings can only read, also the hour", async ({ page }) => {

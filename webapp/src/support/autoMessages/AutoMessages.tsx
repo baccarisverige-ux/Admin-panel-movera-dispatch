@@ -4,8 +4,8 @@ import { currentLanguage } from "../../i18n";
 import { ErrorLine } from "../../live/ui";
 import { draftKey, draftOf, draftSaved, setDraft, subscribeDrafts } from "./drafts";
 import {
-  AutoMessagesConflict, FREE_AFTER_PRESETS, MESSAGE_LANGS, SECTIONS, TEXT_MAX, isAdded, isTimed, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, withWhen,
-  type AutoMessage, type AutoMessagesAdapter, type AutoMessagesValue, type Country, type Issue, type MessageLang, type Time, type Unit, type When,
+  AutoMessagesConflict, FREE_AFTER_PRESETS, FREE_LIMITS, MESSAGES_MAX, MESSAGE_LANGS, SECTIONS, TEXT_MAX, WAIT_LIMITS, isAdded, isTimed, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, withWhen,
+  type AutoMessage, type AutoMessagesAdapter, type AutoMessagesValue, type Country, type Issue, type Limits, type MessageLang, type Time, type Unit, type When,
 } from "./model";
 import { LANG_NAMES, say, timeText, whenText } from "./texts";
 import "./autoMessages.css";
@@ -46,7 +46,7 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
   const issue = tried ? issueOf(value) : null;
 
   const change = (next: Partial<AutoMessagesValue>) => {
-    const changed = { messages: value.messages, freeAfterMinutes: value.freeAfterMinutes, ...next, rev: draft?.rev ?? saved.rev };
+    const changed = { messages: value.messages, autoFreeMinutes: value.autoFreeMinutes, ...next, rev: draft?.rev ?? saved.rev };
     setNotice("");
     setDraft(key, sameValue(changed, saved) && changed.rev === saved.rev ? undefined : changed);
   };
@@ -109,16 +109,17 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
                 message={message}
                 lang={lang}
                 whens={section.whens}
-                added={isAdded(value.messages, message)}
+                added={isAdded(message)}
                 editable={editable}
                 onChange={(next) => changeMessage(message.id, next)}
                 onRemove={() => change({ messages: value.messages.filter((item) => item.id !== message.id) })}
               />
             ))}
-            {editable ? <button type="button" className="am-add" data-command="admin.ticket.view" onClick={() => change({ messages: [...value.messages, newMessage(`new-${Date.now().toString(36)}-${value.messages.length}`, section.whens[0])] })}>+ {say("add")}</button> : null}
+            {editable && value.messages.length >= MESSAGES_MAX ? <p className="am-intro">{say("full", { n: String(MESSAGES_MAX) })}</p> : null}
+            {editable && value.messages.length < MESSAGES_MAX ? <button type="button" className="am-add" data-command="admin.ticket.view" onClick={() => change({ messages: [...value.messages, newMessage(`new-${Date.now().toString(36)}-${value.messages.length}`, section.whens[0])] })}>+ {say("add")}</button> : null}
           </div>
         ))}
-        <FreeAfter key={undone} minutes={value.freeAfterMinutes} locked={!isSuper || !editable} onChange={(freeAfterMinutes) => change({ freeAfterMinutes })} />
+        <FreeAfter key={undone} minutes={value.autoFreeMinutes} locked={!isSuper || !editable} onChange={(autoFreeMinutes) => change({ autoFreeMinutes })} />
       </fieldset>
       {issue ? <p className="error-line" role="alert">{issueText(issue)}</p> : null}
       {error ? <ErrorLine error={error} /> : null}
@@ -134,17 +135,18 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
 }
 
 function issueText(issue: Issue): string {
-  if (issue.kind === "free") return say("badTime", { message: say("free") });
-  const message = whenText(issue.message.when, issue.message.afterMinutes);
-  return issue.kind === "time" ? say("badTime", { message }) : say("missingText", { language: LANG_NAMES[issue.lang], message });
+  if (issue.kind === "free") return say("badFree", { message: say("free") });
+  const message = whenText(issue.message.when, issue.message.minutes);
+  if (issue.kind === "text") return say("missingText", { language: LANG_NAMES[issue.lang], message });
+  return issue.kind === "name" ? say("noName", { placeholder: "{name}", message }) : say("badTime", { message });
 }
 
 function MessageBox({ message, lang, whens, added, editable, onChange, onRemove }: {
   message: AutoMessage; lang: MessageLang; whens: readonly When[]; added: boolean; editable: boolean;
   onChange: (next: (message: AutoMessage) => AutoMessage) => void; onRemove: () => void;
 }) {
-  const heading = whenText(message.when, message.afterMinutes);
-  const text = message.texts[lang];
+  const heading = whenText(message.when, message.minutes);
+  const text = message.text[lang];
   return (
     <div className="am-box" role="group" aria-label={heading} data-when={message.when}>
       <div className="am-box-head">
@@ -154,13 +156,13 @@ function MessageBox({ message, lang, whens, added, editable, onChange, onRemove 
           </select>
         ) : <b>{heading}</b>}
         <span className="am-box-tools">
-          {isTimed(message.when) ? <TimeField of={heading} minutes={message.afterMinutes} readOnly={!editable} onChange={(afterMinutes) => onChange((item) => ({ ...item, afterMinutes }))} /> : null}
+          {isTimed(message.when) ? <TimeField of={heading} limits={WAIT_LIMITS} minutes={message.minutes} readOnly={!editable} onChange={(minutes) => onChange((item) => ({ ...item, minutes }))} /> : null}
           <input className="am-switch" type="checkbox" role="switch" aria-label={heading} checked={message.on} onChange={(event) => { const on = event.target.checked; onChange((item) => ({ ...item, on })); }} />
         </span>
       </div>
       <textarea
         aria-label={`${heading} (${LANG_NAMES[lang]})`} lang={lang} rows={Math.max(1, Math.ceil(text.length / 110))} maxLength={TEXT_MAX} value={text}
-        onChange={(event) => { const next = event.target.value; onChange((item) => ({ ...item, texts: { ...item.texts, [lang]: next } })); }}
+        onChange={(event) => { const next = event.target.value; onChange((item) => ({ ...item, text: { ...item.text, [lang]: next } })); }}
       />
       {added && editable ? <button type="button" className="am-add am-remove" data-command="admin.ticket.view" onClick={onRemove}>{say("remove")}</button> : null}
     </div>
@@ -168,13 +170,13 @@ function MessageBox({ message, lang, whens, added, editable, onChange, onRemove 
 }
 
 /** A number and "min" or "h". What is typed stays as typed (60 min does not jump to 1 h) as long as it means the value. */
-function TimeField({ of, minutes, readOnly, onChange }: { of: string; minutes: number | null | undefined; readOnly?: boolean; onChange: (minutes: number | null) => void }) {
+function TimeField({ of, limits, minutes, readOnly, onChange }: { of: string; limits: Limits; minutes: number | null | undefined; readOnly?: boolean; onChange: (minutes: number | null) => void }) {
   const [typed, setTyped] = useState<Time>(() => timeOf(minutes));
-  const shown = minutesOf(typed) === (minutes ?? null) ? typed : timeOf(minutes);
+  const shown = minutesOf(typed, limits) === (minutes ?? null) ? typed : timeOf(minutes);
   if (readOnly) return <span className="am-time">{shown.amount} {say(shown.unit === "h" ? "hours" : "minutes")}</span>;
   const change = (next: Time) => {
     setTyped(next);
-    onChange(minutesOf(next));
+    onChange(minutesOf(next, limits));
   };
   return (
     <span className="am-time">
@@ -202,7 +204,7 @@ function FreeAfter({ minutes, locked, onChange }: { minutes: number | null; lock
                 {FREE_AFTER_PRESETS.map((item) => <option key={item} value={item}>{timeText(item)}</option>)}
                 <option value="own">{say("own")}</option>
               </select>
-              {showOwn ? <TimeField of={say("free")} minutes={minutes} onChange={onChange} /> : null}
+              {showOwn ? <TimeField of={say("free")} limits={FREE_LIMITS} minutes={minutes} onChange={onChange} /> : null}
             </>
           )}
         </span>
