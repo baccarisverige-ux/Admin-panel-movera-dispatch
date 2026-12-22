@@ -106,6 +106,7 @@ test("A: Copy to all zones never writes the source's card into a DRIVER document
     "dispatch:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z001" } },
     "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" } },
     "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" } },
+    "driver_app_config:standard-SE": { version: 2, liveVersion: 2, document: app("driver_app_config", "", { cardPayments: { on: false, holdPercent: 30 } }) },
     "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", { cardPayments: ON, offers: { source: true } }) },
     "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", { cardPayments: ON, busyLabel: { source: true } }) },
     "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", { cardPayments: OFF }) },

@@ -604,7 +604,6 @@ export const svA0Symbols: Record<keyof typeof enA0Symbols, string> = {
   "{0} waiting · {1} free": "{0} väntar · {1} lediga",
   "Nothing to copy.": "Inget att kopiera.",
   "Choose a zone first.": "Välj en zon först.",
-  "This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.": "Den här zonen har ändringar som inte skickats till förarna än; de kopieras och skickas till alla zoner också.",
   "Zones with their own settings are NOT changed.": "Zoner med egna inställningar ändras INTE.",
   "{0} will stop using its own settings and follow the {1} Standard. Its own values will be deleted (an old copy stays in History). Zones affected: {0}.": "{0} slutar använda sina egna inställningar och följer {1}-standarden. Zonens egna värden raderas (en gammal kopia finns kvar i Historik). Zoner som påverkas: {0}.",
   "The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.": "Inställningarna för {0} kopieras till alla zoner i {1} och publiceras till deras resenärer och förare. Varje zons nuvarande värden ersätts. Zoner som påverkas: {2}.",

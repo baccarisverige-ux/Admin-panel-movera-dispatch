@@ -191,7 +191,7 @@ test("G3-D9: publishing the country Standard says who gets it and names the zone
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });
 
-test("G3-D9: Copy to all zones warns when the zone has changes not yet sent to drivers", async ({ page }) => {
+test("G3-D9: Copy to all zones stops when the zone has changes not yet sent to drivers", async ({ page }) => {
   await start(page);
   const settings = await fakeSettings(page);
   const entry = settings.docs.get("driver_app_config:Z002")!;
@@ -199,7 +199,7 @@ test("G3-D9: Copy to all zones warns when the zone has changes not yet sent to d
   await page.goto("/dispatch/radar?zone=Z002");
   await expect(page.getByTestId("unpublished-driver-app")).toContainText("not live yet");
   await page.getByTestId("copy-all-zones").getByRole("button", { name: "Copy to all zones" }).click();
-  await expect(page.getByRole("dialog").getByTestId("sure-copy-pending")).toHaveText("This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.");
+  await expect(page.getByRole("dialog").getByTestId("command-blocked")).toHaveText("Publish or discard the driver settings draft of Södermalm first.");
   await shot(page, "sure-copy-pending");
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });

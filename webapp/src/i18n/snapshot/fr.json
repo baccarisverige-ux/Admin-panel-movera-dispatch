@@ -600,7 +600,6 @@
 ["{0} waiting · {1} free","{0} en attente · {1} libre(s)"],
 ["Nothing to copy.","Rien à copier."],
 ["Choose a zone first.","Choisissez d'abord une zone."],
-["This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.","Cette zone a des changements pas encore envoyés aux chauffeurs ; ils seront aussi copiés et envoyés à toutes les zones."],
 ["Zones with their own settings are NOT changed.","Les zones avec leurs propres paramètres ne sont PAS modifiées."],
 ["{0} will stop using its own settings and follow the {1} Standard. Its own values will be deleted (an old copy stays in History). Zones affected: {0}.","{0} n'utilisera plus ses propres paramètres et suivra le Standard {1}. Ses propres valeurs seront supprimées (une ancienne copie reste dans l'Historique). Zones concernées : {0}."],
 ["The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.","Les réglages de {0} seront copiés dans toutes les zones de {1} et publiés à leurs passagers et chauffeurs. Les valeurs actuelles de chaque zone sont remplacées. Zones concernées : {2}."],
@@ -11124,4 +11123,6 @@
 ["Nothing was copied: the live settings of {0} could not be read. Try again.","Rien n'a été copié : les réglages en ligne de {0} n'ont pas pu être lus. Réessayez."],
 ["Stopped at {0}: {1} These zones already have the settings: {2}.","Arrêté à {0} : {1} Ces zones ont déjà les réglages : {2}."],
 ["Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.","Course longue : avant Activé en France, choisissez les catégories jamais interrogées, ou aucune. Rien n'a été enregistré."],
-["Long ride: one of the categories that are never asked does not exist. Nothing was saved.","Course longue : une des catégories jamais interrogées n'existe pas. Rien n'a été enregistré."]]
+["Long ride: one of the categories that are never asked does not exist. Nothing was saved.","Course longue : une des catégories jamais interrogées n'existe pas. Rien n'a été enregistré."],
+["Publish or discard the driver settings draft of {0} first.","Publiez ou supprimez d'abord le brouillon des réglages chauffeurs de {0}."],
+["The drivers' settings of every zone become the zone's own","Les réglages chauffeurs de chaque zone deviennent ceux de la zone"]]

@@ -17,4 +17,6 @@ export const frC103SmallRows = {
   "Stopped at {0}: {1} These zones already have the settings: {2}.": "Arrêté à {0} : {1} Ces zones ont déjà les réglages : {2}.",
   "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.": "Course longue : avant Activé en France, choisissez les catégories jamais interrogées, ou aucune. Rien n'a été enregistré.",
   "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Course longue : une des catégories jamais interrogées n'existe pas. Rien n'a été enregistré.",
+  "Publish or discard the driver settings draft of {0} first.": "Publiez ou supprimez d'abord le brouillon des réglages chauffeurs de {0}.",
+  "The drivers' settings of every zone become the zone's own": "Les réglages chauffeurs de chaque zone deviennent ceux de la zone",
 } as const;

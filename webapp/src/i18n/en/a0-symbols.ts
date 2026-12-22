@@ -602,7 +602,6 @@ export const enA0Symbols = {
   "{0} waiting · {1} free": "{0} waiting · {1} free",
   "Nothing to copy.": "Nothing to copy.",
   "Choose a zone first.": "Choose a zone first.",
-  "This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.": "This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.",
   "Zones with their own settings are NOT changed.": "Zones with their own settings are NOT changed.",
   "{0} will stop using its own settings and follow the {1} Standard. Its own values will be deleted (an old copy stays in History). Zones affected: {0}.": "{0} will stop using its own settings and follow the {1} Standard. Its own values will be deleted (an old copy stays in History). Zones affected: {0}.",
   "The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.": "The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.",

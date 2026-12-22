@@ -52,12 +52,13 @@ const app = (name: "rider_app_config" | "driver_app_config", zoneId: string, car
 function server(z002Rider: Partial<Row>, standardRider: Partial<Row>) {
   return fakeServer({
     // L-COPY-ALL-ZONES: the copy also reads each zone's Dispatch rules.
+    "driver_app_config:standard-SE": { version: 1, liveVersion: 0, document: app("driver_app_config", "", OFF), live: app("driver_app_config", "", OFF) },
     "dispatch:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z001", searchStopAfterMin: 25 }, live: { ...sample("dispatch_document"), zoneId: "Z001", searchStopAfterMin: 25 } },
     "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" }, live: { ...sample("dispatch_document"), zoneId: "Z002" } },
     "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" }, live: { ...sample("dispatch_document"), zoneId: "Z003" } },
-    "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", ON, { offers: { source: true } }) },
+    "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", ON, { offers: { source: true } }), live: app("driver_app_config", "Z001", ON, { offers: { source: true } }) },
     "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", ON, { busyLabel: { source: true } }), live: app("rider_app_config", "Z001", ON, { busyLabel: { source: true } }) },
-    "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", OFF) },
+    "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", OFF), live: app("driver_app_config", "Z002", OFF) },
     "rider_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z002", OFF), live: app("rider_app_config", "Z002", OFF), ...z002Rider },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("driver_app_config", "", OFF) },
     "rider_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("rider_app_config", "", OFF) },

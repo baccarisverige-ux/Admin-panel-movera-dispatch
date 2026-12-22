@@ -408,6 +408,7 @@ test("G3-D8: Copy to all zones copies the driver app settings to every zone of t
     "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" } },
     "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" } },
     "rider_app_config:Z001": { version: 1, liveVersion: 1, usesStandard: false, document: { ...sample("rider_app_config"), zoneId: "Z001" } },
+    "driver_app_config:standard-SE": { version: 1, liveVersion: 1, document: app("") },
     "driver_app_config:Z001": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z001", { offers: { source: true }, features: { wallet: false } }) },
     "driver_app_config:Z002": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z002") },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("Z003") },

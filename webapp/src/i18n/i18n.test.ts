@@ -231,7 +231,7 @@ test("G2 R10: the dead 'Approve all remaining' text is gone from every dictionar
 test("G3-D9: copy and publish-to-drivers texts are in sv and fr", async () => {
   const { sv } = await import("./sv.ts");
   const { fr } = await import("./fr.ts");
-  for (const key of ["Nothing to copy.", "Choose a zone first.", "This zone has changes not yet sent to drivers; they will be copied and sent to all zones too."]) {
+  for (const key of ["Nothing to copy.", "Choose a zone first.", "Publish or discard the driver settings draft of {0} first."]) {
     for (const dict of [sv, fr] as Record<string, string>[]) assert.ok(dict[key] && dict[key] !== key, `${key} translated`);
   }
 });

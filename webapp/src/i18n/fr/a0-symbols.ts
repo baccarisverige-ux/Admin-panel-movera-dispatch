@@ -604,7 +604,6 @@ export const frA0Symbols: Record<keyof typeof enA0Symbols, string> = {
   "{0} waiting · {1} free": "{0} en attente · {1} libre(s)",
   "Nothing to copy.": "Rien à copier.",
   "Choose a zone first.": "Choisissez d'abord une zone.",
-  "This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.": "Cette zone a des changements pas encore envoyés aux chauffeurs ; ils seront aussi copiés et envoyés à toutes les zones.",
   "Zones with their own settings are NOT changed.": "Les zones avec leurs propres paramètres ne sont PAS modifiées.",
   "{0} will stop using its own settings and follow the {1} Standard. Its own values will be deleted (an old copy stays in History). Zones affected: {0}.": "{0} n'utilisera plus ses propres paramètres et suivra le Standard {1}. Ses propres valeurs seront supprimées (une ancienne copie reste dans l'Historique). Zones concernées : {0}.",
   "The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.": "Les réglages de {0} seront copiés dans toutes les zones de {1} et publiés à leurs passagers et chauffeurs. Les valeurs actuelles de chaque zone sont remplacées. Zones concernées : {2}.",
