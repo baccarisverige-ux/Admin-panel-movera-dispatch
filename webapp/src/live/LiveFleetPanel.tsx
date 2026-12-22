@@ -15,12 +15,23 @@ const STALE: MessageKey = "Someone else changed this record. It was reloaded; ch
 
 type InvitationDecision = { action: "accept" | "cancel"; invitation: FleetInvitation };
 
+/** Why it cannot be accepted, in the admin's words; null = no reason sent, or one this panel does not know. */
+function cannotAcceptText(why: string | undefined): string | null {
+  if (why === "fleet_account") return tr("Cannot be accepted: fleet owner's account");
+  if (why === "other_fleet") return tr("Cannot be accepted: the driver is in another fleet");
+  if (why === "other_country") return tr("Cannot be accepted: driver of another country");
+  return null;
+}
+
 /** Who the invitation concerns: the driver (a link), or the invited number while nobody has signed up with it. */
 function InvitationWho({ invitation }: { invitation: FleetInvitation }) {
-  if (invitation.driverId) return <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link>;
+  // Here and not beside the buttons: an admin who may only read answers the owner's "why did they not get it".
+  const why = cannotAcceptText(invitation.cannotAccept);
   return (
     <>
-      {invitation.phone ?? "—"} <span className="live-muted">{tr("not signed up yet")}</span>
+      {invitation.driverId ? <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link> : (invitation.phone ?? "—")}
+      {invitation.driverId || invitation.cannotAccept ? null : <> <span className="live-muted">{tr("not signed up yet")}</span></>}
+      {why ? <><br /><span className="live-muted" data-testid="cannot-accept">{why}</span></> : null}
     </>
   );
 }
@@ -134,13 +145,13 @@ function Panel({ fleetId }: { fleetId: string }) {
                             data-command="admin.server.invitationAccept"
                             type="button"
                             className="link-action"
-                            disabled={!invitation.driverId}
-                            title={invitation.driverId ? undefined : tr("Accept is possible once that number has signed up.")}
+                            disabled={!invitation.driverId || Boolean(invitation.cannotAccept)}
+                            title={cannotAcceptText(invitation.cannotAccept) ?? (invitation.driverId || invitation.cannotAccept ? undefined : tr("Accept is possible once that number has signed up."))}
                             onClick={() => setDeciding({ action: "accept", invitation })}
                           >
                             {tr("Accept")}
                           </button>
-                          {invitation.driverId ? null : <span className="live-muted">{tr("Accept is possible once that number has signed up.")}</span>}
+                          {invitation.driverId || invitation.cannotAccept ? null : <span className="live-muted">{tr("Accept is possible once that number has signed up.")}</span>}
                           <button data-command="admin.server.invitationCancel" type="button" className="link-action live-danger-link" onClick={() => setDeciding({ action: "cancel", invitation })}>
                             {tr("Cancel invitation")}
                           </button>

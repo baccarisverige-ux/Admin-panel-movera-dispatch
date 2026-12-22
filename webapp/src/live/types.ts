@@ -217,6 +217,8 @@ export type FleetInvitation = {
   createdAt: string;
   expiresAt: string;
   decidedAt?: string;
+  /** Admins only: why it cannot be accepted as things are now. The fleet owner is never told (fleetInvitations.privacy). */
+  cannotAccept?: string;
   version: number;
 };
 

@@ -221,3 +221,10 @@ test("v0.18.230 Fable F2: a debt status without a label is marked raw (shown wit
   const view = src("live/LiveCardPaymentState.tsx");
   assert.ok(view.includes("line.rawText ? line.text : trx(line.text)"), "the card box renders a raw text without trx()");
 });
+
+test("a card ride without a hold has its own words; an unknown state still shows no box", () => {
+  const raw = (state: string) => ({ state, hold: null, captured: null, availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), debt: null, openDisputes: 0 });
+  assert.deepEqual(cardStateLines(cardPaymentStateOf(raw("no_hold"))!), [{ label: "Card state", text: "No hold on the card", warn: false }]);
+  assert.deepEqual(cardStateLines(cardPaymentStateOf(raw("never_charged"))!), [{ label: "Card state", text: "The card was never charged", warn: true }]);
+  assert.equal(cardPaymentStateOf(raw("something_new")), null);
+});

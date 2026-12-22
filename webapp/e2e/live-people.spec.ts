@@ -269,3 +269,42 @@ test("drivers, fleets and vehicles lists: server search and status filter; a fai
   await onboarding.getByRole("button", { name: "Try again" }).click();
   await expect(onboarding.getByRole("alert")).toHaveCount(0);
 });
+
+for (const [language, owner, fleet, country] of [
+  ["en", "Cannot be accepted: fleet owner's account", "Cannot be accepted: the driver is in another fleet", "Cannot be accepted: driver of another country"],
+  ["sv", "Kan inte accepteras: konto för en flottägare", "Kan inte accepteras: föraren är i en annan flotta", "Kan inte accepteras: föraren hör till ett annat land"],
+  ["fr", "Ne peut pas être acceptée\u00a0: compte d'un propriétaire de flotte", "Ne peut pas être acceptée\u00a0: le chauffeur est dans une autre flotte", "Ne peut pas être acceptée\u00a0: le chauffeur est d'un autre pays"],
+] as const) {
+  test(`fleet invitations: why one cannot be accepted, and no Accept (${language})`, async ({ page }) => {
+    const state = await fakeTripServer(page, { admin: { language, permissions: ["overview.read", "drivers.read", "drivers.activate"] } } as never);
+    const [, sent] = state.invitations;
+    const row = (id: string, more: object) => ({ ...sent!, invitationId: id, ...more }) as (typeof state.invitations)[number];
+    state.invitations = [row("W1", { cannotAccept: "fleet_account" }), row("W2", { cannotAccept: "other_fleet", driverId: "D1003", driverName: "Eva Lund" }), row("W3", { cannotAccept: "other_country" }), row("W4", {})];
+    await page.goto("/");
+    await page.locator('input[type="email"]').fill("owner@movera.se");
+    await page.locator('input[type="password"]').fill("correct-horse");
+    await page.locator('button[type="submit"]').click();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await page.goto("/fleets/D1000?tab=fleets");
+    const section = page.getByTestId("fleet-invitations");
+    for (const [id, words] of [["W1", owner], ["W2", fleet], ["W3", country]] as const) {
+      const line = section.locator(`tr[data-invitation-id="${id}"]`);
+      await expect(line.getByTestId("cannot-accept")).toHaveText(words);
+      await expect(line.locator('[data-command="admin.server.invitationAccept"]')).toBeDisabled();
+      await expect(line.locator('[data-command="admin.server.invitationCancel"]')).toBeEnabled();
+      if (language === "en") await expect(line).not.toContainText("not signed up yet");
+    }
+    await expect(section.getByTestId("cannot-accept")).toHaveCount(3);
+    if (language === "en") await expect(section.locator('tr[data-invitation-id="W4"]')).toContainText("not signed up yet");
+  });
+}
+
+test("fleet invitations: an admin who may only read sees the reason too", async ({ page }) => {
+  const state = await fakeTripServer(page, { admin: { permissions: ["overview.read", "drivers.read"] } });
+  state.invitations = [{ ...state.invitations[1]!, cannotAccept: "other_country" } as (typeof state.invitations)[number]];
+  await signIn(page);
+  await page.goto("/fleets/D1000?tab=fleets");
+  const section = page.getByTestId("fleet-invitations");
+  await expect(section.getByTestId("cannot-accept")).toHaveText("Cannot be accepted: driver of another country");
+  await expect(section.locator('[data-command="admin.server.invitationAccept"]')).toHaveCount(0);
+});
