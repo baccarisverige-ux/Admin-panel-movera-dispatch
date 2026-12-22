@@ -24,7 +24,7 @@ export type PromotionDraft = {
   limits: { ridesPerRider: number | null; totalBudgetMinor: number | null; maxRiders: number | null; minDistanceKm: number };
   /** Zone local dates (yyyy-mm-dd), start inclusive, end inclusive. */
   dates: { start: string; end: string };
-  /** P11: band default black, price tag default blue #2563EB; text colour picked automatically. */
+  /** P11: band default black, price tag default green #347F54; text colour picked automatically. */
   look: { band: string; priceTag: string };
   code: VoucherCode;
   /** P13: Home screen switch + each design on / off (media from the Home cards uploader). */
@@ -33,7 +33,7 @@ export type PromotionDraft = {
   cardId: string | null;
 };
 
-export const LOOK_DEFAULTS = { band: "#111111", priceTag: "#2563EB" } as const;
+export const LOOK_DEFAULTS = { band: "#111111", priceTag: "#347F54" } as const;
 
 export type StepId = "name" | "who" | "discount" | "limits" | "dates" | "look" | "card" | "code" | "home" | "review";
 export const FORM_STEPS: readonly { id: StepId; number: number; label: string }[] = [
