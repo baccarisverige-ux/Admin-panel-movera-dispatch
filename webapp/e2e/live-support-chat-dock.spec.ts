@@ -40,7 +40,7 @@ test("an answer in the window goes to that chat only; the number goes away when 
   await openTab(page, "TKB");
   await expect(pop(page)).toContainText("Hello?");
   await box(page).fill("Thank you, I tell the rider.");
-  await pop(page).getByRole("button", { name: "Send" }).click();
+  await pop(page).getByRole("button", { name: "Send", exact: true }).click();
   await expect(box(page)).toHaveValue("");
   expect(posts()).toEqual(['TKB/reply {"text":"Thank you, I tell the rider.","status":"pending"}']);
   await pop(page).getByRole("button", { name: "Put the chat down" }).click();
@@ -98,7 +98,7 @@ test("a colleague takes the chat while I write: my words stay, nothing can be se
   changed("TKA");
   await expect(page.getByTestId("chat-not-mine")).toBeVisible({ timeout: 15_000 });
   await expect(box(page)).toHaveValue("My half answer");
-  await expect(pop(page).getByRole("button", { name: "Send" })).toBeDisabled();
+  await expect(pop(page).getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   await pop(page).getByRole("button", { name: "Close" }).click();
   await expect(pop(page)).toHaveCount(0);
   expect(posts()).toEqual([]);
@@ -109,7 +109,7 @@ test("the server refuses an answer: the words stay and the reason shows", async 
   await page.route(`${API}/api/v1/admin/tickets/TKA/reply`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_claimed", message: "Another admin works on it.", requestId: "r1", retryable: false }) }));
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
-  await pop(page).getByRole("button", { name: "Send" }).click();
+  await pop(page).getByRole("button", { name: "Send", exact: true }).click();
   await expect(pop(page)).toContainText("Another admin works on it.");
   await expect(box(page)).toHaveValue("Keep me");
 });
