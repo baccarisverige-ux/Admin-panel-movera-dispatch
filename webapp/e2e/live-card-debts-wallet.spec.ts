@@ -95,3 +95,33 @@ test("what Movera wrote off: two lines, each currency apart; nothing when the se
   await expect(page.getByTestId("card-debt")).toContainText("T2280");
   await expect(page.getByTestId("card-written-off")).toHaveCount(0);
 });
+
+for (const width of [1280, 1440, 390]) {
+  test(`the Card debts table scrolls inside its own box; the page never goes sideways (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await fakeTripServer(page, EDITOR);
+    // The longest status line: written off by the system, under the smallest card charge.
+    const small = { ...DEBT, tripId: "T2191", amount: SEK(20), status: "written_off", stopReason: null, writtenOffAt: "2026-12-22T03:00:00Z", writtenOffBy: "system:under_minimum" };
+    await page.route("**/api/v1/admin/payments/card", (route) => {
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+      return json(route, 200, { debts: [DEBT, small], disputes: [], heldShares: [], transfers: [], accounts: [], alerts: [], negativeBalances: [] });
+    });
+    await signIn(page);
+    await page.goto("/payments");
+    await page.getByRole("tab", { name: "Card money" }).click();
+    const box = page.getByTestId("card-debts");
+    await expect(box).toContainText("By the system (under the smallest card charge)");
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    // The table stays inside the box, and its last column can be reached by scrolling there.
+    const scroller = box.getByTestId("card-debts-scroll");
+    const [inner, outer] = [(await scroller.boundingBox())!, (await box.boundingBox())!];
+    expect(inner.x).toBeGreaterThanOrEqual(outer.x);
+    expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
+    const pause = box.getByRole("button", { name: "Pause (disputed)" });
+    await pause.scrollIntoViewIfNeeded();
+    const button = (await pause.boundingBox())!;
+    expect(button.x + button.width).toBeLessThanOrEqual(outer.x + outer.width);
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
+  });
+}
