@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { DEFAULT_MESSAGES } from "./defaults.ts";
+import { draftKey, draftOf, draftSaved, setDraft } from "./drafts.ts";
+import { AutoMessagesConflict, FREE_AFTER_DEFAULT, MESSAGE_LANGS, SECTIONS, isAdded, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, withWhen, type AutoMessagesValue } from "./model.ts";
+import { standInAdapter } from "./standIn.ts";
+import { PAGE_TEXTS, say, timeText, whenText } from "./texts.ts";
+
+const value = (): AutoMessagesValue => ({ messages: structuredClone([...DEFAULT_MESSAGES]), freeAfterMinutes: FREE_AFTER_DEFAULT });
+
+test("the standard messages: one per 'when', the approved English, 10 minutes and 24 hours, on and off as the picture", () => {
+  assert.deepEqual(DEFAULT_MESSAGES.map((m) => [m.when, m.on, m.afterMinutes, m.texts.en]), [
+    ["person_wrote", true, undefined, "Thank you for your message. We have received it and will answer you here as soon as we can."],
+    ["support_took", true, undefined, "Hi, I am {name} from Movera Support. I will help you with this."],
+    ["support_silent", false, 10, "Thank you for waiting. We are still working on your question."],
+    ["person_silent", false, 1440, "Do you still need help? Just write to us here."],
+    ["finished", true, undefined, "Your conversation is now finished. Thank you for contacting Movera. If you need more help, you are welcome to write to us again."],
+  ]);
+  assert.deepEqual(SECTIONS.flatMap((s) => [...s.whens]), DEFAULT_MESSAGES.map((m) => m.when));
+  assert.equal(FREE_AFTER_DEFAULT, 60);
+});
+
+test("{name} and the other places are the same in all three languages, and nothing is left in English", () => {
+  const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+  for (const m of DEFAULT_MESSAGES) for (const lang of ["sv", "fr"] as const) {
+    assert.deepEqual(places(m.texts[lang]), places(m.texts.en), `${m.when} ${lang}`);
+    assert.notEqual(m.texts[lang], m.texts.en);
+  }
+  const same = new Set(["minutes", "hours", "minuteOne", "minuteMany", "noTime"]);
+  for (const key of Object.keys(PAGE_TEXTS.en) as (keyof typeof PAGE_TEXTS.en)[]) for (const lang of ["sv", "fr"] as const) {
+    assert.deepEqual(places(PAGE_TEXTS[lang][key]), places(PAGE_TEXTS.en[key]), `${key} ${lang}`);
+    if (!same.has(key)) assert.notEqual(PAGE_TEXTS[lang][key], PAGE_TEXTS.en[key], `${key} ${lang}`);
+  }
+  assert.match(say("intro", {}, "en"), /\{name\} becomes the first name/);
+});
+
+test("the heading follows the time, in minutes or hours, one or many", () => {
+  assert.equal(whenText("support_silent", 10, "en"), "When support has not answered for 10 minutes");
+  assert.equal(whenText("person_silent", 1440, "en"), "When the person has not answered for 24 hours");
+  assert.deepEqual(MESSAGE_LANGS.map((lang) => timeText(60, lang)), ["1 hour", "1 timme", "1 heure"]);
+  assert.deepEqual(MESSAGE_LANGS.map((lang) => timeText(1, lang)), ["1 minute", "1 minut", "1 minute"]);
+  assert.equal(timeText(90, "en"), "90 minutes");
+});
+
+test("a time is a whole number from 1 minute to 7 days", () => {
+  assert.equal(minutesOf({ amount: "2", unit: "h" }), 120);
+  assert.equal(minutesOf({ amount: "168", unit: "h" }), 10_080);
+  for (const amount of ["", "0", "-5", "1.5", "1e3", "ten", "10081"]) assert.equal(minutesOf({ amount, unit: "min" }), null, amount);
+  assert.equal(minutesOf({ amount: "169", unit: "h" }), null);
+  assert.deepEqual(timeOf(120), { amount: "2", unit: "h" });
+  assert.deepEqual(timeOf(null), { amount: "", unit: "min" });
+});
+
+test("an added message is off and empty, gets a time only when it needs one, and only added ones can be removed", () => {
+  const added = newMessage("n1", "support_silent");
+  assert.deepEqual([added.on, added.afterMinutes, added.texts], [false, 10, { en: "", sv: "", fr: "" }]);
+  assert.equal("afterMinutes" in newMessage("n2", "finished"), false);
+  assert.equal(withWhen({ ...added, afterMinutes: 25 }, "person_silent").afterMinutes, 25);
+  assert.equal("afterMinutes" in withWhen(added, "finished"), false);
+  const messages = [...DEFAULT_MESSAGES, added];
+  assert.deepEqual(messages.filter((m) => isAdded(messages, m)), [added]);
+});
+
+test("a missing text in any language, or a missing time, stops the save", () => {
+  assert.equal(issueOf(value()), null);
+  const noFrench = value();
+  noFrench.messages[1]!.texts.fr = "  ";
+  assert.deepEqual(issueOf(noFrench), { kind: "text", message: noFrench.messages[1], lang: "fr" });
+  const noTime = value();
+  noTime.messages[2]!.afterMinutes = null;
+  assert.equal(issueOf(noTime)?.kind, "time");
+  assert.equal(issueOf({ ...value(), freeAfterMinutes: null })?.kind, "free");
+});
+
+test("only a Super admin's save carries the hour; a save with it from somebody else is refused", async () => {
+  assert.equal(saveBody("SE", 1, { ...value(), freeAfterMinutes: 30 }, true).freeAfterMinutes, 30);
+  assert.equal("freeAfterMinutes" in saveBody("SE", 1, { ...value(), freeAfterMinutes: 30 }, false), false);
+  await assert.rejects(standInAdapter({ isSuper: false }).save(saveBody("SE", 1, value(), true)), /forbidden/);
+});
+
+test("per country, and somebody else's newer save is never overwritten", async () => {
+  const adapter = standInAdapter({ isSuper: true });
+  await adapter.save(saveBody("SE", 1, { ...value(), freeAfterMinutes: 30 }, true));
+  assert.equal((await adapter.load("SE")).freeAfterMinutes, 30);
+  assert.equal((await adapter.load("FR")).freeAfterMinutes, 60);
+  await assert.rejects(adapter.save(saveBody("SE", 1, value(), true)), AutoMessagesConflict);
+});
+
+test("unsaved changes: kept per admin and country; a finished save drops only what was sent", () => {
+  const key = draftKey("A1", "SE");
+  const sent = { ...value(), freeAfterMinutes: 30, rev: 1 };
+  setDraft(key, sent);
+  assert.equal(draftOf(draftKey("A2", "SE")), undefined);
+  assert.equal(draftOf(draftKey("A1", "FR")), undefined);
+  const later = { ...sent, freeAfterMinutes: 45 };
+  setDraft(key, later);
+  draftSaved(key, sent, 2);
+  assert.deepEqual(draftOf(key), { ...later, rev: 2 });
+  draftSaved(key, draftOf(key)!, 3);
+  assert.equal(draftOf(key), undefined);
+  assert.equal(sameValue(value(), value()), true);
+  assert.equal(sameValue(value(), later), false);
+});
