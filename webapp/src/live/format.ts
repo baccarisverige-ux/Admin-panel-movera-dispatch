@@ -274,6 +274,9 @@ export function errorText(error: unknown): string {
   if (error.reason === "pin_not_now") return tr("The PIN can only be checked while the driver is at the pickup.");
   if (error.reason === "pin_blocked") return tr("Too many wrong codes: the PIN is blocked until an admin unlocks it.");
   if (error.reason === "reason_required") return tr("Write a reason.");
+  // Rule 0 (auditor 2026-12-22; words Fable 3): refusals that were shown in the server's English.
+  if (error.reason === "payout_goes_to_company") return tr("This driver drives for a fleet: the payout goes to the fleet, not to the driver.");
+  if (error.reason === "refund_too_large") return tr("That is more than is left to refund on this ride.");
   // Fable security H1 (contract.json#cardPayments.transferRefused): a payout Stripe pays by card transfer, not refused.
   // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running): nothing was closed; press again later.
   if (error.status === 409 && error.reason === "card_job_running") return tr("Card payouts are being sent right now. Try again in a minute.");

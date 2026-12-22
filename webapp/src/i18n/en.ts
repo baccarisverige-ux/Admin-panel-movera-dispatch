@@ -121,6 +121,7 @@ import { enC95PayInTheApp } from "./en/c95-pay-in-the-app.ts";
 import { enC94CardDebts } from "./en/c94-card-debts.ts";
 import { enC92WorkEmail } from "./en/c92-work-email.ts";
 import { enC92PaymentDefaults } from "./en/c92-payment-defaults.ts";
+import { enC103ServerWords } from "./en/c103-server-words.ts";
 import { enC91CardMoney } from "./en/c91-card-money.ts";
 import { enC90PickupLock } from "./en/c90-pickup-lock.ts";
 import { enC91AirportPickup } from "./en/c91-airport-pickup.ts";
@@ -270,6 +271,7 @@ export const en = {
   ...enC94CardDebts,
   ...enC92WorkEmail,
   ...enC92PaymentDefaults,
+  ...enC103ServerWords,
 } as const;
 
 export type MessageKey = keyof typeof en;

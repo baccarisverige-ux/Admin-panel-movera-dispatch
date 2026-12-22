@@ -136,7 +136,7 @@ test("H1: a transfer_refused card alert reads clearly and names the payout; othe
     const hold = cardAlertTitle(alert("transfer_refused:card_hold_release:PY8:T2001"));
     assert.ok(hold.includes("PY8") && hold.includes("T2001"), hold);
   });
-  assert.equal(cardAlertTitle({ ...alert("refund_failed:T1"), title: "Card refund refused" }), "Card refund refused");
+  assert.equal(cardAlertTitle({ ...alert("new_kind:T1"), title: "Card refund refused" }), "Card refund refused");
 });
 
 test("H1 wiring: LivePayouts posts through postPayoutPaid with the reason field; LiveCardMoney uses cardAlertTitle and links the payout", () => {

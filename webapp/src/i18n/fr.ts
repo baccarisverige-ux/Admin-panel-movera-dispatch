@@ -122,6 +122,7 @@ import { frC95PayInTheApp } from "./fr/c95-pay-in-the-app.ts";
 import { frC94CardDebts } from "./fr/c94-card-debts.ts";
 import { frC92WorkEmail } from "./fr/c92-work-email.ts";
 import { frC92PaymentDefaults } from "./fr/c92-payment-defaults.ts";
+import { frC103ServerWords } from "./fr/c103-server-words.ts";
 import { frC91CardMoney } from "./fr/c91-card-money.ts";
 import { frC90PickupLock } from "./fr/c90-pickup-lock.ts";
 import { frC91AirportPickup } from "./fr/c91-airport-pickup.ts";
@@ -271,4 +272,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC94CardDebts,
   ...frC92WorkEmail,
   ...frC92PaymentDefaults,
+  ...frC103ServerWords,
 };
