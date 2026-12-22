@@ -252,9 +252,9 @@ export function SurgePanel({ market, zoneId, zoneName, rows, alerts, book, live,
         <div className="card-head">
           <h3 id="smart-title">{trn("{0} Smart surge · {1}", <Cpu size={16} aria-hidden="true" />, zoneName)}</h3>
           <label className="mini-switch big">
-            <input type="checkbox" aria-label={tr("Smart surge on")} checked={book.smart.enabled} disabled={!canEdit} onChange={(event) => onSmart({ enabled: event.target.checked })} /><SettingInfo id="pricing.smart.on" label={tr("Smart surge on")} />
+            <input type="checkbox" aria-label={tr("Smart surge on")} checked={book.smart.enabled} disabled={!canEdit} onChange={(event) => onSmart({ enabled: event.target.checked })} />
             <span aria-hidden="true"><i /></span>
-            {book.smart.enabled ? tr("On") : tr("Off")}
+            {book.smart.enabled ? tr("On") : tr("Off")}<SettingInfo id="pricing.smart.on" label={tr("Smart surge on")} />
           </label>
         </div>
         <p className="smart-explain">{trn("Every {0} min smart surge compares {1} with {2} (online and not on a trip). Many drivers and few requests means no surge. It starts only when a level holds for {3} min, goes down one step at a time, waits {4} min between changes, and stops by itself when the level stays low for {5} min.", book.smart.checkEveryMin, <b>{tr("ride requests")}</b>, <b>{tr("free online drivers")}</b>, book.smart.holdMin, book.smart.cooldownMin, book.smart.stopAfterMin)}</p>
