@@ -113,7 +113,7 @@ export const svA1A: Record<keyof typeof enA1A, string> = {
   "Add the districts as one area": "Lägg till stadsdelarna som ett område",
   "Add to ban list": "Lägg till på spärrlistan",
   "Add tolls to the fare": "Lägg till vägtullar i priset",
-  "Only saved for now: no ride is charged this fee yet": "Sparas bara just nu: ingen resa debiteras den här avgiften ännu",
+  "Only saved for now: no ride is charged this fee yet": "Sparas bara än så länge: ingen resa debiteras den här avgiften ännu",
   "Added so far: {0}{1}": "Tillagt hittills: {0}{1}",
   "Added to fare": "Läggs till på priset",
   "Added to rides booked ahead": "Läggs till på förbokade resor",

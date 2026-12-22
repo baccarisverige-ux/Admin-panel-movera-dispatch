@@ -1384,6 +1384,7 @@
 ["Claim ticket","Claim ticket"],
 ["Clashing rides leave the list","Clashing rides leave the list"],
 ["Cleaning or damage fee","Cleaning or damage fee"],
+["{0} can be at most {1}.","{0} can be at most {1}."],
 ["Clear","Clear"],
 ["Clear drawing","Clear drawing"],
 ["Clear filters","Clear filters"],
