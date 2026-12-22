@@ -313,3 +313,19 @@ test("B10b: Measure only and On are locked while the server has no long ride; Of
   assert.match(card, /disabled: longRideModeLocked\(id, shown\.mode, \{ noServer, noVat \}\)/);
   assert.match(card, /data-testid="long-ride-server"/);
 });
+
+// B10b follow-up (ANSWERS-B 21:05): the support server says 0.18.245 on /healthz and has no long ride. Both signals lock:
+// a number below 0.18.236 OR the list /admin/long-rides answering 404.
+test("B10b: a server whose long-ride list answers 404 has no long ride; other answers do not lock", async () => {
+  const { longRideListThere } = await import("./longRideLive.ts");
+  const paths: string[] = [];
+  const answering = (status: number | null) => ({ json: async <T,>(path: string): Promise<T> => { paths.push(path); if (status === null) return { items: [], total: 0, nextCursor: null } as T; throw Object.assign(new Error("no"), { status }); } });
+  assert.equal(await longRideListThere(answering(null)), true);
+  assert.equal(await longRideListThere(answering(404)), false);
+  assert.equal(await longRideListThere(answering(403)), true, "a role without trips.read: not a sign of an old server");
+  assert.equal(await longRideListThere(answering(0)), true, "no connection: the publish check still decides");
+  assert.deepEqual(paths[0], "/admin/long-rides?limit=1");
+  const card = readFileSync(new URL("./LongRideCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /longRideListThere\(session!\.client\)/);
+  assert.match(card, /const noServer = Boolean\(session\) && \(\(server\.isSuccess && !longRideServerReady\(server\.data\)\) \|\| list\.data === false\);/);
+});

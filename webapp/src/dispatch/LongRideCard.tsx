@@ -6,7 +6,7 @@ import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { confirmCardOn } from "./cardPayments";
 import { Card, Choice, Num, Row } from "./fields";
 import { LONG_RIDE_DEFAULTS, LONG_RIDE_MODE_WORDS, LONG_RIDE_ON_QUESTION, LONG_RIDE_RANGES, LONG_RIDE_SERVER_LOCKED, longRideModeLocked, longRideOf, longRideServerReady, PERCENT_WHEN_ON, type LongRide, type LongRideMode } from "./longRide";
-import { readVatRuleReady } from "./longRideLive";
+import { longRideListThere, readVatRuleReady } from "./longRideLive";
 import { readServerContract } from "./rideCheckServer";
 import type { ZoneDispatch } from "./rules";
 
@@ -31,9 +31,11 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
   listSearch.set("view", "longrides");
   const vat = useQuery({ queryKey: ["live", "long-ride-vat", country], enabled: Boolean(session) && !standard, queryFn: () => readVatRuleReady(session!.client, country) });
   const noVat = Boolean(session) && !standard && vat.data !== true;
-  // B10b (row L-LONG-RIDE-CARD-REFUSED): the same signal as the publish check (requireLongRide in live/liveSettings.ts).
+  // B10b (row L-LONG-RIDE-CARD-REFUSED, ANSWERS-B 21:05): locked when the server's number is below 0.18.236 (the publish
+  // check's signal, requireLongRide in live/liveSettings.ts) OR its long-ride list answers 404 (a newer number without it).
   const server = useQuery({ queryKey: ["live", "long-ride-server"], enabled: Boolean(session), queryFn: () => readServerContract(session!.client.baseUrl) });
-  const noServer = Boolean(session) && server.isSuccess && !longRideServerReady(server.data);
+  const list = useQuery({ queryKey: ["live", "long-ride-list-there"], enabled: Boolean(session), queryFn: () => longRideListThere(session!.client) });
+  const noServer = Boolean(session) && ((server.isSuccess && !longRideServerReady(server.data)) || list.data === false);
   const set = (patch: Partial<LongRide>) => onChange({ ...zone, longRide: { ...shown, ...patch } });
   const modes = (["off", "measure", "on"] as const).filter((mode) => !(standard && mode === "on"));
   const pick = (mode: LongRideMode) => {

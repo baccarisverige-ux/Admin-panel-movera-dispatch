@@ -174,9 +174,14 @@ test("the list: measured and asked rides, filters, Load more by the cursor, whol
 
 test("a server without the list says so, and the card still saves", async ({ page }) => {
   const { card, stored } = await open(page, "0.18.243", "super", { list: false });
-  await card.getByRole("radio", { name: "Measure only" }).check();
+  // B10b (ANSWERS-B 21:05): no list = no long ride on the server, whatever its number: Measure only and On are locked
+  // with the same sentence; Off and every other number of the card still save.
+  await expect(card.getByTestId("long-ride-server")).toHaveText("Measure only and On are locked: this server does not keep long rides yet.");
+  await expect(card.getByRole("radio", { name: "Measure only" })).toBeDisabled();
+  await expect(card.getByRole("radio", { name: "On", exact: true })).toBeDisabled();
+  await card.getByLabel("Minutes longer", { exact: true }).fill("45");
   await publish(page);
-  await expect.poll(stored).toMatchObject({ mode: "measure" });
+  await expect.poll(stored).toMatchObject({ mode: "off", extraMinutes: 45 });
   await page.goto("/dispatch?zone=Z002&view=longrides");
   await expect(page.getByRole("region", { name: "Long rides" })).toContainText("The server must be updated before this list can be shown.");
 });

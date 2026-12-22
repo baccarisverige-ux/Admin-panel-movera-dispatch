@@ -30,6 +30,20 @@ export async function loadLongRides(http: Reader, filter: LongRideFilter, cursor
   }
 }
 
+/**
+ * B10b (ANSWERS-B 21:05): a server can say a new contract on /healthz and still have no long ride (the support server
+ * says 0.18.245). Its list GET /admin/long-rides answering 404 tells it. Any other answer (a role without trips.read,
+ * no connection) is no sign: the publish check still decides.
+ */
+export async function longRideListThere(http: Reader): Promise<boolean> {
+  try {
+    await http.json("/admin/long-rides?limit=1");
+    return true;
+  } catch (error) {
+    return (error as { status?: number } | null)?.status !== 404;
+  }
+}
+
 /** contract.json#longRide.projection: the state of an asked ride in words. */
 const STATE_WORDS: Readonly<Record<string, MessageKey>> = {
   open: "Waiting for an answer",
