@@ -70,3 +70,28 @@ test("a role without finance.edit sees the debts but no Pause", async ({ page })
   await expect(page.getByTestId("card-debt")).toContainText("2 of 8");
   await expect(page.getByRole("button", { name: "Pause (disputed)" })).toHaveCount(0);
 });
+
+test("what Movera wrote off: two lines, each currency apart; nothing when the server sends none", async ({ page }) => {
+  await fakeTripServer(page);
+  let writtenOff: unknown = [
+    { currency: "EUR", reason: "under_minimum", count: 1, amount: { amountMinor: 35, currency: "EUR" } },
+    { currency: "SEK", reason: "erased_rider", count: 2, amount: SEK(24200) },
+    { currency: "SEK", reason: "under_minimum", count: 3, amount: SEK(60) },
+  ];
+  await page.route("**/api/v1/admin/payments/card", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    return json(route, 200, { debts: [DEBT], disputes: [], heldShares: [], transfers: [], accounts: [], alerts: [], negativeBalances: [], ...(writtenOff ? { writtenOff } : {}) });
+  });
+  await signIn(page);
+  await page.goto("/payments");
+  await page.getByRole("tab", { name: "Card money" }).click();
+  const lines = page.getByTestId("card-written-off");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0)).toHaveText(/^Written off, under the smallest card charge: .*0[.,]35.* \(debts: 1\) · .*0[.,]60.* \(debts: 3\)$/);
+  await expect(lines.nth(1)).toHaveText(/^Written off, rider erased: .*242.* \(debts: 2\)$/);
+  writtenOff = null;
+  await page.reload();
+  await page.getByRole("tab", { name: "Card money" }).click();
+  await expect(page.getByTestId("card-debt")).toContainText("T2280");
+  await expect(page.getByTestId("card-written-off")).toHaveCount(0);
+});
