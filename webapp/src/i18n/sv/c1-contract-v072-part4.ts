@@ -682,6 +682,7 @@ export const svC1ContractV072Part4: Record<keyof typeof enC1ContractV072Part4, s
   "They can still read and write here.": "Resenären kan fortfarande läsa och skriva här.",
   "Their rating": "Betyg",
   "Finish a support chat": "Avsluta en supportchatt",
+  "Solve without a message": "Lös utan meddelande",
   "Send and finish": "Skicka och avsluta",
   "The chat is finished.": "Chatten är avslutad.",
   "Ready answers": "Färdiga svar",
