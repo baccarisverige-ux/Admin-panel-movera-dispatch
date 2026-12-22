@@ -10,7 +10,8 @@ import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { deskCall, settingsIssue } from "./supportDesk";
 import { adminLabel } from "./format";
-import { inboxPath, joinInboxPages, waitingSinceText } from "./supportInbox";
+import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText } from "./supportInbox";
+import { answerSent, editAnswerDraft, useAnswerDraft, type AnswerDraft } from "../support/chatDock/answerDrafts";
 import { MoveraComposer } from "./MoveraComposer";
 import { closeCall, showReopen, ticketTags } from "./moveraMessages";
 import { FOLLOW_UP_DAYS_DEFAULT, followUpText, isDeletionTicket, openSinceText } from "./deletedAccounts";
@@ -143,12 +144,6 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   );
 }
 
-/** What an admin has typed on one ticket; it belongs to that ticket and is never shown on, or sent to, another one. */
-type Draft = { text: string; after: "pending" | "resolved" | "closed"; reason: string; note: string; assignee: string };
-const EMPTY_DRAFT: Draft = { text: "", after: "pending", reason: "", note: "", assignee: "" };
-/** Whose ticket it is: staff open tickets for riders too (openedBy admin). */
-const isRiderTicket = (item: SupportTicket) => (item.openedBy === "admin" ? Boolean(item.riderId) : item.openedBy === "rider");
-
 export function LiveSupport() {
   const { client, admin } = useLiveSession();
   const queryClient = useQueryClient();
@@ -161,10 +156,9 @@ export function LiveSupport() {
   const [composing, setComposing] = useState(false);
   // The open ticket stays the open one, whatever a refresh does to the list (an answer went to another person's ticket
   // when this was "the clicked one, else the first in the list"). chosen: clicked, typed on or acted on.
-  // /tickets/<id> (an alert, the page of a rider or a driver) opens that ticket, not the first of the list.
+  // /tickets/<id> (an alert, a person's page, the chat pop-up) opens that ticket, not the first of the list.
   const linked = useParams()["id"] ?? "";
   const [opened, setOpened] = useState<{ id: string; chosen: boolean } | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState(false);
   // What a button did, per ticket: an answer that ends late, after another ticket was opened, says so on its own ticket.
   const [results, setResults] = useState<Record<string, { notice?: string; error?: unknown }>>({});
@@ -198,10 +192,10 @@ export function LiveSupport() {
   const openId = opened?.id ?? "";
   const inList = items.find((item) => item.ticketId === openId);
   const detail = useQuery({ queryKey: ["live", "ticket", openId], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(openId)}`), enabled: Boolean(openId) });
-  const { text, after, reason, note, assignee } = drafts[openId] ?? EMPTY_DRAFT;
+  const { text, after, reason, note, assignee } = useAnswerDraft(openId);
   const { notice, error } = results[openId] ?? {};
-  const editDraft = (id: string, part: Partial<Draft>) => {
-    setDrafts((all) => ({ ...all, [id]: { ...(all[id] ?? EMPTY_DRAFT), ...part } }));
+  const editDraft = (id: string, part: Partial<AnswerDraft>) => {
+    editAnswerDraft(id, part);
     setOpened((now) => (now?.id === id ? { id, chosen: true } : now));
   };
   // Admins to hand a ticket to: me, the country's support staff (the server's own list) and who works in this list.
@@ -232,7 +226,7 @@ export function LiveSupport() {
     void run(openId, () => client.post(callIt.path, callIt.body), done);
   };
   // The ticket id and the text come from the same draft, so an answer can only reach the ticket it was written on.
-  const reply = (id: string, draft: Draft) => void run(id, async () => { await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: draft.text.trim(), status: draft.after }); editDraft(id, { text: "" }); }, tr("Answer sent. It shows in their app."));
+  const reply = (id: string, draft: AnswerDraft) => void run(id, async () => { await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: draft.text.trim(), status: draft.after }); answerSent(id, draft.text); }, tr("Answer sent. It shows in their app."));
   const ticket = detail.data ?? inList;
   const solved = ticket ? ticket.status === "resolved" || ticket.status === "closed" : false;
   // Checker MED1 (owner "Never" + "Leave ticket"): another admin's claimed ticket is read-only here.
@@ -372,7 +366,7 @@ export function LiveSupport() {
                       ) : null}
                       <label className="field">{tr("Answer")}<textarea aria-label={tr("Answer")} value={text} maxLength={5000} onChange={(event) => editDraft(openId, { text: event.target.value })} /></label>
                       <label className="field">{tr("Then")}
-                        <select aria-label={tr("Ticket status after the answer")} value={after} onChange={(event) => editDraft(openId, { after: event.target.value as Draft["after"] })}>
+                        <select aria-label={tr("Ticket status after the answer")} value={after} onChange={(event) => editDraft(openId, { after: event.target.value as AnswerDraft["after"] })}>
                           <option value="pending">{tr("Waiting for them")}</option>
                           <option value="resolved">{tr("Solved")}</option>
                           <option value="closed">{tr("Closed")}</option>

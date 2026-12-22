@@ -27,6 +27,8 @@ function lazyPage<M extends Record<K, ComponentType<any>>, K extends keyof M & s
   // Launch fix 2026-11-20: a file that fails once is fetched once more (ui/chunkError.ts loadPage); then ChunkBoundary shows Reload.
   return lazy(() => loadPage(load).then((module) => ({ default: module[name] })));
 }
+// Job 19: in its own file, so the first load stays inside its budget (scripts/check-bundle.mjs).
+const ChatDock = lazyPage(() => import("./support/chatDock/ChatDock"), "ChatDock");
 const AuditPage = lazyPage(() => import("./pages/AuditPage"), "AuditPage");
 const ComingPage = lazyPage(() => import("./pages/ComingPage"), "ComingPage");
 const ChatPage = lazyPage(() => import("./pages/ChatPage"), "ChatPage");
@@ -169,6 +171,7 @@ function Shell({ page, children, forceNoAccess = false }: { page: MenuItem | und
           ) : null}
           {live ? <IncidentAlarm /> : null}
           {live ? <AdminLiveEvents /> : null}
+          {live ? <ChunkBoundary><Suspense fallback={null}><ChatDock /></Suspense></ChunkBoundary> : null}
           {denied ? <NoAccess /> : page ? <ChunkBoundary key={shown.id}><Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}>{children}</Suspense></ChunkBoundary> : <NotFound />}
         </section>
       </AssignPanelProvider>

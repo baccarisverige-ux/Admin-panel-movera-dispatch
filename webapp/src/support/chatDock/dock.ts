@@ -1,0 +1,26 @@
+import type { SupportTicket, TicketMessage } from "../../live/types.ts";
+
+/** GET /admin/tickets: the chats I work on that are not finished (contract.json#supportDesk.adminView, assignedTo=me). */
+export const MY_CHATS_PATH = "/admin/tickets?limit=50&assignedTo=me&status=open&status=pending";
+
+export const isMine = (item: SupportTicket, adminId: string | undefined): boolean => adminId !== undefined && item.assignedTo?.adminId === adminId;
+
+/** My chats in a fixed order (oldest ticket first), so a tab never jumps when somebody writes. */
+export function myChats(items: readonly SupportTicket[], adminId: string | undefined): SupportTicket[] {
+  return items
+    .filter((item) => isMine(item, adminId) && (item.status === "open" || item.status === "pending"))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.ticketId.localeCompare(b.ticketId));
+}
+
+/** The person's messages after support's last answer that I have not seen; seen = the last message I had on screen. */
+export function unreadCount(messages: readonly TicketMessage[] | undefined, seen: string | undefined): number {
+  const all = messages ?? [];
+  const from = Math.max(all.map((m) => m.from).lastIndexOf("support"), seen ? all.findIndex((m) => m.messageId === seen) : -1);
+  return all.length - 1 - from;
+}
+
+/** The page of the person who wrote (or was written to). */
+export function personPath(ticket: SupportTicket): string | null {
+  if (ticket.riderId && ticket.openedBy !== "driver") return `/riders/${encodeURIComponent(ticket.riderId)}`;
+  return ticket.driverId ? `/drivers/${encodeURIComponent(ticket.driverId)}` : null;
+}
