@@ -9,6 +9,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { useAlertsData } from "./AlertsContext";
 import { useAlertIncidents } from "./useOnDemand";
 import { alertRowReadsIncidents } from "./reads";
+import { mayActOnAlert } from "./act";
 import { ALERTS_KEY, doneAlert, followsIncident, muteKind, passAlert, snoozeAlert, takeAlert, type OpenAlert } from "./engine";
 import { OpenRideCheck } from "./OpenRideCheck";
 import { tr, trn, trx } from "../i18n";
@@ -81,6 +82,15 @@ export function AlertActions({ alert, compact = false, onDone }: { alert: OpenAl
           <CommandButton command="admin.safety.resolve" className="dash-btn small" targetId={row.id} scope={row.zoneId} collection="incidents" patch={{ status: prepared.status }} entityState={row.status} sliceKey="safetyOps" value={prepared.book} expectedSliceRev={data.safety.value.draftRev} confirmTarget={false} disabled={Boolean(prepared.error)} title={prepared.error} onDone={() => { setNote(""); say(tr("{0} from {1} solved by {2}.", [ride ? "Ride check" : "SOS", incident.who, agentName(me)])); }}>{trn("{0} Solved", <CheckCircle2 size={13} aria-hidden="true" />)}</CommandButton>
         ) : <span className="al-locked">{trn("Only {0} can solve it", agentName(owner))}</span>}
         {open}
+      </div>
+    );
+  }
+
+  // The server refuses these buttons to a role without the kind's act permission: it gets the way to the place instead.
+  if (!agent || !mayActOnAlert(agent.role, alert.kind)) {
+    return (
+      <div className={compact ? "al-actions compact" : "al-actions"}>
+        <Link className="dash-btn small ghost" to={alert.path}>{trn("{0} Open", <ExternalLink size={13} aria-hidden="true" />)}</Link>
       </div>
     );
   }
