@@ -6,7 +6,8 @@ import type { Agent } from "../auth/permissions.ts";
 import type { MarketId } from "../markets/markets.ts";
 import { ApiError } from "../api/httpClient.ts";
 import { CURRENCIES, formatMoney, type CurrencyCode, type Money } from "../domain/money.ts";
-import { currentLanguage, tr, type MessageKey } from "../i18n/index.ts";
+import { currentLanguage, tr, trx, type MessageKey } from "../i18n/index.ts";
+import { CODE_WORDS, REFUSAL_WORDS } from "./refusalWords.ts";
 import { DOCUMENT_TYPES, ONBOARDING_COUNTRIES, REQUIRED_DOCUMENTS } from "./onboardingContract.ts";
 import { STEPS_CONTRACT, type StepProblemCode } from "../pricing/commissionSteps.ts";
 import type { AdminMe, DocumentStatus, DocumentSummary, Driver, Vehicle } from "./types.ts";
@@ -180,11 +181,14 @@ export function ruleProblemText(detail: string): string {
 
 /** The text a screen shows for a failed call: plain for the known cases, with the request id for the unexpected ones. */
 export function errorText(error: unknown): string {
-  if (!(error instanceof ApiError)) return error instanceof Error && error.message ? error.message : tr("Something failed.");
+  if (!(error instanceof ApiError)) return error instanceof Error && error.message ? trx(error.message) : tr("Something failed.");
   // v0.18.5 (G1-B2): e.g. Content › Legal of a country with none of the admin's zones, or a trip of another zone.
   if (error.status === 403 && error.reason === "zone_out_of_scope") return tr("This is outside your zones.");
   // v0.18.226 P1 step 4 (contract.json#adminApproval.errorTexts): over the limit says what to do, never "Your role…".
   const approval = approvalErrorText(error); if (approval) return approval;
+  // L-ADMIN-ENGLISH-REFUSAL: the reason's own words, also under a 403 (they say more than "Your role…").
+  const words = error.reason ? (REFUSAL_WORDS as Partial<Record<string, MessageKey>>)[error.reason] : undefined;
+  if (words) return tr(words);
   if (error.status === 403) return tr("Your role cannot do that.");
   if (error.status === 401) return tr("Sign in again.");
   if (error.status === 409 && error.code === "version_mismatch") return tr("Someone else changed this record. It was reloaded; check it and try again.");
@@ -293,10 +297,15 @@ export function errorText(error: unknown): string {
   if (error.status === 409 && error.reason === "fleet_other_country") return tr("This driver works in another country. A fleet works in one country only.");
   if (error.status === 404 && error.reason === "invitation_not_found") return tr("This invitation is no longer on the fleet.");
   if (error.status === 429) return error.retryAfterSeconds ? tr("Too many attempts. Wait {0} s.", [error.retryAfterSeconds]) : tr("Too many attempts. Wait.");
-  if (error.status === 0) return error.message;
+  if (error.status === 0) return trx(error.message);
+  // A refusal nobody wrote words for: never the server's English in a Swedish or French panel; the request id finds it.
+  if (error.serverMessage && currentLanguage() !== "en") {
+    const sentence = tr(CODE_WORDS[error.code] ?? "Something failed.");
+    return error.requestId ? `${sentence} (${tr("request {0}", [error.requestId])})` : sentence;
+  }
   const unexpected = error.status >= 500 || error.code === "internal" || error.code === "unavailable";
-  if (unexpected && error.requestId) return `${error.message} (${tr("request {0}", [error.requestId])})`;
-  return error.message;
+  if (unexpected && error.requestId) return `${trx(error.message)} (${tr("request {0}", [error.requestId])})`;
+  return trx(error.message);
 }
 
 /** The sign-in screen's message: one text for every wrong credential, the wait for a lock, the server's text otherwise. */

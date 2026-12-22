@@ -14,4 +14,10 @@ export const frC2RequestLimits: Record<keyof typeof enC2RequestLimits, string> =
   "Enter a whole number.": "Saisissez un nombre entier.",
   "Between {0} and {1}.": "Entre {0} et {1}.",
   "Save request limits": "Enregistrer les limites de requêtes",
+  "Wrong sign-in codes per phone number per day": "Codes de connexion erronés par numéro de téléphone et par jour",
+  "Sign-in codes per phone number per hour": "Codes de connexion par numéro de téléphone et par heure",
+  "Sign-in codes per internet address per hour": "Codes de connexion par adresse internet et par heure",
+  "Document uploads per driver per hour": "Documents envoyés par chauffeur et par heure",
+  "Sign-in codes and uploads": "Codes de connexion et envois de documents",
+  "Stops someone who guesses codes, sends many text messages or fills the server with files. Above a limit the person waits.": "Bloque une personne qui devine des codes, envoie beaucoup de SMS ou remplit le serveur de fichiers. Au-delà d'une limite, la personne doit attendre.",
 };

@@ -4,6 +4,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { tr } from "../i18n/core";
 import { useLiveSession } from "./LiveSessionContext";
 import { cleanAddress, type DriverAddress } from "./driverAddress";
+import { errorText } from "./format";
 
 /**
  * Contract v0.18.166 (contract.json#signupV2; owner 2026-11-26 "Oui, ajouter l'adresse (Recommandé)", DAC7 and
@@ -40,7 +41,7 @@ export function LiveDriverSignUp({ driverId, address, personalNumber, taxiLicens
             summary={tr("Change the home address")}
             disabled={!cleanAddress(form) || !allowed}
             onDone={() => { setNotice(tr("Address saved.")); setEditing(false); }}
-            onError={(error) => setNotice(error instanceof Error ? error.message : "")}
+            onError={(error) => setNotice(errorText(error))}
           >
             {tr("Save address")}
           </CommandButton>{" "}
