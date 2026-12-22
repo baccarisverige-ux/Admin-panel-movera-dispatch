@@ -44,6 +44,7 @@ export const svC2ServerAlerts = {
   "New document approved {0}": "Nytt dokument godkänt {0}",
   "Answered in Support {0}": "Besvarat i Support {0}",
   "Taken or answered in Support {0}": "Tagen eller besvarad i Support {0}",
+  "Answered in Support {0}": "Besvarad i Support {0}",
   "The rule no longer holds {0}": "Regeln gäller inte längre {0}",
   "Solved by itself {0}": "Löst av sig själv {0}",
   // Old list (v0.18.31, owner Q-Bj)

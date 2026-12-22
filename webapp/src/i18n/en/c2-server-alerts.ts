@@ -44,6 +44,7 @@ export const enC2ServerAlerts = {
   "New document approved {0}": "New document approved {0}",
   "Answered in Support {0}": "Answered in Support {0}",
   "Taken or answered in Support {0}": "Taken or answered in Support {0}",
+  "Answered in Support {0}": "Answered in Support {0}",
   "The rule no longer holds {0}": "The rule no longer holds {0}",
   "Solved by itself {0}": "Solved by itself {0}",
   // Old list (v0.18.31, owner Q-Bj)

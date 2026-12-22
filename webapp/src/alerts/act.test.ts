@@ -4,6 +4,9 @@ import test from "node:test";
 import contract from "../../../contracts/contract.json" with { type: "json" };
 import { ROLE_PERMISSIONS, type Role } from "../auth/permissions.ts";
 import { ACT_PERMISSION, mayActOnAlert } from "./act.ts";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
 import { alertsFromServer, followsIncident, KINDS, type FoundAlert } from "./engine.ts";
 
 // L-SUPPORT-ROLE-ALERT (contract.json#alertDesk.permissions): the server lets an admin act on an alert (take, solved,
@@ -38,4 +41,10 @@ test("the support ticket alert opens its own ticket, not only the list", () => {
 test("the incident kinds keep their own buttons (Incidents), the others ask mayActOnAlert", () => {
   assert.equal(followsIncident("sos"), true);
   assert.match(readFileSync(new URL("./AlertActions.tsx", import.meta.url), "utf8"), /mayActOnAlert\(agent\.role, alert\.kind\)/);
+});
+
+test("the solved words of a ticket: the new sentence, and the old one for an older server", () => {
+  const words = (key: string) => [en, sv, fr].map((dictionary) => (dictionary as Record<string, string>)[key]);
+  assert.deepEqual(words("Answered in Support {0}"), ["Answered in Support {0}", "Besvarad i Support {0}", "Réponse envoyée dans Support {0}"]);
+  assert.deepEqual(words("Taken or answered in Support {0}"), ["Taken or answered in Support {0}", "Tagen eller besvarad i Support {0}", "Pris ou répondu dans Support {0}"]);
 });
