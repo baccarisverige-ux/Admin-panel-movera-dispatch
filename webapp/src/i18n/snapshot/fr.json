@@ -11092,7 +11092,7 @@
 ["As Radar","En Radar"],
 ["Other drivers first","D'autres chauffeurs d'abord"],
 ["Wait before it comes back","Attente avant le retour"],
-["How they combine: \"Ask one driver at most\" is the hard limit and always wins. A \"No\" above stops it after the first time. \"Other drivers first\" and the wait must BOTH be met before it comes back.","Comment ils se combinent : « Demander au plus » est la limite stricte et gagne toujours. Un « Non » ci-dessus arrête après la première fois. « D'autres chauffeurs d'abord » et l'attente doivent TOUS LES DEUX être remplis avant le retour."],
+["How they combine: \"Ask one driver at most\" is the hard limit and always wins. A \"No\" above stops it after the first time. \"Other drivers first\" and the wait must BOTH be met before it comes back.","Comment ils se combinent : « Demander à un chauffeur au plus » est la limite stricte et gagne toujours. Un « Non » ci-dessus arrête après la première fois. « D'autres chauffeurs d'abord » et l'attente doivent TOUS LES DEUX être remplis avant le retour."],
 ["A driver declined a ride or let its offer run out. May the same ride come to that driver again in this search? Untouched: as before.","Un chauffeur a refusé une course ou laissé expirer l’offre. La même course peut-elle lui revenir pendant cette recherche ? Sans changement : comme avant."],
 ["Yes: the ride may come back. No: never again in this search.","Oui : la course peut revenir. Non : plus jamais pendant cette recherche."],
 ["As before: in Radar rounds; as Exclusive only when Radar is off.","Comme avant : dans les tours Radar ; en Exclusive seulement quand Radar est désactivé."],
