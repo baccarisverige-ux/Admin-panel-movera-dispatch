@@ -479,7 +479,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       item["paidAt"] = "2026-10-27T10:05:00Z";
       return json(route, 200, item);
     }
-    if (p === "/api/v1/admin/tickets") return json(route, 200, { items: inZones(state.tickets, zoneField).filter((item) => !url.searchParams.get("status") || item["status"] === url.searchParams.get("status")), nextCursor: null });
+    if (p === "/api/v1/admin/tickets") return json(route, 200, { items: inZones(state.tickets, zoneField).filter((item) => { const who = url.searchParams.get("assignedTo"); const held = (item["assignedTo"] as { adminId: string } | undefined)?.adminId; const statuses = url.searchParams.getAll("status"); return (!statuses.length || statuses.includes(String(item["status"]))) && (!who || (who === "none" ? !held : held === (who === "me" ? ADMIN.adminId : who))); }), nextCursor: null });
     // v0.18.18 admin first names (contract.json#adminNames).
     if (p === "/api/v1/admin/agents") return json(route, 200, { items: [{ adminId: ADMIN.adminId, firstName: (state.admin?.firstName as string | undefined) ?? ADMIN.firstName, role: "super", zones: ["*"] }, { adminId: "A2", role: "support", zones: ["Z001"] }] });
     const agentName = /^\/api\/v1\/admin\/agents\/([^/]+)$/.exec(p);
@@ -557,17 +557,18 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       if (verb === "solve") item["status"] = "resolved";
       if (verb === "reopen") item["status"] = "open";
       if (verb === "case") item["incidentId"] = "inc_CASE1";
-      return json(route, 200, { ...item, messages: state.ticketMessages });
+      return json(route, 200, { ...item, messages: item["messages"] ?? state.ticketMessages });
     }
     const ticket = /^\/api\/v1\/admin\/tickets\/([^/]+)(\/reply)?$/.exec(p);
     if (ticket) {
       const item = state.tickets.find((row) => row["ticketId"] === ticket[1]);
       if (!item) return json(route, 404, { code: "not_found", message: "No such ticket.", requestId: "r-404k", retryable: false });
       if (ticket[2]) {
-        state.ticketMessages.push({ messageId: `M${state.ticketMessages.length + 1}`, from: "support", text: body.text, at: "2026-10-27T10:00:00Z", adminName: "Nora Lind" });
+        const thread = (item["messages"] as typeof state.ticketMessages | undefined) ?? state.ticketMessages;
+        thread.push({ messageId: `M${thread.length + 1}`, from: "support", text: body.text, at: "2026-10-27T10:00:00Z", adminName: "Nora Lind" });
         item["status"] = body.status ?? "pending";
       }
-      return json(route, 200, { ...item, messages: state.ticketMessages });
+      return json(route, 200, { ...item, messages: item["messages"] ?? state.ticketMessages });
     }
     if (p === "/api/v1/admin/ratings") return json(route, 200, { items: inZones(state.ratings, zoneField), nextCursor: null });
     const moderate = /^\/api\/v1\/admin\/ratings\/([^/]+)\/(rider|driver)\/(hide|restore)$/.exec(p);
