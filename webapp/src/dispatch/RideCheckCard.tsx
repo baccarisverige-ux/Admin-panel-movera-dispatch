@@ -28,7 +28,7 @@ export function RideCheckCard({ zone, onChange, disabled }: { zone: ZoneDispatch
       {/* v0.18.233 (job 32): only the switch. The contract has no percent for it, so a number here would do nothing. */}
       <Row info="dispatch.rideCheck.longerThanExpected" label={tr("Longer than expected")} help={tr("The trip takes much longer than the time shown at booking. A traffic jam can start it too.")} on={check.longerCheckOn} disabled={off} onToggle={(longerCheckOn) => setCheck({ longerCheckOn })} />
       {/* No switch: nothing finds a crash yet, so the page must not look as if it does. */}
-      <Row info="dispatch.rideCheck.possibleCrash" label={tr("Possible crash")} help={tr("This check is not running yet. Do not count on it.")}><span className="dx-tag">{tr("Not active yet")}</span></Row>
+      <Row info="dispatch.rideCheck.possibleCrash" label={tr("Possible crash")} help={`${tr("This check is not running yet. Do not count on it.")} ${tr("When Ride check is off for the zone, the crash question is off too.")}`}><span className="dx-tag">{tr("Not active yet")}</span></Row>
       <Row info="dispatch.rideCheck.timeToAnswer" label={tr("Time to answer")} help={tr("No answer in this time alerts the safety team.")}>
         <Num label={tr("Time to answer")} value={check.noAnswerSeconds} unit="s" step={10} min={L.noAnswerSeconds.min} max={L.noAnswerSeconds.max} disabled={off} onChange={(noAnswerSeconds) => setCheck({ noAnswerSeconds })} />
       </Row>

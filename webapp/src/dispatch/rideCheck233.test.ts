@@ -219,3 +219,14 @@ test("change lines name the four switches; the texts exist in three languages an
   assert.match(info["dispatch.rideCheck.longerThanExpected"]!.default, /^Off\./);
   assert.doesNotMatch(JSON.stringify(info["dispatch.rideCheck.possibleCrash"]), /opens|112/);
 });
+
+// B15 (row L-RIDECHECK-OFF-CRASH, ANSWERS-B 17:15): the help of the row "Possible crash" also says that the zone's
+// Ride check switch silences the crash question.
+test("B15: the Possible crash row says that Ride check off silences the crash question, in en/sv/fr", () => {
+  const SAY = "When Ride check is off for the zone, the crash question is off too.";
+  assert.equal((en as Record<string, string>)[SAY], SAY);
+  assert.equal((sv as Record<string, string>)[SAY], "När Resekontroll är av för zonen är krockfrågan också av.");
+  assert.equal((fr as Record<string, string>)[SAY], "Quand la Vérification de sécurité de la course est désactivée pour la zone, la question en cas d'accident l'est aussi.");
+  const card = readFileSync(new URL("./RideCheckCard.tsx", import.meta.url), "utf8");
+  assert.ok(card.includes('label={tr("Possible crash")} help={`${tr("This check is not running yet. Do not count on it.")} ${tr("When Ride check is off for the zone, the crash question is off too.")}`}'), "at the end of the row's help");
+});
