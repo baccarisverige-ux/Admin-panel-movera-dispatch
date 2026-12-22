@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Minus, X } from "lucide-react";
+import { Check, Minus, X } from "lucide-react";
 import { tr } from "../../i18n";
 import { useLiveSession } from "../../live/LiveSessionContext";
 import { ErrorLine } from "../../live/ui";
 import { readUncounted } from "../../live/listTotalParam";
 import { deskCall } from "../../live/supportDesk";
 import { isRiderTicket } from "../../live/supportInbox";
-import type { Page, SupportTicket } from "../../live/types";
+import type { Page, SupportSettings, SupportTicket } from "../../live/types";
+import { MARKETS } from "../../markets/markets";
+import { useMarketScope } from "../../markets/useMarketScope";
+import { finishCall, writerName } from "./ticketState";
 import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
 import "../../styles/chatDock.css";
 import { MY_CHATS_PATH, isMine, myChats, personPath, refreshEvery, unreadCount } from "./dock";
 
-const who = (ticket: SupportTicket) => (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
+/** The first name; without one (an older server, an erased account) "Rider" or "Driver". */
+const who = (ticket: SupportTicket) => ticket.person?.firstName ?? (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
 
 /**
  * Job 19 (owner 2026-12-22): the chats I work on are tabs at the bottom of every page. A click opens a small window;
@@ -65,7 +69,7 @@ export function ChatDock() {
   if (!on || (!chats.length && !open)) return null;
   return (
     <div className="chat-dock" data-testid="chat-dock">
-      {open ? <ChatPopUp key={openId} ticket={open} mine={isMine(open, admin?.adminId)} leaveError={failed} loadError={read[wanted.indexOf(openId)]?.error} leaving={leaving === openId} onDown={() => show("")} onLeave={() => void leave(openId)} /> : null}
+      {open ? <ChatPopUp key={openId} ticket={open} mine={isMine(open, admin?.adminId)} leaveError={failed} loadError={read[wanted.indexOf(openId)]?.error} leaving={leaving === openId} onDown={() => show("")} onFinished={() => show("")} onLeave={() => void leave(openId)} /> : null}
       {failed && !open ? <div className="chat-dock-error" data-testid="chat-dock-error">{failed}</div> : null}
       <ul className="chat-tabs" aria-label={tr("My chats")}>
         {chats.map((chat) => {
@@ -86,7 +90,7 @@ export function ChatDock() {
   );
 }
 
-function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onLeave }: { ticket: SupportTicket; mine: boolean; leaveError: ReactNode; loadError: unknown; leaving: boolean; onDown: () => void; onLeave: () => void }) {
+function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onFinished, onLeave }: { ticket: SupportTicket; mine: boolean; leaveError: ReactNode; loadError: unknown; leaving: boolean; onDown: () => void; onFinished: () => void; onLeave: () => void }) {
   const { client } = useLiveSession();
   const queryClient = useQueryClient();
   const id = ticket.ticketId;
@@ -98,15 +102,22 @@ function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onLea
   const last = messages.at(-1)?.messageId;
   useEffect(() => { if (thread.current) thread.current.scrollTop = thread.current.scrollHeight; }, [last]);
   const person = personPath(ticket);
-  const name = `${who(ticket)} ${(isRiderTicket(ticket) ? ticket.riderId : ticket.driverId) ?? ""}`.trim();
+  const name = ticket.person?.firstName ?? `${who(ticket)} ${(isRiderTicket(ticket) ? ticket.riderId : ticket.driverId) ?? ""}`.trim();
+  // The ready answers of the ticket's own country (the Support page keeps them under the same key).
+  const chosen = useMarketScope().market.id;
+  const country = MARKETS.find((m) => m.zones.some((zone) => zone.id === ticket.zoneId))?.id ?? chosen;
+  const settings = useQuery({ queryKey: ["live", "supportSettings", country], queryFn: () => client.json<SupportSettings>(`/admin/support/settings?country=${country}`) });
+  const ready = settings.data?.replies ?? [];
 
-  const send = async () => {
-    if (busy || !mine || !text.trim()) return;
+  const send = async (finish: boolean) => {
+    if (busy || !mine || (!finish && !text.trim())) return;
     setBusy(true);
     setError(null);
     try {
-      await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: text.trim(), status: "pending" });
+      const call = finish ? finishCall(id, text) : { path: `/admin/tickets/${encodeURIComponent(id)}/reply`, body: { text: text.trim(), status: "pending" } };
+      await client.post(call.path, call.body);
       answerSent(id, text);
+      if (finish) onFinished();
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
       void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] });
     } catch (failure) {
@@ -127,18 +138,28 @@ function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onLea
         {messages.map((message) => (
           <li key={message.messageId} className={message.from === "support" ? "us" : "them"}>
             <span>{message.text}</span>
-            {message.from === "support" ? <small>{message.adminName ?? tr("Support")}</small> : null}
+            {message.from === "support" ? <small>{writerName(message)}</small> : null}
           </li>
         ))}
       </ol>
       {loadError ? <ErrorLine error={loadError} onRetry={() => void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] })} /> : null}
-      <Link className="chat-full" to={`/tickets/${encodeURIComponent(id)}`} onClick={onDown}>{tr("Open the full conversation")}</Link>
+      {ticket.person?.blocked ? <p className="chat-note" data-testid="chat-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
+      <div className="chat-row">
+        <Link className="chat-full" to={`/tickets/${encodeURIComponent(id)}`} onClick={onDown}>{tr("Open the full conversation")}</Link>
+        <button type="button" className="chat-finish" data-command="admin.ticket.finish" disabled={busy || !mine} onClick={() => void send(true)}><Check size={14} aria-hidden="true" /> {text.trim() ? tr("Send and finish") : tr("Finish chat")}</button>
+      </div>
       {!mine ? <p className="chat-note" role="status" data-testid="chat-not-mine">{tr("You no longer work on this chat. Your words are kept.")}</p> : null}
       {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
       {leaveError ? <div className="chat-note" data-testid="chat-leave-error">{leaveError}</div> : null}
+      {ready.length && mine ? (
+        <div className="chat-ready" role="group" aria-label={tr("Ready answers")}>
+          <b>{tr("Ready answers")}</b>
+          {ready.map((r) => <button key={r.id} type="button" data-command="admin.ticket.view" lang={r.lang} title={r.text} onClick={() => editAnswerDraft(id, { text: text.trim() ? `${text.trimEnd()}\n${r.text}` : r.text })}><small>{r.lang}</small> {r.title}</button>)}
+        </div>
+      ) : null}
       <footer>
         <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={2} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />
-        <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={busy || !mine || !text.trim()} onClick={() => void send()}>{tr("Send")}</button>
+        <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={busy || !mine || !text.trim()} onClick={() => void send(false)}>{tr("Send")}</button>
       </footer>
     </section>
   );

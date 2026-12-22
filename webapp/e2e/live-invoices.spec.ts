@@ -45,7 +45,8 @@ test("Settings › Invoices: unset says no invoice can be made; ON needs all thr
   // Fable A1: plain line names, the code small beside them.
   await expect(panel.locator("tr[data-line-type='minimum_adjust']")).toContainText(SHOTS ? /\S/ : "Raised to the minimum");
   if (SHOTS) await expect(panel).toContainText("Fakturor · Sverige");
-  await expect(panel.getByTestId("invoice-line-rules").locator("tr[data-line-type]")).toHaveCount(21);
+  await expect(panel.getByTestId("invoice-line-rules").locator("tr[data-line-type]")).toHaveCount(22);
+  if (!SHOTS) await expect(panel.locator("tr[data-line-type='delay']")).toContainText("Long ride");
   if (SHOTS) { await panel.scrollIntoViewIfNeeded(); await panel.screenshot({ path: `${SHOTS}/1-settings-unset-sv.png`, style: NO_TOPBAR }); }
   // The switch ON without its texts: refused on screen, Save stays off.
   await panel.getByTestId("invoice-on-behalf").check();

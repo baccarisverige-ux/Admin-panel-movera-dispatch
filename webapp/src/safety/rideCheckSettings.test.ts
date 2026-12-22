@@ -17,9 +17,9 @@ import {
   type RideCheckSettings,
 } from "./rideCheckSettings.ts";
 
-test("default is 2 min; the retired finishFarFromDropoffKm is gone", () => {
+test("default is 15 min; the retired finishFarFromDropoffKm is gone", () => {
   const value = emptyRideCheckSettings();
-  assert.deepEqual(value, { draftRev: 1, longStopMinutes: 2 });
+  assert.deepEqual(value, { draftRev: 1, longStopMinutes: 15 });
   assert.ok(!("finishFarFromDropoffKm" in value));
   assert.deepEqual(rideCheckSettingsIssues(value), []);
 });
@@ -43,7 +43,7 @@ test("save bumps the revision and refuses values that are not valid", () => {
 test("stored values: missing or broken fall back to the defaults; an old finishFarFromDropoffKm is dropped", () => {
   assert.deepEqual(normalizeRideCheckSettings(undefined), emptyRideCheckSettings());
   assert.deepEqual(normalizeRideCheckSettings({ draftRev: 4, finishFarFromDropoffKm: 7, longStopMinutes: 12 }), { draftRev: 4, longStopMinutes: 12 });
-  assert.deepEqual(normalizeRideCheckSettings({ draftRev: 3, longStopMinutes: "9" }), { draftRev: 3, longStopMinutes: 2 });
+  assert.deepEqual(normalizeRideCheckSettings({ draftRev: 3, longStopMinutes: "9" }), { draftRev: 3, longStopMinutes: 15 });
 });
 
 test("the trigger engine: the zone's endFarMeters for a far finish, the shared minutes for a stop", () => {
@@ -60,27 +60,27 @@ test("the trigger engine: the zone's endFarMeters for a far finish, the shared m
   const far = { lat: 59.3326 + 0.04, lng: 18.0649 }; // about 4.4 km north
   assert.ok(Math.abs(distanceKm(dropoff, far) - 4.45) < 0.05);
   assert.equal(rideCheckFor({ kind: "finish", at: near, dropoff }, settings), null);
-  const farCheck = rideCheckFor({ kind: "finish", at: far, dropoff }, settings);
+  const farCheck = rideCheckFor({ kind: "finish", at: far, dropoff }, settings, { farCheckOn: true, stopCheckOn: true, endFarMeters: 500 });
   assert.equal(farCheck?.trigger, "far");
   assert.ok(farCheck && farCheck.value > 4400 && farCheck.value < 4500, "stores metres from the drop-off");
-  assert.equal(rideCheckFor({ kind: "finish", at: far, dropoff }, settings, { farOn: true, stopOn: true, endFarMeters: 5000 }), null);
-  assert.equal(rideCheckFor({ kind: "finish", at: far, dropoff }, settings, { farOn: false, stopOn: true, endFarMeters: 500 }), null, "zone switch off");
+  assert.equal(rideCheckFor({ kind: "finish", at: far, dropoff }, settings, { farCheckOn: true, stopCheckOn: true, endFarMeters: 5000 }), null);
+  assert.equal(rideCheckFor({ kind: "finish", at: far, dropoff }, settings, { farCheckOn: false, stopCheckOn: true, endFarMeters: 500 }), null, "zone switch off");
 
   assert.deepEqual(rideCheckFor({ kind: "stop", minutes: 7 }, settings), { trigger: "stop", value: 7 });
   assert.equal(rideCheckFor({ kind: "stop", minutes: 4 }, settings), null, "no hard-coded 4 minutes");
   assert.equal(rideCheckFor({ kind: "stop", minutes: 7 }, { longStopMinutes: 10 }), null);
   assert.equal(rideCheckFor({ kind: "stop", minutes: 30, plannedStop: true }, settings), null);
   assert.equal(rideCheckFor({ kind: "stop", minutes: 30, inTraffic: true }, settings), null);
-  assert.equal(rideCheckFor({ kind: "stop", minutes: 30 }, settings, { farOn: true, stopOn: false, endFarMeters: 500 }), null);
+  assert.equal(rideCheckFor({ kind: "stop", minutes: 30 }, settings, { farCheckOn: true, stopCheckOn: false, endFarMeters: 500 }), null);
 });
 
-test("with the defaults: a stop over 2 min mid-trip, a finish over 500 m from the drop-off", () => {
+test("with the defaults: a stop over 15 min mid-trip, a finish over 5 000 m from the drop-off", () => {
   const defaults = RIDE_CHECK_SETTINGS_DEFAULT;
-  assert.equal(rideCheckFor({ kind: "stop", minutes: 2 }, defaults), null, "exactly 2 min does not start it");
-  assert.deepEqual(rideCheckFor({ kind: "stop", minutes: 3 }, defaults), { trigger: "stop", value: 3 });
+  assert.equal(rideCheckFor({ kind: "stop", minutes: 15 }, defaults), null, "exactly 15 min does not start it");
+  assert.deepEqual(rideCheckFor({ kind: "stop", minutes: 16 }, defaults), { trigger: "stop", value: 16 });
   const dropoff = { lat: 59.3326, lng: 18.0649 };
-  assert.equal(rideCheckFor({ kind: "finish", at: { lat: 59.3326 + 0.004, lng: 18.0649 }, dropoff }, defaults), null, "about 450 m");
-  assert.equal(rideCheckFor({ kind: "finish", at: { lat: 59.3326 + 0.006, lng: 18.0649 }, dropoff }, defaults)?.trigger, "far", "about 670 m");
+  assert.equal(rideCheckFor({ kind: "finish", at: { lat: 59.3326 + 0.04, lng: 18.0649 }, dropoff }, defaults), null, "about 4 450 m");
+  assert.equal(rideCheckFor({ kind: "finish", at: { lat: 59.3326 + 0.06, lng: 18.0649 }, dropoff }, defaults)?.trigger, "far", "about 6 670 m");
 });
 
 test("the rules file gives the apps only the shared minutes", () => {

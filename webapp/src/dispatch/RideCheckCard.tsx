@@ -16,19 +16,19 @@ export function RideCheckCard({ zone, onChange, disabled }: { zone: ZoneDispatch
   const off = disabled || !check.on;
   return (
     <Card title={tr("Ride check")} info="dispatch.rideCheck.rideCheck" tone="green" icon={<ShieldCheck size={18} />} help={tr("Movera asks the rider and the driver “Is everything OK?” when the car stops too long, leaves the route or the trip ends far from the destination. No answer in time alerts the safety team.")} off={!check.on} aside={<Switch label={tr("Ride check")} on={check.on} disabled={disabled} onChange={(on) => setCheck({ on })} />}>
-      <Row info="dispatch.rideCheck.finishedFarFromDropOff" label={tr("Finished far from drop-off")} help={tr("The driver ends the trip far from the drop-off. Ride check starts right after.")} on={check.farOn} disabled={off} onToggle={(farOn) => setCheck({ farOn })}>
+      <Row info="dispatch.rideCheck.finishedFarFromDropOff" label={tr("Finished far from drop-off")} help={tr("The driver ends the trip far from the drop-off. Ride check starts right after.")} on={check.farCheckOn} disabled={off} onToggle={(farCheckOn) => setCheck({ farCheckOn })}>
         <Num label={tr("Ended far from the drop-off")} before="more than" value={check.endFarMeters} unit="m" step={50} min={L.endFarMeters.min} max={L.endFarMeters.max} disabled={off} onChange={(endFarMeters) => setCheck({ endFarMeters })} />
       </Row>
-      <Row info="dispatch.rideCheck.unexpectedLongStop" label={tr("Unexpected long stop")} help={tr("No movement mid-trip, not at a planned stop and not at the drop-off.")} on={check.stopOn} disabled={off} onToggle={(stopOn) => setCheck({ stopOn })}>
+      <Row info="dispatch.rideCheck.unexpectedLongStop" label={tr("Unexpected long stop")} help={tr("No movement mid-trip, not at a planned stop and not at the drop-off.")} on={check.stopCheckOn} disabled={off} onToggle={(stopCheckOn) => setCheck({ stopCheckOn })}>
         <Num label={tr("Long stop")} before="more than" value={check.stopMinutes} unit="min" step={1} min={L.stopMinutes.min} max={L.stopMinutes.max} disabled={off} onChange={(stopMinutes) => setCheck({ stopMinutes })} />
       </Row>
-      <Row info="dispatch.rideCheck.offTheRoute" label={tr("Off the route")} help={tr("The car is far from the planned route.")} on={check.routeOn} disabled={off} onToggle={(routeOn) => setCheck({ routeOn })}>
+      <Row info="dispatch.rideCheck.offTheRoute" label={tr("Off the route")} help={tr("The car is far from the planned route.")} on={check.routeCheckOn} disabled={off} onToggle={(routeCheckOn) => setCheck({ routeCheckOn })}>
         <Num label={tr("Off the route from")} before="more than" value={check.routeKm} unit="km" step={0.5} min={L.routeKm.min} max={L.routeKm.max} disabled={off} onChange={(routeKm) => setCheck({ routeKm })} />
       </Row>
-      <Row info="dispatch.rideCheck.longerThanExpected" label={tr("Longer than expected")} help={tr("Part of Off the route: the trip takes much longer than the time shown at booking.")} on={check.longerOn} disabled={off} onToggle={(longerOn) => setCheck({ longerOn })}>
-        <Num label={tr("Longer than expected from")} before="more than" value={check.longerPct} unit="% longer" step={5} min={L.longerPct.min} max={L.longerPct.max} disabled={off} onChange={(longerPct) => setCheck({ longerPct })} />
-      </Row>
-      <Row info="dispatch.rideCheck.possibleCrash" label={tr("Possible crash")} help={tr("A very hard stop or impact. The card opens at once, with Call 112 on top.")} on={check.crashOn} disabled={off} onToggle={(crashOn) => setCheck({ crashOn })} />
+      {/* v0.18.233 (job 32): only the switch. The contract has no percent for it, so a number here would do nothing. */}
+      <Row info="dispatch.rideCheck.longerThanExpected" label={tr("Longer than expected")} help={tr("The trip takes much longer than the time shown at booking. A traffic jam can start it too.")} on={check.longerCheckOn} disabled={off} onToggle={(longerCheckOn) => setCheck({ longerCheckOn })} />
+      {/* No switch: nothing finds a crash yet, so the page must not look as if it does. */}
+      <Row info="dispatch.rideCheck.possibleCrash" label={tr("Possible crash")} help={tr("This check is not running yet. Do not count on it.")}><span className="dx-tag">{tr("Not active yet")}</span></Row>
       <Row info="dispatch.rideCheck.timeToAnswer" label={tr("Time to answer")} help={tr("No answer in this time alerts the safety team.")}>
         <Num label={tr("Time to answer")} value={check.noAnswerSeconds} unit="s" step={10} min={L.noAnswerSeconds.min} max={L.noAnswerSeconds.max} disabled={off} onChange={(noAnswerSeconds) => setCheck({ noAnswerSeconds })} />
       </Row>

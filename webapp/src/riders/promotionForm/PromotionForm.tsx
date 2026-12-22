@@ -54,6 +54,8 @@ function stepOfField(field: string): StepId {
   if (head === "country") return "review";
   return (FORM_STEPS.find((s) => s.id === head)?.id ?? "review");
 }
+/** The step's name. "Look" alone is the heading of the view permissions on the team page (sv "Titta"); here it means the looks. */
+const stepName = (step: { id: StepId; label: string }): string => (step.id === "look" ? tr("{0} Look", [""]).trim() : trx(step.label));
 const DIGITS = { SEK: 2, EUR: 2, TND: 3 } as const;
 const NO_CARDS: CardTools = { cards: [], src: () => "" };
 export function PromotionForm({ market, initial, role, countryOn, usedCodes, onSaveDraft, onStart, initialStep = "name", status = "draft", hidden = [], rideTypes, groups, riders, cards = NO_CARDS, busy = false, failure = "", onClose, heldRidersOf, onOpenPromotion }: Props) {
@@ -94,7 +96,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
       <nav className="pf-steps" aria-label={tr("Steps")}>
         {steps.map((s, at) => (
           <button data-command="admin.promo.view" key={s.id} type="button" aria-current={s.id === step ? "step" : undefined} className={s.id === step ? "pf-step now" : done(s.id) ? "pf-step done" : "pf-step"} onClick={() => setStep(s.id)}>
-            {s.id === "review" ? trx(s.label) : `${at + 1} ${trx(s.label)}`}
+            {s.id === "review" ? stepName(s) : `${at + 1} ${stepName(s)}`}
           </button>
         ))}
       </nav>
@@ -116,7 +118,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
           <div className="pf-actions">
             {onClose ? <button data-command="admin.promo.view" type="button" className="pf-button" onClick={onClose}>{tr("Back to the list")}</button> : null}
             <button data-command="admin.promo.view" type="button" className="pf-button" disabled={index === 0} onClick={() => setStep(steps[index - 1]!.id)}>{tr("Back")}</button>
-            {step !== "review" ? <button data-command="admin.promo.view" type="button" className="pf-button primary" onClick={() => setStep(steps[index + 1]!.id)}>{tr("Next: {0}", [trx(steps[index + 1]!.label)])}</button> : null}
+            {step !== "review" ? <button data-command="admin.promo.view" type="button" className="pf-button primary" onClick={() => setStep(steps[index + 1]!.id)}>{tr("Next: {0}", [stepName(steps[index + 1]!)])}</button> : null}
             <button data-command="admin.riders.promoCreate" type="button" className="pf-button" disabled={!canSave} onClick={() => { setTried(true); if (save.length === 0) onSaveDraft(draft); }}>{busy ? tr("Saving.") : status === "draft" ? tr("Save draft") : tr("Save changes")}</button>
             {step === "review" && status === "draft" ? (
               <button data-command="admin.riders.promoToggle" type="button" className="pf-button primary" disabled={!canStart} onClick={() => { setTried(true); if (canStart) onStart(draft); }}>

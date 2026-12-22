@@ -35,6 +35,8 @@ test("wrong password gives one plain message; the tokens never reach localStorag
 
 test("the live menu is the whole demo menu; no demo banner, a Not connected yet marker instead", async ({ page }) => {
   await fakeTripServer(page, { admin: { role: "super", permissions: [...new Set(MENU.map((item) => item.permission))] } });
+  // "Identity checks" is in the menu only while a country has the check on (e2e/live-identity-check.spec.ts): on here.
+  await page.route(/\/api\/v1\/admin\/identity\/reviews/, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ items: [], nextCursor: null }) }));
   await signIn(page);
   const nav = page.locator("nav");
   // System, Release gates and Design stay hidden until Super admin turns on developer pages, as in the demo.

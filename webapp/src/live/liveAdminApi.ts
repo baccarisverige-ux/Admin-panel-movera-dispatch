@@ -58,6 +58,7 @@ import { tr } from "../i18n/index.ts";
 import { revealPath, type Revealed } from "./masking.ts";
 import { UNLOCK_SIGN_IN_PATH, fullPhone, unlockMessage } from "./unlockSignIn.ts";
 import { rideCheckRecords } from "./rideChecks.ts";
+import { readServerContract } from "../dispatch/rideCheckServer.ts";
 import { FALLBACK_POLL_MS, liveStreamState, tripChangedSince, tripChangeMark } from "./adminEvents.ts";
 import { SettingsChanged, createLiveSettings } from "./liveSettings.ts";
 import { readDraft, savePublish, standardKey } from "./configDocs.ts";
@@ -96,7 +97,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
   const vehicles = new Map<string, Vehicle>();
   const trips = new Map<string, Trip>();
   const incidents = new Map<string, ServerIncident>();
-  const settings = createLiveSettings({ json: (path) => client.json(path), put: (path, body) => client.put(path, body), post: (path, body) => client.post(path, body), del: (path) => client.del(path) });
+  const settings = createLiveSettings({ json: (path) => client.json(path), put: (path, body) => client.put(path, body), post: (path, body) => client.post(path, body), del: (path) => client.del(path), serverContract: () => readServerContract(client.baseUrl), adminRole: () => client.admin()?.role ?? null });
   // The api outlives a session (it is made once per client): what was read for one admin is forgotten when they
   // sign out or another admin signs in, so the next admin's first read is the server's, never the last one's lists.
   let settingsAdmin = client.admin()?.adminId ?? null;

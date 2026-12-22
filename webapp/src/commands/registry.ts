@@ -286,6 +286,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.ticket.view", label: "Support view", reason: false, permission: "support.reply" },
   { id: "admin.ticket.topic", label: "Change a ticket topic", reason: false, permission: "support.reply" },
   { id: "admin.ticket.waiting", label: "Mark a ticket waiting for the customer", reason: false, permission: "support.reply" },
+  { id: "admin.ticket.finish", label: "Finish a support chat", reason: false, permission: "support.reply" },
   { id: "admin.ticket.solve", label: "Solve a ticket", reason: false, permission: "support.reply" },
   { id: "admin.ticket.reopen", label: "Reopen a ticket", reason: true, permission: "support.reply" },
   { id: "admin.ticket.case", label: "Open an incident from a ticket", reason: true, permission: "support.reply" },
@@ -556,6 +557,9 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.payout.view", label: "Payouts view", reason: false, permission: "finance.read" },
   { id: "admin.server.driverIncome", label: "Driver income (year)", reason: false, permission: "finance.read" },
   { id: "admin.server.creditPairs", label: "Rider–driver pairs", reason: false, permission: "finance.read" },
+  // Job 33: the switch "Virtual session (identity check)" (its panel asks first) and the list of checks to look at.
+  { id: "admin.server.identityCheck", label: "Turn the identity check on or off", reason: false, permission: "settings.publish" },
+  { id: "admin.server.identityReviews", label: "Identity checks to look at", reason: false, permission: "documents.approve" },
   { id: "admin.server.deletedAccounts", label: "Deleted accounts", reason: false, permission: "riders.read" },
   // v0.18.226 P1b (contract.json#sellerDetails, #sellerDetails.invoice): the invoice screens; each panel asks its own reason.
   { id: "admin.server.invoiceSettings", label: "Save invoice settings", reason: false, permission: "settings.publish" },

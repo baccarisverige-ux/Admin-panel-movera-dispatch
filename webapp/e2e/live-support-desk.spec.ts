@@ -30,7 +30,7 @@ test("support desk: claim, topic, waiting, solve, reopen and safety case go to t
   await ticket.getByRole("button", { name: "Waiting for them" }).click();
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/waiting")?.body).toEqual({ waiting: true });
   await ticket.getByLabel("Private note").fill("Refund given");
-  await ticket.getByRole("button", { name: "Mark solved" }).click();
+  await ticket.getByRole("button", { name: "Solve without a message" }).click();
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/solve")?.body).toEqual({ note: "Refund given" });
   await expect(ticket.getByRole("button", { name: "Reopen" })).toBeDisabled();
   await ticket.getByLabel("Reason").fill("Rider wrote again");
@@ -76,7 +76,7 @@ test("checker MED1: another admin's claimed ticket is read-only here", async ({ 
   await page.goto("/support");
   const ticket = page.getByTestId("live-ticket");
   await expect(ticket.getByTestId("live-ticket-others")).toContainText("Erik Ek works on this ticket");
-  await expect(ticket.getByRole("button", { name: "Mark solved" })).toBeDisabled();
+  await expect(ticket.getByRole("button", { name: "Solve without a message" })).toBeDisabled();
   await expect(ticket.getByRole("button", { name: "Send answer" })).toBeDisabled();
 });
 

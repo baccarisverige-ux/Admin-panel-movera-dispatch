@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Modal } from "../ui/Modal";
-import { tr, trn } from "../i18n";
+import { tr, trn, trx } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { useSlice } from "../api/hooks";
 import { ONBOARDING_SETTINGS_KEY, emptySettingsBook, normalizeSettingsBook } from "../drivers/onboardingSettings";
@@ -11,6 +11,7 @@ import { documentHasFile, documentRows, documentTypeName, isAdminCheck, viewable
 import { DateText, DecisionDialog, ErrorLine, Status } from "./ui";
 import type { DocumentRecord, DocumentSummary, FleetView } from "./types";
 import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
+import { checkBody, didNotPass, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
 
 type Props = {
@@ -45,6 +46,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const countryDoc = country && country in normalizeSettingsBook(settings.value).countries ? normalizeSettingsBook(settings.value).countries[country as MarketId].document : null;
   const expiring = new Set(countryDoc?.expiringTypes ?? []);
   const [check, setCheck] = useState<DocumentRow | null>(null);
+  const [identity, setIdentity] = useState<"approved" | "rejected" | null>(null);
   const mayReview = can("documents.approve");
   const rows = documentRows(required, documents);
   const [viewer, setViewer] = useState<Viewer | null>(null);
@@ -61,6 +63,16 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     retry: false,
   });
   const checks: ChecksState = !numbersWanted ? { kind: "off" } : numbersQuery.data ? { kind: "ready", items: numbersQuery.data.items } : numbersQuery.error ? checksFromError(numbersQuery.error) : { kind: "loading" };
+  // Job 33: the driver's waiting identity check, if any. Off, an older server or nothing waiting: the row stays as today.
+  const identityQuery = useQuery({
+    queryKey: [...IDENTITY_REVIEWS_KEY, "driver", driverId ?? ""],
+    queryFn: () => driverReview(client, driverId ?? ""),
+    enabled: Boolean(driverId) && mayReview && rows.some((row) => row.type === IDENTITY_DOCUMENT && row.status !== "approved"),
+    retry: false,
+  });
+  const waiting = identityQuery.data ?? null;
+  // "Mark held" for the session only once that read succeeded: a check that did not pass is never marked held unseen.
+  const identityRead = identityQuery.isSuccess && !identityQuery.isFetching;
   const [numbers, setNumbers] = useState<NumbersInput>(EMPTY_NUMBERS);
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
   // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
@@ -163,6 +175,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                 const canReject = Boolean(uploaded && mayReview && row.status !== "approved" && !adminCheck && !row.renewal);
                 // v0.17.0 (owner items 8, 13): the info session is held by Movera; the driver sees "Waiting for Movera".
                 const canMarkHeld = Boolean(adminCheck && mayReview && driverId && row.status !== "approved");
+                const identityWaiting = canMarkHeld && row.type === IDENTITY_DOCUMENT ? waiting : null;
                 const renewal = row.renewal;
                 const renewalWaiting = renewal?.status === "in_review";
                 return (
@@ -172,12 +185,17 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {name(row)}
                       {!row.required ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
-                    <td>{adminCheck && row.status !== "approved" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
-                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}</td>
+                    <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
+                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
+                      {identityWaiting ? <small className="vh-help" data-testid="identity-review-line">{" "}{tr("Identity check: {0}.", [trx(reviewReasonText(identityWaiting.reason))])} {tr("No picture of the scan is kept: compare the papers and the profile photo.")}</small> : null}
+                      {row.type === IDENTITY_DOCUMENT && identityQuery.error ? <small className="vh-help live-error" role="alert">{" "}{tr("Could not read whether an identity check is waiting. Reload the page.")}</small> : null}</td>
                     <td><DateText value={row.document?.expiresAt} /></td>
                     <td className="live-actions">
                       {canOpen && mayReview ? <button data-command="admin.server.documentOpen" type="button" className="link-action" onClick={() => void open(row)}>{tr("Open")}</button> : null}
-                      {canMarkHeld ? <button data-command="admin.server.documentCheck" type="button" className="link-action" onClick={() => setCheck(row)}>{tr("Mark held")}</button> : null}
+                      {identityWaiting ? <>
+                        <button data-command="admin.server.documentCheck" type="button" className="link-action" onClick={() => setIdentity("approved")}>{tr("Approve")}</button>
+                        <button data-command="admin.server.documentCheck" type="button" className="link-action live-danger-link" onClick={() => setIdentity("rejected")}>{tr("Reject")}</button>
+                      </> : canMarkHeld && (row.type !== IDENTITY_DOCUMENT || identityRead) ? <button data-command="admin.server.documentCheck" type="button" className="link-action" onClick={() => setCheck(row)}>{tr("Mark held")}</button> : null}
                       {canDecide ? <button data-command="admin.server.documentReview" type="button" className="link-action" onClick={() => setDecision({ row, kind: "approved" })}>{tr("Approve")}</button> : null}
                       {noFile ? <span className="live-muted" data-testid="no-file">{tr("No file")}</span> : null}
                       {canReject ? <button data-command="admin.server.documentReview" type="button" className="link-action live-danger-link" onClick={() => setDecision({ row, kind: "rejected" })}>{tr("Reject")}</button> : null}
@@ -300,6 +318,23 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
         onConfirm={async ({ note }) => {
           if (!check || !driverId) return;
           await client.post<DocumentRecord>(`/admin/drivers/${encodeURIComponent(driverId)}/documents/${encodeURIComponent(check.type)}/check`, { decision: "approved", ...(note ? { note } : {}) });
+          onChanged();
+        }}
+      />
+      <DecisionDialog
+        open={identity !== null}
+        command="admin.server.documentCheck"
+        title={identity === "rejected" ? tr("Reject the identity check") : tr("Approve the identity check")}
+        summary={identity === "rejected" ? tr("The driver sees your note and gets three new tries.") : tr("The virtual session then counts as approved for activation.")}
+        confirmLabel={identity === "rejected" ? tr("Reject") : tr("Approve")}
+        note={identity === "rejected" ? "required" : "optional"}
+        danger={identity === "rejected"}
+        {...(identity === "approved" && waiting && didNotPass(waiting.reason) ? { extra: <p className="pl-warn" role="alert" data-testid="identity-not-passed">{tr("This check did not pass: {0}. Approve only if you have checked the person another way.", [trx(reviewReasonText(waiting.reason))])}</p> } : {})}
+        onClose={() => setIdentity(null)}
+        onConfirm={async ({ note }) => {
+          if (!identity || !driverId) return;
+          await client.post<DocumentRecord>(`/admin/drivers/${encodeURIComponent(driverId)}/documents/${IDENTITY_DOCUMENT}/check`, checkBody(identity, note));
+          void queryClient.invalidateQueries({ queryKey: IDENTITY_REVIEWS_KEY });
           onChanged();
         }}
       />

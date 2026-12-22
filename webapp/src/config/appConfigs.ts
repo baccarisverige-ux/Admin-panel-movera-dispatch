@@ -304,7 +304,8 @@ function rideCheck(base: Common, state: AppConfigState) {
     scanEverySeconds: rules.scanEverySeconds,
     stopMinutes: rules.stopMinutes ?? state.rideCheck.longStopMinutes,
     offRouteKm: rules.routeKm,
-    farOn: rules.farOn, stopOn: rules.stopOn, routeOn: rules.routeOn, longerOn: rules.longerOn, longerPct: rules.longerPct, crashOn: rules.crashOn,
+    // v0.18.233 (job 32): the row switches the server and both apps read. No crash switch: that check is not active yet.
+    farCheckOn: rules.farCheckOn, stopCheckOn: rules.stopCheckOn, routeCheckOn: rules.routeCheckOn, longerCheckOn: rules.longerCheckOn, longerPct: rules.longerPct,
   };
 }
 
@@ -641,6 +642,8 @@ export function driverAppConfig(zoneId: string, state: AppConfigState) {
     // v0.18.35 (owner Q-A, FIX JOB 4): reassign is always false (a live ride is never taken back; read-only in the panel);
     // the "not driving to the rider" notice is Dispatch › Book later › Late driver.
     headingCheck: { on: zone.riderCancel.on, headingPct: zone.riderCancel.headingPct, notHeadingMinutes: zone.riderCancel.notHeadingMinutes, reassign: false, notice: zone.reservation.booking.notHeadingNotice, noticeEveryMin: zone.reservation.booking.notHeadingNoticeEveryMin },
+    // Job 21, v0.18.236 (contract.json#longRide): not set = not sent (the server reads missing as off). As typed: the publish check names a wrong number.
+    ...(base.zone.longRide ? { longRide: base.zone.longRide } : {}),
     rideCheck: rideCheck(base, state),
     routeChange: routeChange(base),
     // v0.18.122 L20 stream (contract.json#driverOneStream.setting): Dispatch › Drivers "One live connection per driver phone", default off.

@@ -8,6 +8,7 @@ import { MORE_INFO, MORE_INFO_2 } from "./settingInfo/more.ts";
 import { PROMOTIONS_INFO } from "./settingInfo/promotions.ts";
 import { PAY_IN_APP_INFO } from "./settingInfo/payInApp.ts";
 // v0.18.226 P1b: Settings › Invoices.
+import { IDENTITY_INFO } from "./settingInfo/identity.ts";
 import { INVOICE_INFO } from "./settingInfo/invoices.ts";
 
 /**
@@ -26,6 +27,7 @@ export const SETTING_INFO: SettingInfoTexts = {
   ...PAY_IN_APP_INFO,
   // v0.18.226 P1b
   ...INVOICE_INFO,
+  ...IDENTITY_INFO,
 };
 
 /** The six parts of every card, in order (in this lazy file so the first page load does not carry the titles). */
