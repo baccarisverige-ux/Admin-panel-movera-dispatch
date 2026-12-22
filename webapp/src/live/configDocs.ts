@@ -1,3 +1,4 @@
+import { SEARCH_STOP } from "../dispatch/rules/searchStop.ts";
 import { upgradeOfferDefault, upgradePopupDefault } from "../dispatch/upgradeOffer.ts";
 /**
  * Contract v0.8.0 settings flow, admin side: the demo stores (Pricing's ZoneBook, Dispatch's ZoneDispatch, the app
@@ -220,6 +221,7 @@ function n2Parts(zone: ZoneDispatch, base: Doc | null): Doc {
   const out: Doc = {};
   if (base === null || "reaskLimit" in base || zone.reaskLimit !== N2_DEFAULTS.reaskLimit) out["reaskLimit"] = zone.reaskLimit;
   if (base === null || "noDriverNearby" in base || JSON.stringify(nd) !== JSON.stringify(N2_DEFAULTS.noDriverNearby)) out["noDriverNearby"] = nd;
+  if (base === null || "searchStopAfterMin" in base || zone.searchStopAfterMin !== SEARCH_STOP.default) out["searchStopAfterMin"] = zone.searchStopAfterMin;
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { SEARCH_STOP, isSearchStop } from "../dispatch/rules/searchStop.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
 import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
@@ -58,6 +59,9 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.limits = { maxPickupKm: typeof raw.limits?.maxPickupKm === "number" ? raw.limits.maxPickupKm : 0, maxPickupEtaMin: typeof raw.limits?.maxPickupEtaMin === "number" ? raw.limits.maxPickupEtaMin : 0, farReachKm: typeof far === "number" && far > 0 && far <= 50 ? far : zone.limits.farReachKm };
     const ask = (doc as { reaskLimit?: unknown }).reaskLimit;
     zone.reaskLimit = typeof ask === "number" && Number.isInteger(ask) && ask >= 1 && ask <= 5 ? ask : zone.reaskLimit;
+    // Search limit (owner 2026-12-22): missing or out of 5–120 = the default, as the server reads it.
+    const stop = (doc as { searchStopAfterMin?: unknown }).searchStopAfterMin;
+    zone.searchStopAfterMin = isSearchStop(stop) ? stop : SEARCH_STOP.default;
     // v0.18.163 (contract.json#liveTraffic.setting): set in the document, else not set (the country default).
     const traffic = liveTrafficFromDoc(doc);
     if (traffic) zone.liveTraffic = traffic;

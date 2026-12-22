@@ -455,6 +455,8 @@ export type ZoneDispatch = {
   guestBooking?: { on: boolean };
   /** v0.18.39 §63 (boss 1 for the owner): a driver who let this many offers of a trip pass is not asked again in that search (1–5, default 2). */
   reaskLimit: number;
+  /** Search limit (owner 2026-12-22): a live ride with no driver ends by itself after these minutes (5–120, default 15; rules/searchStop.ts). */
+  searchStopAfterMin: number;
   /** v0.18.9: drivers of these zones also get offers from search step afterStep (0 = the last step). */
   neighbours: { on: boolean; zoneIds: string[]; afterStep: number };
   /**

@@ -1,11 +1,11 @@
-# Movera API v0.18.231 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
+# Movera API v0.18.232 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
 openapi: 3.1.0
 info:
   title: Movera API
-  version: 0.18.231
+  version: 0.18.232
   description: '**Proposed contract — no backend exists yet.** One future backend serves the Rider (Flutter), Driver (Flutter)
     and Admin (React/TS) apps. Source of truth for names, enums, transitions, realtime and errors is `contract.json` + `CONTRACT.md`
-    v0.18.231 in this folder; this file must agree with them.
+    v0.18.232 in this folder; this file must agree with them.
 
 
     Wire rules: ids match `^[A-Za-z0-9_-]{1,64}$`; times are RFC 3339 UTC with `Z`; durations are integer seconds; money is
@@ -84,7 +84,7 @@ tags:
 - name: Admin · Finance
 x-contract:
   name: movera
-  version: 0.18.231
+  version: 0.18.232
   source: contract.json
 paths:
   /auth/otp/request:
@@ -10332,36 +10332,36 @@ paths:
         "problem:<code>"] (not_a_list, too_many_steps, pct_or_amount, up_to_missing, pct_out_of_range, amount_out_of_range,
         above_not_last, last_not_above, up_to_out_of_range, up_to_not_increasing); nothing is saved. v0.18.123 (configDocs.keptKeys;
         country_rules: payoutMode, payoutSchedule, maxRiderDebt, driverOwesLimit, calls.adminCallRoles, calls.phoneProvider,
-        driverPayRequest, riderFeeStripe, smsSignInOtherCountries, mapCars; dispatch: radar.reaskAfterSeconds, exclusive.reaskAfterSeconds):
-        v0.18.123 (SF-F1-3 safe config saves; owner 2026-11-17 Q-SCS-1 "Keep values, save rest (Rec.)", 2026-11-16 Q-SCS-2
-        "No, keep current (Rec.)", Rules audits/impact/safe-config-saves.md §3, decisions/session-2026-11-06.md): PUT /admin/config/{doc}
-        replaces the draft, except the kept keys of the document listed here (dotted paths). A kept key that the stored document
-        (the scope''s draft, else the scope''s own live document) has and the sent document leaves out is kept by the server:
-        its stored value is copied into the draft, the rest is saved as sent. The save is never refused for a missing kept
-        key. A key the request names in removeKeys is really removed (left out as sent). A scope with no own document (a zone
-        on the standard, a first save) has no stored document and keeps nothing, so a Standard-only key never gets into a
-        zone document. The answer (ConfigDraft.keptKeys) and the audit line config.draft (details.kept) list the paths the
-        server kept; both are absent when nothing was kept. Publish is unchanged (the draft is already whole). Rule for later:
-        a field that no whole-document admin screen owns goes on this list in the same contract version that adds it. ConfigDraftUpdate.removeKeys
-        (optional, array of dotted paths): each must be a kept key of that document, else 400 invalid_request, reason unknown_kept_key,
-        details ["key:<path>"], nothing saved. A named key that the sent document carries is saved as sent (removeKeys only
-        stops the keep). v0.18.130 (configDocs.keptKeys; driver_app_config: realtime.oneStream, realtime.oneStreamFallback,
-        offers.autoOffline.silentExcludeSeconds, offers.autoOffline.silentPushSeconds): v0.18.130 (SCS guard re-check follow-up,
-        owner Q-SCS-1 "Keep values, save rest (Rec.)"): the driver document keeps realtime.oneStream (driverOneStream, v0.18.122)
-        when a save leaves out realtime, so the one-live-connection switch never falls back to off by a save from another
-        screen. offers.autoOffline is not listed: every admin save of the driver document starts from the server document
-        and writes offers whole from the Dispatch page that owns it. Publish and Restore are unchanged (Restore names a removed
-        kept key in removeKeys, as for the other documents). v0.18.150 (driverOneStreamFallback): the driver document also
-        keeps realtime.oneStreamFallback (the two backup numbers under the switch) when a save leaves it out, the same way.
-        v0.18.139 (driverPayRequest): CountryRules.driverPayRequest { enabled (default false), dayOfMonth (1-28, default 1),
-        payLink (an https:// link, at most 500 characters, '''' = none), minAmount (Money in the country''s currency, 0 or
-        above, or null) } on the country standard only (Admin > Pricing > Tips & limits; a zone''s own value is ignored).
-        configDefaults.driverPayRequest: off, day 1, no link, no amount, in every country. Saving enabled true needs minAmount
-        in the country''s currency (else 400 invalid_request, reason pay_request_needs_amount); v0.18.141 DRAFT (owner 2026-11-20
-        "So we use stripe ... And for the driver to pay his monthly invoice"): Stripe replaces the payment link, so payLink
-        is no longer needed to switch it on (the reason pay_request_needs_link is no longer sent); payLink stays as hidden
-        legacy (Rule D: hidden, not removed): kept, checked when set, sent to the app (DriverPayMovera.payLink) only while
-        Stripe is not available (DriverPayMovera.stripe false); with neither Stripe nor a usable link, DriverPayMovera.enabled
+        driverPayRequest, riderFeeStripe, smsSignInOtherCountries, mapCars; dispatch: radar.reaskAfterSeconds, exclusive.reaskAfterSeconds,
+        searchStopAfterMin): v0.18.123 (SF-F1-3 safe config saves; owner 2026-11-17 Q-SCS-1 "Keep values, save rest (Rec.)",
+        2026-11-16 Q-SCS-2 "No, keep current (Rec.)", Rules audits/impact/safe-config-saves.md §3, decisions/session-2026-11-06.md):
+        PUT /admin/config/{doc} replaces the draft, except the kept keys of the document listed here (dotted paths). A kept
+        key that the stored document (the scope''s draft, else the scope''s own live document) has and the sent document leaves
+        out is kept by the server: its stored value is copied into the draft, the rest is saved as sent. The save is never
+        refused for a missing kept key. A key the request names in removeKeys is really removed (left out as sent). A scope
+        with no own document (a zone on the standard, a first save) has no stored document and keeps nothing, so a Standard-only
+        key never gets into a zone document. The answer (ConfigDraft.keptKeys) and the audit line config.draft (details.kept)
+        list the paths the server kept; both are absent when nothing was kept. Publish is unchanged (the draft is already
+        whole). Rule for later: a field that no whole-document admin screen owns goes on this list in the same contract version
+        that adds it. ConfigDraftUpdate.removeKeys (optional, array of dotted paths): each must be a kept key of that document,
+        else 400 invalid_request, reason unknown_kept_key, details ["key:<path>"], nothing saved. A named key that the sent
+        document carries is saved as sent (removeKeys only stops the keep). v0.18.130 (configDocs.keptKeys; driver_app_config:
+        realtime.oneStream, realtime.oneStreamFallback, offers.autoOffline.silentExcludeSeconds, offers.autoOffline.silentPushSeconds):
+        v0.18.130 (SCS guard re-check follow-up, owner Q-SCS-1 "Keep values, save rest (Rec.)"): the driver document keeps
+        realtime.oneStream (driverOneStream, v0.18.122) when a save leaves out realtime, so the one-live-connection switch
+        never falls back to off by a save from another screen. offers.autoOffline is not listed: every admin save of the driver
+        document starts from the server document and writes offers whole from the Dispatch page that owns it. Publish and
+        Restore are unchanged (Restore names a removed kept key in removeKeys, as for the other documents). v0.18.150 (driverOneStreamFallback):
+        the driver document also keeps realtime.oneStreamFallback (the two backup numbers under the switch) when a save leaves
+        it out, the same way. v0.18.139 (driverPayRequest): CountryRules.driverPayRequest { enabled (default false), dayOfMonth
+        (1-28, default 1), payLink (an https:// link, at most 500 characters, '''' = none), minAmount (Money in the country''s
+        currency, 0 or above, or null) } on the country standard only (Admin > Pricing > Tips & limits; a zone''s own value
+        is ignored). configDefaults.driverPayRequest: off, day 1, no link, no amount, in every country. Saving enabled true
+        needs minAmount in the country''s currency (else 400 invalid_request, reason pay_request_needs_amount); v0.18.141
+        DRAFT (owner 2026-11-20 "So we use stripe ... And for the driver to pay his monthly invoice"): Stripe replaces the
+        payment link, so payLink is no longer needed to switch it on (the reason pay_request_needs_link is no longer sent);
+        payLink stays as hidden legacy (Rule D: hidden, not removed): kept, checked when set, sent to the app (DriverPayMovera.payLink)
+        only while Stripe is not available (DriverPayMovera.stripe false); with neither Stripe nor a usable link, DriverPayMovera.enabled
         is false (nothing to pay with); a dayOfMonth outside 1-28 or a payLink that is not https or is too long is 400 invalid_request,
         reason pay_request_invalid. A kept key of country_rules (configDocs.keptKeys.country_rules): a whole-document save
         that leaves it out keeps the stored value, and a Restore or Undo last publish keeps today''s live value, so no other
@@ -11941,18 +11941,18 @@ paths:
         }: nothing else changes, the search goes on) and Cancel free (answer stop: the normal rider cancel, free because no
         driver has accepted). keep-waiting accepts searchStep.kind keep_waiting or no_driver_nearby, once per step for wait;
         v0.18.191: stop is always the free cancel while searching or offered (contract.json#cancelFreeAnyTime.keepWaitingStop).
-        No answer: the search goes on. Owner N2 ''search keeps going until the rider cancels'': a LIVE ride''s search has
-        no end time any more. radius.maxWaitMin and the busy step no longer end it (busy is shown as a message only, never
-        after no_driver_nearby; keep_waiting is not shown after no_driver_nearby, which already asks). The trip leaves the
-        search only when a driver accepts, the rider cancels, or an admin acts. A zone with no published dispatch rules still
-        ends after 10 min (nobody can be dispatched). Supersedes, for live rides, the ''search end'' and ''busy: the search
-        ends'' rules of contract.json#dispatch.rules. v0.18.191 (contract.json#cancelFreeAnyTime): POST /trips/{tripId}/keep-waiting
-        { answer: stop } (Cancel free) is ALWAYS the normal free rider cancel while the trip is searching or offered, even
-        when the current search step was already answered, is not a question, or there is none (before v0.18.191 it was 409
-        invalid_transition "There is no question to answer now."). The once-per-step rule (409 invalid_transition) applies
-        only to answer wait. A trip that is no longer searching or offered: 409 invalid_transition with the projection, as
-        before. No body change. Rider app: if the stop answer still fails it falls back to POST /rides/{id}/cancel (the X
-        › Cancel trip path), never an error toast.'
+        No answer: the search goes on. v0.18.232: a LIVE ride''s search ends by itself after DispatchDocument.searchStopAfterMin
+        minutes (default 15, contract.json#dispatch.searchStop). Until then it goes on: radius.maxWaitMin and the busy step
+        do not end it (busy is shown as a message only, never after no_driver_nearby; keep_waiting is not shown after no_driver_nearby,
+        which already asks). Before that the trip leaves the search only when a driver accepts, the rider cancels, or an admin
+        acts. A zone with no published dispatch rules still ends after 10 min (nobody can be dispatched). For live rides this
+        replaces the ''search end'' and ''busy: the search ends'' rules of contract.json#dispatch.rules. v0.18.191 (contract.json#cancelFreeAnyTime):
+        POST /trips/{tripId}/keep-waiting { answer: stop } (Cancel free) is ALWAYS the normal free rider cancel while the
+        trip is searching or offered, even when the current search step was already answered, is not a question, or there
+        is none (before v0.18.191 it was 409 invalid_transition "There is no question to answer now."). The once-per-step
+        rule (409 invalid_transition) applies only to answer wait. A trip that is no longer searching or offered: 409 invalid_transition
+        with the projection, as before. No body change. Rider app: if the stop answer still fails it falls back to POST /rides/{id}/cancel
+        (the X › Cancel trip path), never an error toast.'
       tags:
       - Rider · Booking
       x-actor:
@@ -32009,7 +32009,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/SearchStep'
           description: 'v0.5.1 (CONTRACT.md §3.6): the latest rider-waiting step while searching (rider view). Changing it
-            does not change version.'
+            does not change version. v0.18.232 (contract.json#dispatch.searchStop): System expire: status expired, ended_by_command
+            expire, endedAt set, no fee. TripProjection.searchStep { kind no_driver_found }. Open offers are withdrawn; the
+            card hold, the wallet part and the promotion part are released. The rider gets ONE push, riderTripPush no_driver_found.
+            The ride can be asked again as a new booking. The rider app shows riderTripPush.texts.no_driver_found (title and
+            body) for a live ride. noDriverNearby.texts.no_driver_found speaks of a booked ride and stays for that one.'
         stopVisits:
           type: array
           items:
@@ -40981,12 +40985,12 @@ components:
             message (default ''No driver nearby right now. We keep searching for you.'') }, per zone (Admin › Dispatch). A
             live ride still without a driver afterSec seconds after its search started shows the rider TripProjection.searchStep
             { kind no_driver_nearby, message } ONCE (one search step, id nd, fired once per search). The search keeps going.
-            Booked rides never get it (they have P17). Owner N2 ''search keeps going until the rider cancels'': a LIVE ride''s
-            search has no end time any more. radius.maxWaitMin and the busy step no longer end it (busy is shown as a message
-            only, never after no_driver_nearby; keep_waiting is not shown after no_driver_nearby, which already asks). The
-            trip leaves the search only when a driver accepts, the rider cancels, or an admin acts. A zone with no published
-            dispatch rules still ends after 10 min (nobody can be dispatched). Supersedes, for live rides, the ''search end''
-            and ''busy: the search ends'' rules of contract.json#dispatch.rules.'
+            Booked rides never get it (they have P17). v0.18.232: a LIVE ride''s search ends by itself after DispatchDocument.searchStopAfterMin
+            minutes (default 15, contract.json#dispatch.searchStop). Until then it goes on: radius.maxWaitMin and the busy
+            step do not end it (busy is shown as a message only, never after no_driver_nearby; keep_waiting is not shown after
+            no_driver_nearby, which already asks). Before that the trip leaves the search only when a driver accepts, the
+            rider cancels, or an admin acts. A zone with no published dispatch rules still ends after 10 min (nobody can be
+            dispatched). For live rides this replaces the ''search end'' and ''busy: the search ends'' rules of contract.json#dispatch.rules.'
           required:
           - 'on'
           - afterSec
@@ -41181,6 +41185,21 @@ components:
                 ride.'
               default: true
           additionalProperties: false
+        searchStopAfterMin:
+          type: integer
+          minimum: 5
+          maximum: 120
+          default: 15
+          description: 'v0.18.232 (contract.json#dispatch.searchStop): A live ride (kind live) in searching or offered ends
+            by itself searchStopAfterMin minutes after its search started, with the app open or closed. A NEW search starts
+            the time again: the driver cancelled, the price was raised, the route was changed, or an upgrade. Keep waiting
+            (keep-waiting, answer wait) does not. A search keeps the number it started with: a changed setting counts for
+            the next search. A search started before this version uses 15 minutes from its start. A zone with no published
+            dispatch rules: 10 minutes, the same end (endedAt, no_driver_found, one push). When noDriverNearby.afterSec is
+            not below searchStopAfterMin, the step is never shown; the admin warns. DispatchDocument.searchStopAfterMin, per
+            zone (Admin › Dispatch; its own, else its country standard, else the default): a whole number of minutes. Outside
+            the range: 400 invalid_request, reason invalid_document. A kept key (configDocs.keptKeys.dispatch): a save that
+            leaves it out, from an older admin, keeps the stored value.'
       x-server-only: true
       x-ranges:
         radar.drivers:
@@ -45243,8 +45262,9 @@ components:
             - realtime.oneStream
             - realtime.oneStreamFallback
             - riderFeeStripe
+            - searchStopAfterMin
             - smsSignInOtherCountries
-          maxItems: 18
+          maxItems: 19
           description: 'v0.18.123 (configDocs.keptKeys.removeKeys): ConfigDraftUpdate.removeKeys (optional, array of dotted
             paths): each must be a kept key of that document, else 400 invalid_request, reason unknown_kept_key, details ["key:<path>"],
             nothing saved. A named key that the sent document carries is saved as sent (removeKeys only stops the keep).'
