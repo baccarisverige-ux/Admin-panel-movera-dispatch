@@ -160,26 +160,29 @@ const HOSTILE: Record<string, (n: number) => string> = {
 };
 /**
  * The work, not the machine's speed: four times the text is about 4 times the work when every character is read a fixed
- * number of times, and about 16 times when a pattern starts over at each one. Both lengths are timed side by side, the
- * fastest of the rounds counts, and a busy machine only makes more rounds.
+ * number of times, and about 16 times when a pattern starts over at each one. Processor time, so waiting for a busy
+ * machine is not counted; both lengths are run side by side and the cheapest of the rounds counts.
  */
-function growsWithLength(run: (text: string) => unknown, hostile: (n: number) => string, length = 8192): boolean {
+function growsWithLength(run: (text: string) => unknown, hostile: (n: number) => string, length = 4096): boolean {
   const [short, long] = [hostile(length), hostile(length * 4)];
   const time = (text: string) => {
-    const t0 = performance.now();
+    const before = process.cpuUsage();
     run(text);
-    return performance.now() - t0;
+    const used = process.cpuUsage(before);
+    return used.user + used.system;
   };
+  // First without counting: a pattern is slower until it is compiled.
+  for (let i = 0; i < 3; i++) [short, long].forEach(time);
   let [a, b] = [Infinity, Infinity];
   for (let round = 1; round <= 40; round++) {
     a = Math.min(a, time(short));
     b = Math.min(b, time(long));
-    if (round >= 5 && b < a * 8) return true;
+    if (round >= 5 && a > 0 && b < a * 8) return true;
   }
   return false;
 }
 test("the hostile-text check itself: work that starts over at every character is refused", () => {
-  assert.equal(growsWithLength((text) => /a+@/.test(text), HOSTILE["letters"]!, 1024), false);
+  assert.equal(growsWithLength((text) => /a+@/.test(text), HOSTILE["letters"]!, 2048), false);
 });
 
 /**
