@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import contract from "../../../contracts/contract.json" with { type: "json" };
+import { loadLongRides, longRideWhy, vatRuleReady } from "./longRideLive.ts";
 import { rulesOfDispatch, type ConfigHttp } from "../live/configDocs.ts";
 import { createLiveSettings } from "../live/liveSettings.ts";
 import { en } from "../i18n/en.ts";
@@ -24,7 +25,7 @@ const read = (stored: unknown) => (rulesOfDispatch(null, { longRide: stored }, z
 const withRide = (patch: Partial<LongRide>, zone = zoneDefault("Z002")): WithLongRide => ({ ...zone, longRide: { ...DEFAULTS, ...patch } });
 
 /** A server that keeps what it gets, for Sweden's Standard and the zones Z001 and Z002. */
-function keepingServer(contractVersion: string | null, rides: Record<string, Doc | undefined>, role = "super") {
+function keepingServer(contractVersion: string | null, rides: Record<string, Doc | undefined>, role = "super", lineRules: Doc = { delay: { rule: "no_vat" } }) {
   const docs = new Map<string, { version: number; liveVersion: number; usesStandard: boolean; document: Doc }>();
   for (const id of ["standard-SE", "Z001", "Z002"]) for (const name of ["dispatch", "rider_app_config", "driver_app_config"]) {
     const document: Doc = { ...sample(name === "dispatch" ? "dispatch_document" : name), zoneId: id };
@@ -39,6 +40,7 @@ function keepingServer(contractVersion: string | null, rides: Record<string, Doc
   };
   const http = {
     json: async <T,>(path: string) => {
+      if (path.startsWith("/admin/invoice-settings/")) return { country: "SE", version: 1, vatRatePct: null, lineRules } as T;
       const entry = at(path);
       if (path.includes("/history")) return { items: entry ? [{ version: entry.liveVersion, publishedAt: NOW, action: "publish", document: entry.document }] : [] } as T;
       if (!entry) throw Object.assign(new Error("none"), { status: 404, reason: "zone_not_found" });
@@ -56,7 +58,7 @@ function keepingServer(contractVersion: string | null, rides: Record<string, Doc
   } as ConfigHttp;
   // The Standard differs in something else too, so a copy or a way back always has something to write.
   docs.get("driver_app_config:standard-SE")!.document["rideCheck"] = { on: true, stopMinutes: 7, endFarMeters: 500 };
-  return { http, writes, stored: (id: string) => docs.get(`driver_app_config:${id}`)!.document["longRide"] as LongRide | undefined };
+  return { http, writes, docs, stored: (id: string) => docs.get(`driver_app_config:${id}`)!.document["longRide"] as LongRide | undefined };
 }
 
 /** The admin opens Dispatch, changes the zone, and presses Publish. */
@@ -206,4 +208,66 @@ test("the card is on Dispatch › Rides with existing styles only, and says what
   const page = readFileSync(new URL("./ZoneSettings.tsx", import.meta.url), "utf8");
   assert.match(page, /<LongRideCard /);
   assert.equal((defaultZone({ id: "Z002", kind: "operating" }) as WithLongRide).longRide?.mode ?? "off", "off");
+});
+
+test("On needs the country's VAT rule for the line \"delay\"; without it nothing is written", async () => {
+  for (const rules of [{}, { base: { rule: "no_vat" } }, { delay: { rule: "country_rate" } }]) {
+    const server = keepingServer("0.18.243", {}, "super", rules);
+    await assert.rejects(save(server, { mode: "on" }), /VAT rule/, JSON.stringify(rules));
+    assert.deepEqual(server.writes, []);
+    await save(server, { mode: "measure" });
+    assert.equal(server.stored("Z002")?.mode, "measure", "Measure only needs no VAT rule");
+  }
+  const ready = keepingServer("0.18.243", {});
+  await save(ready, { mode: "on" });
+  assert.equal(ready.stored("Z002")?.mode, "on");
+  assert.equal(vatRuleReady({ lineRules: { delay: { rule: "country_rate" } }, vatRatePct: 6 }), true);
+  assert.equal(vatRuleReady({ lineRules: { delay: { rule: "country_rate" } }, vatRatePct: null }), false, "the country's rate itself is not set");
+  assert.equal(vatRuleReady(null), false);
+});
+
+test("a country's Standard is Off or Measure only, never On", async () => {
+  const standard = (mode: string) => ({ ...withRide({ mode }), zoneId: "standard-SE" });
+  assert.ok(zoneIssues(standard("on")).some((line) => /long ride/i.test(line)));
+  assert.deepEqual(zoneIssues(standard("measure")).filter((line) => /long ride/i.test(line)), []);
+  const server = keepingServer("0.18.243", {});
+  await assert.rejects(save(server, { mode: "on" }, "standard-SE"), /Standard/);
+  assert.deepEqual(server.writes, []);
+  const copied = copyParts(withRide({ mode: "on" }), standard("off"), ["rides"]) as WithLongRide;
+  assert.equal(copied.longRide?.mode, "off");
+});
+
+test("a change of the Standard never touches a zone that is On; other zones that follow it get the change", async () => {
+  const on = { ...DEFAULTS, mode: "on", extraMinutes: 60 };
+  const server = keepingServer("0.18.243", { Z001: { ...DEFAULTS }, Z002: on });
+  for (const id of ["Z001", "Z002"]) server.docs.get(`dispatch:${id}`)!.usesStandard = true;
+  await save(server, { mode: "measure", extraMinutes: 45 }, "standard-SE");
+  assert.deepEqual(server.stored("Z002"), on);
+  assert.deepEqual(server.stored("Z001"), { ...DEFAULTS, mode: "measure", extraMinutes: 45 });
+});
+
+test("a stored raise above 50 is sent as 50 when something else changes (the server refuses 80)", async () => {
+  const server = keepingServer("0.18.243", { Z002: { ...DEFAULTS, maxRaisePercent: 80 } });
+  await save(server, { mode: "measure" });
+  assert.deepEqual(server.stored("Z002"), { ...DEFAULTS, mode: "measure" });
+});
+
+test("Copy to other zones by another role leaves the long ride of every zone as it is", () => {
+  const to = withRide({ mode: "off" });
+  assert.deepEqual((copyParts(withRide({ mode: "measure", extraMinutes: 50 }), to, ["rides"], false) as WithLongRide).longRide, to.longRide);
+});
+
+test("the measured list: the zone, the last 7 days, 20 rows, the server's total; an older server = null", async () => {
+  const asked: string[] = [];
+  const row = { tripId: "T1", zoneId: "Z002", mode: "measure", dueAt: NOW, reasons: ["km", "minutes"], extraMinutes: 41, driverLeftRoute: false, agreedPrice: { amountMinor: 30000, currency: "SEK" }, maxPrice: { amountMinor: 45000, currency: "SEK" } };
+  const found = await loadLongRides({ json: async <T,>(path: string) => { asked.push(path); return { items: [row], nextCursor: "more", total: 137 } as T; } }, "Z002", Date.parse(NOW));
+  assert.deepEqual(found, { total: 137, rows: [row] });
+  const url = new URL(asked[0]!, "http://x");
+  assert.equal(url.pathname, "/admin/long-rides");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { zoneId: "Z002", from: "2026-12-15T10:00:00.000Z", limit: "20" });
+  const failing = (status: number) => ({ json: async () => { throw Object.assign(new Error("no"), { status }); } });
+  assert.equal(await loadLongRides(failing(404), "Z002", 0), null);
+  await assert.rejects(loadLongRides(failing(500), "Z002", 0));
+  assert.deepEqual(["minutes", "percent", "km"].map((reason) => longRideWhy([reason])), ["More time", "More time", "Longer way"]);
+  assert.equal(longRideWhy(["percent", "minutes", "km"]), "More time, Longer way");
 });
