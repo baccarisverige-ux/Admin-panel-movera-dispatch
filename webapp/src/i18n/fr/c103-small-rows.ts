@@ -1,7 +1,5 @@
 /** French dictionary, area c103-small-rows: words of the Alerts, Safety and Errors filters, Copy to all zones, long ride refusals (ledger 2026-12-22). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
 export const frC103SmallRows = {
-  "Open alerts tab": "Ouvertes",
-  "My alerts": "Les miennes",
   "Open cases": "Ouverts",
   "Solved cases": "Résolus",
   "Open error": "Ouverte",

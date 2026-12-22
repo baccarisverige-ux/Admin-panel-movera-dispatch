@@ -28,7 +28,7 @@ test("L-FEE-MAX-SMALL: the fee maximum error names the field, in en / fr / sv", 
     setLanguage("en");
     assert.equal(tooHigh(), "Cleaning or damage fee can be at most 150 €.");
     setLanguage("fr");
-    assert.equal(tooHigh(), "Frais de nettoyage ou de dégâts : au plus 150 €.");
+    assert.equal(tooHigh(), "Frais de nettoyage ou de dégâts\u00a0: au plus 150 €.");
     setLanguage("sv");
     assert.equal(tooHigh(), "Avgift för städning eller skada får vara högst 150 €.");
   } finally {

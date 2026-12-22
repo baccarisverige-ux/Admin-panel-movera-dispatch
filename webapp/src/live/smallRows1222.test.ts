@@ -16,14 +16,16 @@ registerDictionary("fr", fr);
 afterEach(() => setLanguage("en"));
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("L-ADMIN-FRENCH-WORDS: the Alerts tabs say Ouvertes and Les miennes; the Open button stays Ouvrir", () => {
-  assert.match(read("../pages/AlertsPage.tsx"), /id: "open", get label\(\) \{ return tr\("Open alerts tab"\)/);
+// Admin train 7: the tab words of this row clash with B2 on main (#494, ANSWERS-B 13:45: "Open alerts" = "Alertes
+// ouvertes" = "Öppna larm", "My alerts" = "Mes alertes" = "Mina larm"); that part is left out, main's words stay.
+test("L-ADMIN-FRENCH-WORDS: the Alerts tabs keep the words of B2 (main); the Open button stays Ouvrir", () => {
+  assert.match(read("../pages/AlertsPage.tsx"), /id: "open", get label\(\) \{ return tr\("Open alerts"\)/);
   assert.match(read("../alerts/OpenView.tsx"), /id: "mine", label: tr\("My alerts"\)/);
-  assert.deepEqual([tr("Open alerts tab"), tr("My alerts")], ["Open", "Mine"]);
   setLanguage("fr");
-  assert.deepEqual([tr("Open alerts tab"), tr("My alerts"), tr("Open"), tr("Mine")], ["Ouvertes", "Les miennes", "Ouvrir", "Les miens"]);
+  assert.deepEqual([tr("Open alerts"), tr("My alerts"), tr("Open"), tr("Mine")], ["Alertes ouvertes", "Mes alertes", "Ouvrir", "Les miens"]);
   setLanguage("sv");
-  assert.deepEqual([tr("Open alerts tab"), tr("My alerts")], ["Öppna", "Mina"]);
+  assert.deepEqual([tr("Open alerts"), tr("My alerts")], ["Öppna larm", "Mina larm"]);
+  setLanguage("en");
 });
 
 test("L-ADMIN-FRENCH-WORDS: no French text has a normal space before a colon", () => {

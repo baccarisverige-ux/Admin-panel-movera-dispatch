@@ -1,7 +1,5 @@
 /** English dictionary, area c103-small-rows: words of the Alerts, Safety and Errors filters, Copy to all zones, long ride refusals (ledger 2026-12-22). Add new keys at the end of this file. Merged in ../en.ts in this order. */
 export const enC103SmallRows = {
-  "Open alerts tab": "Open",
-  "My alerts": "Mine",
   "Open cases": "Open",
   "Solved cases": "Solved",
   "Open error": "Open",

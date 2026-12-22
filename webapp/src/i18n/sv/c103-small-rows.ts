@@ -1,7 +1,5 @@
 /** Swedish dictionary, area c103-small-rows: words of the Alerts, Safety and Errors filters, Copy to all zones, long ride refusals (ledger 2026-12-22). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
 export const svC103SmallRows = {
-  "Open alerts tab": "Öppna",
-  "My alerts": "Mina",
   "Open cases": "Öppna",
   "Solved cases": "Lösta",
   "Open error": "Öppet",

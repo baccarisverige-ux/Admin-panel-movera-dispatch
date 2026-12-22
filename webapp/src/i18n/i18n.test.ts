@@ -34,9 +34,6 @@ const OWN_ENGLISH: Readonly<Record<string, string>> = {
   "Finish chat": "Finish",
   // "Before: {0}" also means the old value of a change (Före), not who worked on the chat before (Tidigare).
   "Earlier: {0}": "Before: {0}",
-  // "Open" and "Mine" are also a button (Ouvrir) and tickets (Les miens): the filters need their own form.
-  "Open alerts tab": "Open",
-  "My alerts": "Mine",
   "Open cases": "Open",
   "Solved cases": "Solved",
   "Open error": "Open",
