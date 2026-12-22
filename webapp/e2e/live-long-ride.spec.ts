@@ -14,7 +14,7 @@ const ROWS = [
 ];
 const ASKED = { ...ROWS[0]!, tripId: "01KCV9A2C4E6H8K1N3Q5RW1HVE", mode: "on", dueAt: "2026-12-19T16:31:00Z", state: "accepted", answeredAt: "2026-12-19T16:33:00Z", finalPrice: { amountMinor: 38000, currency: "SEK" } };
 
-async function open(page: Page, contract: string, role: "super" | "ops" = "super", { delayRule = false, list = true, zone = "Z002" } = {}) {
+async function open(page: Page, contract: string, role: "super" | "ops" = "super", { delayRule = false, list = true, zone = "Z002", language = null as RegExp | null } = {}) {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await fakeTripServer(page, { admin: { ...RIGHTS, role } });
   const settings = await fakeSettings(page);
@@ -30,6 +30,11 @@ async function open(page: Page, contract: string, role: "super" | "ops" = "super
     return route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ items: second ? [ASKED] : ROWS, nextCursor: second ? null : "c2", total: 3 }) });
   });
   await signIn(page, "Dashboard");
+  if (language) {
+    await page.getByTestId("language-quick-switch").getByRole("button", { name: language }).click();
+    // The choice is stored once its dictionary is loaded: leaving the page before that keeps English.
+    await expect(page.locator("html")).not.toHaveAttribute("lang", "en");
+  }
   await page.goto(`/dispatch?${zone.startsWith("standard-") ? `scope=all,${zone}&` : ""}zone=${zone}&tab=rides`);
   return { settings, asked, card: page.getByRole("region", { name: "Long ride", exact: true }), stored: () => settings.docs.get("driver_app_config:Z002")!.document["longRide"] };
 }
@@ -119,7 +124,7 @@ test("the list: measured and asked rides, filters, Load more by the cursor, whol
   await expect(view).toContainText("Rides in this list: 3");
   const table = view.getByRole("table", { name: "Long rides" });
   await expect(table.getByRole("row")).toHaveCount(3);
-  const row = (id: string) => table.getByRole("row").filter({ hasText: id });
+  const row = (id: string) => table.getByRole("row").filter({ has: page.getByTitle(id) });
   await expect(row(ROWS[0]!.tripId)).toContainText("Only measured");
   await expect(row(ROWS[0]!.tripId), "the zone's own clock (Stockholm), not the computer's").toContainText("18:42");
   await expect(row(ROWS[1]!.tripId)).toContainText("Not known");
@@ -162,3 +167,17 @@ test("a server without the list says so, and the card still saves", async ({ pag
   await page.goto("/dispatch?zone=Z002&view=longrides");
   await expect(page.getByRole("region", { name: "Long rides" })).toContainText("The server must be updated before this list can be shown.");
 });
+
+for (const [lang, button, title, why] of [["sv", /Svenska/, "Lång resa", "Mer tid"], ["fr", /Français/, "Course longue", "Plus de temps"]] as const) {
+  test(`${lang} on a phone: the card and the list are in the language and nothing scrolls the page sideways`, async ({ page }) => {
+    await open(page, "0.18.243", "super", { language: button });
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const card = page.getByRole("region", { name: title, exact: true });
+    await expect(card).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await card.locator('a[href*="view=longrides"]').click();
+    await expect(page.locator("table.rc-table")).toContainText(why);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

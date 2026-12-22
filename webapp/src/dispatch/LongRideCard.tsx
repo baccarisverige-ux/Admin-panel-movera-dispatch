@@ -1,27 +1,20 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Hourglass } from "lucide-react";
-import { tr, trx, uiLocale } from "../i18n";
-import { liveMoney, shortId } from "../live/format";
+import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
-import { ErrorLine } from "../live/ui";
-import { market, type MarketId } from "../markets/markets";
 import { confirmCardOn } from "./cardPayments";
 import { Card, Choice, Num, Row } from "./fields";
 import { LONG_RIDE_DEFAULTS, LONG_RIDE_MODE_WORDS, LONG_RIDE_ON_QUESTION, LONG_RIDE_RANGES, longRideOf, PERCENT_WHEN_ON, type LongRide, type LongRideMode } from "./longRide";
-import { loadLongRides, longRideWhy, readVatRuleReady } from "./longRideLive";
+import { readVatRuleReady } from "./longRideLive";
 import type { ZoneDispatch } from "./rules";
 
-/** Dates and prices stay on one line; the table scrolls inside its own box on a phone. */
-const ONE_LINE = { whiteSpace: "nowrap" } as const;
-
-type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; isSuper: boolean; country: MarketId };
+type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; isSuper: boolean; country: string };
 
 /**
  * Job 21 (contract v0.18.236, contract.json#longRide): Dispatch › Rides & stops "Long ride", per zone, OFF by default.
  * Only a Super admin changes it. On asks first, needs the country's VAT rule for the invoice line, and is not offered on
- * a country's Standard. Under it, read only: the rides the server measured in the last 7 days.
+ * a country's Standard. The rides the server measured or asked are in the own view "Long rides" (LongRidesView.tsx).
  */
 export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Props) {
   const value = longRideOf(zone.longRide);
@@ -30,6 +23,11 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
   const locked = disabled || !isSuper;
   const standard = zone.zoneId.startsWith("standard-");
   const session = useLiveSessionMaybe();
+  const [params] = useSearchParams();
+  const listSearch = new URLSearchParams(params);
+  listSearch.delete("tab");
+  listSearch.set("zone", zone.zoneId);
+  listSearch.set("view", "longrides");
   const vat = useQuery({ queryKey: ["live", "long-ride-vat", country], enabled: Boolean(session) && !standard, queryFn: () => readVatRuleReady(session!.client, country) });
   const noVat = Boolean(session) && !standard && vat.data !== true;
   const set = (patch: Partial<LongRide>) => onChange({ ...zone, longRide: { ...shown, ...patch } });
@@ -66,46 +64,7 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
       <Row label={tr("The bank refuses the higher amount")} help={confirmLater}><small>{tr("The agreed price stays")}</small></Row>
       <Row label={tr("The ride has a promotion")} help={confirmLater}><small>{tr("Same discount amount")}</small></Row>
       <Row label={tr("Movera's commission")} help={confirmLater}><small>{tr("The zone's normal rule")}</small></Row>
-      {session?.can("trips.read") && !standard ? <MeasuredRides zoneId={zone.zoneId} timeZone={market(country).timeZone} /> : null}
+      {session?.can("trips.read") && !standard ? <p className="pl-help"><Link to={{ search: listSearch.toString() }}>{tr("See the long rides")}</Link></p> : null}
     </Card>
-  );
-}
-
-/** Read only: how many rides were measured in the last 7 days, and the newest 20. */
-function MeasuredRides({ zoneId, timeZone }: { zoneId: string; timeZone: string }) {
-  const session = useLiveSessionMaybe();
-  const [now] = useState(() => Date.now());
-  const list = useQuery({ queryKey: ["live", "long-rides", zoneId], enabled: Boolean(session), queryFn: () => loadLongRides(session!.client, zoneId, now) });
-  if (list.error) return <ErrorLine error={list.error} onRetry={() => void list.refetch()} />;
-  if (list.isLoading) return <p className="pl-help">{tr("Loading…")}</p>;
-  if (!list.data) return <p className="pl-help" data-testid="long-rides-old">{tr("The list of measured rides needs a newer server. The settings above work without it.")}</p>;
-  const { total, rows } = list.data;
-  const when = (iso: string) => new Intl.DateTimeFormat(uiLocale(), { timeZone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
-  const longer = (extra: number | undefined, unit: string) => (extra === undefined ? tr("Not known") : `+${new Intl.NumberFormat(uiLocale(), { maximumFractionDigits: 1 }).format(extra)}\u00a0${unit}`);
-  return (
-    <>
-      <p className="pl-help"><b>{tr("Measured rides, last 7 days: {0}", [total])}</b></p>
-      {rows.length ? (
-        <div className="rp-table-wrap">
-          <table className="dx-wait-table" aria-label={tr("Measured rides")}>
-            <thead><tr><th scope="col">{tr("When")}</th><th scope="col">{tr("Trip")}</th><th scope="col">{tr("Why")}</th><th scope="col">{tr("Time")}</th><th scope="col">{tr("Distance")}</th><th scope="col">{tr("Left the route")}</th><th scope="col">{tr("Agreed price")}</th><th scope="col">{tr("Highest price")}</th></tr></thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.tripId}>
-                  <td style={ONE_LINE}><time dateTime={row.dueAt}>{when(row.dueAt)}</time></td>
-                  <td><Link to={`/trips/${encodeURIComponent(row.tripId)}`} title={row.tripId} aria-label={row.tripId}>{shortId(row.tripId)}</Link></td>
-                  <td>{longRideWhy(row.reasons, (key) => trx(key))}</td>
-                  <td>{longer(row.extraMinutes, "min")}</td>
-                  <td>{longer(row.extraKm, "km")}</td>
-                  <td>{row.driverLeftRoute ? tr("Yes") : tr("No")}</td>
-                  <td style={ONE_LINE}>{liveMoney(row.agreedPrice)}</td>
-                  <td style={ONE_LINE}>{liveMoney(row.maxPrice)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-    </>
   );
 }

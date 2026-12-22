@@ -4,7 +4,7 @@ import { OPEN_INCIDENTS_LIST } from "../live/incidents";
 import { logExport } from "../reports/activityLog";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { AlertTriangle, ArrowLeft, CalendarDays, Download, FlaskConical, HandHeart, History, ListX, Radio, Save, Scale, ListTree, ScrollText, Send, Undo2, UserRoundCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays, Download, FlaskConical, HandHeart, History, Hourglass, ListX, Radio, Save, Scale, ListTree, ScrollText, Send, Undo2, UserRoundCheck } from "lucide-react";
 import { useRecords, useSlice } from "../api/hooks";
 import { can } from "../auth/permissions";
 import { useSession } from "../auth/SessionContext";
@@ -55,6 +55,7 @@ import { dispatchHref } from "../dispatch/section";
 import { tr, trn, trx, uiLocale, trSentences } from "../i18n";
 // Owner 2026-11-04 (contract v0.18.21 §45): the real driver facts, loaded only on live Dispatch › Live.
 const DriverFactsPanel = lazy(() => import("../dispatch/DriverFactsPanel").then((module) => ({ default: module.DriverFactsPanel })));
+const LongRidesView = lazy(() => import("../dispatch/LongRidesView").then((module) => ({ default: module.LongRidesView })));
 
 const VIEWS = [
   { id: "rules", get label() { return tr("Rules"); }, icon: ScrollText },
@@ -63,6 +64,7 @@ const VIEWS = [
   { id: "events", get label() { return tr("Events & groups"); }, icon: CalendarDays },
   { id: "cancels", get label() { return tr("Cancel checks"); }, icon: Scale },
   { id: "reasons", get label() { return tr("Cancel reasons"); }, icon: ListX },
+  { id: "longrides", get label() { return tr("Long rides"); }, icon: Hourglass },
   { id: "history", get label() { return tr("History"); }, icon: History },
 ] as const;
 
@@ -71,6 +73,9 @@ const VIEWS = [
  * demo data, no "Not connected yet"). Events and driver groups are the server's since v0.18.6 (G4-F3, F6).
  */
 const LIVE_HIDDEN_VIEWS: ReadonlySet<string> = new Set(["cancels"]);
+
+/** Job 21: the long rides are the server's own list (trips.read); there is none without the live server. */
+const viewOffered = (id: string, readTrips: boolean) => (id === "longrides" ? isLiveData() && readTrips : !(isLiveData() && LIVE_HIDDEN_VIEWS.has(id)));
 
 /** Views opened from a header button rather than a tab. */
 const EXTRA_VIEWS = ["activity", "features"] as const;
@@ -96,7 +101,8 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   const market = scope.market;
   const country = scope.country;
   const asked = params.get("view") ?? "";
-  const view: View = !offers && !(isLiveData() && LIVE_HIDDEN_VIEWS.has(asked)) && (VIEWS.some((item) => item.id === asked) || (EXTRA_VIEWS as readonly string[]).includes(asked)) ? (asked as View) : "rules";
+  const readTrips = Boolean(agent && can(agent.role, "trips.read"));
+  const view: View = !offers && viewOffered(asked, readTrips) && (VIEWS.some((item) => item.id === asked) || (EXTRA_VIEWS as readonly string[]).includes(asked)) ? (asked as View) : "rules";
   const tab: TabId = tabs.some((item) => item.id === params.get("tab")) ? (params.get("tab") as TabId) : defaultTab;
   // The reservation tab moved to Radar · Exclusive · Reservations: an old Dispatch link lands there, same zone.
   useEffect(() => {
@@ -370,7 +376,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
       </header>
 
       {offers ? null : <div className="dash-tabs dx-views" role="tablist" aria-label={tr("Dispatch sections")}>
-        {VIEWS.filter((item) => !(isLiveData() && LIVE_HIDDEN_VIEWS.has(item.id))).map((item) => {
+        {VIEWS.filter((item) => viewOffered(item.id, readTrips)).map((item) => {
           const Icon = item.icon;
           return (
             <button data-command="admin.dispatch.view" key={item.id} type="button" role="tab" aria-selected={view === item.id} className={view === item.id ? "active" : undefined} onClick={() => go({ view: item.id === "rules" ? null : item.id })}>
@@ -505,6 +511,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
       {!slice.loading && view === "events" ? <EventsView book={book} market={market} canEdit={canEditRole} canBonus={Boolean(agent && can(agent.role, "drivers.bonuses"))} onNotice={say} /> : null}
       {!slice.loading && view === "reasons" ? <CancelReasonsView market={market} country={countryRules} onCountry={(next) => editCountry(next)} canEdit={canEditRole} /> : null}
       {!slice.loading && view === "cancels" ? <CancelView book={book} market={market} records={records} categories={activeCategories(pricing)} rulesOf={liveOf} canDecide={canControl} agentId={agent?.id ?? ""} money={money} onNotice={say} /> : null}
+      {view === "longrides" ? <Suspense fallback={null}><LongRidesView key={market.id} market={market} zones={zones} zoneId={zones.some((zone) => zone.id === zoneId) ? zoneId : ""} /></Suspense> : null}
       {view === "activity" ? <ActivityView timeZone={market.timeZone} /> : null}
       {view === "features" ? <AllFeaturesView zoneId={zoneId || zones[0]?.id || ""} /> : null}
       {!slice.loading && view === "history" ? <HistoryView book={book} market={market} agentId={agent?.id ?? ""} canEdit={canEditRole} rulesOf={liveOf} onNotice={say} /> : null}
