@@ -35,6 +35,8 @@ export const CARD_ALERT_WORDS = {
   "erased_disputed": "A disputed card debt of an erased account waits for an admin",
   // Server F22 4A (f3b052fb): a ride whose card is still held an hour after its end (words: ANSWERS-F 18:57).
   "card_held_late": "A ride's card payment is not finished",
+  // Server F22 5D: at the seven-day edge, a ride whose card part was never charged (words: ANSWERS-F 19:52).
+  "card_part_never_charged": "The card part of a ride was never charged",
 } as const satisfies Record<string, MessageKey>;
 
 export function cardAlertWords(alertKey: string): string | null {

@@ -25,4 +25,5 @@ export const enC103ServerWords = {
   "Stripe refused to set a driver's payout schedule back after a bank change": "Stripe refused to set a driver's payout schedule back after a bank change",
   "A disputed card debt of an erased account waits for an admin": "A disputed card debt of an erased account waits for an admin",
   "A ride's card payment is not finished": "A ride's card payment is not finished",
+  "The card part of a ride was never charged": "The card part of a ride was never charged",
 };

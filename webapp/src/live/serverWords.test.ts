@@ -25,7 +25,7 @@ const KEYS = [
   "erased_disputed:DB1", "payout_schedule:payout_pause:acct_1:H1", "payout_schedule:payout_restore:acct_1:H1",
   "transfer_refused:payout_pause:acct_1:H1", "transfer_refused:payout_restore:acct_1:H1",
   "card_debt_stuck:debt:DB1:pay:1", "company_payout_stop:D1:F1", "hold_outside:pi_1",
-  "card_held_late:t1",
+  "card_held_late:t1", "card_part_never_charged:t1",
 ];
 const UNKNOWN = ["", "new_kind:1", "dispute", "disputes:1", "connect_webhook_secret_missing_2", "refund_failed_twice:re_1", "payout_schedule:other:1", "payout_schedule:payout_paused:1", "transfer_refused:other:1", "constructor", "__proto__:1"];
 
@@ -111,6 +111,25 @@ test("card_held_late: a ride's card payment is not finished, in en, sv and fr", 
       setLanguage(language);
       assert.equal(cardAlertTitle({ alertKey: "card_held_late:t1", title: english }), want[language], `Payments, ${language}`);
       assert.equal(alertTitle({ ...found("card:card_held_late:t1"), title: english, titleT: { t: english, a: [] } } as FoundAlert), want[language], `Alerts, ${language}`);
+    }
+  } finally {
+    setLanguage("en");
+  }
+});
+
+// ANSWERS-B / ANSWERS-F 19:52 (server F22 5D): at the seven-day edge, one alert per ride whose card part was never
+// charged, card_part_never_charged:<trip>, reads in the admin's language on Payments and Alerts.
+test("card_part_never_charged: the card part of a ride was never charged, in en, sv and fr", async () => {
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  const english = "The card part of a ride was never charged";
+  const want = { en: english, sv: "En resas kortdel drogs aldrig", fr: "La part carte d'une course n'a jamais été débitée" } as const;
+  try {
+    for (const language of ["en", "sv", "fr"] as const) {
+      setLanguage(language);
+      assert.equal(cardAlertTitle({ alertKey: "card_part_never_charged:t1", title: english }), want[language], `Payments, ${language}`);
+      assert.equal(alertTitle({ ...found("card:card_part_never_charged:t1"), title: english, titleT: { t: english, a: [] } } as FoundAlert), want[language], `Alerts, ${language}`);
     }
   } finally {
     setLanguage("en");
