@@ -57,3 +57,54 @@ test("the panel's own translated message stays as it is", () => {
   setLanguage("sv");
   assert.equal(errorText(new ApiError(400, "Skriv en orsak.", { code: "invalid_request", requestId: "req_8" })), "Skriv en orsak.");
 });
+
+// B10 (Rules plan/second-account/ANSWERS-B.md 18:55): three refusals showed the server's English sentence in every language.
+test("B10 auto_message_invalid: one plain sentence in en / sv / fr, not the server's English", async () => {
+  const error = await refusal(400, "invalid_request", "auto_message_invalid");
+  const said = { en: "", sv: "", fr: "" };
+  for (const language of ["en", "sv", "fr"] as const) { setLanguage(language); said[language] = errorText(error); }
+  assert.equal(said.en, "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.");
+  assert.equal(said.sv, "Ett automatiskt meddelande är inte giltigt: det behöver en text på 1 till 1000 tecken på svenska, franska och engelska, och minuter (1 till 10080) bara där de efterfrågas.");
+  assert.equal(said.fr, "Un message automatique n'est pas valide : il faut un texte de 1 à 1000 caractères en suédois, en français et en anglais, et des minutes (1 à 10080) seulement là où elles sont demandées.");
+});
+
+test("B10 Ride Check long stop: the box stops at 30 and the problem is in en / sv / fr", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { minutesIssue } = await import("../safety/rideCheckSettings.ts");
+  const { trx } = await import("../i18n/core.ts");
+  assert.equal(minutesIssue(30), null);
+  assert.equal(minutesIssue(1), null);
+  for (const bad of [0, 31, Number.NaN]) assert.equal(minutesIssue(bad), "Unexpected long stop must be 1 to 30 minutes.");
+  setLanguage("sv");
+  assert.equal(trx(minutesIssue(31)), "Oväntat långt stopp måste vara 1 till 30 minuter.");
+  setLanguage("fr");
+  assert.equal(trx(minutesIssue(31)), "L'arrêt long inattendu doit être de 1 à 30 minutes.");
+  const card = readFileSync(new URL("../safety/RideCheckSettingsCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /value=\{shown\.longStopMinutes\} unit="min" min=\{1\} max=\{30\}/);
+  assert.match(card, /issues\.map\(\(issue\) => trx\(issue\)\)\.join\(" "\)/, "the problem is shown in the panel's language");
+});
+
+test("B10 cleaning fee above the maximum refused by the server: the words of B5, in en / sv / fr", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { cleaningFeeRefusal } = await import("./livePricingOps.ts");
+  const error = await refusal(400, "invalid_request", "invalid_document");
+  setLanguage("en");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 190), "Cleaning or damage fee can be at most 150 €.");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 150), null, "a fee at the maximum is not the reason");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 190, 190), null, "a high fee already live may stay: not the reason");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 200, 190), "Cleaning or damage fee can be at most 150 €.", "a changed high fee is");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC"), null, "nothing known about the fee: the old text stays");
+  assert.equal(cleaningFeeRefusal(await refusal(409, "conflict", "version_conflict"), "FR-PC", 190), null);
+  setLanguage("sv");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 190), "Avgift för städning eller skada får vara högst 150 €.");
+  setLanguage("fr");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 190), "Frais de nettoyage ou de dégâts : au plus 150 €.");
+  const live = readFileSync(new URL("./liveSettings.ts", import.meta.url), "utf8");
+  assert.ok(live.includes("explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee)"), "publish uses it");
+  assert.ok(live.includes("explainCleaningFee(error, row.zoneId, restoredFee, liveFee)"), "restore uses it");
+  const { explainCleaningFee } = await import("./livePricingOps.ts");
+  setLanguage("sv");
+  const explained = explainCleaningFee(error, "FR-PC", 190) as ApiError;
+  assert.equal(errorText(explained), "Avgift för städning eller skada får vara högst 150 €.", "errorText keeps the words");
+  assert.equal(explainCleaningFee(error, "FR-PC", 100), error);
+});

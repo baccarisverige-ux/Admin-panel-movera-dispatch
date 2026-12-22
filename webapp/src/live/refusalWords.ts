@@ -18,6 +18,8 @@ export const REFUSAL_WORDS = {
   approval_not_found: "This request was not found.",
   area_not_found: "This area was not found.",
   assignee_not_allowed: "Pick another admin.",
+  // B10 (contract.json supportSettings.autoMessages.limits): the server's own sentence was English in every language.
+  auto_message_invalid: "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.",
   bonus_not_found: "This campaign was not found.",
   bonus_over_limit: "That is more bonus than one trip may carry. Change the limit in Pricing.",
   card_payments_cash_only: "Card and Apple Pay cannot be turned on in this country (cash only).",

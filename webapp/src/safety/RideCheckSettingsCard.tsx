@@ -15,7 +15,7 @@ import {
   type RideCheckSettings,
   type RideCheckThresholds,
 } from "./rideCheckSettings";
-import { tr, trn } from "../i18n";
+import { tr, trn, trx } from "../i18n";
 import { isLiveData } from "../live/realData";
 
 /** The shared Ride check thresholds, read from the one store. */
@@ -52,13 +52,13 @@ export function RideCheckSettingsCard({ where }: { where: "dispatch" | "rules" }
       help={tr("When the driver and rider apps ask \"Is everything OK?\". Same for every zone; the switches per zone are in Dispatch → Rules → Safety.")}
     >
       <Row label={tr("Unexpected long stop")} help={tr("The car stands still mid-trip, not at a planned stop and not in traffic. Ride check starts.")}>
-        <Num label={tr("Unexpected long stop")} before="for more than" value={shown.longStopMinutes} unit="min" min={1} disabled={disabled} onChange={(longStopMinutes) => patch({ longStopMinutes })} />
+        <Num label={tr("Unexpected long stop")} before="for more than" value={shown.longStopMinutes} unit="min" min={1} max={30} disabled={disabled} onChange={(longStopMinutes) => patch({ longStopMinutes })} />
       </Row>
       {live ? null : !editable ? <p className="dx-readonly">{tr("Only the safety team can change these settings.")}</p> : (
         <div className="rc-settings-save">
           <span className="dx-publish-text">
             <b>{dirty ? tr("Changes not saved") : tr("Everything is saved")}</b>
-            {issues.length ? <small role="alert" className="rc-settings-error">{issues.join(" ")}</small> : <small>{tr("The driver and rider apps use the new values on the next trip.")}</small>}
+            {issues.length ? <small role="alert" className="rc-settings-error">{issues.map((issue) => trx(issue)).join(" ")}</small> : <small>{tr("The driver and rider apps use the new values on the next trip.")}</small>}
           </span>
           <button data-command="admin.rideCheck.view" type="button" className="dash-btn small ghost" disabled={!dirty} onClick={() => setDraft(null)}>{tr("Undo")}</button>
           <CommandButton command="admin.rideCheck.settings" className="dash-btn small" targetId="ride check settings" confirmTarget={false} before={`${stored.longStopMinutes} min`} after={`${shown.longStopMinutes} min`} sliceKey={RIDE_CHECK_SETTINGS_KEY} value={next.value} expectedSliceRev={stored.draftRev} disabled={!dirty || issues.length > 0} onDone={() => setDraft(null)}>{tr("Save")}</CommandButton>

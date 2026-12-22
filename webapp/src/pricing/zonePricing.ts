@@ -317,6 +317,11 @@ export function feeMax(key: keyof typeof FEE_MAX_SEK, id: MarketId): number {
   return fromSek(FEE_MAX_SEK[key], id);
 }
 
+/** B5 / B10: "Cleaning or damage fee can be at most 150 €." in the panel's language. */
+export function feeMaxText(key: keyof typeof FEE_MAX_SEK, currency: MarketId): string {
+  return tr("{0} can be at most {1}.", [tr(FEE_LABEL[key]), `${short(feeMax(key, currency))} ${currencySymbol(currency)}`]);
+}
+
 export function routeMax(id: MarketId): number {
   return fromSek(ROUTE_MAX_SEK, id);
 }
@@ -556,7 +561,7 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
     if (key === "minTripMeters") continue;
     if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) add(`fees.${key}`, "Fees must be 0 or more.");
     else if (key === "cleaningFee" && keepsHighCleaningFee(book, published)) continue;
-    else if (key in FEE_MAX_SEK && typeof value === "number" && value > feeMax(key as keyof typeof FEE_MAX_SEK, currency)) add(`fees.${key}`, tr("{0} can be at most {1}.", [tr(FEE_LABEL[key as keyof typeof FEE_LABEL]), `${short(feeMax(key as keyof typeof FEE_MAX_SEK, currency))} ${currencySymbol(currency)}`]));
+    else if (key in FEE_MAX_SEK && typeof value === "number" && value > feeMax(key as keyof typeof FEE_MAX_SEK, currency)) add(`fees.${key}`, feeMaxText(key as keyof typeof FEE_MAX_SEK, currency));
   }
   if (!book.fees.tips.length || book.fees.tips.some((tip) => !Number.isFinite(tip) || tip <= 0)) add("fees.tips", "Tip presets need at least one amount above 0.");
   else if (book.fees.tips.some((tip) => tip > tipMax(currency))) add("fees.tips", `Tip presets can be at most ${short(tipMax(currency))} ${currencySymbol(currency)}.`);

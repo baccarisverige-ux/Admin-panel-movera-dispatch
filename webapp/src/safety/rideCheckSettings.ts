@@ -22,11 +22,14 @@ export function emptyRideCheckSettings(): RideCheckSettings {
   return { draftRev: 1, ...RIDE_CHECK_SETTINGS_DEFAULT };
 }
 
+/** B10: contract.json rideCheck stopMinutes is 1–30; the server refuses more. */
+export const LONG_STOP_MAX_MINUTES = 30;
+
 export function minutesIssue(minutes: number): string | null {
-  return Number.isFinite(minutes) && minutes >= 1 ? null : "Unexpected long stop must be at least 1 minute.";
+  return Number.isFinite(minutes) && minutes >= 1 && minutes <= LONG_STOP_MAX_MINUTES ? null : "Unexpected long stop must be 1 to 30 minutes.";
 }
 
-/** Validation: minutes ≥ 1. */
+/** Validation: minutes 1 to 30. */
 export function rideCheckSettingsIssues(value: RideCheckThresholds): string[] {
   return [minutesIssue(value.longStopMinutes)].filter((line): line is string => Boolean(line));
 }

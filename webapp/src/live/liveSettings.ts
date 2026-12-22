@@ -18,7 +18,7 @@ import { SMS_OTHER_HOME, smsOtherOf, smsSignInOf } from "../config/smsSignIn.ts"
 import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
 import { normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
-import { catalogChanges, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
+import { catalogChanges, explainCleaningFee, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
 import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
 import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
@@ -270,7 +270,10 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const row = rev === null ? null : historyIndex.get(rev);
     if (!row) throw new Error("That revision is not on the server.");
     // A Standard's row (standard-<CC>) is restored by its country (live 2026-11-16, server commit fad59d5).
-    await http.post("/admin/config/pricing/restore", { ...scopeOf(row.zoneId), version: row.version, expectedVersion: row.liveVersion });
+    // B10: a revision with a cleaning fee above the maximum is refused; the panel says so in its own words.
+    const restoredFee = pricingSlice().history.find((item) => item.rev === rev)?.books[row.zoneId]?.fees.cleaningFee;
+    const liveFee = zoneBook(pricingSlice(), row.zoneId).fees.cleaningFee;
+    await http.post("/admin/config/pricing/restore", { ...scopeOf(row.zoneId), version: row.version, expectedVersion: row.liveVersion }).catch((error: unknown) => { throw explainCleaningFee(error, row.zoneId, restoredFee, liveFee); });
     drafts.delete(key("pricing", row.zoneId));
     await readPricing(pricingSlice());
     return "Restored.";
@@ -614,7 +617,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
       const lock = zoneBook(store, id).fees.pickupLock;
       const merged = current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built;
-      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys);
+      // B10: a cleaning fee above the maximum is refused (400 invalid_document); the panel says so in its own words.
+      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys)
+        .catch((error: unknown) => { throw explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee); });
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
       drafts.delete(key("pricing", id));

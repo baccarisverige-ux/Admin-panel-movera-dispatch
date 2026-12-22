@@ -10935,6 +10935,8 @@
 ["Write why it is a no-show.","Indiquez pourquoi le passager est considéré comme absent."],
 ["Write what was said.","Indiquez ce qui a été dit."],
 ["Write why the ride is cancelled.","Indiquez pourquoi la course est annulée."],
+["An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.","Un message automatique n'est pas valide : il faut un texte de 1 à 1000 caractères en suédois, en français et en anglais, et des minutes (1 à 10080) seulement là où elles sont demandées."],
+["Unexpected long stop must be 1 to 30 minutes.","L'arrêt long inattendu doit être de 1 à 30 minutes."],
 ["Licence number","Numéro de licence"],
 ["Type the licence number shown on the document.","Saisissez le numéro de licence indiqué sur le document."],
 ["Org. number typed by the company: {0}","Numéro SIREN saisi par la société : {0}"],
