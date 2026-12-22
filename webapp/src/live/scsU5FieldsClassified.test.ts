@@ -149,7 +149,9 @@ const ENTRIES: Entry[] = [
       // v0.18.219 (contract.json#oldPositionOffers): the radar side has no admin setting; kept as stored.
       "radar.oldPositionSeconds",
       // v0.18.232 (search limit): its setting is built on its own branch, which moves this field to the owned ones.
-      "searchStopAfterMin"],
+      "searchStopAfterMin",
+      // v0.18.241 (plan job 34, coming back to a driver): no admin setting yet; a kept key of the contract too.
+      "reoffer", "reoffer.afterExclusive", "reoffer.afterRadar", "reoffer.as", "reoffer.othersFirst", "reoffer.waitSeconds"],
     save: merge,
   },
   {
