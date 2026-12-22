@@ -9,10 +9,10 @@ import { sv } from "../i18n/sv.ts";
 import { countryRulesOf, type ConfigHttp, type Doc } from "./configDocs.ts";
 import { createLiveSettings } from "./liveSettings.ts";
 
-// L-CHAT-PUSH (contract v0.18.245, CountryRules.chat.awayPush { driver, rider }): two switches per country, both off,
+// L-CHAT-PUSH (contract v0.18.246, CountryRules.chat.awayPush { driver, rider }): two switches per country, both off,
 // for the notice of a new chat message while the app is closed. A server from before it is not offered them.
-const OLD = "0.18.244";
-const NEW = "0.18.245";
+const OLD = "0.18.245";
+const NEW = "0.18.246";
 const DRIVER = "Notify the driver of a new chat message when the app is closed";
 const RIDER = "Notify the rider of a new chat message when the app is closed";
 const HELP = "Only the first name is shown, never the message.";
@@ -64,7 +64,7 @@ test("both switches are off from the start, and anything but true or false reads
   assert.equal(completeCountrySettings("SE", { chat: { awayPush: null } }).chat.awayPush, null, "'the server does not know it' survives a pass through the book");
 });
 
-test("a server on 0.18.245: the switches show what it stores; each is saved on its own", async () => {
+test("a server on 0.18.246: the switches show what it stores; each is saved on its own", async () => {
   const page = await open({ ...older, awayPush: { driver: false, rider: true, later: 1 } }, NEW);
   assert.deepEqual(page.shown.awayPush, { driver: false, rider: true });
   assert.deepEqual(page.countries.countries["SE"]!.chat.awayPush, { driver: false, rider: true });
@@ -72,7 +72,7 @@ test("a server on 0.18.245: the switches show what it stores; each is saved on i
   assert.deepEqual(sentChat(page.writes)["awayPush"], { driver: true, rider: true, later: 1 });
 });
 
-test("a server on 0.18.245 that never stored them shows both off", async () => {
+test("a server on 0.18.246 that never stored them shows both off", async () => {
   assert.deepEqual((await open(older, NEW)).shown.awayPush, { driver: false, rider: false });
   assert.deepEqual((await open(undefined, "0.18.250")).shown.awayPush, { driver: false, rider: false });
 });

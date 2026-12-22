@@ -10,7 +10,7 @@ export const CHAT_LANGS = ["sv", "fr", "en"] as const satisfies readonly ChatLan
 export type ChatText = Record<ChatLang, string>;
 export type QuickReply = { id: string; text: ChatText };
 export type ChatSide = "driver" | "rider";
-/** L-CHAT-PUSH (contract v0.18.245): who gets a notice of a new chat message while the app is closed. */
+/** L-CHAT-PUSH (contract v0.18.246): who gets a notice of a new chat message while the app is closed. */
 export type AwayPush = Record<ChatSide, boolean>;
 export type SheetAutoOpen = "new_message" | "off";
 export type ChatSettings = {
@@ -75,7 +75,7 @@ export const CHAT_FIELDS = [
 ] as const satisfies readonly { key: RangeKey; label: MessageKey }[];
 
 /** The first contract whose server reads CountryRules.chat.awayPush. */
-export const AWAY_PUSH_SINCE = "0.18.245";
+export const AWAY_PUSH_SINCE = "0.18.246";
 export const AWAY_PUSH_SERVER_OLD = "Chat notification: the server must be updated before you can change these switches. Nothing was saved.";
 /** The 2 switches; the rider's stays off until the rider app that never keeps the notice is out. */
 export const AWAY_PUSH_FIELDS = [

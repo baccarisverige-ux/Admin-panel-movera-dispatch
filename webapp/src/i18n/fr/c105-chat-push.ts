@@ -1,4 +1,4 @@
-/** French dictionary, area c105-chat-push: the two chat notification switches (contract v0.18.245 CountryRules.chat.awayPush). Merged in ../fr.ts in this order. */
+/** French dictionary, area c105-chat-push: the two chat notification switches (contract v0.18.246 CountryRules.chat.awayPush). Merged in ../fr.ts in this order. */
 export const frC105ChatPush = {
   "Notify the driver of a new chat message when the app is closed": "Prévenir le chauffeur d'un nouveau message quand l'application est fermée",
   "Notify the rider of a new chat message when the app is closed": "Prévenir le passager d'un nouveau message quand l'application est fermée",

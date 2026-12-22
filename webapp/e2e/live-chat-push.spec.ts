@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ADMIN, API, fakeSettings, fakeTripServer, signIn } from "./live-fake";
 
-// L-CHAT-PUSH (contract v0.18.245 CountryRules.chat.awayPush): Pricing › Tips & limits › Chat, two switches per country.
+// L-CHAT-PUSH (contract v0.18.246 CountryRules.chat.awayPush): Pricing › Tips & limits › Chat, two switches per country.
 // CHAT_PUSH_SHOTS=1 writes the pictures.
 const DRIVER = "Notify the driver of a new chat message when the app is closed";
 
@@ -22,7 +22,7 @@ async function open(page: Page, contract: string, language?: { button: RegExp; c
 }
 
 test("a server that knows them: both off; the driver's is switched on, named in the unsaved changes and sent alone", async ({ page }) => {
-  const { server, card } = await open(page, "0.18.245");
+  const { server, card } = await open(page, "0.18.246");
   await expect(card.getByTestId("chat-away-push-driver")).not.toBeChecked();
   await expect(card.getByTestId("chat-away-push-rider")).not.toBeChecked();
   await expect(card.getByText("Only the first name is shown, never the message.", { exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ test("a server that knows them: both off; the driver's is switched on, named in 
 });
 
 test("an older server: the switches and their help line are not there", async ({ page }) => {
-  const { card } = await open(page, "0.18.244");
+  const { card } = await open(page, "0.18.245");
   await expect(card.getByTestId("chat-sound")).toBeVisible();
   await expect(card.getByTestId("chat-away-push-driver")).toHaveCount(0);
   await expect(card.getByTestId("chat-away-push-rider")).toHaveCount(0);
@@ -50,7 +50,7 @@ test("an older server: the switches and their help line are not there", async ({
 
 for (const [code, button, label] of [["sv", /Svenska|Swedish|^SV$/i, "Avisera föraren om nytt chattmeddelande när appen är stängd"], ["fr", /Français|French|^FR$/i, "Prévenir le chauffeur d'un nouveau message quand l'application est fermée"], ["en", null, DRIVER]] as const) {
   test(`the words fit in ${code}, on a computer and at phone width`, async ({ page }) => {
-    const { card } = await open(page, "0.18.245", button ? { button, code } : undefined);
+    const { card } = await open(page, "0.18.246", button ? { button, code } : undefined);
     await expect(card.getByText(label)).toBeVisible();
     const row = card.getByTestId("chat-away-push-driver");
     await row.scrollIntoViewIfNeeded();
