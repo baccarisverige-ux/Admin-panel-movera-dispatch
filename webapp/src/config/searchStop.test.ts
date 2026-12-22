@@ -109,10 +109,13 @@ test("a hint, never a refusal: 'No driver nearby' that is not before the limit i
 
 test("the hint is beside both numbers, in three languages", () => {
   const text = "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.";
-  for (const title of ["Search distance", "No driver nearby"]) assert.match(cardOf(title), /nearbyHint/, title);
+  const onCard = "This message comes after the search has stopped, so riders never see it.";
+  assert.match(cardOf("Search distance"), /nearbyHint/);
   assert.ok(page.includes(text));
+  assert.ok(cardOf("No driver nearby").includes(`nearbyNeverShown(zone) ? <p className="dx-note warn" role="status">{tr("${onCard}")}`));
   for (const dictionary of [sv, fr] as Record<string, string>[]) {
     assert.ok(dictionary[text] && dictionary[text] !== text);
+    assert.ok(dictionary[onCard] && dictionary[onCard] !== onCard);
     assert.match(dictionary[text]!, /\{0\}.*\{1\}/);
   }
 });

@@ -34,4 +34,5 @@ export const frC8NoDriverNearby: Record<keyof typeof enC8NoDriverNearby, string>
   "Stop the search: 5 to 120 whole minutes.": "Arrêter la recherche : 5 à 120 minutes entières.",
   "Stop the search after (min)": "Arrêter la recherche après (min)",
   "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.": "« Aucun chauffeur à proximité » est réglé sur {0} min, mais la recherche s’arrête après {1} min : les passagers ne voient jamais ce message.",
+  "This message comes after the search has stopped, so riders never see it.": "Ce message arrive après l’arrêt de la recherche : les passagers ne le voient donc jamais.",
 };

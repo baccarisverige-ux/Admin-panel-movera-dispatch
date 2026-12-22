@@ -32,4 +32,5 @@ export const enC8NoDriverNearby = {
   "Stop the search: 5 to 120 whole minutes.": "Stop the search: 5 to 120 whole minutes.",
   "Stop the search after (min)": "Stop the search after (min)",
   "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.": "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.",
+  "This message comes after the search has stopped, so riders never see it.": "This message comes after the search has stopped, so riders never see it.",
 };

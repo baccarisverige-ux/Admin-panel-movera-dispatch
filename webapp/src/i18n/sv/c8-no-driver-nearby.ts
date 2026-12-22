@@ -34,4 +34,5 @@ export const svC8NoDriverNearby: Record<keyof typeof enC8NoDriverNearby, string>
   "Stop the search: 5 to 120 whole minutes.": "Avsluta sökningen: 5 till 120 hela minuter.",
   "Stop the search after (min)": "Avsluta sökningen efter (min)",
   "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.": "”Ingen förare i närheten” är satt till {0} min, men sökningen avslutas efter {1} min: resenärer ser aldrig det meddelandet.",
+  "This message comes after the search has stopped, so riders never see it.": "Det här meddelandet kommer efter att sökningen har avslutats, så resenärer ser det aldrig.",
 };

@@ -168,7 +168,7 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
   const total = zone.factors.filter((item) => item.on).reduce((sum, item) => sum + item.weight, 0) || 1;
   const steps = zone.radius.steps;
-  // contract.json#dispatch.searchStop.nearbyStep: a hint beside both numbers, never a refusal.
+  // contract.json#dispatch.searchStop.nearbyStep: a hint beside the limit (and one on the "No driver nearby" card), never a refusal.
   const nearbyHint = nearbyNeverShown(zone) ? <p className="dx-note warn" role="status">{tr("'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.", [Math.round(zone.noDriverNearby.afterSec / 60), zone.searchStopAfterMin])}</p> : null;
   return (
     <div className="dx-cards">
@@ -228,7 +228,7 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
         <Row info="dispatch.zone.showAfter" label={tr("Show after")}>
           <Num label={tr("Show 'No driver nearby' after")} value={Math.round(zone.noDriverNearby.afterSec / 60)} unit="min" min={1} max={30} disabled={disabled || !zone.noDriverNearby.on} onChange={(minutes) => set({ noDriverNearby: { ...zone.noDriverNearby, afterSec: Math.round(minutes) * 60 } })} />
         </Row>
-        {nearbyHint}
+        {nearbyNeverShown(zone) ? <p className="dx-note warn" role="status">{tr("This message comes after the search has stopped, so riders never see it.")}</p> : null}
         <Row info="dispatch.zone.message" label={tr("Message")} help={tr("The rider app shows it in the rider's language; this text is the fallback.")}>
           <input className="dx-text" aria-label={tr("'No driver nearby' message")} value={zone.noDriverNearby.message} maxLength={300} disabled={disabled || !zone.noDriverNearby.on} onChange={(event) => set({ noDriverNearby: { ...zone.noDriverNearby, message: event.target.value } })} />
         </Row>
