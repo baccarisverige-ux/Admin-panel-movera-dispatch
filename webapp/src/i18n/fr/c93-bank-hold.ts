@@ -35,5 +35,5 @@ export const frC93BankHold: Record<keyof typeof enC93BankHold, string> = {
   "Release the pause. What the driver earned after leaving stays the driver's and is paid by the normal payout.": "Reprenez les versements. Ce que le chauffeur a gagné après son départ de la flotte reste à lui et est payé par le versement normal.",
   "Payout created for {0} – {1}.": "Versement créé pour {0} – {1}.",
   "Everything in this range was earned after the driver left: it is the driver's own and is paid after the pause is released.": "Tout dans cette période a été gagné après le départ de la flotte : cet argent est au chauffeur et sera payé après la reprise des versements.",
-  "This payout also holds the driver's own money, so it cannot be closed as paid to the fleet.": "Ce versement contient aussi l'argent propre au chauffeur, il ne peut donc pas être clôturé comme payé à la flotte.",
+  "This payout also holds the driver's own money, so it cannot be closed as paid to the fleet.": "Ce versement contient aussi de l'argent qui appartient au chauffeur ; il ne peut donc pas être clôturé comme payé à la flotte.",
 };
