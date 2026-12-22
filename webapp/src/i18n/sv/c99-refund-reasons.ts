@@ -18,5 +18,5 @@ export const svC99RefundReasons = {
   "Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.": "Kortbetalning är på i minst en zon. Stäng av den först, eller behåll kravet på tvåstegsinloggning.",
   "Back as Movera credit.": "Tillbaka som Movera-kredit.",
   "Back to card: {0}. The rest, {1}, was paid with Movera credit.": "Tillbaka till kortet: {0}. Resten, {1}, betalades med Movera-kredit.",
-  "The rider chooses where {0} goes. Back as Movera credit: {1}.": "Kunden väljer vart {0} går. Tillbaka som Movera-kredit: {1}.",
+  "The rider chooses where {0} goes. Back as Movera credit: {1}.": "Resenären väljer vart {0} går. Tillbaka som Movera-kredit: {1}.",
 };

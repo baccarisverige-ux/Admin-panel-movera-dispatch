@@ -98,7 +98,7 @@ const MIXED = { ...FINISHED, paymentMethod: "card", walletApplied: SEK(3000), fa
 for (const [language, tooMuch, split, credit, card] of [
   ["en", "At most 80,00 kr can be refunded.", "Back to card: 50,00 kr. The rest, 20,00 kr, was paid with Movera credit.", "Back as Movera credit.", "The card gets it back"],
   ["sv", "Högst 80,00 kr kan återbetalas.", "Tillbaka till kortet: 50,00 kr. Resten, 20,00 kr, betalades med Movera-kredit.", "Tillbaka som Movera-kredit.", "Kortet får tillbaka det"],
-  ["fr", "Au plus 80,00 kr peut être remboursé.", "Sur la carte : 50,00 kr. Le reste, 20,00 kr, a été payé avec du crédit Movera.", "Rendu en crédit Movera.", "La carte le récupère"],
+  ["fr", "Au plus 80,00 kr peut être remboursé.", "Remboursé sur la carte\u00a0: 50,00 kr. Le reste, 20,00 kr, a été payé avec du crédit Movera.", "Rendu en crédit Movera.", "La carte le récupère"],
 ] as const) {
   test(`${language}: a card ride partly paid with Movera credit: the most that is left, and what the server answered`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

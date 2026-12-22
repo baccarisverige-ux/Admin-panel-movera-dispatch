@@ -21,7 +21,7 @@ export const frC92CardLimits: Record<keyof typeof enC92CardLimits, string> = {
   "Card of another account": "Carte d'un autre compte",
   "Booking: card refused": "Réservation : carte refusée",
   "Payment change: card refused": "Changement de paiement : carte refusée",
-  "Higher price: card refused": "Prix plus élevé : carte refusée",
+  "Higher price: card refused": "Prix plus élevé : carte refusée",
   "Confirm again: card refused": "Nouvelle confirmation : carte refusée",
   "Bank check did not match": "La vérification bancaire ne correspondait pas",
   "Apple Pay / Google Pay check failed": "La vérification Apple Pay / Google Pay a échoué",
