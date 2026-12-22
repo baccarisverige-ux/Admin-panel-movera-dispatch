@@ -100,9 +100,12 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   const scope = useMarketScope();
   const market = scope.market;
   const country = scope.country;
-  const asked = params.get("view") ?? "";
   const readTrips = Boolean(agent && can(agent.role, "trips.read"));
-  const view: View = !offers && viewOffered(asked, readTrips) && (VIEWS.some((item) => item.id === asked) || (EXTRA_VIEWS as readonly string[]).includes(asked)) ? (asked as View) : "rules";
+  const viewIn = (search: URLSearchParams): View => {
+    const asked = search.get("view") ?? "";
+    return !offers && viewOffered(asked, readTrips) && (VIEWS.some((item) => item.id === asked) || (EXTRA_VIEWS as readonly string[]).includes(asked)) ? (asked as View) : "rules";
+  };
+  const view = viewIn(params);
   const tab: TabId = tabs.some((item) => item.id === params.get("tab")) ? (params.get("tab") as TabId) : defaultTab;
   // The reservation tab moved to Radar · Exclusive · Reservations: an old Dispatch link lands there, same zone.
   useEffect(() => {
@@ -277,7 +280,8 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   const records = useMemo(() => cancelRecords(country, zones.map((zone) => ({ id: zone.id, name: zone.name, center: zone.center })), (drivers.data ?? []).map((row) => ({ id: row.id, name: row.name, zoneId: row.zoneId })), loadedAt), [country, zones.map((zone) => zone.id).join(","), drivers.data, loadedAt]);
 
   function go(patch: Record<string, string | null>) {
-    const next = new URLSearchParams(params);
+    // From the address as it is now: it changes at once, the page (`params`) is drawn a moment later.
+    const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) next.delete(key);
       else next.set(key, value);
@@ -286,8 +290,11 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   }
 
   function back() {
-    if (view !== "rules") go({ view: null });
-    else if (zoneParam) go({ zone: null });
+    // What is open is read from the address too: a second quick press comes before the page is drawn again, and would
+    // else close the same thing once more, so that nothing happens.
+    const now = new URLSearchParams(window.location.search);
+    if (viewIn(now) !== "rules") go({ view: null });
+    else if (now.get("zone")) go({ zone: null });
     else if (window.history.length > 1) navigate(-1);
     else navigate("/");
   }

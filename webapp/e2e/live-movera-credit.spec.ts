@@ -159,7 +159,8 @@ test("Finance › Rider–driver pairs: ids, counts and money; country, period, 
   await signIn(page);
   await page.goto("/credit-pairs");
   const view = page.getByTestId("live-credit-pairs");
-  await expect(page.getByRole("heading", { name: "Rider–driver pairs" })).toBeVisible();
+  // Level 2: the page's own title. The top bar (level 1) has the same words and is there before the page is loaded.
+  await expect(page.getByRole("heading", { name: "Rider–driver pairs", level: 2 })).toBeVisible();
   await expect(view.getByTestId("credit-pairs-note")).toHaveText("This report only shows. It never blocks a trip or a Movera promotion; the weekly limit per driver does that.");
   await expect(view.getByTestId("credit-pairs-country")).toHaveValue("SE");
   const table = view.getByTestId("credit-pairs-table");
