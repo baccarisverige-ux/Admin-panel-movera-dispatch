@@ -86,6 +86,8 @@ test("H2: the server's reasons read in en / sv / fr (never the server's English)
       assert.ok(!gone.includes("Server English"));
       if (lang !== "en") assert.notEqual(gone, "This rider is not blocked any more. The page was reloaded.", lang);
       assert.equal(limits.cardLimitsErrorText(new ApiError(400, "Server English", { code: "invalid_request", reason: "reason_required" })), tr("Write a reason."));
+      // The server writes route_change for a route change AND a raised offer (payments/extraHold.ts): true for both.
+      assert.equal(tr(limits.SOURCE_LABEL.route_change as Parameters<typeof tr>[0]), { en: "Higher price: card refused", sv: "Höjt pris: kortet nekades", fr: "Prix plus élevé : carte refusée" }[lang]);
       for (const label of Object.values(limits.SOURCE_LABEL)) assert.ok(tr(label as Parameters<typeof tr>[0]), label);
     }
   } finally {

@@ -10691,7 +10691,7 @@
 ["Card of another account","Card of another account"],
 ["Booking: card refused","Booking: card refused"],
 ["Payment change: card refused","Payment change: card refused"],
-["Route change: card refused","Route change: card refused"],
+["Higher price: card refused","Higher price: card refused"],
 ["Confirm again: card refused","Confirm again: card refused"],
 ["Bank check did not match","Bank check did not match"],
 ["Apple Pay / Google Pay check failed","Apple Pay / Google Pay check failed"],

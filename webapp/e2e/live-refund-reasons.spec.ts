@@ -129,3 +129,34 @@ for (const [language, tooMuch, split, credit, card] of [
     await expect(money.getByRole("status").first()).not.toContainText(card);
   });
 }
+
+/** The server refuses above what the rider really paid and has not got back (refund_too_large): both places say that sum. */
+const paidRide = (riderPaid: number, more: object = {}) => ({ ...FINISHED, fare: SEK(21700), moneySplit: { ...FINISHED.moneySplit, riderPaid: SEK(riderPaid) }, ...more });
+for (const [what, trip, over, most, exact] of [
+  ["a promotion paid a part", paidRide(19730), "197,31", "197,30", "197,30"],
+  ["Movera credit paid a part: it is the rider's money, so it can go back", paidRide(21700, { paymentMethod: "card", walletApplied: SEK(5000) }), "217,01", "217,00", "217"],
+  ["an earlier refund", paidRide(13700, { paymentStatus: "partially_refunded", moneySplit: { ...FINISHED.moneySplit, riderPaid: SEK(13700), refunded: SEK(8000) } }), "137,01", "137,00", "137"],
+] as const) {
+  test(`the most that can be refunded, in the dialog and in the box: ${what}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await fakeTripServer(page, { admin: { role: "super", permissions: PERMS }, trips: [structuredClone(trip)] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
+    await fakeSettings(page);
+    await signIn(page, "Dashboard");
+    await page.goto("/trips/T2008");
+    const box = page.getByTestId("refund-box");
+    await box.locator('input[inputmode="decimal"]').fill(over);
+    await expect(box.getByTestId("refund-too-much")).toContainText(`At most ${most} kr can be refunded.`);
+    await box.locator('input[inputmode="decimal"]').fill(exact);
+    await expect(box.getByTestId("refund-too-much")).toHaveCount(0);
+    await page.getByRole("button", { name: "Refund", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Refund trip" });
+    await dialog.getByLabel("Reason (required)").fill("Wrong route");
+    await dialog.getByLabel("Movera's fault").check();
+    await dialog.getByLabel("Amount (kr)").fill(over);
+    await expect(dialog).toContainText(`At most ${most} kr can be refunded.`);
+    await expect(dialog.getByRole("button", { name: "Refund", exact: true })).toBeDisabled();
+    await dialog.getByLabel("Amount (kr)").fill(exact);
+    await expect(dialog).not.toContainText("can be refunded.");
+    await expect(dialog.getByRole("button", { name: "Refund", exact: true })).toBeEnabled();
+  });
+}
