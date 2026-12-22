@@ -340,6 +340,8 @@ function foundPath(alert: FoundAlert): string | undefined {
   if (ref.driverId && alert.kind === "driver_no_country") return `/drivers/${ref.driverId}`;
   // v0.18.188: an overdue deletion follow-up opens its ticket.
   if (ref.ticketId && alert.kind === "deletion_follow_up") return `/tickets/${ref.ticketId}`;
+  // L-SUPPORT-ROLE-ALERT: so does a ticket that waits for an answer.
+  if (ref.ticketId && alert.kind === "ticket_open") return `/tickets/${ref.ticketId}`;
   if (ref.driverId && kindDef(alert.kind)?.group === "drivers") return `/drivers/${ref.driverId}`;
   if (ref.riderId && alert.kind === "rider_cancels") return `/riders/${ref.riderId}`;
   return undefined;
