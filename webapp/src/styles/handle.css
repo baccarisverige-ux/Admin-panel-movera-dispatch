@@ -27,8 +27,6 @@
 .as-cancel { border-color: #f1d4d4; background: #fffafa; }
 .as-bonus.compact { padding: 10px; }
 .as-bonus.compact .as-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dash-btn.danger { color: #a32a2a; border-color: #f1c7c7; }
-.dash-btn.danger:hover { background: #fdf1f1; }
 .rider-panel { gap: 10px; }
 .rider-panel .driver-panel-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

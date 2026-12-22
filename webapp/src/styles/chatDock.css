@@ -1,0 +1,42 @@
+/* Job 19: my support chats as tabs at the bottom of every page, and the small chat window above them. Under the phone
+   menu (29/30) and every top-bar menu; the SOS alarm and its sound box always win (see the :has rules below). */
+.chat-dock { --lift: 0px; --edge: 20px; }
+.chat-tabs { position: fixed; z-index: 28; right: var(--edge); bottom: var(--lift); max-width: calc(100vw - 252px - 2 * var(--edge)); display: flex; gap: 8px; margin: 0; padding: 4px 0 0; list-style: none; overflow-x: auto; }
+.chat-tab { flex: none; display: flex; align-items: center; background: var(--panel); border: 1px solid #d5dad8; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(17, 22, 20, 0.08); }
+.chat-tab button { background: none; border: 0; color: inherit; cursor: pointer; min-height: 44px; }
+.chat-tab-name { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 14px; font-size: 13px; font-weight: 600; }
+.chat-tab-name span { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-x { display: grid; place-items: center; min-width: 36px; padding: 0 8px; }
+.chat-tab.open { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chat-unread { min-width: 19px; padding: 1px 6px; border-radius: 10px; background: #c62828; color: #fff; font-size: 11.5px; text-align: center; }
+.chat-pop { position: fixed; z-index: 28; right: var(--edge); bottom: calc(var(--lift) + 58px); width: min(340px, calc(100vw - 2 * var(--edge))); max-height: min(460px, calc(100dvh - var(--lift) - 220px)); display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 36px rgba(17, 22, 20, 0.22); }
+.chat-pop header { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 6px 4px 14px; background: var(--primary); color: #fff; }
+.chat-pop h3 { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-pop h3 a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.chat-pop header button { display: grid; place-items: center; width: 36px; height: 36px; background: none; border: 0; color: inherit; cursor: pointer; }
+.chat-thread { flex: 1 1 200px; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 14px 12px; list-style: none; font-size: 13.5px; }
+.chat-thread li { max-width: 80%; padding: 8px 11px; border-radius: 12px; background: #f1f3f5; align-self: flex-start; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-thread li:first-child { margin-top: auto; }
+.chat-thread li.us { align-self: flex-end; background: #e6effb; }
+.chat-thread small { display: block; margin-top: 2px; font-size: 11.5px; color: #5c6663; }
+.chat-full { flex: none; padding: 4px 14px 10px; color: #1f66c1; font-size: 13px; font-weight: 600; text-decoration: none; }
+.chat-full:hover { text-decoration: underline; }
+.chat-note { margin: 0; padding: 0 14px 10px; font-size: 12.5px; }
+.chat-pop footer { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.chat-pop textarea { flex: 1; min-width: 0; resize: none; padding: 8px 10px; border: 1px solid #d5dad8; border-radius: 12px; font-size: 13.5px; }
+.chat-dock-error { position: fixed; z-index: 28; right: var(--edge); bottom: calc(var(--lift) + 58px); padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.chat-dock :is(button, a, ol):focus-visible { outline: 2px solid #1f66c1; outline-offset: -2px; }
+.chat-dock :is(.chat-tab.open, .chat-pop header) :is(button, a):focus-visible { outline-color: #fff; }
+/* The last lines of a page can be scrolled above the tabs. */
+body:has(.chat-dock) .workspace { padding-bottom: 64px; }
+/* SOS first: the tabs move above the "Turn on alarm sound" box, and a ringing alarm lies above the chat window. */
+/* Pricing: above its "Unpublished changes" bar, which lies over the bottom of the page. */
+body:has(.draft-bar) .chat-dock { --lift: 100px; }
+@media (max-width: 760px) { body:has(.draft-bar) .chat-dock { --lift: 148px; } }
+body:has(.incident-sound) .chat-dock { --lift: 124px; }
+body:has(.chat-pop) .incident-ring { position: relative; z-index: 29; }
+@media (max-width: 900px) {
+  .chat-dock { --edge: 8px; }
+  .chat-tabs { max-width: calc(100vw - 2 * var(--edge)); }
+}
+@media (max-width: 480px) { body:has(.incident-sound) .chat-dock { --lift: 168px; } }
