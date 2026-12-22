@@ -1,0 +1,12 @@
+import type { LiveClient } from "./session.ts";
+export type IdentitySetting = { country: string; enabled: boolean; providerConnected: boolean; updatedAt: string | null; updatedBy: string | null };
+export type IdentityReview = { sessionId: string; driverId: string; country: string; reason: string; at: string };
+export const REVIEW_REASONS = ["scan_ready", "three_failures", "no_attestation"] as const;
+export const switchState = (_: IdentitySetting) => ({ canSwitch: true, note: null as string | null });
+export const settingFor = (_: readonly IdentitySetting[], country: string) => ({ country, enabled: false }) as IdentitySetting | null;
+export const readSettings = async (_: LiveClient) => [] as IdentitySetting[];
+export const failureKind = (_: unknown): string => "error";
+export const readReviews = async (_: LiveClient, __: string | null) => ({ items: [] as IdentityReview[], nextCursor: null as string | null });
+export const driverReview = async (_: LiveClient, __: string) => null as IdentityReview | null;
+export const checkBody = (_: string, note: string) => ({ decision: "approved", note });
+export const reviewReasonText = (reason: string) => reason;
