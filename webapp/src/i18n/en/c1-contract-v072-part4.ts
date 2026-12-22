@@ -661,6 +661,7 @@ export const enC1ContractV072Part4 = {
   "Warning message": "Warning message",
   "What the person reads when their average falls under the warning line. {average} is their average.": "What the person reads when their average falls under the warning line. {average} is their average.",
   "Warning message in {0}": "Warning message in {0}",
+  "This ticket is no longer in this list.": "This ticket is no longer in this list.",
   "Leave ticket": "Leave ticket",
   "You left the ticket. It waits for any admin again.": "You left the ticket. It waits for any admin again.",
   "{0} works on this ticket. Only they can answer or change it until they leave it.": "{0} works on this ticket. Only they can answer or change it until they leave it.",

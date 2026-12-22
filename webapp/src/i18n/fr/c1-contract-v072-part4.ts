@@ -663,6 +663,7 @@ export const frC1ContractV072Part4: Record<keyof typeof enC1ContractV072Part4, s
   "Warning message": "Message d'avertissement",
   "What the person reads when their average falls under the warning line. {average} is their average.": "Ce que la personne lit quand sa moyenne passe sous la limite d'avertissement. {average} est sa moyenne.",
   "Warning message in {0}": "Message d'avertissement en {0}",
+  "This ticket is no longer in this list.": "Ce ticket n'est plus dans cette liste.",
   "Leave ticket": "Laisser le ticket",
   "You left the ticket. It waits for any admin again.": "Vous avez laissé le ticket. Il attend à nouveau n'importe quel admin.",
   "{0} works on this ticket. Only they can answer or change it until they leave it.": "{0} s'occupe de ce ticket. Seule cette personne peut répondre ou le modifier jusqu'à ce qu'elle le laisse.",
