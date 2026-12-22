@@ -680,6 +680,7 @@ export const enC1ContractV072Part4 = {
   "They can still read and write here.": "They can still read and write here.",
   "Their rating": "Their rating",
   "Finish a support chat": "Finish a support chat",
+  "Solve without a message": "Solve without a message",
   "Send and finish": "Send and finish",
   "The chat is finished.": "The chat is finished.",
   "Ready answers": "Ready answers",
