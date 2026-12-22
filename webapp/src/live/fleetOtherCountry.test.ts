@@ -47,9 +47,19 @@ test("fleet invitation: cannotAccept joined_other_fleet_since has its own line i
   assert.equal((fr as Record<string, string>)[line], "Fermée pour ce chauffeur : il a rejoint une autre flotte après cette invitation. Envoyez une nouvelle invitation.");
   const panel = readFileSync(new URL("./LiveFleetPanel.tsx", import.meta.url), "utf8");
   const who = panel.slice(panel.indexOf("function InvitationWho"), panel.indexOf("\n}\n", panel.indexOf("function InvitationWho")));
-  assert.match(who, /invitation\.cannotAccept === "joined_other_fleet_since"/);
+  assert.match(who, /closedForDriver\(invitation\)/);
   assert.match(who, new RegExp(`tr\\("${line.replace(/[.:]/g, "\\$&")}"\\)`));
   assert.match(who, /tr\("not signed up yet"\)/, "without the field the old line stays");
   const types = readFileSync(new URL("./types.ts", import.meta.url), "utf8");
   assert.match(types, /cannotAccept\?: string;/);
+});
+
+/** L-INVITE-GONE-HINT (Rules ANSWERS-B 14:00 "YES"): on such an invitation the Accept hint does not show; without the field nothing changes. */
+test("fleet invitation: the Accept hint is hidden only when cannotAccept is joined_other_fleet_since", async () => {
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(new URL("./LiveFleetPanel.tsx", import.meta.url), "utf8");
+  const hint = 'tr("Accept is possible once that number has signed up.")';
+  assert.match(panel, /const closedForDriver = \(invitation: FleetInvitation\) => invitation\.cannotAccept === "joined_other_fleet_since";/);
+  assert.ok(panel.includes(`title={invitation.driverId || closedForDriver(invitation) ? undefined : ${hint}}`), "title hidden");
+  assert.ok(panel.includes(`{invitation.driverId || closedForDriver(invitation) ? null : <span className="live-muted">{${hint}}</span>}`), "line hidden");
 });
