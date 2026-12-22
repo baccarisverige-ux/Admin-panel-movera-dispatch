@@ -76,4 +76,5 @@ export const frC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running, transferRefused): busy card job; full amount.
   "Card payouts are being sent right now. Try again in a minute.": "Les versements par carte sont en cours d'envoi. Réessayez dans une minute.",
   "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Marqué payé à la main, le montant entier du versement compte comme payé : l'ancienne commission en espèces due par le chauffeur n'en est pas déduite comme le ferait le virement par carte.",
+  "Not paid yet (card)": "Pas encore payé (carte)",
 };
