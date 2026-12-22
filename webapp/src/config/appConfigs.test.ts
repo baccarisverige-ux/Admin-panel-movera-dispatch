@@ -30,6 +30,9 @@ const feeRuleSchema = z.object({
 /** Maps keyed by category id: every entry is a FeeRule. */
 const FEE_MAPS = new Set(["cancelFees.live", "cancelFees.reservation"]);
 
+/** v0.18.233 (job 32): "Possible crash" is not active yet, so the admin never sends its switch; the server's default stays. */
+const NOT_SENT = new Set(["rideCheck.crashCheckOn"]);
+
 /** Every key of the contract sample is in the document with the same JSON type (arrays: each item like the sample's first). */
 function sameShape(sample: Json, doc: unknown, path: string, problems: string[]) {
   if (sample === null) return;
@@ -51,8 +54,10 @@ function sameShape(sample: Json, doc: unknown, path: string, problems: string[])
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) { problems.push(`${path}: expected an object`); return; }
     if ("amountMinor" in sample && !moneySchema.safeParse(doc).success) problems.push(`${path}: not Money ${JSON.stringify(doc)}`);
     for (const [key, value] of Object.entries(sample)) {
-      if (!(key in doc)) problems.push(`${path ? `${path}.` : ""}${key}: missing`);
-      else sameShape(value, (doc as Record<string, unknown>)[key], path ? `${path}.${key}` : key, problems);
+      const at = path ? `${path}.${key}` : key;
+      if (NOT_SENT.has(at)) { if (key in doc) problems.push(`${at}: must not be sent`); continue; }
+      if (!(key in doc)) problems.push(`${at}: missing`);
+      else sameShape(value, (doc as Record<string, unknown>)[key], at, problems);
     }
     return;
   }
