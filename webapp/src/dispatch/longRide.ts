@@ -31,6 +31,20 @@ export function longRideModeLocked(mode: LongRideMode, current: LongRideMode, { 
   if (mode === current || mode === "off") return false;
   return noServer || (mode === "on" && noVat);
 }
+/**
+ * B14 (row L-LONG-RIDE-ENGLISH): the server refuses the long ride setting after the page's own checks passed (another
+ * admin changed something meanwhile). The words the page already has, when the cause is known
+ * (contract.json#longRide.adminTexts); null = the usual refusal text stays. noVat: the zones whose country has no VAT
+ * rule for the line any more (read again after the refusal).
+ */
+export function longRideRefusal(error: { status: number; reason: string | null }, changes: readonly { id: string; after: unknown }[], noVat: ReadonlySet<string>): MessageKey | null {
+  if (!changes.length) return null;
+  if (error.status === 403 && error.reason === "super_admin_only") return LONG_RIDE_SUPER_ONLY;
+  if (error.status !== 400 || error.reason !== "invalid_document") return null;
+  const on = changes.filter((change) => longRideOf(change.after).mode === "on");
+  if (on.some((change) => change.id.startsWith("standard-"))) return LONG_RIDE_STANDARD_ON;
+  return on.some((change) => noVat.has(change.id)) ? LONG_RIDE_NO_VAT : null;
+}
 export const LONG_RIDE_SERVER_OLD: MessageKey = "Long ride: the server must be updated before you can change these settings. Nothing was saved.";
 export const LONG_RIDE_SUPER_ONLY: MessageKey = "Long ride: only a Super admin can change these settings. Nothing was saved.";
 export const LONG_RIDE_NO_VAT: MessageKey = "Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved.";

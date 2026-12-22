@@ -64,7 +64,7 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
-import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
+import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
 import { REOFFER_DEFAULT, REOFFER_SERVER_OLD, REOFFER_SINCE, reofferOf, sameReoffer, type ReofferRules } from "../dispatch/reoffer.ts";
@@ -1054,12 +1054,36 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
    */
   async function requireLongRide(changes: readonly { id: string; before: unknown; after: unknown }[]): Promise<void> {
     const changed = changes.filter((change) => !sameLongRide(change.before, change.after));
+    longRideWriting = changed;
     if (!changed.length) return;
     if (http.adminRole?.() !== "super") throw new Error(tr(LONG_RIDE_SUPER_ONLY));
     if (!contractAtLeast(await http.serverContract?.(), LONG_RIDE_SINCE)) throw new Error(tr(LONG_RIDE_SERVER_OLD));
     for (const change of changed.filter((item) => turnsLongRideOn(item.before, item.after))) {
       if (countryOfStandard(change.id)) throw new Error(tr(LONG_RIDE_STANDARD_ON));
       if (!(await readVatRuleReady(http, marketOfZone(change.id)?.id ?? ""))) throw new Error(tr(LONG_RIDE_NO_VAT));
+    }
+  }
+
+  /** B14 (row L-LONG-RIDE-ENGLISH): the long ride changes the running command writes, for a late refusal. */
+  let longRideWriting: readonly { id: string; before: unknown; after: unknown }[] = [];
+  /** Runs a command that may write the long ride; a late refusal of it is said with the page's own words. */
+  async function writingLongRide(run: () => Promise<string>): Promise<string> {
+    longRideWriting = [];
+    try {
+      return await run();
+    } catch (error) {
+      const changes = longRideWriting;
+      longRideWriting = [];
+      if (!(error instanceof ApiError) || !changes.length) throw error;
+      const noVat = new Set<string>();
+      if (error.status === 400 && error.reason === "invalid_document") {
+        for (const change of changes.filter((item) => longRideOf(item.after).mode === "on")) {
+          const ready = await readVatRuleReady(http, marketOfZone(change.id)?.id ?? "").catch(() => true);
+          if (!ready) noVat.add(change.id);
+        }
+      }
+      const words = longRideRefusal(error, changes, noVat);
+      throw words ? new Error(tr(words), { cause: error }) : error;
     }
   }
 
@@ -1225,7 +1249,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (action === "admin.pricing.startSurge" || action === "admin.pricing.stopSurge" || action === "admin.pricing.stopAllSurges") return sendSurges(normalizeStore(input.value));
     if (action === "admin.pricing.restore") return restore(Number(/(\d+)$/.exec(input.targetId)?.[1] ?? NaN));
     if (action === "admin.pricing.undo") return undoLast();
-    if (action === "admin.dispatch.publish") return publishDispatch(normalizeDispatchBook(input.value));
+    if (action === "admin.dispatch.publish") return writingLongRide(() => publishDispatch(normalizeDispatchBook(input.value)));
     if (action === "admin.dispatch.saveDraft") return saveDispatchDraft(normalizeDispatchBook(input.value), input.scope);
     if (action === "admin.dispatch.undo") return undoDispatch(input.targetId);
     // v0.18.6 (G4-F2..F4, F6): the dispatch tools are the server's.
@@ -1247,7 +1271,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (action === "admin.pricing.saveCountry") return saveCountries(input.value as CountrySettingsBook, (input.scope ?? "").split(",").filter((id) => settingsScopes().includes(id)));
     if (action === "admin.config.copyAppToZones") return copyAppToZones(input.targetId);
     if (action === "admin.config.publishAppDraft") return publishAppDraft(input.targetId);
-    if (action === "admin.config.useStandard") return backToStandard(input.targetId, ((input.value as { docs?: string[] } | undefined)?.docs ?? ["pricing"]) as ConfigDocName[]);
+    if (action === "admin.config.useStandard") return writingLongRide(() => backToStandard(input.targetId, ((input.value as { docs?: string[] } | undefined)?.docs ?? ["pricing"]) as ConfigDocName[]));
     return null;
   }
 }

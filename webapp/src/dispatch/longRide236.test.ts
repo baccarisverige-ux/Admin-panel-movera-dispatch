@@ -329,3 +329,52 @@ test("B10b: a server whose long-ride list answers 404 has no long ride; other an
   assert.match(card, /longRideListThere\(session!\.client\)/);
   assert.match(card, /const noServer = Boolean\(session\) && \(\(server\.isSuccess && !longRideServerReady\(server\.data\)\) \|\| list\.data === false\);/);
 });
+
+// B14 (row L-LONG-RIDE-ENGLISH): two admins at once. The page's own checks pass, then the server refuses the long ride
+// setting: the panel says it in sv/fr/en with the words it already has (contract.json#longRide.adminTexts).
+async function lateRefusal(refusal: { status: number; code: string; reason: string }, patch: Partial<LongRide>, language: "en" | "sv" | "fr", vatGone = false) {
+  const { ApiError } = await import("../api/httpClient.ts");
+  const { errorText } = await import("../live/format.ts");
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  const lineRules: Doc = { delay: { rule: "no_vat" } };
+  const server = keepingServer("0.18.245", {}, "super", lineRules);
+  let invoiceReads = 0;
+  const json = server.http.json;
+  server.http.json = async <T,>(path: string) => {
+    // The other admin takes the VAT rule away right after this page checked it.
+    if (path.startsWith("/admin/invoice-settings/") && vatGone && ++invoiceReads > 1) delete lineRules["delay"];
+    return json<T>(path);
+  };
+  server.http.put = async () => { throw new ApiError(refusal.status, "Server English sentence.", { code: refusal.code as never, reason: refusal.reason, serverMessage: true }); };
+  setLanguage(language);
+  try {
+    const out = await answering(true, () => save(server, patch));
+    assert.equal(out.out.status, "rejected");
+    return errorText((out.out as PromiseRejectedResult).reason);
+  } finally {
+    setLanguage("en");
+  }
+}
+
+test("B14: a late refusal of On because the VAT rule was taken away meanwhile: the existing words, in sv/fr/en", async () => {
+  const vat = { status: 400, code: "invalid_request", reason: "invalid_document" };
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "en", true), en["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "sv", true), sv["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "fr", true), fr["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+});
+
+test("B14: a late super_admin_only (the role changed meanwhile): the existing words, in sv/fr/en", async () => {
+  const role = { status: 403, code: "forbidden", reason: "super_admin_only" };
+  for (const language of ["en", "sv", "fr"] as const) {
+    const dictionary = { en, sv, fr }[language] as Record<string, string>;
+    assert.equal(await lateRefusal(role, { mode: "measure" }, language), dictionary["Long ride: only a Super admin can change these settings. Nothing was saved."]);
+  }
+});
+
+test("B14: a refusal with no known cause keeps today's text (the panel's sentence and the server's own)", async () => {
+  const other = { status: 400, code: "invalid_request", reason: "invalid_document" };
+  assert.equal(await lateRefusal(other, { mode: "measure" }, "en"), "Server English sentence.");
+  assert.equal(await lateRefusal(other, { mode: "on" }, "en"), "Server English sentence.", "VAT rule still there: not that cause");
+});
