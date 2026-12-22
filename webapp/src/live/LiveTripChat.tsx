@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "../styles/support.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Phone, PhoneMissed, PhoneOff } from "lucide-react";
 import { callLogLine, readTripCalls, type CallView } from "./tripCalls";

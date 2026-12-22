@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "../styles/support.css";
 import { Link, useParams } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, uiLocale } from "../i18n";
@@ -301,8 +302,8 @@ export function LiveSupport() {
                   {!inList && !list.isLoading ? <p className="op-help" data-testid="live-ticket-gone">{tr("This ticket is no longer in this list.")}</p> : null}
                   {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} />{followUpText(ticket, when) ? <><br /><b className={ticket.late?.followUp ? "danger-text" : undefined} data-testid="ticket-follow-up">{followUpText(ticket, when)}</b></> : null}<br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
                   <p className="op-help">
-                    {categoryLabel(ticket.category)} · {isRiderTicket(ticket) && ticket.riderId ? <Link to={`/riders/${ticket.riderId}`}>{ticket.person?.firstName ? tr("{0} (rider)", [ticket.person.firstName]) : <>{tr("Rider")} {ticket.riderId}</>}</Link> : ticket.driverId ? <Link to={`/drivers/${ticket.driverId}`}>{ticket.person?.firstName ? tr("{0} (driver)", [ticket.person.firstName]) : <>{tr("Driver")} {ticket.driverId}</>}</Link> : null}
-                    {ticket.tripId ? <> · <Link to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
+                    {categoryLabel(ticket.category)} · {isRiderTicket(ticket) && ticket.riderId ? <Link className="link-action" to={`/riders/${ticket.riderId}`}>{ticket.person?.firstName ? tr("{0} (rider)", [ticket.person.firstName]) : <>{tr("Rider")} {ticket.riderId}</>}</Link> : ticket.driverId ? <Link className="link-action" to={`/drivers/${ticket.driverId}`}>{ticket.person?.firstName ? tr("{0} (driver)", [ticket.person.firstName]) : <>{tr("Driver")} {ticket.driverId}</>}</Link> : null}
+                    {ticket.tripId ? <> · <Link className="link-action" to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
                   </p>
                   {ticket.notFinished ? <p className="chat-unfinished" role="status" data-testid="live-ticket-not-finished">{notFinishedText(ticket, when)}</p> : null}
                   {ticket.person?.blocked ? <p className="op-help" data-testid="live-ticket-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
@@ -354,6 +355,7 @@ export function LiveSupport() {
                         <button type="button" className="dash-btn ghost" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Solve without a message")}</button>
                         {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
                         <button type="button" className="dash-btn ghost" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(openId, async () => { await client.post(call.path, call.body); editDraft(openId, { text: "" }); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
+                        <button type="button" className="dash-btn ghost chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish")}</button>
                       </>
                     ) : (
                       showReopen(ticket) ? <button type="button" className="dash-btn ghost" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button> : null
@@ -382,7 +384,6 @@ export function LiveSupport() {
                       </label>
                       <div className="sp-actions">
                       <button type="button" className="dash-btn" data-command="admin.support.reply" disabled={othersClaim || busy || !text.trim()} onClick={() => reply(openId, { text, after, reason, note, assignee })}>{tr("Send answer")}</button>
-                      {!solved ? <button type="button" className="dash-btn ghost chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish")}</button> : null}
                       </div>
                     </div>
                   )}
