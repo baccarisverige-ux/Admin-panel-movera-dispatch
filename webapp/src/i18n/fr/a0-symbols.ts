@@ -307,6 +307,7 @@ export const frA0Symbols: Record<keyof typeof enA0Symbols, string> = {
   "{0} info": "{0} info",
   "{0} Intervention audit": "{0} Audit des interventions",
   "{0} is down": "{0} est en panne",
+  "Above the maximum of {0}. The saved fee can stay; a new fee can be at most {0}.": "Au-dessus du maximum de {0}. Les frais enregistrés peuvent rester ; de nouveaux frais sont limités à {0}.",
   "{0} is not an airport zone, so this only applies to rides to or from an airport.": "{0} n’est pas une zone aéroport : cela ne s’applique qu’aux courses vers ou depuis un aéroport.",
   "{0} is offline": "{0} est hors ligne",
   "{0} is on a trip.": "{0} est en course.",
