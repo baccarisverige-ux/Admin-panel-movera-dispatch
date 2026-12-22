@@ -113,7 +113,7 @@ export const frA1A: Record<keyof typeof enA1A, string> = {
   "Add the districts as one area": "Regrouper les quartiers dans une seule zone",
   "Add to ban list": "Ajouter à la liste des exclusions",
   "Add tolls to the fare": "Ajouter les péages au tarif",
-  "Only saved for now: no ride is charged this fee yet": "Enregistré seulement pour l’instant : aucune course n’est encore facturée de ces frais",
+  "Only saved for now: no ride is charged this fee yet": "Enregistré seulement pour l’instant : ces frais ne sont encore facturés sur aucune course",
   "Added so far: {0}{1}": "Montant ajouté à ce jour : {0}{1}",
   "Added to fare": "Ajouté au tarif",
   "Added to rides booked ahead": "Appliqué aux courses programmées",
