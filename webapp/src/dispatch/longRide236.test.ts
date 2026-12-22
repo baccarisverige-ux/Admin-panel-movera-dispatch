@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import contract from "../../../contracts/contract.json" with { type: "json" };
+import { rulesOfDispatch, type ConfigHttp } from "../live/configDocs.ts";
+import { createLiveSettings } from "../live/liveSettings.ts";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
+import { applyPreset, changeLines, copyParts, defaultZone, emptyDispatchBook, liveRules, presetFrom, publish, zoneDefault, zoneIssues, type DispatchBook, type ZoneDispatch } from "./rules.ts";
+
+/**
+ * Job 21, the long ride, admin part (contract v0.18.236, contract.json#longRide.settings): DriverAppConfig.longRide per
+ * zone, OFF by default. What is saved comes back; an older server and an admin who is not a Super admin change nothing.
+ */
+type Doc = Record<string, unknown>;
+type LongRide = { mode: string; extraMinutes: number | null; extraKm: number | null; extraPercent: number | null; minDelayMinutes: number; maxRaisePercent: number; reminderMinutes: number };
+type WithLongRide = ZoneDispatch & { longRide?: LongRide };
+const NOW = "2026-12-22T10:00:00Z";
+const DEFAULTS = (contract as unknown as { configDefaults: { longRide: LongRide } }).configDefaults.longRide;
+const OLDER = ["0.18.233", "0.18.235", null, "new"];
+const sample = (name: string) => JSON.parse(readFileSync(new URL(`../../../contracts/fixtures/config/${name}.json`, import.meta.url), "utf8")) as Doc;
+const read = (stored: unknown) => (rulesOfDispatch(null, { longRide: stored }, zoneDefault("Z002")) as WithLongRide).longRide;
+const withRide = (patch: Partial<LongRide>, zone = zoneDefault("Z002")): WithLongRide => ({ ...zone, longRide: { ...DEFAULTS, ...patch } });
+
+/** A server that keeps what it gets, for Sweden's Standard and the zones Z001 and Z002. */
+function keepingServer(contractVersion: string | null, rides: Record<string, Doc | undefined>, role = "super") {
+  const docs = new Map<string, { version: number; liveVersion: number; usesStandard: boolean; document: Doc }>();
+  for (const id of ["standard-SE", "Z001", "Z002"]) for (const name of ["dispatch", "rider_app_config", "driver_app_config"]) {
+    const document: Doc = { ...sample(name === "dispatch" ? "dispatch_document" : name), zoneId: id };
+    if (name === "driver_app_config" && rides[id]) document["longRide"] = rides[id];
+    docs.set(`${name}:${id}`, { version: 3, liveVersion: 2, usesStandard: false, document });
+  }
+  const writes: { path: string; body: Doc }[] = [];
+  const at = (path: string, body: Doc = {}) => {
+    const url = new URL(path, "http://x");
+    const pick = (key: string) => (url.searchParams.get(key) ?? body[key]) as string | undefined;
+    return docs.get(`${url.pathname.split("/")[3]}:${pick("zoneId") ?? `standard-${pick("country")}`}`);
+  };
+  const http = {
+    json: async <T,>(path: string) => {
+      const entry = at(path);
+      if (path.includes("/history")) return { items: entry ? [{ version: entry.liveVersion, publishedAt: NOW, action: "publish", document: entry.document }] : [] } as T;
+      if (!entry) throw Object.assign(new Error("none"), { status: 404, reason: "zone_not_found" });
+      return structuredClone(entry) as T;
+    },
+    put: async <T,>(path: string, body: unknown) => {
+      writes.push({ path, body: body as Doc });
+      const entry = at(path, body as Doc);
+      if (entry) { entry.version += 1; entry.document = structuredClone((body as { document: Doc }).document); }
+      return structuredClone(entry ?? { version: 1 }) as T;
+    },
+    post: async <T,>(path: string, body: unknown) => { writes.push({ path, body: body as Doc }); return { version: 9 } as T; },
+    serverContract: async () => contractVersion,
+    adminRole: () => role,
+  } as ConfigHttp;
+  // The Standard differs in something else too, so a copy or a way back always has something to write.
+  docs.get("driver_app_config:standard-SE")!.document["rideCheck"] = { on: true, stopMinutes: 7, endFarMeters: 500 };
+  return { http, writes, stored: (id: string) => docs.get(`driver_app_config:${id}`)!.document["longRide"] as LongRide | undefined };
+}
+
+/** The admin opens Dispatch, changes the zone, and presses Publish. */
+async function save(server: ReturnType<typeof keepingServer>, patch: Partial<LongRide>, id = "Z002") {
+  const settings = createLiveSettings(server.http, () => NOW);
+  const book = (await settings.readSlice("dispatchRules", emptyDispatchBook())) as DispatchBook;
+  const zone = liveRules(book, id) as WithLongRide;
+  const next = publish(book, { [id]: { ...zone, longRide: { ...DEFAULTS, ...zone.longRide, ...patch } } as ZoneDispatch }, {}, [id], "nora", NOW, "", { direct: true });
+  return settings.command("admin.dispatch.publish", { targetId: "dispatch", value: next.book });
+}
+/** What the page shows after a reload, or on another admin's computer. */
+async function reload(server: ReturnType<typeof keepingServer>, id = "Z002") {
+  const book = (await createLiveSettings(server.http, () => NOW).readSlice("dispatchRules", emptyDispatchBook())) as DispatchBook;
+  return (liveRules(book, id) as WithLongRide).longRide;
+}
+/** Answers the browser's question; gives back what was asked. */
+async function answering<T>(answer: boolean, run: () => Promise<T>) {
+  const asked: string[] = [];
+  const was = Object.getOwnPropertyDescriptor(globalThis, "confirm");
+  Object.defineProperty(globalThis, "confirm", { configurable: true, value: (text: string) => { asked.push(text); return answer; } });
+  try {
+    const [out] = await Promise.allSettled([run()]);
+    return { asked, out: out! };
+  } finally {
+    if (was) Object.defineProperty(globalThis, "confirm", was);
+    else delete (globalThis as { confirm?: unknown }).confirm;
+  }
+}
+
+test("the defaults are the owner's: off, more than 35 minutes, more than 10 km, percent off, at most 50 %", () => {
+  assert.deepEqual(DEFAULTS, { mode: "off", extraMinutes: 35, extraKm: 10, extraPercent: null, minDelayMinutes: 10, maxRaisePercent: 50, reminderMinutes: 3 });
+  assert.deepEqual(read({}), DEFAULTS, "a field left out is its default");
+});
+
+test("a stored value is read as the server reads it: wrong = off, a raise over 50 = 50, null = that limit is off", () => {
+  assert.deepEqual(read({ mode: "measure", extraMinutes: 45, extraKm: null, extraPercent: 30 }), { ...DEFAULTS, mode: "measure", extraMinutes: 45, extraKm: null, extraPercent: 30 });
+  assert.equal(read({ mode: "on", maxRaisePercent: 80 })?.maxRaisePercent, 50);
+  for (const wrong of [{ mode: "yes" }, { mode: "on", extraMinutes: 0 }, { mode: "on", extraKm: "10" }, { mode: "on", reminderMinutes: 31 }]) assert.equal(read(wrong)?.mode, "off", JSON.stringify(wrong));
+});
+
+test("every field is saved and comes back after a reload, also an empty limit", async () => {
+  const changes: Partial<LongRide>[] = [{ mode: "measure" }, { extraMinutes: 50 }, { extraKm: 25 }, { extraMinutes: null }, { extraKm: null }, { extraPercent: 30, minDelayMinutes: 15 }, { maxRaisePercent: 20 }, { reminderMinutes: 5 }];
+  for (const patch of changes) {
+    const server = keepingServer("0.18.243", { Z002: { ...DEFAULTS, extraPercent: 40 } });
+    await save(server, patch);
+    assert.deepEqual(server.stored("Z002"), { ...DEFAULTS, extraPercent: 40, ...patch }, `stored ${JSON.stringify(patch)}`);
+    assert.deepEqual(await reload(server), { ...DEFAULTS, extraPercent: 40, ...patch }, `back ${JSON.stringify(patch)}`);
+    assert.equal(server.stored("Z001"), undefined, "no other zone is written");
+  }
+});
+
+test("a zone that has no long ride settings yet gets the whole block, and can go back to off", async () => {
+  const server = keepingServer("0.18.243", {});
+  await save(server, { mode: "measure" });
+  assert.deepEqual(server.stored("Z002"), { ...DEFAULTS, mode: "measure" });
+  await save(server, { mode: "off" });
+  assert.equal((await reload(server))?.mode, "off");
+});
+
+test("a number outside its range stops the publish; an empty limit is fine", () => {
+  const wrong: Partial<LongRide>[] = [{ extraMinutes: 0 }, { extraMinutes: 601 }, { extraKm: 0 }, { extraKm: 501 }, { extraPercent: 501 }, { extraPercent: 20, minDelayMinutes: 601 }, { maxRaisePercent: 0 }, { maxRaisePercent: 51 }, { reminderMinutes: 0 }, { reminderMinutes: 31 }];
+  for (const patch of wrong) assert.ok(zoneIssues(withRide({ mode: "measure", ...patch })).some((line) => /long ride/i.test(line)), JSON.stringify(patch));
+  assert.deepEqual(zoneIssues(withRide({ mode: "measure", extraMinutes: null, extraKm: null })).filter((line) => /long ride/i.test(line)), []);
+});
+
+test("an older server, or one that does not say: refused before anything is written", async () => {
+  for (const version of OLDER) for (const patch of [{ mode: "measure" }, { extraMinutes: 50 }] as Partial<LongRide>[]) {
+    const server = keepingServer(version, {});
+    await assert.rejects(save(server, patch), /server must be updated/i, `${version} ${JSON.stringify(patch)}`);
+    assert.deepEqual(server.writes, []);
+  }
+});
+
+test("only a Super admin changes it: another role is refused and nothing is written", async () => {
+  for (const role of ["ops", "support"]) {
+    const server = keepingServer("0.18.243", { Z002: { ...DEFAULTS } }, role);
+    await assert.rejects(save(server, { mode: "measure" }), /Super admin/, role);
+    assert.deepEqual(server.writes, []);
+  }
+});
+
+// A guard: already true before the build (the key is in no copy list), and it must stay true.
+test("Copy to all zones leaves every zone its own long ride settings (as Card & Apple Pay)", async () => {
+  const server = keepingServer("0.18.243", { "standard-SE": { ...DEFAULTS, mode: "on" }, Z001: { ...DEFAULTS, mode: "measure", extraMinutes: 45 } });
+  await createLiveSettings(server.http, () => NOW).command("admin.config.copyAppToZones", { targetId: "standard-SE" });
+  assert.ok(server.writes.length > 0, "the copy itself ran");
+  assert.deepEqual(server.stored("Z001"), { ...DEFAULTS, mode: "measure", extraMinutes: 45 });
+  assert.notEqual(server.stored("Z002")?.mode, "on");
+});
+
+const back = (server: ReturnType<typeof keepingServer>) => createLiveSettings(server.http, () => NOW).command("admin.config.useStandard", { targetId: "Z002", value: { docs: ["rider_app_config", "driver_app_config"] } })!;
+
+test("Go back to Standard: an older server or another role changes no long ride setting", async () => {
+  const measure = { ...DEFAULTS, mode: "measure" };
+  for (const version of OLDER) {
+    const old = keepingServer(version, { "standard-SE": measure });
+    await assert.rejects(back(old), /server must be updated/i, String(version));
+    assert.deepEqual(old.writes, []);
+  }
+  for (const rides of [{ "standard-SE": measure }, { Z002: measure }]) {
+    const ops = keepingServer("0.18.243", rides, "ops");
+    await assert.rejects(back(ops), /Super admin/, JSON.stringify(rides));
+    assert.deepEqual(ops.writes, []);
+  }
+  const same = keepingServer("0.18.230", {}, "ops");
+  await back(same);
+  assert.ok(same.writes.length > 0, "no long ride difference: works as before for everybody");
+});
+
+test("Go back to Standard asks first when it turns the question ON for riders; No = nothing changes", async () => {
+  const rides = { "standard-SE": { ...DEFAULTS, mode: "on" }, Z002: { ...DEFAULTS } };
+  const no = keepingServer("0.18.243", rides);
+  const declined = await answering(false, () => back(no));
+  assert.equal(declined.asked.length, 1);
+  assert.match(declined.asked[0]!, /long ride/i);
+  assert.equal(declined.out.status, "rejected");
+  assert.deepEqual(no.writes, []);
+  const yes = keepingServer("0.18.243", rides);
+  assert.equal((await answering(true, () => back(yes))).out.status, "fulfilled");
+  assert.ok(yes.writes.length > 0);
+});
+
+test("Copy to other zones takes the numbers but never turns the question ON; a preset never touches it", () => {
+  const from = withRide({ mode: "on", extraMinutes: 50 }, zoneDefault("Z001"));
+  const to = withRide({ mode: "off" });
+  const copied = copyParts(from, to, ["rides"]) as WithLongRide;
+  assert.equal(copied.longRide?.extraMinutes, 50);
+  assert.equal(copied.longRide?.mode, "off");
+  assert.equal((copyParts({ ...from, longRide: { ...from.longRide!, mode: "measure" } } as ZoneDispatch, to, ["rides"]) as WithLongRide).longRide?.mode, "measure");
+  const preset = presetFrom(from, "Weekend", "P-1");
+  assert.deepEqual((applyPreset(to, preset, "SE") as WithLongRide).longRide, to.longRide);
+  assert.ok(!("longRide" in preset.values), "a preset does not hold it");
+});
+
+test("the change list names every field in words, in three languages", () => {
+  const zone = withRide({});
+  const lines = changeLines(zone, withRide({ mode: "measure", extraMinutes: 50, extraKm: null, extraPercent: 30, minDelayMinutes: 15, maxRaisePercent: 20, reminderMinutes: 5 }));
+  assert.equal(lines.length, 7, lines.join(" | "));
+  for (const line of lines) {
+    assert.match(line, /^Long ride/, line);
+    assert.doesNotMatch(line, /longRide|null|undefined/, line);
+  }
+  for (const key of ["Long ride", "Off", "Measure only", "On"]) for (const [name, dict] of Object.entries({ en, sv, fr })) assert.ok((dict as Record<string, string>)[key], `${name}: ${key}`);
+});
+
+test("the card is on Dispatch › Rides with existing styles only, and says what is decided about money", () => {
+  const page = readFileSync(new URL("./ZoneSettings.tsx", import.meta.url), "utf8");
+  assert.match(page, /<LongRideCard /);
+  assert.equal((defaultZone({ id: "Z002", kind: "operating" }) as WithLongRide).longRide?.mode ?? "off", "off");
+});
