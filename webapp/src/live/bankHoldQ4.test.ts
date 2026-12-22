@@ -125,7 +125,7 @@ function BC_TEXT(): string {
 
 /** Fleet stop (server #444, src/payments/companyStop.ts holdLeavingMember): the server's own pause reason, in our words. */
 test("payout pause: the server's fleet reason is said in our words; every other or joined reason stays as it was sent", async () => {
-  const { payoutHoldReason, releaseWarning } = await import("./payoutHoldReason.ts");
+  const { payoutHoldReason, releaseWarnings } = await import("./payoutHoldReason.ts");
   const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
   const { sv } = await import("../i18n/sv.ts");
   const { fr } = await import("../i18n/fr.ts");
@@ -133,19 +133,19 @@ test("payout pause: the server's fleet reason is said in our words; every other 
   registerDictionary("sv", sv);
   registerDictionary("fr", fr);
   try {
-    for (const [language, reason, warning] of [
-      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet."],
-      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan."],
-      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "Le déblocage envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte."],
+    for (const [language, reason, ...warnings] of [
+      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.", "To pay the fleet instead: pay it outside Movera and close the payout with \"Mark as paid\" and a reason."],
+      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.", "För att betala flottan i stället: betala utanför Movera och stäng utbetalningen med \"Markera som betald\" och en orsak."],
+      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.", "Pour payer la flotte à la place\u00a0: payez-la hors de Movera et clôturez le versement avec «\u00a0Marquer comme payé\u00a0» et un motif."],
     ] as const) {
       setLanguage(language);
       assert.equal(payoutHoldReason(fleet), reason);
-      assert.equal(releaseWarning(fleet), warning);
-      assert.equal(releaseWarning(`Licence under review · ${fleet}`), warning, "a joined reason: the money is the same, so the warning shows");
+      assert.deepEqual(releaseWarnings(fleet), warnings);
+      assert.deepEqual(releaseWarnings(`Licence under review · ${fleet}`), warnings, "a joined reason: the money is the same, so the warning shows");
     }
   } finally {
     setLanguage("en");
   }
   for (const other of ["Licence under review", `Licence under review · ${fleet}`, `${fleet} · ${fleet}`, `${fleet} · Bank check`, "left company with money earned there", ""]) assert.equal(payoutHoldReason(other), other);
-  assert.equal(releaseWarning("Licence under review"), null);
+  assert.deepEqual(releaseWarnings("Licence under review"), []);
 });

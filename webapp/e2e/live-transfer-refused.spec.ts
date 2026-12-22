@@ -122,3 +122,31 @@ test("re-check: 409 card_job_running keeps the typed reason; the next press clos
   await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
   await expect(detail.getByLabel("Why mark it paid? (how it was paid)")).toHaveCount(0);
 });
+
+/** Fleet stop (server #444): the driver left a fleet with money earned there; the admin paid the fleet outside Movera. */
+const LEFT_FLEET = { reason: "left company Söder Taxi AB with money earned there", at: "2026-12-22T09:00:00Z" };
+for (const [mode, sends] of [["plain", "marks it paid"], ["card", "today's server still refuses an active Stripe account, in the admin's words"]] as const) {
+  test(`a paused driver who left a fleet: the reason field is there at once, says nothing of Stripe, and ${sends}`, async ({ page }) => {
+    const state = await fakeTripServer(page, H1_ADMIN);
+    const bodies = await paidRoute(page, mode);
+    const index = state.drivers.findIndex((driver) => driver.driverId === "D1001");
+    state.drivers[index] = { ...state.drivers[index]!, payoutHold: LEFT_FLEET } as never;
+    await signIn(page);
+    await page.goto("/payouts");
+    const detail = page.getByTestId("live-payout-detail");
+    const reason = detail.getByLabel("Why mark it paid? (how it was paid)");
+    await expect(reason).toBeVisible();
+    await expect(detail.getByTestId("payout-paid-reason-fleet")).toContainText("This driver is no longer in the fleet Söder Taxi AB and has money earned there. If you paid the fleet outside Movera, write how.");
+    await expect(detail).not.toContainText("Stripe refused");
+    const mark = detail.getByRole("button", { name: "Mark as paid" });
+    await expect(mark).toBeDisabled();
+    await reason.fill("Paid the fleet by bank on 22 Dec");
+    await mark.click();
+    await expect.poll(() => bodies).toEqual([{ reason: "Paid the fleet by bank on 22 Dec" }]);
+    if (mode === "plain") await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
+    else {
+      await expect(detail.getByTestId("payout-paid-error")).toBeVisible();
+      await expect(reason).toHaveValue("Paid the fleet by bank on 22 Dec");
+    }
+  });
+}

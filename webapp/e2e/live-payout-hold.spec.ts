@@ -61,10 +61,10 @@ test("without finance.edit the button is off", async ({ page }) => {
   await expect(page.getByTestId("payout-hold").getByRole("button", { name: "Pause payouts" })).toBeDisabled();
 });
 
-for (const [language, reason, warning] of [
-  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet."],
-  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan."],
-  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "Le déblocage envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte."],
+for (const [language, reason, warning, instead] of [
+  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.", "To pay the fleet instead: pay it outside Movera and close the payout with \"Mark as paid\" and a reason."],
+  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.", "För att betala flottan i stället: betala utanför Movera och stäng utbetalningen med \"Markera som betald\" och en orsak."],
+  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.", "Pour payer la flotte à la place\u00a0: payez-la hors de Movera et clôturez le versement avec «\u00a0Marquer comme payé\u00a0» et un motif."],
 ] as const) {
   test(`${language}: a driver who left a fleet with money there: the reason in our words, the warning in the release dialog`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -81,5 +81,6 @@ for (const [language, reason, warning] of [
     await expect(page.getByTestId("payout-hold")).not.toContainText("left company");
     await page.getByTestId("payout-hold").getByRole("button").click();
     await expect(modal(page).getByTestId("command-details")).toContainText(warning);
+    await expect(modal(page).getByTestId("command-details")).toContainText(instead);
   });
 }
