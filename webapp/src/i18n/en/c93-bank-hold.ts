@@ -22,4 +22,6 @@ export const enC93BankHold = {
   "Stripe payouts: being set to manual (paused)…": "Stripe payouts: being set to manual (paused)…",
   "Stripe payouts: manual (paused) while the pause runs.": "Stripe payouts: manual (paused) while the pause runs.",
   "Stripe payouts: still manual; the usual schedule is being set back.": "Stripe payouts: still manual; the usual schedule is being set back.",
+  "No longer in fleet {0}, with money earned there": "No longer in fleet {0}, with money earned there",
+  "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.": "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.",
 } as const;

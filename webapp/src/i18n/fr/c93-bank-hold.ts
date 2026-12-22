@@ -24,4 +24,6 @@ export const frC93BankHold: Record<keyof typeof enC93BankHold, string> = {
   "Stripe payouts: being set to manual (paused)…": "Versements Stripe : passage en manuel (suspendus)…",
   "Stripe payouts: manual (paused) while the pause runs.": "Versements Stripe : manuels (suspendus) pendant la suspension.",
   "Stripe payouts: still manual; the usual schedule is being set back.": "Versements Stripe : encore manuels ; le calendrier habituel est en cours de rétablissement.",
+  "No longer in fleet {0}, with money earned there": "N'est plus dans la flotte {0}, avec de l'argent gagné dans cette flotte",
+  "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.": "Le déblocage envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.",
 };

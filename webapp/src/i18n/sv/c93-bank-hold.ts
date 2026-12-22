@@ -24,4 +24,6 @@ export const svC93BankHold: Record<keyof typeof enC93BankHold, string> = {
   "Stripe payouts: being set to manual (paused)…": "Stripe-utbetalningar: sätts till manuella (pausade)…",
   "Stripe payouts: manual (paused) while the pause runs.": "Stripe-utbetalningar: manuella (pausade) medan pausen pågår.",
   "Stripe payouts: still manual; the usual schedule is being set back.": "Stripe-utbetalningar: fortfarande manuella; det vanliga schemat återställs.",
+  "No longer in fleet {0}, with money earned there": "Inte längre i flottan {0}, med pengar intjänade där",
+  "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.": "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.",
 };
