@@ -24,4 +24,6 @@ export const frC103ServerWords = {
   "Stripe refused to hold a driver's payouts after a bank change": "Stripe a refusé de suspendre les versements d'un chauffeur après un changement de banque",
   "Stripe refused to set a driver's payout schedule back after a bank change": "Stripe a refusé de rétablir le calendrier de versement d'un chauffeur après un changement de banque",
   "A disputed card debt of an erased account waits for an admin": "Une dette carte contestée d’un compte effacé attend un administrateur",
+  "A ride's card payment is not finished": "Le paiement par carte d'une course n'est pas terminé",
+  "The card part of a ride was never charged": "La part carte d'une course n'a jamais été débitée",
 };
