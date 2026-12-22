@@ -54,4 +54,5 @@ export const enC94CardDebts = {
   "Written off, rider erased": "Written off, rider erased",
   "Written off, under the smallest card charge": "Written off, under the smallest card charge",
   "{0} (debts: {1})": "{0} (debts: {1})",
+  "By the system (under the smallest card charge)": "By the system (under the smallest card charge)",
 };
