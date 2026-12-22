@@ -309,7 +309,7 @@ export function LiveSupport() {
                   {ticket.person?.blocked ? <p className="op-help" data-testid="live-ticket-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
                   <p className="op-help" data-testid="live-ticket-desk">
                     {ticket.assignedTo ? tr("Works on it: {0}", [adminLabel(ticket.assignedTo.name)]) : tr("Nobody works on it yet.")}
-                    {ticket.workedBefore?.length ? <> · {tr("Before: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null}
+                    {ticket.workedBefore?.length ? <> · {tr("Earlier: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null}
                     {ticket.firstReplyDueAt && !ticket.firstReplyAt ? <> · {tr("Answer by {0}", [when(ticket.firstReplyDueAt)])}</> : null}
                     {ticket.solveDueAt && !solved ? <> · {tr("Solve by {0}", [when(ticket.solveDueAt)])}</> : null}
                     {ticket.late?.reply ? <> · <b className="danger-text">{tr("First answer late")}</b></> : null}
@@ -355,7 +355,7 @@ export function LiveSupport() {
                         <button type="button" className="dash-btn ghost" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Solve without a message")}</button>
                         {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
                         <button type="button" className="dash-btn ghost" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(openId, async () => { await client.post(call.path, call.body); editDraft(openId, { text: "" }); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
-                        <button type="button" className="dash-btn ghost chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish")}</button>
+                        <button type="button" className="dash-btn ghost chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish chat")}</button>
                       </>
                     ) : (
                       showReopen(ticket) ? <button type="button" className="dash-btn ghost" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button> : null

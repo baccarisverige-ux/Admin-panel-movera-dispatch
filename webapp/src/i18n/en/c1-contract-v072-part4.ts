@@ -681,6 +681,8 @@ export const enC1ContractV072Part4 = {
   "Their rating": "Their rating",
   "Finish a support chat": "Finish a support chat",
   "Solve without a message": "Solve without a message",
+  "Finish chat": "Finish chat",
+  "Earlier: {0}": "Earlier: {0}",
   "Send and finish": "Send and finish",
   "The chat is finished.": "The chat is finished.",
   "Ready answers": "Ready answers",

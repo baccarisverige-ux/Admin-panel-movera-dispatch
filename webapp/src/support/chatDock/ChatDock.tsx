@@ -146,7 +146,7 @@ function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onFin
       {ticket.person?.blocked ? <p className="chat-note" data-testid="chat-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
       <div className="chat-row">
         <Link className="chat-full" to={`/tickets/${encodeURIComponent(id)}`} onClick={onDown}>{tr("Open the full conversation")}</Link>
-        <button type="button" className="chat-finish" data-command="admin.ticket.finish" disabled={busy || !mine} onClick={() => void send(true)}><Check size={14} aria-hidden="true" /> {text.trim() ? tr("Send and finish") : tr("Finish")}</button>
+        <button type="button" className="chat-finish" data-command="admin.ticket.finish" disabled={busy || !mine} onClick={() => void send(true)}><Check size={14} aria-hidden="true" /> {text.trim() ? tr("Send and finish") : tr("Finish chat")}</button>
       </div>
       {!mine ? <p className="chat-note" role="status" data-testid="chat-not-mine">{tr("You no longer work on this chat. Your words are kept.")}</p> : null}
       {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
