@@ -72,4 +72,5 @@ export const svC101LongRide = {
   "{0} (not offered in this zone)": "{0} (erbjuds inte i zonen)",
   "not chosen": "inte valt",
   "No category": "Ingen kategori",
+  "Rider asked": "Resenären fick frågan",
 } as const;
