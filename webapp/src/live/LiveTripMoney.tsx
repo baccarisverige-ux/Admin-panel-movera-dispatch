@@ -9,7 +9,7 @@ import { TRIP_ENDED, driverPayBox } from "../trips/driverPayBox";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { NotConnected } from "./NotConnected";
 import { lostDriverRow, moveraCommissionRow, moveraFeeRow, moveraFeeText } from "./moneyRows";
-import { cardPaymentStateOf } from "./cardMoney";
+import { cardPaymentStateOf, moneyOf } from "./cardMoney";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundMadeNote } from "./refundDestination";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
@@ -50,7 +50,8 @@ type MoneyTrip = {
   cardPayment?: unknown;
 };
 /** The admin receipt (GET /admin/trips/{tripId}/receipt): only its cardPayment is read here. */
-type ReceiptRead = { cardPayment?: unknown };
+/** cardPaid / cardOpen (contract v0.18.247): what the card really paid of this ride, and what it still has to; an older server sends neither. */
+type ReceiptRead = { cardPayment?: unknown; cardPaid?: unknown; cardOpen?: unknown };
 
 
 function lineLabel(code: string): string {
@@ -78,6 +79,8 @@ function Money({ tripId }: { tripId: string }) {
   const receiptOn = Boolean(card) && TRIP_ENDED.includes(trip.data?.status ?? "") && ["captured", "partially_refunded", "refunded"].includes(trip.data?.paymentStatus ?? "");
   const receipt = useQuery({ queryKey: ["live", "trip-receipt", tripId], enabled: receiptOn, queryFn: () => client.json<ReceiptRead>(`${path}/receipt`) });
   const receiptCard = cardPaymentStateOf(receipt.data?.cardPayment);
+  const cardPaid = moneyOf(receipt.data?.cardPaid);
+  const cardOpen = moneyOf(receipt.data?.cardOpen);
   const [refund, setRefund] = useState("");
   const [refundWhy, setRefundWhy] = useState("");
   const [refundReason, setRefundReason] = useState<RefundReasonCode | null>(null); // v0.18.226 P1 step 5: never preselected
@@ -134,6 +137,8 @@ function Money({ tripId }: { tripId: string }) {
             every trip (the server's numbers), the paid lines only with the split. */}
         <ul className="cx-lines">
           {split ? <li>{tr("Rider paid")}: <b>{liveMoney(split.riderPaid)}</b></li> : null}
+          {split && cardPaid && cardPaid.amountMinor > 0 ? <li className="dx-note" data-testid="trip-card-paid">{tr("Paid by card")}: {liveMoney(cardPaid)}</li> : null}
+          {split && cardOpen && cardOpen.amountMinor > 0 ? <li className="dx-warn" data-testid="trip-card-open">{tr("Not paid yet (card)")}: <b>{liveMoney(cardOpen)}</b></li> : null}
           {split ? <li>{tr("Driver gets")}: <b>{liveMoney(split.driverTotal)}</b></li> : null}
           {split ? (t.earningsBreakdown ?? []).map((line) => <li key={line.code} className="dx-note">· {lineLabel(line.code)}: {liveMoney(line.amount)}</li>) : null}
           {feeRow ? <li data-testid="trip-movera-fee">{tr("Movera's fee")}: <b>{moveraFeeText(feeRow)}</b></li> : null}
