@@ -424,7 +424,7 @@ test("Copy to other zones leaves each zone its own never asked categories; the c
   assert.ok(!("neverCategories" in target!), "nobody filled it in for this zone");
   assert.deepEqual(copied(never([], { extraMinutes: 50 }), never(["taxi"]))?.neverCategories, ["taxi"]);
   assert.deepEqual(changeLines(never(undefined), never([])), ["Long ride: never asked for: not chosen → none"]);
-  assert.deepEqual(changeLines(never([]), never(["economy", "own_type"])), ["Long ride: never asked for: none → Economy, own_type"]);
+  assert.deepEqual(changeLines(never([]), never(["economy", "own_type"])), ["Long ride: never asked for: none → Movera, own_type"]);
 });
 
 test("the refusal in France reads as the contract's own words, in three languages", () => {

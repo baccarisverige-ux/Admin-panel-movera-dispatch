@@ -65,4 +65,11 @@ export const enC101LongRide = {
   "Long ride: highest raise (%)": "Long ride: highest raise (%)",
   "Long ride: reminder after (min)": "Long ride: reminder after (min)",
   "Measure only and On are locked: this server does not keep long rides yet.": "Measure only and On are locked: this server does not keep long rides yet.",
+  "Long ride: never asked for": "Long ride: never asked for",
+  "Never asked for": "Never asked for",
+  "Rides in these categories are never asked. In France: choose the taxi categories here, or No category.": "Rides in these categories are never asked. In France: choose the taxi categories here, or No category.",
+  "On is locked: choose the categories that are never asked, or No category.": "On is locked: choose the categories that are never asked, or No category.",
+  "{0} (not offered in this zone)": "{0} (not offered in this zone)",
+  "not chosen": "not chosen",
+  "No category": "No category",
 } as const;

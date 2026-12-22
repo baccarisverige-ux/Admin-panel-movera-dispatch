@@ -64,7 +64,7 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
-import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, longRideRefusalText, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
+import { LONG_RIDE_NO_CATEGORIES, LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, longRideRefusalText, needsNeverCategories, NEVER_CATEGORIES_SINCE, sameLongRide, sameNeverCategories, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
 import { REOFFER_DEFAULT, REOFFER_SERVER_OLD, REOFFER_SINCE, reofferOf, sameReoffer, type ReofferRules } from "../dispatch/reoffer.ts";
@@ -1050,7 +1050,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   /**
    * Job 21 (contract v0.18.236, contract.json#longRide): stops a changed long ride before anything is written. Only a
    * Super admin, only a server that keeps it, never On in a country's Standard, and On only with the country's VAT rule
-   * for the invoice line. No change = nothing is asked.
+   * for the invoice line (and, in France, with the never asked categories filled in). No change = nothing is asked.
    */
   async function requireLongRide(changes: readonly { id: string; before: unknown; after: unknown }[]): Promise<void> {
     const changed = changes.filter((change) => !sameLongRide(change.before, change.after));
@@ -1058,6 +1058,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (!changed.length) return;
     if (http.adminRole?.() !== "super") throw new Error(tr(LONG_RIDE_SUPER_ONLY));
     if (!contractAtLeast(await http.serverContract?.(), LONG_RIDE_SINCE)) throw new Error(tr(LONG_RIDE_SERVER_OLD));
+    // v0.18.245: an older server does not keep the never asked categories.
+    if (changed.some((item) => !sameNeverCategories(item.before, item.after)) && !contractAtLeast(await http.serverContract?.(), NEVER_CATEGORIES_SINCE)) throw new Error(tr(LONG_RIDE_SERVER_OLD));
+    if (changed.some((item) => longRideOf(item.after).mode === "on" && needsNeverCategories(longRideOf(item.after), item.id))) throw new Error(tr(LONG_RIDE_NO_CATEGORIES));
     for (const change of changed.filter((item) => turnsLongRideOn(item.before, item.after))) {
       if (countryOfStandard(change.id)) throw new Error(tr(LONG_RIDE_STANDARD_ON));
       if (!(await readVatRuleReady(http, marketOfZone(change.id)?.id ?? ""))) throw new Error(tr(LONG_RIDE_NO_VAT));
