@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { en } from "../../i18n/en.ts";
 import { fr } from "../../i18n/fr.ts";
@@ -186,4 +187,14 @@ test("sv / fr for every new admin text of this area", () => {
     assert.ok((sv as Record<string, string>)[k] && (sv as Record<string, string>)[k] !== k, "sv " + k);
     assert.ok((fr as Record<string, string>)[k] && (fr as Record<string, string>)[k] !== k, "fr " + k);
   }
+});
+
+test("the step 'Look' is about looks (Utseende, Apparence), not the word of the team page's view permissions (Titta)", async () => {
+  const [{ sv }, { fr }] = [await import("../../i18n/sv.ts"), await import("../../i18n/fr.ts")];
+  assert.equal(sv["{0} Look"], "{0} Utseende");
+  assert.equal(fr["{0} Look"], "{0} Apparence");
+  assert.equal(sv["Look"], "Titta");
+  const form = readFileSync(new URL("./PromotionForm.tsx", import.meta.url), "utf8");
+  assert.match(form, /step\.id === "look" \? tr\("\{0\} Look"/);
+  assert.doesNotMatch(form, /trx\((s|steps\[index \+ 1\]!)\.label\)/);
 });
