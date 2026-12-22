@@ -55,6 +55,6 @@ export const frC94CardDebts: Record<keyof typeof enC94CardDebts, string> = {
   "This debt is already closed (paid, waived or written off).": "Cette dette est déjà close (payée, annulée ou passée en pertes).",
   "Written off, rider erased": "Passées en pertes, client effacé",
   "Written off, under the smallest card charge": "Passées en pertes, sous le montant minimum par carte",
-  "{0} (debts: {1})": "{0} (dettes : {1})",
+  "{0} (debts: {1})": "{0} (dettes : {1})",
   "By the system (under the smallest card charge)": "Par le système (sous le montant minimum par carte)",
 };
