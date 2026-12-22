@@ -9,9 +9,10 @@ const RIGHTS = { permissions: [...ADMIN.permissions, "settings.read", "settings.
 
 const CORS = { "access-control-allow-origin": "*", "content-type": "application/json" };
 const ROWS = [
-  { tripId: "T2001", zoneId: "Z002", mode: "measure", dueAt: "2026-12-21T17:42:00Z", reasons: ["minutes"], extraMinutes: 41, extraKm: 2.1, driverLeftRoute: false, agreedPrice: { amountMinor: 30000, currency: "SEK" }, maxPrice: { amountMinor: 45000, currency: "SEK" } },
-  { tripId: "T2002", zoneId: "Z002", mode: "measure", dueAt: "2026-12-20T07:17:00Z", reasons: ["percent", "km"], extraMinutes: 52, driverLeftRoute: true, agreedPrice: { amountMinor: 59500, currency: "SEK" }, maxPrice: { amountMinor: 89200, currency: "SEK" } },
+  { tripId: "01KCZ7P4V8W3N6R5T2Y9XQ7K2M", zoneId: "Z002", mode: "measure", dueAt: "2026-12-21T17:42:00Z", reasons: ["minutes"], extraMinutes: 41, extraKm: 2.1, driverLeftRoute: false, agreedPrice: { amountMinor: 30000, currency: "SEK" }, maxPrice: { amountMinor: 45000, currency: "SEK" } },
+  { tripId: "01KCW3H1B5D8F2G7J4M6SZ4TDA", zoneId: "Z002", mode: "measure", dueAt: "2026-12-20T07:17:00Z", reasons: ["percent", "km"], extraMinutes: 52, driverLeftRoute: true, agreedPrice: { amountMinor: 59500, currency: "SEK" }, maxPrice: { amountMinor: 89200, currency: "SEK" } },
 ];
+const ASKED = { ...ROWS[0]!, tripId: "01KCV9A2C4E6H8K1N3Q5RW1HVE", mode: "on", dueAt: "2026-12-19T16:31:00Z", state: "accepted", answeredAt: "2026-12-19T16:33:00Z", finalPrice: { amountMinor: 38000, currency: "SEK" } };
 
 async function open(page: Page, contract: string, role: "super" | "ops" = "super", { delayRule = false, list = true, zone = "Z002" } = {}) {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -19,10 +20,18 @@ async function open(page: Page, contract: string, role: "super" | "ops" = "super
   const settings = await fakeSettings(page);
   await page.route(`${API}/healthz`, (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ status: "ok", contract }) }));
   await page.route(`${API}/api/v1/admin/invoice-settings/SE`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ country: "SE", version: 1, vatRatePct: null, lineRules: delayRule ? { delay: { rule: "no_vat" } } : {}, exemptText: null, onBehalfOn: false, onBehalfText: null, invoiceRetentionYears: null, platformRetentionYears: null }) }));
-  await page.route(`${API}/api/v1/admin/long-rides?**`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : list ? route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ items: ROWS, nextCursor: null, total: 14 }) }) : route.fulfill({ status: 404, headers: CORS, body: JSON.stringify({ code: "not_found", message: "Not found" }) }));
+  const asked: URL[] = [];
+  await page.route(`${API}/api/v1/admin/long-rides?**`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    if (!list) return route.fulfill({ status: 404, headers: CORS, body: JSON.stringify({ code: "not_found", message: "Not found" }) });
+    const url = new URL(route.request().url());
+    asked.push(url);
+    const second = url.searchParams.get("cursor") === "c2";
+    return route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ items: second ? [ASKED] : ROWS, nextCursor: second ? null : "c2", total: 3 }) });
+  });
   await signIn(page, "Dashboard");
   await page.goto(`/dispatch?${zone.startsWith("standard-") ? `scope=all,${zone}&` : ""}zone=${zone}&tab=rides`);
-  return { settings, card: page.getByRole("region", { name: "Long ride", exact: true }), stored: () => settings.docs.get("driver_app_config:Z002")!.document["longRide"] };
+  return { settings, asked, card: page.getByRole("region", { name: "Long ride", exact: true }), stored: () => settings.docs.get("driver_app_config:Z002")!.document["longRide"] };
 }
 
 async function publish(page: Page) {
@@ -95,15 +104,34 @@ test("a country's Standard has no On", async ({ page }) => {
   await expect(card.getByRole("radio", { name: "On", exact: true })).toHaveCount(0);
 });
 
-test("the money lines are marked, and the measured rides are listed; words stay whole on a phone", async ({ page }) => {
+test("the money lines are marked, and the card opens the list of the zone", async ({ page }) => {
   const { card } = await open(page, "0.18.243");
   await expect(card.getByText("To be confirmed", { exact: false })).toHaveCount(3);
-  await expect(card).toContainText("Measured rides, last 7 days: 14");
-  const table = card.getByRole("table", { name: "Measured rides" });
+  await card.getByRole("link", { name: "See the long rides" }).click();
+  await expect(page.getByRole("tab", { name: "Long rides" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Long rides" }).getByLabel("Zone", { exact: true })).toHaveValue("Z002");
+});
+
+test("the list: measured and asked rides, filters, Load more by the cursor, whole words on every width", async ({ page }) => {
+  const { asked } = await open(page, "0.18.243");
+  await page.goto("/dispatch?zone=Z002&view=longrides");
+  const view = page.getByRole("region", { name: "Long rides" });
+  await expect(view).toContainText("Rides in this list: 3");
+  const table = view.getByRole("table", { name: "Long rides" });
   await expect(table.getByRole("row")).toHaveCount(3);
-  await expect(table).toContainText("Not known");
-  await expect(table, "the zone's own clock (Stockholm), not the computer's").toContainText("18:42");
-  await expect(table.getByRole("link").first()).toHaveAttribute("href", /\/trips\/T2001/);
+  const row = (id: string) => table.getByRole("row").filter({ hasText: id });
+  await expect(row(ROWS[0]!.tripId)).toContainText("Only measured");
+  await expect(row(ROWS[0]!.tripId), "the zone's own clock (Stockholm), not the computer's").toContainText("18:42");
+  await expect(row(ROWS[1]!.tripId)).toContainText("Not known");
+  await expect(row(ROWS[1]!.tripId)).toContainText("More time, Longer way");
+  await expect(table.getByRole("link").first()).toHaveAttribute("href", `/trips/${ROWS[0]!.tripId}`);
+  await view.getByRole("button", { name: "Load more" }).click();
+  await expect(table.getByRole("row")).toHaveCount(4);
+  await expect(row(ASKED.tripId)).toContainText("Accepted");
+  await expect(row(ASKED.tripId)).toContainText(/380/);
+  await expect(view).toContainText("Rides in this list: 3");
+  await expect(view.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  expect(asked.at(-1)!.searchParams.get("cursor")).toBe("c2");
   for (const width of [360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `side scroll at ${width}`).toBeLessThanOrEqual(0);
@@ -121,12 +149,16 @@ test("the money lines are marked, and the measured rides are listed; words stay 
     });
     expect(cut, `words cut at ${width}`).toEqual([]);
   }
+  await view.getByLabel("Measured or asked").selectOption("on");
+  await view.getByLabel("Zone", { exact: true }).selectOption("");
+  await expect.poll(() => { const last = asked.at(-1)!.searchParams; return [last.get("mode"), last.get("zoneId"), last.get("cursor")]; }).toEqual(["on", null, null]);
 });
 
-test("a server without the list says so and the rest of the card works", async ({ page }) => {
+test("a server without the list says so, and the card still saves", async ({ page }) => {
   const { card, stored } = await open(page, "0.18.243", "super", { list: false });
-  await expect(card).toContainText("The list of measured rides needs a newer server");
   await card.getByRole("radio", { name: "Measure only" }).check();
   await publish(page);
   await expect.poll(stored).toMatchObject({ mode: "measure" });
+  await page.goto("/dispatch?zone=Z002&view=longrides");
+  await expect(page.getByRole("region", { name: "Long rides" })).toContainText("The server must be updated before this list can be shown.");
 });

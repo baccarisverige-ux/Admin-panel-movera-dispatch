@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import contract from "../../../contracts/contract.json" with { type: "json" };
-import { loadLongRides, longRideWhy, vatRuleReady } from "./longRideLive.ts";
+import { loadLongRides, longRideResult, longRideWhy, vatRuleReady } from "./longRideLive.ts";
 import { rulesOfDispatch, type ConfigHttp } from "../live/configDocs.ts";
 import { createLiveSettings } from "../live/liveSettings.ts";
 import { en } from "../i18n/en.ts";
@@ -258,17 +258,33 @@ test("Copy to other zones by another role leaves the long ride of every zone as 
   assert.deepEqual((copyParts(withRide({ mode: "measure", extraMinutes: 50 }), to, ["rides"], false) as WithLongRide).longRide, to.longRide);
 });
 
-test("the measured list: the zone, the last 7 days, 20 rows, the server's total; an older server = null", async () => {
+const ROW = { tripId: "T1", zoneId: "Z002", mode: "measure", dueAt: NOW, reasons: ["km", "minutes"], extraMinutes: 41, driverLeftRoute: false, agreedPrice: { amountMinor: 30000, currency: "SEK" }, maxPrice: { amountMinor: 45000, currency: "SEK" } };
+
+test("the list: only the chosen filters are sent, the next page by the server's cursor, the server's total; an older server = null", async () => {
   const asked: string[] = [];
-  const row = { tripId: "T1", zoneId: "Z002", mode: "measure", dueAt: NOW, reasons: ["km", "minutes"], extraMinutes: 41, driverLeftRoute: false, agreedPrice: { amountMinor: 30000, currency: "SEK" }, maxPrice: { amountMinor: 45000, currency: "SEK" } };
-  const found = await loadLongRides({ json: async <T,>(path: string) => { asked.push(path); return { items: [row], nextCursor: "more", total: 137 } as T; } }, "Z002", Date.parse(NOW));
-  assert.deepEqual(found, { total: 137, rows: [row] });
-  const url = new URL(asked[0]!, "http://x");
-  assert.equal(url.pathname, "/admin/long-rides");
-  assert.deepEqual(Object.fromEntries(url.searchParams), { zoneId: "Z002", from: "2026-12-15T10:00:00.000Z", limit: "20" });
+  const http = { json: async <T,>(path: string) => { asked.push(path); return { items: [ROW], nextCursor: asked.length === 1 ? "c2" : null, total: 137 } as T; } };
+  const first = await loadLongRides(http, { zoneId: "Z002", mode: "measure", from: "2026-12-15", to: "2026-12-21", timeZone: "Europe/Stockholm" });
+  assert.deepEqual(first, { total: 137, rows: [ROW], next: "c2" });
+  assert.equal((await loadLongRides(http, { zoneId: "", mode: "", from: "", to: "", timeZone: "Europe/Stockholm" }, "c2"))?.next, null);
+  const [one, two] = asked.map((path) => new URL(path, "http://x"));
+  assert.equal(one!.pathname, "/admin/long-rides");
+  // Whole days on the country's clock: from 00:00 on the first day to the end of the last one.
+  assert.deepEqual(Object.fromEntries(one!.searchParams), { zoneId: "Z002", mode: "measure", from: "2026-12-14T23:00:00.000Z", to: "2026-12-21T22:59:59.999Z", limit: "50" });
+  assert.deepEqual(Object.fromEntries(two!.searchParams), { cursor: "c2", limit: "50" });
+  const none = { zoneId: "", mode: "", from: "", to: "", timeZone: "Europe/Stockholm" } as const;
   const failing = (status: number) => ({ json: async () => { throw Object.assign(new Error("no"), { status }); } });
-  assert.equal(await loadLongRides(failing(404), "Z002", 0), null);
-  await assert.rejects(loadLongRides(failing(500), "Z002", 0));
+  assert.equal(await loadLongRides(failing(404), none), null);
+  await assert.rejects(loadLongRides(failing(500), none));
+});
+
+test("why a ride counted, in words: percent reads as More time", () => {
   assert.deepEqual(["minutes", "percent", "km"].map((reason) => longRideWhy([reason])), ["More time", "More time", "Longer way"]);
   assert.equal(longRideWhy(["percent", "minutes", "km"]), "More time, Longer way");
+});
+
+test("the result: only measured, or the rider's answer; an unknown answer is no word", () => {
+  const states = ["accepted", "continued", "declined", "ended", "closed", "open"].map((state) => longRideResult({ mode: "on", state }));
+  assert.deepEqual(states, ["Accepted", "Kept the agreed price", "The bank said no", "The rider ended the ride", "Closed without an answer", "Waiting for an answer"]);
+  assert.equal(longRideResult({ mode: "measure" }), "Only measured");
+  assert.equal(longRideResult({ mode: "on", state: "something_new" }), null);
 });
