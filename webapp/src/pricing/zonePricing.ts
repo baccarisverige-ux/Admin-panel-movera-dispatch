@@ -3,6 +3,7 @@ import { completePickupPay, convertPickupPay, defaultPickupPay, diffPickupPay, r
 import { defaultFreeWaitMin } from "../config/zoneDefaults.ts";
 import { cleanPoints, curveIssue, curvePeak, type CurvePoint, type SurgeCurve } from "./surgeCurve.ts";
 import { PICKUP_LOCK, pickupLockProblem, type PickupLockState } from "./pickupLock.ts";
+import { tr } from "../i18n/core.ts";
 import { appFeeHalfUp, baseMinorOf, convertSteps, resultLines, sameSteps, splitRidePart, STEPS_CONTRACT, validateSteps, type CommissionStep } from "./commissionSteps.ts";
 
 /**
@@ -281,6 +282,8 @@ const PRICE_MAX_SEK: Record<Exclude<PriceField, "freeWaitMin" | "appFeePct">, nu
   extraStopFee: 500, childSeatFee: 500, minimum: 2_000, maximum: 50_000,
 };
 const FEE_MAX_SEK = { airportPickup: 1_000, airportDropoff: 1_000, reservationFee: 1_000, cleaningFee: 2_000 } as const;
+/** L-FEE-MAX-SMALL: the field named in the "at most" error (the same words as the fee rows of FeesPanel). */
+const FEE_LABEL = { airportPickup: "Airport pickup fee", airportDropoff: "Airport drop-off fee", reservationFee: "Reservation fee", cleaningFee: "Cleaning or damage fee" } as const;
 /** Owner 2026-12-16 Q12: France's own maximum, not the converted Swedish one. The server refuses more, too. */
 const CLEANING_FEE_MAX_FR = 150;
 const ROUTE_MAX_SEK = 20_000;
@@ -553,7 +556,7 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
     if (key === "minTripMeters") continue;
     if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) add(`fees.${key}`, "Fees must be 0 or more.");
     else if (key === "cleaningFee" && keepsHighCleaningFee(book, published)) continue;
-    else if (key in FEE_MAX_SEK && typeof value === "number" && value > feeMax(key as keyof typeof FEE_MAX_SEK, currency)) add(`fees.${key}`, `Fees can be at most ${short(feeMax(key as keyof typeof FEE_MAX_SEK, currency))} ${currencySymbol(currency)}.`);
+    else if (key in FEE_MAX_SEK && typeof value === "number" && value > feeMax(key as keyof typeof FEE_MAX_SEK, currency)) add(`fees.${key}`, tr("{0} can be at most {1}.", [tr(FEE_LABEL[key as keyof typeof FEE_LABEL]), `${short(feeMax(key as keyof typeof FEE_MAX_SEK, currency))} ${currencySymbol(currency)}`]));
   }
   if (!book.fees.tips.length || book.fees.tips.some((tip) => !Number.isFinite(tip) || tip <= 0)) add("fees.tips", "Tip presets need at least one amount above 0.");
   else if (book.fees.tips.some((tip) => tip > tipMax(currency))) add("fees.tips", `Tip presets can be at most ${short(tipMax(currency))} ${currencySymbol(currency)}.`);

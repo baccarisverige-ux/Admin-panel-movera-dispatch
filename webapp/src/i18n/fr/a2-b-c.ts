@@ -291,6 +291,7 @@ export const frA2BC: Record<keyof typeof enA2BC, string> = {
   "Claim ticket": "Prendre le ticket",
   "Clashing rides leave the list": "Les courses en conflit quittent la liste",
   "Cleaning or damage fee": "Frais de nettoyage ou de dégâts",
+  "{0} can be at most {1}.": "{0} : au plus {1}.",
   "Clear": "Effacer",
   "Clear drawing": "Effacer le dessin",
   "Clear filters": "Effacer les filtres",
