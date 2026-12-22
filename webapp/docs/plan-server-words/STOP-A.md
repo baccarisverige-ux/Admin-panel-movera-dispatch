@@ -47,7 +47,7 @@ Until then the admin says only what is true for both, for example "Money of a co
 
 These are on server main today and also only in English. The same list covers them:
 
-`payout_failed:`, `dispute:`, `refund_failed:`, `refund_refused:`, `transfer.failed:`, `transfer.reversed:`, `transfer_unrecorded:`, `low_balance:`, `renewal_refused:`, `stripe_auth_refused:`, `connect_webhook_secret_missing`, `approved_fee_refund_not_sent:`, `erased_disputed:`, `payout_schedule:` (three titles: could not be held, could not be set back, stays manual).
+`payout_failed:`, `dispute:`, `refund_failed:`, `refund_refused:`, `transfer.failed:`, `transfer.reversed:`, `transfer_unrecorded:`, `low_balance:`, `renewal_refused:`, `stripe_auth_refused:`, `connect_webhook_secret_missing`, `approved_fee_refund_not_sent:`, `erased_disputed:`, `payout_schedule:` (the key also says pause or restore; "could not be set back" and "stays manual" share one).
 
 `transfer_refused:` has words on the Payments page, but the Alerts page still shows the English title.
 
@@ -60,8 +60,6 @@ These are on server main today and also only in English. The same list covers th
 
 Not touched: `system:under_minimum` and the refund box (builder H). `refund_too_large` is one line in `errorText`; if builder H shows it inside the refund box, H takes that line.
 
-## Questions for the review
+## Answers
 
-1. All card alerts (4), or only the ones in the order? I propose all: the work is the same list.
-2. Is the server part (3) wanted, and who builds it?
-3. Who takes `refund_too_large`, builder H or this job?
+1. All card alerts, one list. 2. The server part is an own small job after the payment release; until then only words that are true for both cases. 3. This job takes `refund_too_large`; builder H keeps the refund box's own sentence. The words come from the review: proposals in WORDS.md.
