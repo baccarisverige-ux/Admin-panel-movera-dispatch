@@ -272,7 +272,7 @@ export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./disp
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {
-  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "cardPayments", "cardDebtRetry"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
+  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "cardPayments", "cardDebtRetry"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports", "longRide"] },
   settings: { rider: ["features", "appUpdate"], driver: ["features", "appUpdate"] },
   content: { rider: [], driver: ["texts", "notices"] },
 };
@@ -598,6 +598,8 @@ export type ConfigHttp = {
   del?: (path: string) => Promise<unknown>;
   /** The contract version the server runs (GET /healthz), null when not known; optional for older test fakes (= not known). */
   serverContract?: () => Promise<string | null>;
+  /** The signed-in admin's role; optional for older test fakes (= not known, so nothing only a Super admin may change). */
+  adminRole?: () => string | null;
 };
 
 /** A 409 from the server: someone changed the settings since this page read them. */

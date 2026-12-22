@@ -576,6 +576,8 @@ export type ZoneDispatch = {
   cardPayments?: import("../cardPayments.ts").CardPayments;
   /** v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone (rider document cardDebtRetry); not set = the defaults. */
   cardDebtRetry?: import("../cardDebtRetry.ts").CardDebtRetry;
+  /** Job 21, v0.18.236 (contract.json#longRide): the long ride of the zone (driver document longRide); not set = the defaults (off). */
+  longRide?: import("../longRide.ts").LongRide;
   /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.

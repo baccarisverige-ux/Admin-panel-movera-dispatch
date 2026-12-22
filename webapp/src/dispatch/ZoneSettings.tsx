@@ -5,6 +5,7 @@ import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
 import { CardPaymentsCard } from "./CardPaymentsCard";
 import { CardDebtRetryCard } from "./CardDebtRetryCard";
+import { LongRideCard } from "./LongRideCard";
 import { LivePickupEtaCard } from "./LivePickupEtaCard";
 import { GuestBookingCard } from "./GuestBookingCard";
 import type { ReactNode } from "react";
@@ -59,6 +60,8 @@ type Props = {
   symbol: string;
   busy: number;
   disabled: boolean;
+  /** Super admin: the only role that may change the long ride. */
+  isSuper: boolean;
   money: (value: number) => string;
   /** Saved driver groups of this country (Events & groups). */
   groups: DriverGroup[];
@@ -329,7 +332,7 @@ function Waiting({ zone, onChange, disabled }: Props) {
   );
 }
 
-function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName, money, waitBases, onWaitAllZones, otherZones, onCopyCancelFees, feeCategories, feeTab, onFeeTab, country, onCountry, countryName }: Props) {
+function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName, money, waitBases, onWaitAllZones, otherZones, onCopyCancelFees, feeCategories, feeTab, onFeeTab, country, onCountry, countryName, isSuper }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
   return (
     <div className="dx-cards">
@@ -367,6 +370,8 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
       <CardPaymentsCard zone={zone} onChange={onChange} disabled={disabled} country={countryId} />
       {/* v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone. */}
       <CardDebtRetryCard zone={zone} onChange={onChange} disabled={disabled} />
+      {/* Job 21 (contract.json#longRide): off / measure only / on, its limits, and the rides measured in the last 7 days. */}
+      <LongRideCard zone={zone} onChange={onChange} disabled={disabled} isSuper={isSuper} country={countryId} />
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />
 

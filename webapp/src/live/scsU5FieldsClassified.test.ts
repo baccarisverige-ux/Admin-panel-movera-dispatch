@@ -147,7 +147,9 @@ const ENTRIES: Entry[] = [
     ownedWhenSet: ["exclusive.oldPositionSeconds", "limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
     kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds",
       // v0.18.219 (contract.json#oldPositionOffers): the radar side has no admin setting; kept as stored.
-      "radar.oldPositionSeconds"],
+      "radar.oldPositionSeconds",
+      // v0.18.241 (plan job 34, coming back to a driver): no admin setting yet; a kept key of the contract too.
+      "reoffer", "reoffer.afterExclusive", "reoffer.afterRadar", "reoffer.as", "reoffer.othersFirst", "reoffer.waitSeconds"],
     save: merge,
   },
   {
@@ -206,6 +208,8 @@ const ENTRIES: Entry[] = [
     schema: "DriverAppConfig",
     built: driverAppConfig(ZONE, appState) as unknown as Doc,
     writers: DRIVER_WRITERS,
+    // Job 21, v0.18.236 (contract.json#longRide): Dispatch › Rides & stops › Long ride writes it once the zone has its own value (never set = not sent = off).
+    ownedWhenSet: contractPaths("DriverAppConfig").filter((path) => path === "longRide" || path.startsWith("longRide.")),
     kept: [
       "currency", "timeZone", "country", "catalog", "catalog.categories", "offers.exclusiveReasons", "pickupPay", "pickupPay.offers", "pickupPay.display",
       "pickupPay.byCategory", "pickupPay.perKm", "pickupPay.perMin", "pickupPay.freeKm", "pickupPay.freeMin", "pickupPay.ranges", "pickupPay.maxPerRide",
