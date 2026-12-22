@@ -28,7 +28,7 @@ const FEE_ROWS: { key: "airportPickup" | "airportDropoff" | "reservationFee" | "
   { key: "airportPickup", get label() { return tr("Airport pickup fee"); }, get hint() { return tr("Added when the ride starts at an airport"); } },
   { key: "airportDropoff", get label() { return tr("Airport drop-off fee"); }, get hint() { return tr("Added when the ride ends at an airport"); } },
   { key: "reservationFee", get label() { return tr("Reservation fee"); }, get hint() { return tr("Added to rides booked ahead"); } },
-  { key: "cleaningFee", get label() { return tr("Cleaning or damage fee"); }, get hint() { return tr("Added by an admin after a ride, with a reason"); } },
+  { key: "cleaningFee", get label() { return tr("Cleaning or damage fee"); }, get hint() { return tr("Only saved for now: no ride is charged this fee yet"); } },
 ];
 
 /** Zone fees that apply to every category. */

@@ -281,6 +281,8 @@ const PRICE_MAX_SEK: Record<Exclude<PriceField, "freeWaitMin" | "appFeePct">, nu
   extraStopFee: 500, childSeatFee: 500, minimum: 2_000, maximum: 50_000,
 };
 const FEE_MAX_SEK = { airportPickup: 1_000, airportDropoff: 1_000, reservationFee: 1_000, cleaningFee: 2_000 } as const;
+/** Owner 2026-12-16 Q12: France's own maximum, not the converted Swedish one. The server refuses more, too. */
+const CLEANING_FEE_MAX_FR = 150;
 const ROUTE_MAX_SEK = 20_000;
 const TIP_MAX_SEK = 1_000;
 
@@ -308,6 +310,7 @@ export function priceMax(field: PriceField, id: MarketId): number {
 }
 
 export function feeMax(key: keyof typeof FEE_MAX_SEK, id: MarketId): number {
+  if (key === "cleaningFee" && id === "FR") return CLEANING_FEE_MAX_FR;
   return fromSek(FEE_MAX_SEK[key], id);
 }
 

@@ -111,7 +111,7 @@ export const enA1A = {
   "Add the districts as one area": "Add the districts as one area",
   "Add to ban list": "Add to ban list",
   "Add tolls to the fare": "Add tolls to the fare",
-  "Added by an admin after a ride, with a reason": "Added by an admin after a ride, with a reason",
+  "Only saved for now: no ride is charged this fee yet": "Only saved for now: no ride is charged this fee yet",
   "Added so far: {0}{1}": "Added so far: {0}{1}",
   "Added to fare": "Added to fare",
   "Added to rides booked ahead": "Added to rides booked ahead",
