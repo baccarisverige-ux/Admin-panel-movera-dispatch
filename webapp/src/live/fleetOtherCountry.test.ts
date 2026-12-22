@@ -32,3 +32,34 @@ test("fleet invitation accept: already_in_fleet keeps its own text", () => {
   setLanguage("en");
   assert.equal(errorText(new ApiError(409, "In a fleet", { code: "conflict", reason: "already_in_fleet" })), "The driver is already in a fleet.");
 });
+
+/**
+ * L-INVITE-GONE-HINT (server 2109321a): Accept on an invitation that closed because the driver joined another fleet after it
+ * was sent gets 409 conflict `joined_other_fleet_since`. Words (Fable 3) plus "cancel the old invitation first", en / sv / fr.
+ */
+const joinedSince = () =>
+  new ApiError(409, "This invitation can no longer be accepted.", { code: "conflict", reason: "joined_other_fleet_since" });
+
+test("fleet invitation accept: 409 joined_other_fleet_since has its own text in en / sv / fr", () => {
+  setLanguage("en");
+  assert.equal(
+    errorText(joinedSince()),
+    "This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again.",
+  );
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  try {
+    setLanguage("sv");
+    assert.equal(
+      errorText(joinedSince()),
+      "Den här inbjudan kan inte längre accepteras: föraren gick med i en annan flotta efter att den skickades. Avbryt den gamla inbjudan först, sedan måste flottans ägare bjuda in föraren igen.",
+    );
+    setLanguage("fr");
+    assert.equal(
+      errorText(joinedSince()),
+      "Cette invitation ne peut plus être acceptée : le chauffeur a rejoint une autre flotte après son envoi. Annulez d'abord l'ancienne invitation, puis le propriétaire de la flotte doit inviter de nouveau le chauffeur.",
+    );
+  } finally {
+    setLanguage("en");
+  }
+});
