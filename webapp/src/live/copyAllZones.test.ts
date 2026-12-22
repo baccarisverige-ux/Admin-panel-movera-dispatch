@@ -43,7 +43,7 @@ function fakeServer(rows: Record<string, Row>, refuse?: { path: string; zoneId: 
 const dispatch = (zoneId: string, extra: Doc = {}): Doc => ({ ...sample("dispatch_document"), zoneId, ...extra });
 const rider = (zoneId: string, extra: Doc = {}): Doc => ({ ...sample("rider_app_config"), zoneId, ...extra });
 const driver = (zoneId: string, extra: Doc = {}): Doc => ({ ...sample("driver_app_config"), zoneId, ...extra });
-const COMING_BACK = { afterRadar: true, afterExclusive: true, as: "exclusive", othersFirst: true, waitSeconds: 45 };
+const COMING_BACK = { afterRadar: true, afterExclusive: true, as: "exclusive", othersFirst: { on: true, drivers: 2 }, waitSeconds: 45 };
 const LIMIT_AND_BACK = { searchStopAfterMin: 25, reoffer: COMING_BACK, neighbours: { on: true, zoneIds: ["Z002"] } };
 const own = (document: Doc, extra: Partial<Row> = {}): Row => ({ version: 4, liveVersion: 3, usesStandard: false, document, ...extra });
 

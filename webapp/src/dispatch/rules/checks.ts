@@ -1,4 +1,5 @@
 import { isSearchStop } from "./searchStop.ts";
+import { reofferIssues } from "../reoffer.ts";
 import { upgradeIssues } from "../upgradeOffer.ts";
 import { currencySymbol } from "../../pricing/zonePricing.ts";
 import { commissionOfMajor, type CommissionRule } from "../../pricing/commissionSteps.ts";
@@ -66,6 +67,7 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (!(zone.limits.farReachKm > 0 && zone.limits.farReachKm <= 50)) issues.push("Far reach: must be above 0 and at most 50 km (the widest step or less = off).");
   if (!Number.isInteger(zone.reaskLimit) || zone.reaskLimit < 1 || zone.reaskLimit > 5) issues.push("Ask one driver at most: 1 to 5 offers.");
   if (!isSearchStop(zone.searchStopAfterMin)) issues.push("Stop the search: 5 to 120 whole minutes.");
+  issues.push(...reofferIssues(zone.reoffer));
   if (zone.noDriverNearby.afterSec < 60 || zone.noDriverNearby.afterSec > 1800) issues.push("No driver nearby: the time must be 1 to 30 minutes.");
   if (zone.noDriverNearby.on && !zone.noDriverNearby.message.trim()) issues.push("No driver nearby: write the message the rider sees.");
   if (zone.neighbours.on && zone.neighbours.zoneIds.length === 0) issues.push("Neighbour zones: choose at least one zone or switch it off.");

@@ -67,6 +67,7 @@ import { withPickupLock } from "../pricing/pickupLock.ts";
 import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
+import { REOFFER_DEFAULT, REOFFER_SERVER_OLD, REOFFER_SINCE, reofferOf, sameReoffer, type ReofferRules } from "../dispatch/reoffer.ts";
 import { readDispatchTools, sendToolCalls, toolCalls, toolRefusal, toolsOf, type DispatchTools } from "./dispatchTools.ts";
 
 /** Every zone of the admin's markets and each country's Standard. */
@@ -659,6 +660,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
    */
   async function saveTools(book: DispatchBook, done: string): Promise<string | SettingsAnswer> {
     const calls = toolCalls(lastTools, toolsOf(book));
+    // Job 34: a preset holds a dispatch document's parts, so the same rule as for a zone.
+    await requireReofferServer(calls.map((call) => ({ before: REOFFER_DEFAULT, after: reofferOf((call.body as { values?: Doc } | undefined)?.values?.["reoffer"]) })));
     let applied: DispatchTools | null;
     try {
       applied = await sendToolCalls(toolsHttp, calls, lastTools);
@@ -689,8 +692,12 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const chosen = (scope ?? "").split(",").filter((id) => settingsScopes().includes(id));
     const zoneIds = Object.keys(book.draft).filter((id) => settingsScopes().includes(id) && (!chosen.length || chosen.includes(id)));
     if (!zoneIds.length) throw new Error("Nothing to save. Change a rule first.");
+    // Every zone is read before the first is written: a refused change writes nothing (job 34).
+    const stored = new Map<string, Awaited<ReturnType<typeof draft>>>();
+    for (const id of zoneIds) stored.set(id, await draft("dispatch", id, true));
+    await requireReofferServer(zoneIds.map((id) => ({ before: reofferOf(stored.get(id)?.document["reoffer"]), after: draftRules(book, id).reoffer })));
     for (const id of zoneIds) {
-      const current = await draft("dispatch", id, true);
+      const current = stored.get(id) ?? null;
       const built = dispatchDocumentOf(draftRules(book, id), id, current?.document ?? null);
       // U1 (safe config saves): start from the stored document, like publishDispatch; only what the panel changed is written.
       // The "before" falls back to the zone default (never the edited rules), so an edit of a key the stored document lacks is sent.
@@ -725,6 +732,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // v0.18.233 (job 32): asked only when the change needs it, and before anything is written.
     const priorBook = normalizeDispatchBook(prior);
     if (zoneIds.some((id) => needsRideCheckServer(liveRules(priorBook, id).rideCheck, liveRules(book, id).rideCheck))) await requireRideCheckServer();
+    await requireReofferServer(zoneIds.map((id) => ({ before: liveRules(priorBook, id).reoffer, after: liveRules(book, id).reoffer })));
     await requireLongRide(zoneIds.map((id) => ({ id, before: liveRules(priorBook, id).longRide, after: liveRules(book, id).longRide })));
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same
@@ -1026,6 +1034,12 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   /** v0.18.233 (job 32): stops, before anything is written, when the server does not read the new Ride check values. */
   async function requireRideCheckServer(): Promise<void> {
     if (!contractAtLeast(await http.serverContract?.(), RIDE_CHECK_SINCE)) throw new Error(tr(RIDE_CHECK_SERVER_OLD));
+  }
+
+  /** Job 34 (contract v0.18.241, contract.json#dispatchReoffer): the same for "Coming back to a driver". No change = nothing is asked. */
+  async function requireReofferServer(changes: readonly { before: ReofferRules; after: ReofferRules }[]): Promise<void> {
+    if (changes.every((change) => sameReoffer(change.before, change.after))) return;
+    if (!contractAtLeast(await http.serverContract?.(), REOFFER_SINCE)) throw new Error(tr(REOFFER_SERVER_OLD));
   }
 
   /**
