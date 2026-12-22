@@ -1,5 +1,6 @@
 import { ApiError } from "../../../api/httpClient.ts";
 import { tr } from "../../../i18n/core.ts";
+import { errorText } from "../../../live/format.ts";
 import type { GroupRule } from "../groupRules.ts";
 
 /**
@@ -118,7 +119,7 @@ export function groupErrorText(error: unknown): string {
     case "group_archived": return tr("This group is archived.");
     case "group_in_use": return `${tr("Used by an active promotion:")} ${(error as ApiError).details.join(", ")}`;
     case "version_mismatch": return tr("Someone changed this group. It was loaded again.");
-    default: return error instanceof Error && error.message ? error.message : tr("Something failed.");
+    default: return errorText(error);
   }
 }
 

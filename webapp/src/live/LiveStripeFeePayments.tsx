@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCard } from "lucide-react";
 import { tr, trn } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
-import { liveMoney } from "./format";
+import { errorText, liveMoney } from "./format";
 import { loadFeePayments, loadStripeServerStatus, paidTwiceOf, refundableOf, refundFeePayment, STRIPE_STATUS_LABEL, stripeServerStatusOf, stripeStatusIsProblem, stripeStatusText } from "./stripeFeePayments";
 import { refundAnswerText } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 
@@ -38,7 +38,7 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
       setReason("");
       await queries.invalidateQueries({ queryKey: key });
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : String(error));
+      setNotice(errorText(error));
     } finally {
       inFlight.current = false;
       setBusy(false);

@@ -7,6 +7,7 @@ import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { Modal } from "../ui/Modal";
 import { SettingInfo } from "../ui/SettingInfo";
 import { APP_METHODS, APP_METHOD_LABEL, APPROVE_WAIT, appMethodRefusalText, appStatusOf, appSwitchesOf, approveWaitOf, lockOf, waitAsMinutes, waitProblem, withAppPaymentMethods, type AppMethod, type Lock } from "./appPaymentMethods";
+import { errorText } from "../live/format";
 
 /**
  * Settings › Pay in the app (v0.18.229 P2 step K3, contract.json#appPaymentMethods; owner order 2026-12-16): Klarna,
@@ -102,7 +103,7 @@ export default function AppPaymentMethodsPanel({ editable }: { editable: boolean
       setNotice(done);
     } catch (error) {
       const ours = appMethodRefusalText(error);
-      setFailure(ours ? trx(ours) : (error as Error).message || tr("Could not save. Try again."));
+      setFailure(ours ? trx(ours) : errorText(error));
     } finally {
       setBusy(false);
     }

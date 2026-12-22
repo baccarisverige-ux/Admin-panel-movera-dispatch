@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { errorText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
 
 /**
@@ -97,7 +98,7 @@ export function bankHoldErrorText(error: unknown): string {
   if (error instanceof ApiError && error.reason === "reason_required") return tr("Write a reason.");
   if (error instanceof ApiError && error.status === 400) return tr("A whole number from {0} to {1}.", ["0", String(BANK_HOLD_HOURS_MAX)]);
   if (error instanceof ApiError && error.status === 403) return tr("Your role cannot do that.");
-  return error instanceof Error && error.message ? error.message : tr("Something failed.");
+  return errorText(error);
 }
 
 /** Notice states, English keys (tr() where shown). */
