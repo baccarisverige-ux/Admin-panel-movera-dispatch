@@ -64,4 +64,5 @@ export const enC101LongRide = {
   "Long ride: percent counts only above (min)": "Long ride: percent counts only above (min)",
   "Long ride: highest raise (%)": "Long ride: highest raise (%)",
   "Long ride: reminder after (min)": "Long ride: reminder after (min)",
+  "Measure only and On are locked: this server does not keep long rides yet.": "Measure only and On are locked: this server does not keep long rides yet.",
 } as const;

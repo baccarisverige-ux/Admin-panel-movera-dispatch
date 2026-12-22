@@ -288,3 +288,28 @@ test("the result: only measured, or the rider's answer; an unknown answer is no 
   assert.equal(longRideResult({ mode: "measure" }), "Only measured");
   assert.equal(longRideResult({ mode: "on", state: "something_new" }), null);
 });
+
+// B10b (row L-LONG-RIDE-CARD-REFUSED): a server without the long ride refuses Measure only and On. While the server's
+// contract (GET /healthz) is older than 0.18.236 the card locks both, with one sentence; Off stays.
+test("B10b: Measure only and On are locked while the server has no long ride; Off stays", async () => {
+  const { longRideModeLocked, longRideServerReady, LONG_RIDE_SERVER_LOCKED } = await import("./longRide.ts");
+  assert.equal(longRideServerReady("0.18.235"), false);
+  assert.equal(longRideServerReady(null), false, "a server that does not say is not trusted (like the publish check)");
+  assert.equal(longRideServerReady("0.18.236"), true);
+  const old = { noServer: true, noVat: false };
+  assert.equal(longRideModeLocked("off", "measure", old), false, "Off is never locked");
+  assert.equal(longRideModeLocked("measure", "off", old), true);
+  assert.equal(longRideModeLocked("on", "off", old), true);
+  assert.equal(longRideModeLocked("measure", "measure", old), false, "the stored choice stays shown");
+  const ready = { noServer: false, noVat: true };
+  assert.equal(longRideModeLocked("measure", "off", ready), false);
+  assert.equal(longRideModeLocked("on", "off", ready), true, "On still needs the VAT rule");
+  assert.equal(longRideModeLocked("on", "off", { noServer: false, noVat: false }), false);
+  assert.equal(LONG_RIDE_SERVER_LOCKED, "Measure only and On are locked: this server does not keep long rides yet.");
+  assert.equal(sv[LONG_RIDE_SERVER_LOCKED], "Mät bara och På är låsta: den här servern sparar inte långa resor ännu.");
+  assert.equal(fr[LONG_RIDE_SERVER_LOCKED], "Mesurer seulement et Activé sont verrouillés : ce serveur ne gère pas encore les courses longues.");
+  const card = readFileSync(new URL("./LongRideCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /readServerContract\(session!\.client\.baseUrl\)/, "the card asks the server what it keeps");
+  assert.match(card, /disabled: longRideModeLocked\(id, shown\.mode, \{ noServer, noVat \}\)/);
+  assert.match(card, /data-testid="long-ride-server"/);
+});

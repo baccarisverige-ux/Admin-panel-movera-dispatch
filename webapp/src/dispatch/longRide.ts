@@ -1,5 +1,6 @@
 import contract from "../../../contracts/contract.json" with { type: "json" };
 import type { MessageKey } from "../i18n/index.ts";
+import { contractAtLeast } from "./rideCheckServer.ts";
 
 /**
  * Job 21, the long ride (contract v0.18.236, contract.json#longRide.settings): DriverAppConfig.longRide per zone, OFF by
@@ -21,6 +22,15 @@ export const PERCENT_WHEN_ON = 30;
 
 /** The first contract version whose server keeps these settings. */
 export const LONG_RIDE_SINCE = "0.18.236";
+/** B10b (row L-LONG-RIDE-CARD-REFUSED): the card says it before anything is chosen. */
+export const LONG_RIDE_SERVER_LOCKED: MessageKey = "Measure only and On are locked: this server does not keep long rides yet.";
+/** The server keeps the long ride: its contract (GET /healthz) is 0.18.236 or later; one that does not say is not trusted (like the publish check). */
+export const longRideServerReady = (serverContract: string | null | undefined): boolean => contractAtLeast(serverContract, LONG_RIDE_SINCE);
+/** A choice of the card that cannot be picked: Measure only and On without a server that keeps them, On without the VAT rule. Off and the stored choice never. */
+export function longRideModeLocked(mode: LongRideMode, current: LongRideMode, { noServer, noVat }: { noServer: boolean; noVat: boolean }): boolean {
+  if (mode === current || mode === "off") return false;
+  return noServer || (mode === "on" && noVat);
+}
 export const LONG_RIDE_SERVER_OLD: MessageKey = "Long ride: the server must be updated before you can change these settings. Nothing was saved.";
 export const LONG_RIDE_SUPER_ONLY: MessageKey = "Long ride: only a Super admin can change these settings. Nothing was saved.";
 export const LONG_RIDE_NO_VAT: MessageKey = "Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved.";

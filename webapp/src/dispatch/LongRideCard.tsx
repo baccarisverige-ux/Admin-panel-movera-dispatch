@@ -5,8 +5,9 @@ import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { confirmCardOn } from "./cardPayments";
 import { Card, Choice, Num, Row } from "./fields";
-import { LONG_RIDE_DEFAULTS, LONG_RIDE_MODE_WORDS, LONG_RIDE_ON_QUESTION, LONG_RIDE_RANGES, longRideOf, PERCENT_WHEN_ON, type LongRide, type LongRideMode } from "./longRide";
+import { LONG_RIDE_DEFAULTS, LONG_RIDE_MODE_WORDS, LONG_RIDE_ON_QUESTION, LONG_RIDE_RANGES, LONG_RIDE_SERVER_LOCKED, longRideModeLocked, longRideOf, longRideServerReady, PERCENT_WHEN_ON, type LongRide, type LongRideMode } from "./longRide";
 import { readVatRuleReady } from "./longRideLive";
+import { readServerContract } from "./rideCheckServer";
 import type { ZoneDispatch } from "./rules";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; isSuper: boolean; country: string };
@@ -30,6 +31,9 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
   listSearch.set("view", "longrides");
   const vat = useQuery({ queryKey: ["live", "long-ride-vat", country], enabled: Boolean(session) && !standard, queryFn: () => readVatRuleReady(session!.client, country) });
   const noVat = Boolean(session) && !standard && vat.data !== true;
+  // B10b (row L-LONG-RIDE-CARD-REFUSED): the same signal as the publish check (requireLongRide in live/liveSettings.ts).
+  const server = useQuery({ queryKey: ["live", "long-ride-server"], enabled: Boolean(session), queryFn: () => readServerContract(session!.client.baseUrl) });
+  const noServer = Boolean(session) && server.isSuccess && !longRideServerReady(server.data);
   const set = (patch: Partial<LongRide>) => onChange({ ...zone, longRide: { ...shown, ...patch } });
   const modes = (["off", "measure", "on"] as const).filter((mode) => !(standard && mode === "on"));
   const pick = (mode: LongRideMode) => {
@@ -45,9 +49,10 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
     <Card title={tr("Long ride")} tone="orange" icon={<Hourglass size={18} />} help={tr("When a ride gets much longer than booked, the rider can be asked to pay more. Measure only: the server writes down when it would have asked; nobody is asked and no price changes.")}>
       {!isSuper ? <p className="dx-readonly" role="status">{tr("Only a Super admin can change this.")}</p> : null}
       <Row info="dispatch.longRide.mode" label={tr("Ask the rider")} help={standard ? tr("The Standard can be Off or Measure only. On is chosen zone by zone.") : tr("Never for rides booked ahead. In France also never for taxi categories and airport flat fares.")}>
-        <Choice label={tr("Ask the rider")} value={shown.mode} disabled={locked} onChange={pick} options={modes.map((id) => ({ id, label: LONG_RIDE_MODE_WORDS[id], disabled: id === "on" && noVat && shown.mode !== "on" }))} />
+        <Choice label={tr("Ask the rider")} value={shown.mode} disabled={locked} onChange={pick} options={modes.map((id) => ({ id, label: LONG_RIDE_MODE_WORDS[id], disabled: longRideModeLocked(id, shown.mode, { noServer, noVat }) }))} />
       </Row>
-      {noVat && !vat.isLoading ? (
+      {noServer ? <p className="pl-warn" data-testid="long-ride-server">{tr(LONG_RIDE_SERVER_LOCKED)}</p> : null}
+      {noVat && !noServer && !vat.isLoading ? (
         <p className="pl-warn" data-testid="long-ride-vat">
           {vat.error ? tr("On is locked: the VAT rules of this country could not be read.") : tr("On is locked: this country has no VAT rule for the invoice line Long ride.")} <Link to="/settings">{tr("Settings › Invoices")}</Link>
         </p>

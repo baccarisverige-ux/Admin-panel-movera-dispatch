@@ -64,4 +64,5 @@ export const frC101LongRide = {
   "Long ride: percent counts only above (min)": "Course longue : le pourcentage compte au-delà de (min)",
   "Long ride: highest raise (%)": "Course longue : hausse maximale (%)",
   "Long ride: reminder after (min)": "Course longue : rappel après (min)",
+  "Measure only and On are locked: this server does not keep long rides yet.": "Mesurer seulement et Activé sont verrouillés : ce serveur ne gère pas encore les courses longues.",
 } as const;
