@@ -183,7 +183,7 @@ export const frB8DriverMoneySupplyDemand: Record<keyof typeof enB8DriverMoneySup
   "No trips match.": "Aucune course ne correspond.",
   "Payment status": "Statut du paiement",
   "Reason (required)": "Motif (obligatoire)",
-  "Refund made: {0}.": "Remboursement effectué : {0}.",
+  "Refund made: {0}.": "Remboursement effectué : {0}.",
   "Ride now": "Course immédiate",
   "Rider, driver and car": "Passager, chauffeur et voiture",
   "Scheduled for": "Prévue pour",

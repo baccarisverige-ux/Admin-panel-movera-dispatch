@@ -16,4 +16,7 @@ export const enC99RefundReasons = {
   "Open Team › Two-step sign-in": "Open Team › Two-step sign-in",
   "Card payments need two-step sign-in for every admin. Turn on \"Require two-step sign-in for every admin\" first, then publish again.": "Card payments need two-step sign-in for every admin. Turn on \"Require two-step sign-in for every admin\" first, then publish again.",
   "Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.": "Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.",
+  "Back as Movera credit.": "Back as Movera credit.",
+  "Back to card: {0}. The rest, {1}, was paid with Movera credit.": "Back to card: {0}. The rest, {1}, was paid with Movera credit.",
+  "The rider chooses where {0} goes. Back as Movera credit: {1}.": "The rider chooses where {0} goes. Back as Movera credit: {1}.",
 };

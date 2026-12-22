@@ -29,7 +29,8 @@ export const SOURCE_LABEL: Record<CardAttemptSource, string> = {
   card_save: "Card of another account",
   hold: "Booking: card refused",
   switch: "Payment change: card refused",
-  route_change: "Route change: card refused",
+  // Also a raised offer: the server writes route_change for every hold of a higher price.
+  route_change: "Higher price: card refused",
   reconfirm: "Confirm again: card refused",
   adopt: "Bank check did not match",
   wallet_check: "Apple Pay / Google Pay check failed",

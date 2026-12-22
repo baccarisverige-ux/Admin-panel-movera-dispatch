@@ -6,6 +6,7 @@
  * today's display; nothing here throws on an odd value.
  */
 import { tr } from "../i18n/index.ts";
+import { liveMoney } from "./format.ts";
 
 export function isCardRefund(destination: unknown): boolean {
   return destination === "card";
@@ -22,13 +23,43 @@ export function refundCanBeMarkedPaid(row: unknown): boolean {
   return !isCardRefund(destination);
 }
 
+type Amount = { amountMinor: number; currency: string };
+const minorOf = (value: unknown): number | null => {
+  const minor = value && typeof value === "object" ? (value as { amountMinor?: unknown }).amountMinor : undefined;
+  return typeof minor === "number" && Number.isFinite(minor) ? minor : null;
+};
+type RefundTrip = { moneySplit?: { riderPaid?: unknown; tip?: unknown } };
+
 /**
- * The line after "Give money back": the admin answer is the card row when there is one (destination card).
- * cardLine: the trip page's "the card gets it back when the server sends it" line for a card trip, else null.
+ * What is left to refund as far as the panel knows: the server's own "rider paid" (after the refunds) without the tip.
+ * The server may allow less (a written-off card part, a lost dispute) and then says so itself. null = not sent.
  */
-export function refundMadeNote(made: string, answer: unknown, cardLine: string | null): string {
-  const destination = answer && typeof answer === "object" ? (answer as { destination?: unknown }).destination : undefined;
-  const label = refundDestinationLabel(destination);
-  const withLabel = label ? `${made} ${label}.` : made;
-  return cardLine ? `${withLabel} ${cardLine}` : withLabel;
+export function refundLeftOf(trip: unknown): number | null {
+  const split = (trip as RefundTrip | null)?.moneySplit;
+  const paid = minorOf(split?.riderPaid);
+  return paid === null ? null : Math.max(0, paid - (minorOf(split?.tip) ?? 0));
+}
+
+/**
+ * The line after "Give money back", only what the server's answer says. It answers with the card row when there is one,
+ * else the row the rider chooses for (destination null), else the credit row (destination wallet: payment audit 9, Movera
+ * credit goes back as credit at once); the answer's amount is that row's part only. sent = what the admin gave back and the
+ * Movera credit used on the ride. After a card part the rest is what credit paid; where it goes is not in the answer
+ * (a server before audit 9 lets the rider choose), so only what paid it is said.
+ * cardLine: the trip page's "the card gets it back when the server sends it" line for a card trip, else null; never for a
+ * row that is not the card's.
+ */
+export function refundMadeNote(made: string, answer: unknown, cardLine: string | null, sent?: { amount: Amount; credit?: { amountMinor: number } }): string {
+  const row = (answer && typeof answer === "object" ? answer : {}) as { destination?: unknown; amount?: unknown };
+  if (row.destination === "wallet") return `${made} ${tr("Back as Movera credit.")}`;
+  const part = minorOf(row.amount);
+  const rest = sent && part !== null ? sent.amount.amountMinor - part : 0;
+  const label = refundDestinationLabel(row.destination);
+  let where = label ? `${label}.` : null;
+  if (sent && part !== null && rest > 0 && rest <= (minorOf(sent.credit) ?? 0)) {
+    const amounts = [liveMoney({ amountMinor: part, currency: sent.amount.currency }), liveMoney({ amountMinor: rest, currency: sent.amount.currency })];
+    if (label) where = tr("Back to card: {0}. The rest, {1}, was paid with Movera credit.", amounts);
+    else if (row.destination === null) where = tr("The rider chooses where {0} goes. Back as Movera credit: {1}.", amounts);
+  }
+  return [made, where, row.destination === null ? null : cardLine].filter(Boolean).join(" ");
 }

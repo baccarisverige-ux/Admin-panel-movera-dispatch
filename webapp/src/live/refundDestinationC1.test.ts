@@ -73,14 +73,15 @@ test("C1: the admin refund answer with destination card says Back to card on the
   assert.equal(refundMadeNote(made, { refundId: "r1", destination: "card" }, cardLine), `${made} Back to card. ${cardLine}`, "trip page, card trip");
   assert.equal(refundMadeNote(made, { refundId: "r1", destination: "card" }, null), `${made} Back to card.`, "refund dialog");
   assert.equal(refundMadeNote(made, { refundId: "r1", destination: null }, null), made, "the rider chooses: unchanged");
-  assert.equal(refundMadeNote(made, { refundId: "r1", destination: null }, cardLine), `${made} ${cardLine}`, "older text kept for a card trip");
+  assert.equal(refundMadeNote(made, { refundId: "r1", destination: null }, cardLine), made, "a card trip without a card part: the card gets nothing, so it is not said");
+  assert.equal(refundMadeNote(made, { refundId: "r1" }, cardLine), `${made} ${cardLine}`, "older text kept for a server without destination");
   assert.equal(refundMadeNote(made, undefined, null), made, "no body (202 / older server)");
   assert.equal(refundMadeNote(made, "odd", null), made);
   assert.equal(refundMadeNote(made, { destination: "teleport" }, null), made, "unknown value: no crash, no label");
   assert.match(TRIP_MONEY_UI, /const answer = await client\.post<unknown>\(`\$\{path\}\/refund`/);
-  assert.match(TRIP_MONEY_UI, /return refundMadeNote\(made, answer, card \? tr\("The card gets it back when the server sends it: see Card payment\."\) : null\)/);
+  assert.match(TRIP_MONEY_UI, /return refundMadeNote\(made, answer, card \? tr\("The card gets it back when the server sends it: see Card payment\."\) : null, \{ amount: /);
   assert.match(REFUND_UI, /const answer = await client\.post<Partial<Refund>>\(/);
-  assert.match(REFUND_UI, /setNotice\(refundMadeNote\(tr\("Refund made: \{0\}\.", \[liveMoney\(\{ amountMinor, currency: current\.fare\.currency \}\)\]\), answer, null\)\)/);
+  assert.match(REFUND_UI, /setNotice\(refundMadeNote\(tr\("Refund made: \{0\}\.", \[liveMoney\(\{ amountMinor, currency: current\.fare\.currency \}\)\]\), answer, null, \{ amount: /);
 });
 
 test("C1: Refunds to send by hand: a card row shows Back to card and no Mark as paid; a Swish row keeps both", async () => {
@@ -119,5 +120,40 @@ export const draw = (p) => renderToStaticMarkup(createElement("ul", null, create
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ---- payment audit 9 (server #446): the part of a refund paid with Movera credit goes back as Movera credit at once ---- */
+
+const SEK = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
+const nbsp = (text: string | null) => (text ?? "").replace(/\u00a0/g, " ");
+type CreditHelper = {
+  refundMadeNote: (made: string, answer: unknown, cardLine: string | null, sent?: { amount: { amountMinor: number; currency: string }; credit?: { amountMinor: number } }) => string;
+  refundLeftOf: (trip: unknown) => number | null;
+};
+const creditHelper = async () => (await import(HELPER.href)) as unknown as CreditHelper;
+
+test("fix 9: after a refund the note follows the server's answer: credit is never called card money", async () => {
+  const { refundMadeNote } = await creditHelper();
+  const made = "Refund made: 50,00 kr.";
+  const cardLine = "The card gets it back.";
+  const sent = { amount: SEK(5000), credit: SEK(3000) };
+  assert.equal(refundMadeNote(made, { destination: "wallet", amount: SEK(5000) }, cardLine, { amount: SEK(5000), credit: SEK(9000) }), `${made} Back as Movera credit.`, "all credit on a card ride: no card line");
+  assert.equal(nbsp(refundMadeNote(made, { destination: "card", amount: SEK(2000) }, cardLine, sent)), `${made} Back to card: 20,00 kr. The rest, 30,00 kr, was paid with Movera credit. ${cardLine}`, "true on a server before and after audit 9");
+  assert.equal(nbsp(refundMadeNote(made, { destination: null, amount: SEK(2000) }, null, sent)), `${made} The rider chooses where 20,00 kr goes. Back as Movera credit: 30,00 kr.`);
+  assert.equal(refundMadeNote(made, { destination: "card", amount: SEK(5000) }, cardLine, sent), `${made} Back to card. ${cardLine}`, "all to the card: as before");
+  assert.equal(refundMadeNote(made, { destination: "card", amount: SEK(1000) }, null, sent), `${made} Back to card.`, "a rest above the credit used is not all credit: nothing more is said");
+  assert.equal(refundMadeNote(made, { destination: "card", amount: SEK(1000) }, null, { amount: SEK(5000) }), `${made} Back to card.`, "no credit on the ride: as before");
+});
+
+test("fix 9: the box never offers more than what is left of what the rider paid", async () => {
+  const { refundLeftOf } = await creditHelper();
+  assert.equal(refundLeftOf({ moneySplit: { riderPaid: SEK(7000), refunded: SEK(3000) } }), 7000, "riderPaid is after the refunds");
+  assert.equal(refundLeftOf({ moneySplit: { riderPaid: SEK(8000), tip: SEK(1000), refunded: SEK(3000) } }), 7000, "a tip is not refunded here");
+  assert.equal(refundLeftOf({ moneySplit: { riderPaid: SEK(-100), refunded: SEK(3000) } }), 0);
+  assert.equal(refundLeftOf({}), null, "an older server: the server checks");
+  assert.equal(refundLeftOf({ moneySplit: "odd" }), null);
+  for (const ui of [TRIP_MONEY_UI, REFUND_UI]) {
+    assert.match(ui, /refundLeftOf\(/);
   }
 });
