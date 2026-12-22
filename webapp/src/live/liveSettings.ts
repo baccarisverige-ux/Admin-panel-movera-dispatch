@@ -64,6 +64,7 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
+import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
 import { readDispatchTools, sendToolCalls, toolCalls, toolRefusal, toolsOf, type DispatchTools } from "./dispatchTools.ts";
 
 /** Every zone of the admin's markets and each country's Standard. */
@@ -717,6 +718,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // Never the slice: draft and tool saves overwrite it with the edited book. Never read yet: read the server first.
     const prior = baseline.dispatch ?? (await readDispatch(book));
     const before = stateWith({ dispatch: prior });
+    // v0.18.233 (job 32): asked only when the change needs it, and before anything is written.
+    const priorBook = normalizeDispatchBook(prior);
+    if (zoneIds.some((id) => needsRideCheckServer(liveRules(priorBook, id).rideCheck, liveRules(book, id).rideCheck)) && !contractAtLeast(await http.serverContract?.(), RIDE_CHECK_SINCE)) throw new Error(tr(RIDE_CHECK_SERVER_OLD));
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same
     // for the pickup entrance chips switch (V21), read from the same rider document.

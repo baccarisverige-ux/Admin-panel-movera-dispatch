@@ -472,7 +472,7 @@ test("v0.18.9 (G7): ride check, route change and max stops are read from the dri
   assert.deepEqual([read.rideCheck.on, read.rideCheck.stopMinutes, read.rideCheck.routeKm, read.rideCheck.endFarMeters, read.rideCheck.noAnswerSeconds, read.rideCheck.repeatMinutes, read.rideCheck.noAnswerAlarm], [false, 4, 3, 800, 90, 15, true]);
   assert.deepEqual([read.stops.changeDuring, read.stops.driverCanRefuse, read.stops.answerSeconds, read.stops.beforePickup, read.stops.fixedPriceTrips, read.stops.max], [false, false, 45, false, "switch_to_normal", 2]);
   const bad = rulesOfDispatch(doc, { rideCheck: { stopMinutes: 99, endFarMeters: 1 }, routeChange: { answerSeconds: 5, fixedPriceTrips: "meter" } }, zoneDefault("Z001"));
-  assert.deepEqual([bad.rideCheck.stopMinutes, bad.rideCheck.endFarMeters, bad.stops.answerSeconds, bad.stops.fixedPriceTrips], [2, 500, 60, "block"]);
+  assert.deepEqual([bad.rideCheck.stopMinutes, bad.rideCheck.endFarMeters, bad.stops.answerSeconds, bad.stops.fixedPriceTrips], [15, 5000, 60, "block"]);
   const next = withOwned({}, { rideCheck: { on: true }, routeChange: { on: true } }, OWNED.dispatch.driver);
   assert.deepEqual([next["rideCheck"], next["routeChange"]], [{ on: true }, { on: true }]);
 });

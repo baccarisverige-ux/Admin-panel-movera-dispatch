@@ -288,8 +288,8 @@ test("v0.18.9 (G7): the driver document carries the zone's server ride check and
     assert.deepEqual(riderAppConfig(zoneId, state()).routeChange, driver.routeChange);
     assert.equal(driver.rideCheck.on, true);
     assert.equal(driver.rideCheck.offRouteKm, 2);
-    assert.equal(driver.rideCheck.stopMinutes, 2);
-    assert.equal(driver.rideCheck.endFarMeters, 500);
+    assert.equal(driver.rideCheck.stopMinutes, 15);
+    assert.equal(driver.rideCheck.endFarMeters, 5000);
     assert.equal(driver.rideCheck.noAnswerSeconds, 120);
     assert.equal(driver.rideCheck.repeatMinutes, 10);
     assert.equal(driver.rideCheck.noAnswerAlarm, false);

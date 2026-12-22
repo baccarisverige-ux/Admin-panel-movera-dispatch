@@ -9,7 +9,7 @@ import { ADMIN, API, fakeSettings, fakeTripServer, signIn } from "./live-fake";
 const SAFETY = { permissions: [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit", "incidents.read", "safety.edit"] };
 const SHOTS = process.env["RIDE_CHECK_SHOTS"] === "1";
 
-async function open(page: Page, contract: string, rideCheck: Record<string, unknown> | undefined) {
+async function open(page: Page, contract: string, rideCheck: Record<string, unknown> | undefined, language?: RegExp) {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await fakeTripServer(page, { admin: SAFETY });
   const settings = await fakeSettings(page);
@@ -20,6 +20,7 @@ async function open(page: Page, contract: string, rideCheck: Record<string, unkn
   else delete document["rideCheck"];
   settings.docs.set("driver_app_config:Z002", { ...driver, document });
   await signIn(page, "Dashboard");
+  if (language) await page.getByTestId("language-quick-switch").getByRole("button", { name: language }).click();
   await page.goto("/dispatch?zone=Z002&tab=safety");
   return { settings, card: page.getByRole("region", { name: "Ride check", exact: true }) };
 }
@@ -46,7 +47,7 @@ test("the four switches come back as saved after a reload; the crash row has no 
   await expect(card.getByLabel("Long stop", { exact: true })).toHaveValue("15");
   await expect(card.getByLabel("Ended far from the drop-off", { exact: true })).toHaveValue(/^5\s?000$/);
 
-  const crash = card.getByTestId("ride-check-crash");
+  const crash = card.locator(".dx-row", { hasText: "Possible crash" });
   await expect(crash).toContainText("Possible crash");
   await expect(crash).toContainText("Not active yet");
   await expect(crash).not.toContainText("112");
@@ -93,12 +94,11 @@ test("20 000 m is saved on a new server and is there after a reload", async ({ p
 
 for (const locale of ["sv", "fr"] as const) {
   test(`the card in ${locale}, on a phone`, async ({ page }) => {
-    await page.addInitScript((lang) => { localStorage.setItem("movera-admin-language", lang); }, locale);
-    const { card: _ } = await open(page, "0.18.233", undefined);
-    void _;
+    await open(page, "0.18.233", undefined, locale === "sv" ? /Svenska/ : /Français/);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await page.setViewportSize({ width: 390, height: 844 });
-    const crash = page.getByTestId("ride-check-crash");
-    await expect(crash).toContainText(locale === "sv" ? "Inte aktiv än" : "Pas encore active");
+    const crash = page.locator(".dx-row", { hasText: locale === "sv" ? "Möjlig krock" : "Accident possible" });
+    await expect(crash).toContainText(locale === "sv" ? "Inte aktiv än" : "Pas encore actif");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (SHOTS) await page.locator(".dx-card", { has: crash }).screenshot({ path: `e2e/ride-check/screenshots/phone-${locale}.png` });
   });

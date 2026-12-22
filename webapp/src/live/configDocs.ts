@@ -594,6 +594,8 @@ export type ConfigHttp = {
   post: <T>(path: string, body: unknown) => Promise<T>;
   /** DELETE with a fresh Idempotency-Key (v0.18.6 dispatch tools); optional so older test fakes still fit. */
   del?: (path: string) => Promise<unknown>;
+  /** The contract version the server runs (GET /healthz), null when not known; optional for older test fakes (= not known). */
+  serverContract?: () => Promise<string | null>;
 };
 
 /** A 409 from the server: someone changed the settings since this page read them. */

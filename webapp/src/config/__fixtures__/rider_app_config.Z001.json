@@ -675,19 +675,18 @@
   ],
   "rideCheck": {
     "on": true,
-    "endFarMeters": 500,
+    "endFarMeters": 5000,
     "noAnswerSeconds": 120,
     "repeatMinutes": 10,
     "noAnswerAlarm": false,
     "scanEverySeconds": 30,
-    "stopMinutes": 2,
+    "stopMinutes": 15,
     "offRouteKm": 2,
-    "farOn": true,
-    "stopOn": true,
-    "routeOn": true,
-    "longerOn": true,
-    "longerPct": 50,
-    "crashOn": true
+    "farCheckOn": true,
+    "stopCheckOn": true,
+    "routeCheckOn": true,
+    "longerCheckOn": false,
+    "longerPct": 50
   },
   "routeChange": {
     "on": true,

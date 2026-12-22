@@ -187,14 +187,18 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     const n = (key: string, limit: { min: number; max: number }, fallback: number) => (typeof check[key] === "number" && (check[key] as number) >= limit.min && (check[key] as number) <= limit.max ? (check[key] as number) : fallback);
     const b = (key: string, fallback: boolean) => (typeof check[key] === "boolean" ? (check[key] as boolean) : fallback);
     const rc = zone.rideCheck;
+    // v0.18.233 (job 32): a missing or broken switch, stop time or distance is the contract default, as the server reads
+    // it: never the value this browser had, and never the old switch names.
+    const d = rideCheckDefault();
     zone.rideCheck = {
       ...rc,
       on: b("on", rc.on), noAnswerAlarm: b("noAnswerAlarm", rc.noAnswerAlarm),
-      stopMinutes: n("stopMinutes", RIDE_CHECK_LIMITS.stopMinutes, rc.stopMinutes), routeKm: n("offRouteKm", RIDE_CHECK_LIMITS.routeKm, rc.routeKm),
-      endFarMeters: n("endFarMeters", RIDE_CHECK_LIMITS.endFarMeters, rc.endFarMeters), noAnswerSeconds: n("noAnswerSeconds", RIDE_CHECK_LIMITS.noAnswerSeconds, rc.noAnswerSeconds),
+      stopMinutes: n("stopMinutes", RIDE_CHECK_LIMITS.stopMinutes, d.stopMinutes), routeKm: n("offRouteKm", RIDE_CHECK_LIMITS.routeKm, rc.routeKm),
+      endFarMeters: n("endFarMeters", RIDE_CHECK_LIMITS.endFarMeters, d.endFarMeters), noAnswerSeconds: n("noAnswerSeconds", RIDE_CHECK_LIMITS.noAnswerSeconds, rc.noAnswerSeconds),
       repeatMinutes: n("repeatMinutes", RIDE_CHECK_LIMITS.repeatMinutes, rc.repeatMinutes),
+      farCheckOn: b("farCheckOn", d.farCheckOn), stopCheckOn: b("stopCheckOn", d.stopCheckOn), routeCheckOn: b("routeCheckOn", d.routeCheckOn), longerCheckOn: b("longerCheckOn", d.longerCheckOn),
       // v0.18.100 (BQ-V37): missing or outside 10-60 (owner 2026-11-15: at most 60 s) reads as the contract default 30, as the server reads it.
-      scanEverySeconds: n("scanEverySeconds", RIDE_CHECK_LIMITS.scanEverySeconds, rideCheckDefault().scanEverySeconds),
+      scanEverySeconds: n("scanEverySeconds", RIDE_CHECK_LIMITS.scanEverySeconds, d.scanEverySeconds),
     };
   }
   const change = driver?.["routeChange"] as Record<string, unknown> | undefined;

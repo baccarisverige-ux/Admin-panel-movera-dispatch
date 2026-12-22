@@ -10941,4 +10941,9 @@
 ["By the system (rider erased)","By the system (rider erased)"],
 ["This debt is already closed (paid, waived or written off).","This debt is already closed (paid, waived or written off)."],
 ["Work e-mail","Work e-mail"],
-["Default payment","Default payment"]]
+["Default payment","Default payment"],
+["Not active yet","Not active yet"],
+["This check is not running yet. Do not count on it.","This check is not running yet. Do not count on it."],
+["The trip takes much longer than the time shown at booking. A traffic jam can start it too.","The trip takes much longer than the time shown at booking. A traffic jam can start it too."],
+["longer than expected","longer than expected"],
+["Ride check: the server must be updated before you can save more than 5 000 m or change these switches. Nothing was saved.","Ride check: the server must be updated before you can save more than 5 000 m or change these switches. Nothing was saved."]]

@@ -373,7 +373,10 @@ export type Factor = { id: FactorId; on: boolean; weight: number };
 /**
  * Ride check: when the driver and rider apps show "Is everything OK?". Each trigger can be off.
  * Off the route has two parts: km away from the route, or the trip that much longer than expected.
- * The far-from-drop-off km and the long-stop minutes are shared by every zone (safety/rideCheckSettings).
+ * Every number and switch is the zone's own (DriverAppConfig.rideCheck).
+ * v0.18.233 (job 32): the four row switches have new names. The old ones (farOn, stopOn, routeOn, longerOn, crashOn)
+ * were saved but read by nobody, so what a zone holds under them says nothing and is not read. There is no crash
+ * switch here: that check is not active yet (its stored crashCheckOn, if any, stays as the server has it).
  */
 export type RideCheckRules = {
   /**
@@ -392,20 +395,20 @@ export type RideCheckRules = {
    * a trip's GPS for a ride check at most once every this many seconds (DriverAppConfig.rideCheck.scanEverySeconds).
    */
   scanEverySeconds: number;
-  farOn: boolean;
-  stopOn: boolean;
-  routeOn: boolean;
+  farCheckOn: boolean;
+  stopCheckOn: boolean;
+  routeCheckOn: boolean;
   routeKm: number;
-  longerOn: boolean;
+  longerCheckOn: boolean;
+  /** Kept as saved, not shown: the contract has no such number (the apps use their own). */
   longerPct: number;
-  crashOn: boolean;
 };
 
 /** Lowest and highest value for each Ride check number, used by the fields and the checks. */
 export const RIDE_CHECK_LIMITS = {
   routeKm: { min: 0.5, max: 20 },
   stopMinutes: { min: 1, max: 30 },
-  endFarMeters: { min: 100, max: 5000 },
+  endFarMeters: { min: 100, max: 20000 },
   noAnswerSeconds: { min: 30, max: 600 },
   repeatMinutes: { min: 1, max: 120 },
   scanEverySeconds: { min: 10, max: 60 },
@@ -413,7 +416,7 @@ export const RIDE_CHECK_LIMITS = {
 } as const;
 
 export function rideCheckDefault(): RideCheckRules {
-  return { on: true, stopMinutes: 2, endFarMeters: 500, noAnswerSeconds: 120, repeatMinutes: 10, noAnswerAlarm: false, scanEverySeconds: 30, farOn: true, stopOn: true, routeOn: true, routeKm: 2, longerOn: true, longerPct: 50, crashOn: true };
+  return { on: true, stopMinutes: 15, endFarMeters: 5000, noAnswerSeconds: 120, repeatMinutes: 10, noAnswerAlarm: false, scanEverySeconds: 30, farCheckOn: true, stopCheckOn: true, routeCheckOn: true, routeKm: 2, longerCheckOn: false, longerPct: 50 };
 }
 
 export type ZoneDispatch = {

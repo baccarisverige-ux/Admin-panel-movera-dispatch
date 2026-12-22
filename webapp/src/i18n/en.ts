@@ -132,6 +132,7 @@ import { enC97DocumentNumbers } from "./en/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { enC96Invoices } from "./en/c96-invoices.ts";
 import { enC98MoveraFee } from "./en/c98-movera-fee.ts";
+import { enC100RideCheck } from "./en/c100-ride-check.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -270,6 +271,7 @@ export const en = {
   ...enC94CardDebts,
   ...enC92WorkEmail,
   ...enC92PaymentDefaults,
+  ...enC100RideCheck,
 } as const;
 
 export type MessageKey = keyof typeof en;

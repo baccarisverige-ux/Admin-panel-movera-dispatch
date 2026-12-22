@@ -16,7 +16,7 @@ export type RideCheckSettings = {
 
 export type RideCheckThresholds = Pick<RideCheckSettings, "longStopMinutes">;
 
-export const RIDE_CHECK_SETTINGS_DEFAULT: Readonly<RideCheckThresholds> = { longStopMinutes: 2 };
+export const RIDE_CHECK_SETTINGS_DEFAULT: Readonly<RideCheckThresholds> = { longStopMinutes: 15 };
 
 export function emptyRideCheckSettings(): RideCheckSettings {
   return { draftRev: 1, ...RIDE_CHECK_SETTINGS_DEFAULT };
@@ -84,11 +84,11 @@ export type TripEvent =
  * Whether a trip event starts Ride check, and why. `on` is the zone's switches and endFarMeters (Dispatch → Safety).
  * The value is what the check stores: metres from the drop-off, or minutes stopped.
  */
-export function rideCheckFor(event: TripEvent, settings: RideCheckThresholds, on: { farOn: boolean; stopOn: boolean; endFarMeters: number } = { farOn: true, stopOn: true, endFarMeters: 500 }): { trigger: "far" | "stop"; value: number } | null {
+export function rideCheckFor(event: TripEvent, settings: RideCheckThresholds, on: { farCheckOn: boolean; stopCheckOn: boolean; endFarMeters: number } = { farCheckOn: true, stopCheckOn: true, endFarMeters: 5000 }): { trigger: "far" | "stop"; value: number } | null {
   if (event.kind === "finish") {
     const km = distanceKm(event.at, event.dropoff);
-    return on.farOn && finishedFarFromDropoff(km, on.endFarMeters) ? { trigger: "far", value: Math.round(km * 1000) } : null;
+    return on.farCheckOn && finishedFarFromDropoff(km, on.endFarMeters) ? { trigger: "far", value: Math.round(km * 1000) } : null;
   }
   if (event.plannedStop || event.inTraffic) return null;
-  return on.stopOn && unexpectedLongStop(event.minutes, settings) ? { trigger: "stop", value: Math.round(event.minutes) } : null;
+  return on.stopCheckOn && unexpectedLongStop(event.minutes, settings) ? { trigger: "stop", value: Math.round(event.minutes) } : null;
 }
