@@ -297,6 +297,10 @@ for (const [language, owner, fleet, country] of [
       if (language === "en") await expect(line).not.toContainText("not signed up yet");
     }
     await expect(section.getByTestId("cannot-accept")).toHaveCount(3);
+    // The sentence wraps: the button beside it stays in view.
+    const cancel = await section.locator('tr[data-invitation-id="W1"] [data-command="admin.server.invitationCancel"]').boundingBox();
+    const box = await section.boundingBox();
+    expect(cancel!.x + cancel!.width).toBeLessThanOrEqual(box!.x + box!.width);
     if (language === "en") await expect(section.locator('tr[data-invitation-id="W4"]')).toContainText("not signed up yet");
   });
 }
