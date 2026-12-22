@@ -281,6 +281,8 @@ const PRICE_MAX_SEK: Record<Exclude<PriceField, "freeWaitMin" | "appFeePct">, nu
   extraStopFee: 500, childSeatFee: 500, minimum: 2_000, maximum: 50_000,
 };
 const FEE_MAX_SEK = { airportPickup: 1_000, airportDropoff: 1_000, reservationFee: 1_000, cleaningFee: 2_000 } as const;
+/** Owner 2026-12-16 Q12: France's own maximum, not the converted Swedish one. The server refuses more, too. */
+const CLEANING_FEE_MAX_FR = 150;
 const ROUTE_MAX_SEK = 20_000;
 const TIP_MAX_SEK = 1_000;
 
@@ -308,6 +310,7 @@ export function priceMax(field: PriceField, id: MarketId): number {
 }
 
 export function feeMax(key: keyof typeof FEE_MAX_SEK, id: MarketId): number {
+  if (key === "cleaningFee" && id === "FR") return CLEANING_FEE_MAX_FR;
   return fromSek(FEE_MAX_SEK[key], id);
 }
 
@@ -506,8 +509,16 @@ export type Problem = { path: string; message: string };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** Everything that would stop a zone from being published, with where it is. */
-export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDef[]): Problem[] {
+/** Job 23: the zone's published cleaning fee is above the maximum (saved before it existed); it may stay as it is. */
+export function keepsHighCleaningFee(book: ZoneBook, published: ZoneBook | undefined): boolean {
+  return published !== undefined && book.fees.cleaningFee === published.fees.cleaningFee && book.fees.cleaningFee > feeMax("cleaningFee", currencyOf(book.zoneId));
+}
+
+/**
+ * Everything that would stop a zone from being published, with where it is. `published` is the zone's loaded book: its
+ * own cleaning fee above the maximum is no problem while it is not changed (the server's rule, too).
+ */
+export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDef[], published?: ZoneBook): Problem[] {
   const problems: Problem[] = [];
   const add = (path: string, message: string) => problems.push({ path, message });
   const currency = currencyOf(book.zoneId);
@@ -541,6 +552,7 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
   for (const [key, value] of Object.entries(book.fees)) {
     if (key === "minTripMeters") continue;
     if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) add(`fees.${key}`, "Fees must be 0 or more.");
+    else if (key === "cleaningFee" && keepsHighCleaningFee(book, published)) continue;
     else if (key in FEE_MAX_SEK && typeof value === "number" && value > feeMax(key as keyof typeof FEE_MAX_SEK, currency)) add(`fees.${key}`, `Fees can be at most ${short(feeMax(key as keyof typeof FEE_MAX_SEK, currency))} ${currencySymbol(currency)}.`);
   }
   if (!book.fees.tips.length || book.fees.tips.some((tip) => !Number.isFinite(tip) || tip <= 0)) add("fees.tips", "Tip presets need at least one amount above 0.");
@@ -701,7 +713,7 @@ export function publishZones(store: PricingStore, drafts: Record<string, ZoneBoo
   const changed = Object.values(drafts).filter((draft) => JSON.stringify(draft) !== JSON.stringify(zoneBook(store, draft.zoneId)));
   if (!changed.length) return { store, error: "Nothing to publish.", changes: [] };
   for (const draft of changed) {
-    const problems = validateZoneBook(draft, store.categories);
+    const problems = validateZoneBook(draft, store.categories, zoneBook(store, draft.zoneId));
     if (problems.length) return { store, error: `${zoneName(draft.zoneId)}: ${problems[0].message}`, changes: [] };
   }
   const rev = store.draftRev + 1;

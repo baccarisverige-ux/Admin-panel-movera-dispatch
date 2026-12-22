@@ -160,9 +160,9 @@ export function PricingPage() {
   const categories = activeCategories(store);
   const published = zoneBook(store, zoneId);
   const book = drafts[zoneId] ?? published;
-  const problems = validateZoneBook(book, store.categories);
+  const problems = validateZoneBook(book, store.categories, published);
   const dirty = Object.values(drafts).filter((draft) => JSON.stringify(draft) !== JSON.stringify(zoneBook(store, draft.zoneId)));
-  const dirtyProblems = dirty.flatMap((draft) => validateZoneBook(draft, store.categories).map((problem) => ({ ...problem, zoneId: draft.zoneId })));
+  const dirtyProblems = dirty.flatMap((draft) => validateZoneBook(draft, store.categories, zoneBook(store, draft.zoneId)).map((problem) => ({ ...problem, zoneId: draft.zoneId })));
   // A price moving more than 50 % from its published value asks "Are you sure?" in the publish dialog (A-O3).
   const largeChanges = dirty.flatMap((draft) => largePriceChanges(zoneBook(store, draft.zoneId), draft, store.categories, zoneById(draft.zoneId)?.name ?? draft.zoneId));
   // Typed values that are not numbers or are over a field's maximum stay in their box until fixed (UI-05, UI-10).

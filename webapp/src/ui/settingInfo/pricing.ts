@@ -182,12 +182,12 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
     "0: booking ahead costs the same as a live ride; 1 000 kr is added to every reservation.",
   ),
   "pricing.fee.cleaningFee": t(
-    "The cleaning or damage fee an admin can add after a ride, with a reason.",
-    ZONE,
-    `${MONEY} 0 to 2 000 kr.`,
+    "The cleaning or damage fee of this zone. It is only saved for now: Movera cannot charge it to a rider yet.",
+    "Pricing: the zone picked at the top, or the country Standard (used by every zone without its own prices). Riders and drivers do not see it.",
+    `${MONEY} 0 to 2 000 kr in Sweden, 0 to 150 € in France.`,
     "300 kr.",
-    "A rider spills a drink: an admin adds 300 kr with the reason.",
-    "0: an admin cannot charge a cleaning fee (nothing is added); 2 000 kr is the highest fee an admin can add.",
+    "A rider spills a drink: the saved 300 kr is not added to the ride and nobody is charged.",
+    "0 or 2 000 kr: no ride costs more or less today. A new fee over the maximum cannot be saved.",
   ),
   "pricing.fee.rounding": t(
     "The final price is rounded to this step.",

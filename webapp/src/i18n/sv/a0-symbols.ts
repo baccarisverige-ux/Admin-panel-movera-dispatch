@@ -307,6 +307,7 @@ export const svA0Symbols: Record<keyof typeof enA0Symbols, string> = {
   "{0} info": "{0} info",
   "{0} Intervention audit": "{0} Granskning av ingrepp",
   "{0} is down": "{0} ligger nere",
+  "Above the maximum of {0}. The saved fee can stay; a new fee can be at most {0}.": "Över maxbeloppet {0}. Den sparade avgiften kan vara kvar; en ny avgift får vara högst {0}.",
   "{0} is not an airport zone, so this only applies to rides to or from an airport.": "{0} är ingen flygplatszon, så detta gäller bara resor till eller från en flygplats.",
   "{0} is offline": "{0} är offline",
   "{0} is on a trip.": "{0} är på en resa.",
