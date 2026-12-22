@@ -25,6 +25,7 @@ import { RefundToSendItem, type RefundToSend } from "./RefundToSendItem";
 import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
 import { bankHoldWarning } from "./bankHold";
+import { leftFleetOf } from "./payoutHoldReason";
 import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
 
@@ -145,7 +146,9 @@ export function LivePayouts() {
     }
   }
   const refusedIds = refusedPayoutIds(cardMoney.data?.alerts);
-  const needsReason = needsReasonFor(selected, reasonAsked, refusedIds);
+  // Fleet stop (server #444): a paused driver who left a fleet with money earned there: the admin can pay the fleet instead.
+  const fleet = leftFleetOf(drivers.data?.items.find((driver) => driver.driverId === selected?.driverId)?.payoutHold?.reason);
+  const needsReason = needsReasonFor(selected, reasonAsked, refusedIds, fleet !== null);
   const reasonIssue = needsReason ? paidReasonIssue(paidReason) : null;
   async function markPaid(payoutId: string, confirmBankHold = false) {
     if (busy) return;
@@ -259,15 +262,16 @@ export function LivePayouts() {
           <p className="op-help">{selected.status === "paid" ? tr("Paid {0}.", [selected.paidAt ? day(selected.paidAt) : ""]) : tr("Not paid yet.")} {selected.note ?? ""}</p>
           <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
           {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
-              required reason (5-500 characters, how it was paid); every other payout's Mark as paid sends {} as before. */}
+              required reason (5-500 characters, how it was paid), and so is fleet money the admin paid the fleet; every other payout's Mark as paid sends {} as before. */}
           {needsReason ? (
             <label className="po-paid-reason" data-testid="payout-paid-reason">{tr(PAID_REASON_LABEL)}
               <textarea aria-label={tr(PAID_REASON_LABEL)} required minLength={5} maxLength={PAID_REASON_MAX} rows={2} value={paidReason} onChange={(event) => setPaidReason(event.target.value)} />
+              {fleet ? <small className="op-help" data-testid="payout-paid-reason-fleet">{tr("This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.", [fleet])}</small> : null}
               <small className="op-help" data-testid="payout-paid-reason-help">{tr(PAID_REASON_HELP)}</small>
               {reasonIssue ? <small className="op-help">{reasonIssue}</small> : null}
             </label>
           ) : null}
-          {paidError ? <p className="state-line live-error" role="alert" data-testid="payout-paid-error">{markPaidErrorText(paidError)}</p> : null}
+          {paidError ? <p className="state-line live-error" role="alert" data-testid="payout-paid-error">{markPaidErrorText(paidError, fleet !== null)}</p> : null}
           {bankAsk ? (
             <div className="fd-banner red" role="alert" data-testid="payout-bank-hold-ask">
               <p>{bankAsk.text}</p>
