@@ -59,6 +59,7 @@ const NOT_A_CONFIRM = [
   "i18n/ProfileMenu.tsx", "pages/DesignPage.tsx", "pages/ReportsPage.tsx", "pages/RidersPage.tsx", "pages/TripsPage.tsx", "pricing/CategoryManager.tsx", "pricing/SurgeQuickPopup.tsx",
   "pricing/TestRide.tsx", "riders/PromoShare.tsx", "riders/RiderPicker.tsx", "ui/Modal.tsx",
   "ui/ColourPicker.tsx", // job 1: picks a colour on the page; the row's Save sends it
+  "support/chatDock/ChatDock.tsx", // job 19: the small support chat window; Send and Leave ask nothing, as on the Support page
 ];
 /**
  * FOLLOW-UP (reported in Rules audits/impact/country-undo.md, Round 2): steps that ask before they act but have no
@@ -86,7 +87,7 @@ const PINNED: Record<string, number> = {
   "alerts/AlertBell.tsx": 1, "dashboard/DriverPanel.tsx": 1, "dashboard/DriversMap.tsx": 1, "dashboard/TripCard.tsx": 1, "dispatch/AssignPanel.tsx": 1, "drivers/BonusQuickPopup.tsx": 2,
   "i18n/ProfileMenu.tsx": 1, "pages/DesignPage.tsx": 1, "pages/ReportsPage.tsx": 2, "pages/RidersPage.tsx": 4, "pages/TripsPage.tsx": 1, "pricing/CategoryManager.tsx": 2,
   "pricing/SurgeQuickPopup.tsx": 1, "pricing/TestRide.tsx": 1, "ui/ColourPicker.tsx": 1, "riders/PromoShare.tsx": 2, "riders/RiderPicker.tsx": 2, "ui/Modal.tsx": 1,
-  "dispatch/CancelFeeTable.tsx": 1, "dispatch/RulesView.tsx": 2, "pricing/CopyZones.tsx": 3, "pages/ConfigPage.tsx": 2, "pages/PricingPage.tsx": 2,
+  "support/chatDock/ChatDock.tsx": 1, "dispatch/CancelFeeTable.tsx": 1, "dispatch/RulesView.tsx": 2, "pricing/CopyZones.tsx": 3, "pages/ConfigPage.tsx": 2, "pages/PricingPage.tsx": 2,
 };
 
 test("SF-R2-4: a confirm step built on any element (a Confirm button, \"Yes, I'm sure\", \"Type … to confirm\") has the info", () => {
