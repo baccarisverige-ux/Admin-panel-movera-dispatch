@@ -17,4 +17,6 @@ export const svC103SmallRows = {
   "Stopped at {0}: {1} These zones already have the settings: {2}.": "Stoppade vid {0}: {1} De här zonerna har redan inställningarna: {2}.",
   "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.": "Lång resa: innan På i Frankrike, välj kategorierna som aldrig får frågan, eller välj inga. Inget sparades.",
   "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Lång resa: en av kategorierna som aldrig får frågan finns inte. Inget sparades.",
+  "Publish or discard the driver settings draft of {0} first.": "Publicera eller ta bort utkastet till förarinställningarna för {0} först.",
+  "The drivers' settings of every zone become the zone's own": "Förarinställningarna i varje zon blir zonens egna",
 } as const;

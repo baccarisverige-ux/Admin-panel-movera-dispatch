@@ -2,7 +2,7 @@ import contractJson from "../../../contracts/contract.json" with { type: "json" 
 import { tr, trx } from "../i18n/core.ts";
 import { longRideRefusalText } from "../dispatch/longRide.ts";
 import { marketOfZone, zoneById } from "../markets/markets.ts";
-import { countryOfStandard, liveDocumentOf, OWNED, RIDER_ALWAYS, savePublish, savePublishLive, standardKey, withOwned, writePaths, zoneFacts, type ConfigDocName, type ConfigHttp, type Doc, type Draft, type HistoryEntry } from "./configDocs.ts";
+import { countryOfStandard, liveDocumentOf, OWNED, RIDER_ALWAYS, savePublish, savePublishLive, standardKey, unpublishedKeys, withOwned, writePaths, zoneFacts, type ConfigDocName, type ConfigHttp, type Doc, type Draft, type HistoryEntry } from "./configDocs.ts";
 
 /**
  * G3-D8 (owner: "Keep each zone own setting and add copy all zone botton") and ledger L-COPY-ALL-ZONES (2026-12-22: ALL
@@ -29,7 +29,11 @@ export const COPIED_LIST = [
   "Not copied, each zone keeps its own: Neighbour zones, Card & Apple Pay and its debt tries, Long ride and prices",
   "A Dispatch draft that is not published is not copied",
   "A zone that uses the Standard gets settings of its own when you copy from another zone",
+  "The drivers' settings of every zone become the zone's own",
 ] as const;
+
+/** The source's driver settings hold changes that no driver has: nothing is copied. */
+export const DRIVER_DRAFT_FIRST = "Publish or discard the driver settings draft of {0} first.";
 
 const KEPT = (contractJson as unknown as { configDocs: { keptKeys: Record<string, unknown> } }).configDocs.keptKeys;
 const hasPath = (doc: Doc | null | undefined, path: string): boolean => {
@@ -104,7 +108,7 @@ async function servedOf(deps: CopyDeps, doc: ConfigDocName, id: string): Promise
   return live || first ? { draft, live: (live ?? first)! } : null;
 }
 
-type Target = { id: string; rider: Served; dispatch: Served; driver: Draft | null };
+type Target = { id: string; rider: Served; dispatch: Served; driver: Served };
 const nameOf = (id: string) => zoneById(id)?.name ?? id;
 
 /** Reads everything first; a zone that cannot be read in full gets nothing and is named. */
@@ -113,12 +117,12 @@ async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: T
   const skipped: string[] = [];
   for (const id of deps.targets(sourceId).filter((zone) => !deps.isUnknown(zone))) {
     try {
-      const driver = await deps.draft("driver_app_config", id, true);
+      const driver = await servedOf(deps, "driver_app_config", id);
       if (deps.isUnknown(id)) continue; // a zone the server does not have is not written
       // Fable 2 follow-up E2: riders that cannot be read are never given the Standard's card value in their place.
       const rider = await servedOf(deps, "rider_app_config", id);
       const dispatch = await servedOf(deps, "dispatch", id);
-      if (rider && dispatch) zones.push({ id, rider, dispatch, driver });
+      if (driver && rider && dispatch) zones.push({ id, rider, dispatch, driver });
       else skipped.push(nameOf(id));
     } catch {
       skipped.push(nameOf(id));
@@ -130,16 +134,16 @@ async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: T
 export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<string> {
   const { http } = deps;
   if (!(countryOfStandard(sourceId) ?? marketOfZone(sourceId))) throw new Error("Choose a zone first.");
-  const driver = await deps.draft("driver_app_config", sourceId, true);
-  if (!driver) throw new Error("Nothing to copy.");
   const unread = (error?: unknown) => new Error(tr("Nothing was copied: the live settings of {0} could not be read. Try again.", [nameOf(sourceId)]), { cause: error });
-  const [rider, rules] = await Promise.all([servedOf(deps, "rider_app_config", sourceId), servedOf(deps, "dispatch", sourceId)]).catch((error: unknown) => {
+  const [driver, rider, rules] = await Promise.all((["driver_app_config", "rider_app_config", "dispatch"] as const).map((doc) => servedOf(deps, doc, sourceId))).catch((error: unknown) => {
     throw unread(error);
   });
-  if (!rider || !rules) throw unread();
-  await deps.requireServerFor(driver.document, sourceId);
+  if (!driver || !rider || !rules) throw unread();
+  // Only what is live is copied: a waiting driver settings draft is decided first (Fable 1, 2026-12-22).
+  if (driver.draft && !driver.draft.usesStandard && unpublishedKeys(driver.draft.document, driver.live).length) throw new Error(tr(DRIVER_DRAFT_FIRST, [nameOf(sourceId)]));
+  await deps.requireServerFor(driver.live, sourceId);
   // G2: the riders' features.pin mirrors the zone's pickupPin.required, which is copied to the drivers.
-  const pin = (driver.document["pickupPin"] as Doc | undefined)?.["required"];
+  const pin = (driver.live["pickupPin"] as Doc | undefined)?.["required"];
   const { zones, skipped } = await readTargets(deps, sourceId);
   // From the Standard: a zone that uses it has these already and stays on it (owner 2026-11-16 "Stay on Standard").
   const follows = (target: Served) => Boolean(countryOfStandard(sourceId)) && target.draft?.usesStandard === true;
@@ -150,8 +154,8 @@ export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<
       const riderCopy = withOwned(zone.rider.live, rider.live, RIDER_KEYS);
       const riderDoc = { ...(typeof pin === "boolean" ? writePaths(riderCopy, { features: { pin } }, RIDER_ALWAYS) : riderCopy), zoneId: id };
       if (!follows(zone.rider)) await put("rider_app_config", id, zone.rider.draft, riderDoc, []);
-      const driverDoc = withRiderCard(zone.driver ? withOwned(zone.driver.document, driver.document, DRIVER_KEYS) : { ...withoutKeys(driver.document, ZONE_OWN.driver), zoneId: id }, zone.rider.live["cardPayments"]);
-      await put("driver_app_config", id, zone.driver, driverDoc, keysToRemove("driver_app_config", zone.driver?.document, driverDoc, DRIVER_KEYS.filter((key) => key !== "appUpdate")));
+      const driverDoc = withRiderCard({ ...withOwned(zone.driver.live, driver.live, DRIVER_KEYS), zoneId: id }, zone.rider.live["cardPayments"]);
+      await put("driver_app_config", id, zone.driver.draft, driverDoc, keysToRemove("driver_app_config", zone.driver.draft?.document, driverDoc, DRIVER_KEYS.filter((key) => key !== "appUpdate")));
       // Last: publishing the Dispatch rules also writes the zone's raise limit into its riders' document (server).
       const rulesDoc = dispatchFor(id, rules.live, zone.dispatch);
       if (!follows(zone.dispatch)) await put("dispatch", id, zone.dispatch.draft, rulesDoc, keysToRemove("dispatch", zone.dispatch.draft?.document, rulesDoc));
@@ -176,10 +180,6 @@ export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<
 function refusalText(error: unknown): string {
   const known = longRideRefusalText(error);
   return known ? tr(known) : error instanceof Error ? trx(error.message) : "";
-}
-
-function withoutKeys(document: Doc, keys: readonly string[]): Doc {
-  return Object.fromEntries(Object.entries(document).filter(([key]) => !keys.includes(key)));
 }
 
 /** The scope's newest PUBLISHED document (History, limit 1; a zone or a country's Standard); null = none. Throws when unreadable. */

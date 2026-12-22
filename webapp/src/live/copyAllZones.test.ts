@@ -117,6 +117,22 @@ test("L-COPY-ALL-ZONES: only what is live is copied, never a draft of the Dispat
   assert.equal((z2["features"] as Doc)["live"], true, "a waiting draft of the other zone does not go live with the copy");
 });
 
+test("L-COPY-ALL-ZONES: a driver settings draft of the source is never copied: the admin is told to publish or discard it, nothing is written", async () => {
+  for (const source of ["Z001", "standard-SE"]) {
+    const live = driver(source === "Z001" ? source : "", { offers: { live: true } });
+    const server = fakeServer(rows({ [`driver_app_config:${source}`]: own({ ...live, offers: { draft: true } }, { live }) }));
+    await assert.rejects(copy(server, source), /^Error: Publish or discard the driver settings draft of .+ first\.$/, source);
+    assert.deepEqual(server.calls.filter((call) => call.method !== "GET"), [], `${source}: nothing is written`);
+  }
+});
+
+test("L-COPY-ALL-ZONES: a waiting driver draft of another zone does not go live with the copy", async () => {
+  const live = driver("Z002", { longRide: { mode: "off" } });
+  const server = fakeServer(rows({ "driver_app_config:Z002": own({ ...live, longRide: { mode: "on" } }, { live }) }));
+  await copy(server);
+  assert.deepEqual(putFor(server.calls, "driver_app_config", "Z002").document["longRide"], { mode: "off" });
+});
+
 test("L-COPY-ALL-ZONES: a value the source does not have is taken away in the other zone, not kept by the server", async () => {
   const source = dispatch("Z001");
   delete source["searchStopAfterMin"];
@@ -154,5 +170,5 @@ test("L-COPY-ALL-ZONES: the question lists what is copied and what stays each zo
   const bar = readFileSync(new URL("./StandardBar.tsx", import.meta.url), "utf8");
   assert.match(bar, /details=\{COPIED_LIST\.map\(\(line\) => tr\(line\)\)\}/);
   const list = readFileSync(new URL("./copyAllZones.ts", import.meta.url), "utf8");
-  for (const word of ["Search limit", "Coming back to a driver", "Radar", "Exclusive", "Reservations", "Neighbour zones", "Card & Apple Pay", "Long ride"]) assert.ok(list.includes(word), word);
+  for (const word of ["Search limit", "Coming back to a driver", "Radar", "Exclusive", "Reservations", "Neighbour zones", "Card & Apple Pay", "Long ride", "The drivers' settings of every zone become the zone's own"]) assert.ok(list.includes(word), word);
 });
