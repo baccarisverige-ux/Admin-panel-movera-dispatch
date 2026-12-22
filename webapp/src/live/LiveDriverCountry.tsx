@@ -5,6 +5,7 @@ import contract from "../../../contracts/contract.json" with { type: "json" };
 import { CommandButton } from "../ui/CommandButton";
 import { tr, trx } from "../i18n/core";
 import { useLiveSession } from "./LiveSessionContext";
+import { errorText } from "./format";
 
 /**
  * Contract v0.18.162 (contract.json#driverCountryFirst; owner 2026-11-25 "Yes": "If he chooses France, his information
@@ -67,7 +68,7 @@ export function LiveDriverCountry({ driverId, country }: { driverId: string; cou
             details={[tr("The driver is set offline. His cars that break the new country's car rules go back to review.")]}
             disabled={!pick || !allowed}
             onDone={() => { setNotice(tr("Country saved.")); setEditing(false); setPick(""); }}
-            onError={(error) => setNotice(error instanceof Error ? error.message : "")}
+            onError={(error) => setNotice(errorText(error))}
           >
             {tr("Save country")}
           </CommandButton>{" "}

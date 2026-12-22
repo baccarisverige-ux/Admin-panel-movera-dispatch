@@ -24,6 +24,9 @@ export function joinInboxPages(pages: readonly Page<SupportTicket>[]): SupportTi
   return out;
 }
 
+/** Whose ticket it is: staff open tickets for riders too (openedBy admin). */
+export const isRiderTicket = (item: SupportTicket): boolean => (item.openedBy === "admin" ? Boolean(item.riderId) : item.openedBy === "rider");
+
 /** "Waiting since <time>" while the person waits for an answer (SupportTicket.waitingSince); else null. */
 export function waitingSinceText(ticket: SupportTicket, when: (iso: string) => string): string | null {
   return ticket.waitingSince ? tr("Waiting since {0}", [when(ticket.waitingSince)]) : null;

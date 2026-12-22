@@ -25,14 +25,14 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
         {!onStandard ? <small className="dx-note">{tr("Set for the whole country: choose the country Standard at the top to change it.")}</small> : null}
       </div>
       <label className="mini-switch big">
-        <input type="checkbox" aria-label={tr("Face ID sign-in")} data-testid="biometric-sign-in-on" checked={value.enabled} disabled={!editable} onChange={(event) => onChange({ ...value, enabled: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.enabled" label={tr("Face ID sign-in")} />
+        <input type="checkbox" aria-label={tr("Face ID sign-in")} data-testid="biometric-sign-in-on" checked={value.enabled} disabled={!editable} onChange={(event) => onChange({ ...value, enabled: event.target.checked })} />
         <span aria-hidden="true"><i /></span>
-        {value.enabled ? tr("On") : tr("Off")}
+        {value.enabled ? tr("On") : tr("Off")}<SettingInfo id="tips.biometricSignIn.enabled" label={tr("Face ID sign-in")} />
       </label>
       <label className="mini-switch">
-        <input type="checkbox" aria-label={tr("Ask for SMS again after some days")} data-testid="biometric-sign-in-limit" checked={limited} disabled={!editable} onChange={(event) => onChange({ ...value, maxAgeDays: event.target.checked ? 30 : null })} /><SettingInfo id="tips.biometricSignIn.maxAgeDays" label={tr("Ask for SMS again after some days")} />
+        <input type="checkbox" aria-label={tr("Ask for SMS again after some days")} data-testid="biometric-sign-in-limit" checked={limited} disabled={!editable} onChange={(event) => onChange({ ...value, maxAgeDays: event.target.checked ? 30 : null })} />
         <span aria-hidden="true"><i /></span>
-        {limited ? tr("Ask for SMS again after some days") : tr("No limit: SMS only the first time")}
+        {limited ? tr("Ask for SMS again after some days") : tr("No limit: SMS only the first time")}<SettingInfo id="tips.biometricSignIn.maxAgeDays" label={tr("Ask for SMS again after some days")} />
       </label>
       {limited ? (
         <div data-testid="biometric-sign-in-days">
@@ -40,19 +40,19 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
         </div>
       ) : null}
       <label className="mini-switch">
-        <input type="checkbox" aria-label={tr("Face ID question screen")} data-testid="biometric-ask-screen" checked={value.askScreen} disabled={!editable} onChange={(event) => onChange({ ...value, askScreen: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.askScreen" label={tr("Face ID question screen")} />
+        <input type="checkbox" aria-label={tr("Face ID question screen")} data-testid="biometric-ask-screen" checked={value.askScreen} disabled={!editable} onChange={(event) => onChange({ ...value, askScreen: event.target.checked })} />
         <span aria-hidden="true"><i /></span>
-        {tr("Face ID question screen")}
+        {tr("Face ID question screen")}<SettingInfo id="tips.biometricSignIn.askScreen" label={tr("Face ID question screen")} />
       </label>
       <label className="mini-switch">
-        <input type="checkbox" aria-label={tr("Start Face ID automatically")} data-testid="biometric-auto-scan" checked={value.autoScan} disabled={!editable} onChange={(event) => onChange({ ...value, autoScan: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.autoScan" label={tr("Start Face ID automatically")} />
+        <input type="checkbox" aria-label={tr("Start Face ID automatically")} data-testid="biometric-auto-scan" checked={value.autoScan} disabled={!editable} onChange={(event) => onChange({ ...value, autoScan: event.target.checked })} />
         <span aria-hidden="true"><i /></span>
-        {tr("Start Face ID automatically")}
+        {tr("Start Face ID automatically")}<SettingInfo id="tips.biometricSignIn.autoScan" label={tr("Start Face ID automatically")} />
       </label>
       <label className="mini-switch">
-        <input type="checkbox" aria-label={tr("Keep Face ID after logging out")} data-testid="biometric-keep-after-sign-out" checked={value.keepAfterSignOut} disabled={!editable} onChange={(event) => onChange({ ...value, keepAfterSignOut: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.keepAfterSignOut" label={tr("Keep Face ID after logging out")} />
+        <input type="checkbox" aria-label={tr("Keep Face ID after logging out")} data-testid="biometric-keep-after-sign-out" checked={value.keepAfterSignOut} disabled={!editable} onChange={(event) => onChange({ ...value, keepAfterSignOut: event.target.checked })} />
         <span aria-hidden="true"><i /></span>
-        {tr("Keep Face ID after logging out")}
+        {tr("Keep Face ID after logging out")}<SettingInfo id="tips.biometricSignIn.keepAfterSignOut" label={tr("Keep Face ID after logging out")} />
       </label>
       {value.askScreen ? (
         <div data-testid="biometric-ask-again-days">
@@ -60,9 +60,9 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
         </div>
       ) : null}
       <label className="mini-switch">
-        <input type="checkbox" aria-label={tr("Face ID push to existing accounts")} data-testid="biometric-invite-push" checked={value.invitePush} disabled={!editable} onChange={(event) => onChange({ ...value, invitePush: event.target.checked })} /><SettingInfo id="tips.biometricSignIn.invitePush" label={tr("Face ID push to existing accounts")} />
+        <input type="checkbox" aria-label={tr("Face ID push to existing accounts")} data-testid="biometric-invite-push" checked={value.invitePush} disabled={!editable} onChange={(event) => onChange({ ...value, invitePush: event.target.checked })} />
         <span aria-hidden="true"><i /></span>
-        {tr("Face ID push to existing accounts")}
+        {tr("Face ID push to existing accounts")}<SettingInfo id="tips.biometricSignIn.invitePush" label={tr("Face ID push to existing accounts")} />
       </label>
       {onStandard && country ? (
         <CommandButton

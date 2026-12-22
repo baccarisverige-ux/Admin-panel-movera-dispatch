@@ -5,17 +5,25 @@ import contract from "../../../contracts/contract.json" with { type: "json" };
  * country, in CountryRules.limits of the country's Standard (standard-XX). The server reads it within about a minute;
  * its env value stays the floor (staging keeps its higher limits).
  */
-export const REQUEST_LIMIT_FIELDS = ["writesPerUserPerMinute", "writesPerAddressPerMinute"] as const;
+export const CHANGE_LIMIT_FIELDS = ["writesPerUserPerMinute", "writesPerAddressPerMinute"] as const;
+/** L-ADMIN-LIMIT-FIELDS (contract.json#countryLimits, v0.18.14): sign-in codes (the phone's country) and uploads (the driver's). */
+export const SIGN_IN_LIMIT_FIELDS = ["wrongCodesPerDay", "codesPerPhonePerHour", "codesPerAddressPerHour", "uploadsPerHour"] as const;
+export const REQUEST_LIMIT_FIELDS = [...CHANGE_LIMIT_FIELDS, ...SIGN_IN_LIMIT_FIELDS] as const;
 export type RequestLimitField = (typeof REQUEST_LIMIT_FIELDS)[number];
 export type RequestLimits = Record<RequestLimitField, number>;
 
 const SPEC = (contract as unknown as { countryLimits: { defaults: Record<string, number>; ranges: Record<string, [number, number]> } }).countryLimits;
-export const REQUEST_LIMIT_DEFAULTS: RequestLimits = { writesPerUserPerMinute: SPEC.defaults.writesPerUserPerMinute!, writesPerAddressPerMinute: SPEC.defaults.writesPerAddressPerMinute! };
-export const REQUEST_LIMIT_RANGES: Record<RequestLimitField, [number, number]> = { writesPerUserPerMinute: SPEC.ranges.writesPerUserPerMinute!, writesPerAddressPerMinute: SPEC.ranges.writesPerAddressPerMinute! };
+const ofEach = <T>(values: Record<string, T>) => Object.fromEntries(REQUEST_LIMIT_FIELDS.map((field) => [field, values[field]!])) as Record<RequestLimitField, T>;
+export const REQUEST_LIMIT_DEFAULTS: RequestLimits = ofEach(SPEC.defaults);
+export const REQUEST_LIMIT_RANGES: Record<RequestLimitField, [number, number]> = ofEach(SPEC.ranges);
 
 export const REQUEST_LIMIT_LABEL: Record<RequestLimitField, string> = {
   writesPerUserPerMinute: "Changes per signed-in user per minute",
   writesPerAddressPerMinute: "Changes per internet address per minute (not signed in)",
+  wrongCodesPerDay: "Wrong sign-in codes per phone number per day",
+  codesPerPhonePerHour: "Sign-in codes per phone number per hour",
+  codesPerAddressPerHour: "Sign-in codes per internet address per hour",
+  uploadsPerHour: "Document uploads per driver per hour",
 };
 
 type Doc = Record<string, unknown>;
@@ -39,8 +47,13 @@ export function requestLimitIssue(field: RequestLimitField, value: unknown): str
   return null;
 }
 
+/** Only what was changed: a save never writes a limit nobody touched. */
+export function changedLimits(saved: RequestLimits, shown: RequestLimits): Partial<RequestLimits> {
+  return Object.fromEntries(REQUEST_LIMIT_FIELDS.filter((field) => shown[field] !== saved[field]).map((field) => [field, shown[field]]));
+}
+
 /** The Standard's document with these limits; every other field and every other limit stays as the server has it. */
-export function withRequestLimits(document: Doc, limits: RequestLimits): Doc {
+export function withRequestLimits(document: Doc, limits: Partial<RequestLimits>): Doc {
   const current = (document["limits"] && typeof document["limits"] === "object" ? document["limits"] : {}) as Doc;
   return { ...document, limits: { ...current, ...limits } };
 }

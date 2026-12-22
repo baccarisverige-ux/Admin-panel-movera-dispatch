@@ -16,4 +16,7 @@ export const svC99RefundReasons = {
   "Open Team › Two-step sign-in": "Öppna Team › Tvåstegsinloggning",
   "Card payments need two-step sign-in for every admin. Turn on \"Require two-step sign-in for every admin\" first, then publish again.": "Kortbetalning kräver tvåstegsinloggning för alla administratörer. Slå på \"Kräv tvåstegsinloggning för alla administratörer\" först och publicera sedan igen.",
   "Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.": "Kortbetalning är på i minst en zon. Stäng av den först, eller behåll kravet på tvåstegsinloggning.",
+  "Back as Movera credit.": "Tillbaka som Movera-kredit.",
+  "Back to card: {0}. The rest, {1}, was paid with Movera credit.": "Tillbaka till kortet: {0}. Resten, {1}, betalades med Movera-kredit.",
+  "The rider chooses where {0} goes. Back as Movera credit: {1}.": "Resenären väljer vart {0} går. Tillbaka som Movera-kredit: {1}.",
 };

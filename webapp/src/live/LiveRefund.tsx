@@ -7,7 +7,7 @@ import { CURRENCIES, type CurrencyCode } from "../domain/money";
 import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, parseMinor } from "./format";
 import { ErrorLine, isVersionMismatch } from "./ui";
-import { refundMadeNote } from "./refundDestination";
+import { refundLeftOf, refundMadeNote } from "./refundDestination";
 import type { Refund, Trip } from "./types";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5
@@ -57,7 +57,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
               // Fable security C1: an answer with destination card says Back to card.
               setHeld(pendingOf(answer) ? { amountMinor, reason, reasonCode } : null);
               if (pendingOf(answer)) setNotice(tr("Over the limit: waiting for a second admin.")); // v0.18.226 P1 step 4: held, nothing moved
-              else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null));
+              else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null, { amount: { amountMinor, currency: current.fare.currency }, credit: current.walletApplied }));
             } catch (error) {
               if (isVersionMismatch(error)) setNotice(tr("Someone else changed this record. It was reloaded; check it and try again."));
               throw error;
@@ -96,8 +96,8 @@ function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip
   const currency = trip.fare.currency;
   const symbol = currency in CURRENCIES ? CURRENCIES[currency as CurrencyCode].symbol : currency;
   const minor = amount.trim() ? parseMinor(amount, currency) : null;
-  const most = trip.fare.amountMinor;
-  const amountError = !amount.trim() ? null : minor === null || minor <= 0 ? tr("Enter an amount above 0.") : minor > most ? tr("At most {0} can be refunded.", [liveMoney(trip.fare)]) : null;
+  const most = Math.min(trip.fare.amountMinor, refundLeftOf(trip) ?? trip.fare.amountMinor);
+  const amountError = !amount.trim() ? null : minor === null || minor <= 0 ? tr("Enter an amount above 0.") : minor > most ? tr("At most {0} can be refunded.", [liveMoney({ amountMinor: most, currency })]) : null;
   const reasonText = reason.trim();
   const invalid = minor === null || Boolean(amountError) || reasonText.length === 0 || reasonText.length > 1000 || reasonCode === null;
   return (

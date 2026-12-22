@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { errorText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
 
 /**
@@ -28,7 +29,8 @@ export const SOURCE_LABEL: Record<CardAttemptSource, string> = {
   card_save: "Card of another account",
   hold: "Booking: card refused",
   switch: "Payment change: card refused",
-  route_change: "Route change: card refused",
+  // Also a raised offer: the server writes route_change for every hold of a higher price.
+  route_change: "Higher price: card refused",
   reconfirm: "Confirm again: card refused",
   adopt: "Bank check did not match",
   wallet_check: "Apple Pay / Google Pay check failed",
@@ -104,5 +106,5 @@ export function cardLimitsErrorText(error: unknown): string {
   if (error instanceof ApiError && error.reason === "card_limits_invalid") return tr("Refused attempts per day must be at least the number per hour.");
   if (error instanceof ApiError && error.status === 400) return tr("Check the numbers: each must be a whole number inside its limits.");
   if (error instanceof ApiError && error.status === 403) return tr("Your role cannot do that.");
-  return error instanceof Error && error.message ? error.message : tr("Something failed.");
+  return errorText(error);
 }

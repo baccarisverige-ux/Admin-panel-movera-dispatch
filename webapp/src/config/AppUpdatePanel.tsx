@@ -20,6 +20,7 @@ import {
   type MinPlatform,
   type MinVersionFields,
 } from "./appUpdateMin";
+import { errorText } from "../live/format";
 
 const COUNTRIES = (Object.keys(OPEN) as MarketId[]).filter((country) => OPEN[country]);
 const APP_LABEL: Record<MinApp, string> = { rider: "Rider app", driver: "Driver app" };
@@ -92,7 +93,7 @@ export default function AppUpdatePanel({ editable }: { editable: boolean }) {
       setShown({ rider: fresh.rider.fields, driver: fresh.driver.fields });
       setMessage(tr("Saved. Phones get it with the next settings update."));
     } catch (error) {
-      setMessage((error as Error).message || tr("Could not save. Try again."));
+      setMessage(errorText(error));
     } finally {
       setBusy(false);
     }

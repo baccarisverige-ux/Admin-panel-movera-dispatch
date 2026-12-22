@@ -21,7 +21,7 @@ export const svC92CardLimits: Record<keyof typeof enC92CardLimits, string> = {
   "Card of another account": "Kort från ett annat konto",
   "Booking: card refused": "Bokning: kortet nekades",
   "Payment change: card refused": "Byte av betalning: kortet nekades",
-  "Route change: card refused": "Ändrad rutt: kortet nekades",
+  "Higher price: card refused": "Höjt pris: kortet nekades",
   "Confirm again: card refused": "Bekräfta igen: kortet nekades",
   "Bank check did not match": "Bankkontrollen stämde inte",
   "Apple Pay / Google Pay check failed": "Kontrollen av Apple Pay / Google Pay misslyckades",
