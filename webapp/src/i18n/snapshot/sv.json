@@ -9065,6 +9065,7 @@
 ["Stopped in all: {0} min ({1} times)","Stannad totalt: {0} min ({1} gånger)"],
 ["At stop {0} since {1}","Vid stopp {0} sedan {1}"],
 ["This driver works in another country. A fleet works in one country only.","Föraren arbetar i ett annat land. Ett åkeri arbetar bara i ett land."],
+["This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again.","Den här inbjudan kan inte längre accepteras: föraren gick med i en annan flotta efter att den skickades. Avbryt den gamla inbjudan först, sedan måste flottans ägare bjuda in föraren igen."],
 ["Missed or declined {0} offers in a row","Missade eller nekade {0} erbjudanden i rad"],
 ["Missed or declined offers in a row","Missade eller nekade erbjudanden i rad"],
 ["The driver app was restarted while online","Förarappen startades om medan föraren var online"],
