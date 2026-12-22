@@ -23,9 +23,9 @@ export function SmsSignInCard({ value, saved, canEdit, onStandard, onChange }: P
         {!onStandard ? <small className="dx-note">{tr("Set for the whole country: choose the country Standard at the top to change it.")}</small> : null}
       </div>
       <label className="mini-switch big">
-        <input type="checkbox" aria-label={tr("Real SMS sign-in codes")} data-testid="sms-sign-in-on" checked={value.enabled} disabled={!editable} onChange={(event) => onChange({ ...value, enabled: event.target.checked })} /><SettingInfo id="tips.smsSignIn.enabled" label={tr("Real SMS sign-in codes")} />
+        <input type="checkbox" aria-label={tr("Real SMS sign-in codes")} data-testid="sms-sign-in-on" checked={value.enabled} disabled={!editable} onChange={(event) => onChange({ ...value, enabled: event.target.checked })} />
         <span aria-hidden="true"><i /></span>
-        {value.enabled ? tr("On") : tr("Off")}
+        {value.enabled ? tr("On") : tr("Off")}<SettingInfo id="tips.smsSignIn.enabled" label={tr("Real SMS sign-in codes")} />
       </label>
       <div data-testid="sms-sign-in-cap">
         <NumberField info="tips.smsSignIn.dailyCap" label={tr("Sign-in SMS per day, at most")} value={value.dailyCap} step={1} min={SMS_DAILY_CAP.min} max={SMS_DAILY_CAP.max} disabled={!editable} changed={value.dailyCap !== saved.dailyCap} onChange={(dailyCap) => onChange({ ...value, dailyCap: Math.round(dailyCap) })} />

@@ -128,17 +128,17 @@
 .price-table .note-row td { padding: 8px 12px; }
 .price-table .price-note { position: sticky; left: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; max-width: min(560px, calc(100cqi - 24px)); white-space: normal; font-size: 12px; color: var(--muted); }
 
-/* Switches */
+/* Switches: only the switch itself ([aria-hidden]), never the "i" in the same label */
 .mini-switch { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--dash-ink-2); cursor: pointer; }
 .mini-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.mini-switch span { width: 32px; height: 18px; border-radius: 999px; background: #d4d8db; position: relative; transition: background .2s; flex: none; }
-.mini-switch span i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+.mini-switch > span[aria-hidden] { width: 32px; height: 18px; border-radius: 999px; background: #d4d8db; position: relative; transition: background .2s; flex: none; }
+.mini-switch > span[aria-hidden] i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
 .mini-switch input:checked + span { background: var(--dash-green); }
 .mini-switch input:checked + span i { transform: translateX(14px); }
 .mini-switch input:focus-visible + span { outline: 2px solid var(--dash-blue); outline-offset: 2px; }
 .mini-switch input:disabled + span { opacity: .55; }
-.mini-switch.big span { width: 40px; height: 22px; }
-.mini-switch.big span i { width: 18px; height: 18px; }
+.mini-switch.big > span[aria-hidden] { width: 40px; height: 22px; }
+.mini-switch.big > span[aria-hidden] i { width: 18px; height: 18px; }
 .mini-switch.big input:checked + span i { transform: translateX(18px); }
 
 /* Fees */
