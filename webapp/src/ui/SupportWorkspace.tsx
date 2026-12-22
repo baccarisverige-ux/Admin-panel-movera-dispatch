@@ -94,7 +94,8 @@ export function SupportWorkspace({ chat = false }: { chat?: boolean }) {
 
   const header = (
     <header className="dx-head">
-      <button data-command="admin.ticket.view" type="button" className="dash-btn ghost dx-back" onClick={() => (view ? set({ view: null }) : globalThis.history.length > 1 ? navigate(-1) : navigate("/"))}><ArrowLeft size={16} aria-hidden="true" />{" "}{tr("Back")}</button>
+      {/* Back reads the address, not the drawn page: a second quick press comes before the page is drawn again. */}
+      <button data-command="admin.ticket.view" type="button" className="dash-btn ghost dx-back" onClick={() => (new URLSearchParams(globalThis.location.search).get("view") ? set({ view: null }) : globalThis.history.length > 1 ? navigate(-1) : navigate("/"))}><ArrowLeft size={16} aria-hidden="true" />{" "}{tr("Back")}</button>
       <div className="dx-head-text">
         <h2>{view === "settings" ? tr("{0} settings", [chat ? "Chat" : "Support"]) : view === "team" ? tr("Support team numbers") : chat ? tr("Chat") : tr("Support")}</h2>
         <p>{tr("Scoped ticket queue, 3-day ownership and isolated Rider/Driver threads. Replies are simulated; attachment names are metadata only.")}</p>
