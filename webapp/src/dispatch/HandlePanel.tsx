@@ -344,7 +344,7 @@ export function RadarRepeatLine({ tripId, book, view, onNotice }: { tripId: stri
   return (
     <div className="hq-repeat" data-testid="radar-repeat" role="status">
       <span>{trn("{0} {1}: sending again every {2} s to the free drivers inside, newcomers too{3}", <Radar size={12} aria-hidden="true" />, send.radarZoneName, send.seconds, send.rounds > 1 ? tr(" · round {0}", [send.rounds]) : "")}</span>
-      <CommandButton command="admin.trip.radarZoneStop" className="dash-btn small ghost danger" targetId={tripId} confirmTarget={false} before="repeating" after="stopped" disabled={!canAct} onDone={() => onNotice(tr("The radar for {0} was stopped.", [send.radarZoneName]))}>{tr("Stop")}</CommandButton>
+      <CommandButton command="admin.trip.radarZoneStop" className="dash-btn small danger-ghost" targetId={tripId} confirmTarget={false} before="repeating" after="stopped" disabled={!canAct} onDone={() => onNotice(tr("The radar for {0} was stopped.", [send.radarZoneName]))}>{tr("Stop")}</CommandButton>
     </div>
   );
 }
