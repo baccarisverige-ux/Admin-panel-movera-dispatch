@@ -60,3 +60,26 @@ test("without finance.edit the button is off", async ({ page }) => {
   await page.goto(`/drivers/${DRIVER.driverId}`);
   await expect(page.getByTestId("payout-hold").getByRole("button", { name: "Pause payouts" })).toBeDisabled();
 });
+
+for (const [language, reason, warning] of [
+  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet."],
+  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan."],
+  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "Le déblocage envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte."],
+] as const) {
+  test(`${language}: a driver who left a fleet with money there: the reason in our words, the warning in the release dialog`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const state = await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "finance.edit"], language } });
+    const index = state.drivers.findIndex((d) => d.driverId === DRIVER.driverId);
+    state.drivers[index] = { ...state.drivers[index]!, payoutHold: { reason: "left company Söder Taxi AB with money earned there", at: "2026-12-22T09:00:00Z" } } as never;
+    await page.goto("/");
+    await page.locator('input[type="email"]').fill("owner@movera.se");
+    await page.locator('input[type="password"]').fill("correct-horse");
+    await page.locator('button[type="submit"]').click();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await page.goto(`/drivers/${DRIVER.driverId}`);
+    await expect(page.getByTestId("payout-hold-state")).toContainText(reason);
+    await expect(page.getByTestId("payout-hold")).not.toContainText("left company");
+    await page.getByTestId("payout-hold").getByRole("button").click();
+    await expect(modal(page).getByTestId("command-details")).toContainText(warning);
+  });
+}
