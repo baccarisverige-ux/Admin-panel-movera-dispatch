@@ -11,7 +11,7 @@ import { NotConnected } from "./NotConnected";
 import { lostDriverRow, moveraCommissionRow, moveraFeeRow, moveraFeeText } from "./moneyRows";
 import { cardPaymentStateOf } from "./cardMoney";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
-import { refundMadeNote } from "./refundDestination";
+import { refundLeftOf, refundMadeNote } from "./refundDestination";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
 
@@ -32,6 +32,8 @@ type MoneyTrip = {
   status: string;
   paymentStatus?: string;
   fare: M;
+  /** The Movera credit used on the ride. */
+  walletApplied?: M;
   driverId?: string;
   driverTotal?: M;
   earningsBreakdown?: { code: string; amount: M }[];
@@ -122,6 +124,8 @@ function Money({ tripId }: { tripId: string }) {
     }
   });
   const refundMinor = parseMinor(refund, currency);
+  const refundLeft = paid ? refundLeftOf(t) : null;
+  const refundTooMuch = refundLeft !== null && refundMinor !== null && refundMinor > refundLeft;
   const payNegative = pay.trim().startsWith("-") || pay.trim().startsWith("−");
   const payAbs = parseMinor(pay.trim().replace(/^[-−+]/, ""), currency);
   const payMinor = payAbs === null ? null : payNegative ? -payAbs : payAbs;
@@ -155,7 +159,7 @@ function Money({ tripId }: { tripId: string }) {
       {receiptCard ? <LiveCardPaymentState state={receiptCard} title={tr("Card payment on the receipt")} testId="receipt-card-payment" /> : null}
       {receipt.error ? <ErrorLine error={receipt.error} onRetry={() => void receipt.refetch()} /> : null}
 
-      <div className="op-action green">
+      <div className="op-action green" data-testid="refund-box">
         <h4><RotateCcw size={15} aria-hidden="true" /> {tr("Give money back")}</h4>
         <div className="op-inline wrap">
           <label className="op-money"><input aria-label={tr("Refund amount")} inputMode="decimal" value={refund} placeholder="0" onChange={(e) => setRefund(e.target.value)} disabled={!paid} /><span>{currency}</span></label>
@@ -163,7 +167,7 @@ function Money({ tripId }: { tripId: string }) {
           <RefundReasonPicker value={refundReason} onChange={setRefundReason} hasDriver={Boolean(t.driverId)} disabled={!paid} />
           {/* v0.18.91 job A7 (contract.json#finish.refund.driverNotice): the driver is told how much and why. */}
           {refundReason === "driver_fault" ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
-          <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || !refundWhy.trim() || !refundReason} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
+          <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
             onClick={() => void run(async () => {
               const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true }); // v0.18.226 Part B
               if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin."); // v0.18.226 P1 step 4: held, nothing moved
@@ -171,10 +175,11 @@ function Money({ tripId }: { tripId: string }) {
               const made = tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
               // contract.json#cardPayments.refunds: a card refund is queued and sent by the server, never shown as sent here.
               // Fable security C1: an answer with destination card says Back to card.
-              return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null);
+              return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null, { amount: { amountMinor: refundMinor!, currency }, credit: t.walletApplied });
             })}>{tr("Give money back")}</button>
-          <SelfApproveCode disabled={busy || !paid || !refundMinor || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
+          <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
         </div>
+        {refundTooMuch ? <p className="live-error" role="alert" data-testid="refund-too-much">{tr("At most {0} can be refunded.", [liveMoney({ amountMinor: refundLeft!, currency })])}</p> : null}
       </div>
 
       {/* BQ-A28 (owner "screens must be simple"): only after the end, when the +/− change works; during the trip the page
