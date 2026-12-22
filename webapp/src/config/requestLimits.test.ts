@@ -63,5 +63,5 @@ test("L-ADMIN-LIMIT-LOCK-HELP: the help of 'wrong codes per day' says the number
   const note = (contract as { auth: { otp: { note: string } } }).auth.otp.note;
   assert.match(note, /4 × countryLimits\.wrongCodesPerDay wrong codes in 24 h over all addresses/);
   const what = SETTINGS_INFO["settings.requestLimits.wrongCodesPerDay"].what;
-  assert.match(what, /At 4 times this number of wrong codes in 24 hours, from all internet addresses together, the phone number is locked everywhere/);
+  assert.match(what, /at 4 times this number of wrong codes in 24 hours, from all internet addresses together, the phone number is locked everywhere\./);
 });
