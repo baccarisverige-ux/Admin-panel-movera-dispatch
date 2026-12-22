@@ -87,7 +87,7 @@ function DebtsView({ data }: { data: CardDebtsView }) {
           <p key={w.reason} className="dx-note" data-testid="card-written-off">{tr("{0}: {1}", [writtenOffReasonText(w.reason, trx), w.sums.map((s) => tr("{0} (debts: {1})", [liveMoney(s.amount), s.count])).join(" · ")])}</p>
         ))}
         {data.debts.length === 0 ? <p className="state-line">{tr("No card debts.")}</p> : (
-          <table className="data-table">
+          <div className="table-scroll" data-testid="card-debts-scroll"><table className="data-table">
             <thead><tr><th>{tr("Trip")}</th><th>{tr("Rider")}</th><th>{tr("Owed")}</th><th>{tr("Shown balance")}</th><th>{tr("Status")}</th><th>{tr("Tries")}</th><th>{tr("Stopped")}</th><th>{tr("Last try")}</th><th>{tr("Created")}</th><th /></tr></thead>
             <tbody>{data.debts.map((d) => (
               <Fragment key={`${d.tripId}-${d.createdAt}`}>
@@ -133,7 +133,7 @@ function DebtsView({ data }: { data: CardDebtsView }) {
                 ) : null}
               </Fragment>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
         {notice ? <p className="state-line" role="status">{notice}</p> : null}
         {error ? <p className="state-line live-error" role="alert">{error}</p> : null}
