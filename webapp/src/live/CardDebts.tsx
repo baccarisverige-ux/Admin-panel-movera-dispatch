@@ -84,7 +84,7 @@ function DebtsView({ data }: { data: CardDebtsView }) {
         <h3><CreditCard size={16} aria-hidden="true" /> {tr("Card debts")}</h3>
         <p className="dx-note">{tr("A card ride the card could not pay in full. The server tries the card once a day (Dispatch › Card debt tries); after the max tries the rider pays with Pay now or the next card ride. Movera credit pays it first. Paused (disputed) debts are not tried.")}</p>
         {writtenOffByReason(data.writtenOff).map((w) => (
-          <p key={w.reason} className="dx-note" data-testid="card-written-off">{writtenOffReasonText(w.reason, trx)}: {w.sums.map((s) => tr("{0} (debts: {1})", [liveMoney(s.amount), s.count])).join(" · ")}</p>
+          <p key={w.reason} className="dx-note" data-testid="card-written-off">{tr("{0}: {1}", [writtenOffReasonText(w.reason, trx), w.sums.map((s) => tr("{0} (debts: {1})", [liveMoney(s.amount), s.count])).join(" · ")])}</p>
         ))}
         {data.debts.length === 0 ? <p className="state-line">{tr("No card debts.")}</p> : (
           <table className="data-table">
