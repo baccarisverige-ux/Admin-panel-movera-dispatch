@@ -27,7 +27,7 @@ export function LiveIdentityReviews() {
   const nameOf = (driverId: string) => drivers.data?.find((row) => row.id === driverId)?.name || null;
 
   return (
-    <section className="panel fn-panel" aria-label={tr("Identity checks to look at")} data-testid="live-identity-reviews">
+    <section className="panel fn-panel zd-stack" aria-label={tr("Identity checks to look at")} data-testid="live-identity-reviews">
       <p className="dx-calm" role="note" data-testid="identity-reviews-no-picture">{tr("No picture of the scan is kept or shown here. Compare the driver's papers and profile photo, then decide.")}</p>
       {list.isLoading ? <p className="state-line">{tr("Loading.")}</p>
         : kind === "older_server" ? <p className="dx-calm" role="note" data-testid="identity-reviews-older">{tr("This server does not have the identity check yet. Nothing is on.")}</p>
@@ -42,7 +42,7 @@ export function LiveIdentityReviews() {
                   const name = nameOf(row.driverId);
                   return (
                     <tr key={row.sessionId} data-identity-review={row.driverId}>
-                      <td><Link to={`/drivers/${encodeURIComponent(row.driverId)}?tab=documents`}>{name ?? row.driverId}</Link>{name ? <> <small className="live-muted">{row.driverId}</small></> : null}</td>
+                      <td><span className="live-actions"><Link className="link-action" to={`/drivers/${encodeURIComponent(row.driverId)}?tab=documents`}>{name ?? row.driverId}</Link>{name ? <> <small className="live-muted">{row.driverId}</small></> : null}</span></td>
                       <td>{isMarketId(row.country) ? trx(market(row.country).name) : row.country}</td>
                       <td>{trx(reviewReasonText(row.reason))}</td>
                       <td><DateText value={row.at} withTime /></td>

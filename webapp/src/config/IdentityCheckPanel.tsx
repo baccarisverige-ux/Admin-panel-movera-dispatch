@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { tr, trx } from "../i18n";
 import { ApiError } from "../api/httpClient";
+import { Row } from "../dispatch/fields";
 import { errorText } from "../live/format";
 import { failureKind, readSettings, saveSetting, settingFor, switchState, type IdentitySetting } from "../live/identityCheck";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useMarketScope } from "../markets/useMarketScope";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { Modal } from "../ui/Modal";
-import { SettingInfo } from "../ui/SettingInfo";
 
 /**
  * Job 33 "Verify your identity" (server note identity-check.md): Settings › "Virtual session (identity check)" of the
@@ -66,7 +66,7 @@ export default function IdentityCheckPanel({ editable }: { editable: boolean }) 
   }
 
   return (
-    <article className="panel" id="identity-check" data-testid="identity-check">
+    <article className="panel zd-stack" id="identity-check" data-testid="identity-check">
       <h3>{tr("Virtual session (identity check) · {0}", [name])}</h3>
       <p className="dx-calm">{tr("A new driver scans their face live in the driver app. The scan never approves anyone: a person at Movera looks at every driver and decides.")}</p>
       {!live ? (
@@ -79,20 +79,15 @@ export default function IdentityCheckPanel({ editable }: { editable: boolean }) 
         <p className="dx-calm" role="note">{tr("The server has no identity check setting for {0}.", [name])}</p>
       ) : (
         <>
-          <label className="mc-switch">
-            {/* info-at: settings.identityCheck.enabled (after the label) */}
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label={tr("Virtual session (identity check)")}
-              aria-describedby={state.note ? "identity-check-why" : undefined}
-              checked={setting.enabled}
+          <div role="group" aria-label={tr("Virtual session (identity check)")} aria-describedby={state.note ? "identity-check-why" : undefined}>
+            <Row
+              info="settings.identityCheck.enabled"
+              label={tr("Virtual session (identity check)")}
+              on={setting.enabled}
               disabled={!editable || busy || !state.canSwitch}
-              onChange={(event) => { setNotice(""); setFailure(""); setAsking(event.target.checked); }}
-            />{" "}
-            <span>{tr("Virtual session (identity check)")} · <strong>{setting.enabled ? tr("ON") : tr("OFF")}</strong></span>
-            <SettingInfo id="settings.identityCheck.enabled" label={tr("Virtual session (identity check)")} />
-          </label>
+              onToggle={(next) => { setNotice(""); setFailure(""); setAsking(next); }}
+            />
+          </div>
           {state.note ? (
             <p className="fd-banner amber" id="identity-check-why" data-testid="identity-check-why">
               {state.note === "no_provider"

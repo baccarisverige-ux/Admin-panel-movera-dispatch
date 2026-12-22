@@ -207,6 +207,7 @@ test("the list: Load more, nothing waiting, off in every country, and a failed r
   server.reviews = [];
   await page.reload();
   await expect(page.getByTestId("identity-reviews-empty")).toHaveText("No identity check is waiting.");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-list-empty.png` });
   server.enabled = false;
   await page.reload();
   await expect(page.getByTestId("identity-reviews-off")).toHaveText("The identity check is off in every country you cover. Turn it on in Settings, per country.");
