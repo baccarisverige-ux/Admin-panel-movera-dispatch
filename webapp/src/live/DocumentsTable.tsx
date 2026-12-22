@@ -71,6 +71,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     retry: false,
   });
   const waiting = identityQuery.data ?? null;
+  // "Mark held" for the session only once that read succeeded: a check that did not pass is never marked held unseen.
+  const identityRead = identityQuery.isSuccess && !identityQuery.isFetching;
   const [numbers, setNumbers] = useState<NumbersInput>(EMPTY_NUMBERS);
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
   // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
@@ -193,7 +195,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {identityWaiting ? <>
                         <button data-command="admin.server.documentCheck" type="button" className="link-action" onClick={() => setIdentity("approved")}>{tr("Approve")}</button>
                         <button data-command="admin.server.documentCheck" type="button" className="link-action live-danger-link" onClick={() => setIdentity("rejected")}>{tr("Reject")}</button>
-                      </> : canMarkHeld ? <button data-command="admin.server.documentCheck" type="button" className="link-action" onClick={() => setCheck(row)}>{tr("Mark held")}</button> : null}
+                      </> : canMarkHeld && (row.type !== IDENTITY_DOCUMENT || identityRead) ? <button data-command="admin.server.documentCheck" type="button" className="link-action" onClick={() => setCheck(row)}>{tr("Mark held")}</button> : null}
                       {canDecide ? <button data-command="admin.server.documentReview" type="button" className="link-action" onClick={() => setDecision({ row, kind: "approved" })}>{tr("Approve")}</button> : null}
                       {noFile ? <span className="live-muted" data-testid="no-file">{tr("No file")}</span> : null}
                       {canReject ? <button data-command="admin.server.documentReview" type="button" className="link-action live-danger-link" onClick={() => setDecision({ row, kind: "rejected" })}>{tr("Reject")}</button> : null}

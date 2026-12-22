@@ -222,6 +222,42 @@ test("a check that did not pass: Approve warns above the button; a ready scan ha
   await expect(warning).toHaveCount(0);
 });
 
+test("Mark held shows only when the read of the waiting check succeeded: not while it runs, not after an error; off or an older server shows it", async ({ page }) => {
+  await people(page);
+  await signIn(page);
+  const row = page.getByTestId("live-documents").locator('tr[data-document-type="info_session"]');
+  const held = row.getByRole("button", { name: "Mark held" });
+  const redLine = row.getByRole("alert");
+  // An older server (404): as today.
+  await page.goto("/drivers/D1002?tab=documents");
+  await expect(held).toBeVisible();
+  // The check is off (403 identity_check_off): as today.
+  const server = await identityServer(page);
+  await page.goto("/drivers/D1002?tab=documents");
+  await expect(held).toBeVisible();
+  await expect(redLine).toHaveCount(0);
+  // On, nothing waiting for this driver: as today.
+  server.enabled = true;
+  server.reviews = [];
+  await page.goto("/drivers/D1002?tab=documents");
+  await expect(held).toBeVisible();
+  // Still reading, then a read error: the red line and no "Mark held".
+  let answer = () => {};
+  const wait = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(/\/api\/v1\/admin\/identity\/reviews/, async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    await wait;
+    return refusal(route, 500, "internal", "x");
+  });
+  await page.goto("/drivers/D1002?tab=documents");
+  await expect(row).toContainText("Waiting for Movera");
+  await expect(held).toHaveCount(0);
+  await expect(redLine).toHaveCount(0);
+  answer();
+  await expect(redLine).toContainText("Could not read whether an identity check is waiting. Reload the page.");
+  await expect(held).toHaveCount(0);
+});
+
 test("the menu item: hidden while the check is off, there once it is turned on, gone when off again; the page stays", async ({ page }) => {
   await people(page);
   await fakeSettings(page);
