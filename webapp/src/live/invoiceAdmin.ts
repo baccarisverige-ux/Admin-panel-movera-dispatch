@@ -116,6 +116,8 @@ export const REASON_TEXT: Readonly<Record<string, MessageKey>> = {
   invoice_vat_rules_missing: "The invoice settings of this country are not complete. Settings › Invoices.",
   invoice_seller_vat_unknown: "The seller's VAT answer on the ride's day is not known. Fill it in on the fleet's company details.",
   invoice_seller_details_missing: "The seller's address is missing. Fill it in on the fleet's company details.",
+  // B17 (ANSWERS-B 17:45): also in the first minute while the card is still being charged.
+  receipt_not_ready: "The card is not charged yet. Try again in a few minutes.",
 };
 
 export function panelState(status: InvoiceStatus): InvoicePanelState {

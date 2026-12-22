@@ -97,4 +97,5 @@ export const svC96Invoices: Record<keyof typeof enC96Invoices, string> = {
   "Create a ride invoice": "Skapa en resefaktura",
   "Download a ride invoice": "Ladda ner en resefaktura",
   "Download a credit note": "Ladda ner en kreditfaktura",
+  "The card is not charged yet. Try again in a few minutes.": "Kortet är inte debiterat än. Försök igen om några minuter.",
 };

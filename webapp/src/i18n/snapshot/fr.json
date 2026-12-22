@@ -10559,6 +10559,7 @@
 ["Create a ride invoice","Créer la facture d’une course"],
 ["Download a ride invoice","Télécharger la facture d’une course"],
 ["Download a credit note","Télécharger un avoir"],
+["The card is not charged yet. Try again in a few minutes.","La carte n'est pas encore débitée. Réessayez dans quelques minutes."],
 ["Card money","Argent carte"],
 ["Card alerts","Alertes carte"],
 ["Failed refunds, disputes, reversed or failed transfers and a low Stripe balance. Close an alert when it is handled.","Remboursements échoués, litiges, virements annulés ou échoués et solde Stripe bas. Fermez une alerte une fois traitée."],

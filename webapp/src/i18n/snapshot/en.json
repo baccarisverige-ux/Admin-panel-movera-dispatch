@@ -10559,6 +10559,7 @@
 ["Create a ride invoice","Create a ride invoice"],
 ["Download a ride invoice","Download a ride invoice"],
 ["Download a credit note","Download a credit note"],
+["The card is not charged yet. Try again in a few minutes.","The card is not charged yet. Try again in a few minutes."],
 ["Card money","Card money"],
 ["Card alerts","Card alerts"],
 ["Failed refunds, disputes, reversed or failed transfers and a low Stripe balance. Close an alert when it is handled.","Failed refunds, disputes, reversed or failed transfers and a low Stripe balance. Close an alert when it is handled."],

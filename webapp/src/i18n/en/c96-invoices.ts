@@ -95,4 +95,5 @@ export const enC96Invoices = {
   "Create a ride invoice": "Create a ride invoice",
   "Download a ride invoice": "Download a ride invoice",
   "Download a credit note": "Download a credit note",
+  "The card is not charged yet. Try again in a few minutes.": "The card is not charged yet. Try again in a few minutes.",
 };

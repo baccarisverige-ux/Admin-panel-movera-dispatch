@@ -115,3 +115,15 @@ test("step 2G: Approve is locked while the address or the VAT answer is missing 
   }
   assert.equal((sv as Record<string, string>)["No VAT answer: the company cannot be approved."], "Inget momssvar: företaget kan inte godkännas.");
 });
+
+// B17 (ANSWERS-B 17:45): the invoice status answers receipt_not_ready, soon also in the first minute while the card is
+// still being charged. The trip page says that, not "This trip gets no invoice…". Every other reason stays as today.
+test("B17: receipt_not_ready on the trip page says the card is not charged yet, in en/sv/fr", () => {
+  const SAY = "The card is not charged yet. Try again in a few minutes.";
+  const state = panelState({ exists: false, creditNotes: 0, invoiceable: false, reason: "receipt_not_ready" });
+  assert.ok(state.kind === "blocked" && state.text === SAY);
+  assert.equal((sv as Record<string, string>)[SAY], "Kortet är inte debiterat än. Försök igen om några minuter.");
+  assert.equal((fr as Record<string, string>)[SAY], "La carte n'est pas encore débitée. Réessayez dans quelques minutes.");
+  const other = panelState({ exists: false, creditNotes: 0, invoiceable: false, reason: "no_invoice_for_trip" });
+  assert.ok(other.kind === "blocked" && other.text.startsWith("This trip gets no invoice"), "the other reasons stay");
+});
