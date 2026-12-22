@@ -33,4 +33,5 @@ export const svC8NoDriverNearby: Record<keyof typeof enC8NoDriverNearby, string>
   "Rides now: with no driver after this time the ride ends by itself, also when the app is closed. The rider pays nothing and can book again. A new number counts for new searches.": "Resor nu: utan förare efter så här lång tid avslutas resan av sig själv, även när appen är stängd. Resenären betalar ingenting och kan boka igen. Ett nytt värde gäller nya sökningar.",
   "Stop the search: 5 to 120 whole minutes.": "Avsluta sökningen: 5 till 120 hela minuter.",
   "Stop the search after (min)": "Avsluta sökningen efter (min)",
+  "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.": "”Ingen förare i närheten” är satt till {0} min, men sökningen avslutas efter {1} min: resenärer ser aldrig det meddelandet.",
 };

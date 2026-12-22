@@ -22,6 +22,7 @@ import { ReservationSettings } from "./ReservationSettings";
 import { DestinationSettings } from "./DestinationSettings";
 import { CancelRateCard, OfferCardSettings, RaiseLimitCard, UpgradeOfferCard } from "./OfferSettings";
 import { ExclusiveRules, RadarRules } from "./OfferSections";
+import { SEARCH_STOP, nearbyNeverShown } from "./rules/searchStop";
 import { MovedCard, offersLink } from "./MovedCard";
 import { CONFIG_DEFAULTS, HEADING_RANGE } from "../config/zoneDefaults";
 import { PICKUP_MOVE_DEFAULT, pickupMoveField, SAME_POINT_RANGE } from "./offerRules";
@@ -167,6 +168,8 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
   const total = zone.factors.filter((item) => item.on).reduce((sum, item) => sum + item.weight, 0) || 1;
   const steps = zone.radius.steps;
+  // contract.json#dispatch.searchStop.nearbyStep: a hint beside both numbers, never a refusal.
+  const nearbyHint = nearbyNeverShown(zone) ? <p className="dx-note warn" role="status">{tr("'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.", [Math.round(zone.noDriverNearby.afterSec / 60), zone.searchStopAfterMin])}</p> : null;
   return (
     <div className="dx-cards">
       <Card title={tr("What makes the best driver")} tone="purple" icon={<Star size={18} />} help={tr("Switch each one on or off and set how much it counts. Shares add up to 100%.")}>
@@ -201,8 +204,9 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
           <Num label={tr("Longest search")} value={zone.radius.maxWaitMin} unit="min" min={1} max={30} disabled={disabled} onChange={(maxWaitMin) => set({ radius: { ...zone.radius, maxWaitMin } })} />
         </Row>
         <Row info="dispatch.zone.searchStop" label={tr("Stop the search when no driver is found after")} help={tr("Rides now: with no driver after this time the ride ends by itself, also when the app is closed. The rider pays nothing and can book again. A new number counts for new searches.")}>
-          <Num label={tr("Stop the search when no driver is found after")} value={zone.searchStopAfterMin} unit="min" min={5} max={120} disabled={disabled} onChange={(minutes) => set({ searchStopAfterMin: Math.round(minutes) })} />
+          <Num label={tr("Stop the search when no driver is found after")} value={zone.searchStopAfterMin} unit="min" min={SEARCH_STOP.min} max={SEARCH_STOP.max} disabled={disabled} onChange={(minutes) => set({ searchStopAfterMin: Math.round(minutes) })} />
         </Row>
+        {nearbyHint}
       </Card>
 
       <Card title={tr("Pickup limits")} tone="blue" icon={<MapPin size={18} />} help={tr("No offer goes to a driver farther away or longer away than this, in Radar and Exclusive.")}>
@@ -224,6 +228,7 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
         <Row info="dispatch.zone.showAfter" label={tr("Show after")}>
           <Num label={tr("Show 'No driver nearby' after")} value={Math.round(zone.noDriverNearby.afterSec / 60)} unit="min" min={1} max={30} disabled={disabled || !zone.noDriverNearby.on} onChange={(minutes) => set({ noDriverNearby: { ...zone.noDriverNearby, afterSec: Math.round(minutes) * 60 } })} />
         </Row>
+        {nearbyHint}
         <Row info="dispatch.zone.message" label={tr("Message")} help={tr("The rider app shows it in the rider's language; this text is the fallback.")}>
           <input className="dx-text" aria-label={tr("'No driver nearby' message")} value={zone.noDriverNearby.message} maxLength={300} disabled={disabled || !zone.noDriverNearby.on} onChange={(event) => set({ noDriverNearby: { ...zone.noDriverNearby, message: event.target.value } })} />
         </Row>

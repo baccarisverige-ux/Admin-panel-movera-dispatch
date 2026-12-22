@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { dispatchDocumentOf, rulesOfDispatch, type ConfigHttp, type Doc } from "../live/configDocs.ts";
 import { emptyDispatchBook, liveRules, zoneDefault } from "../dispatch/rules.ts";
 import { zoneIssues } from "../dispatch/rules/checks.ts";
+import { SEARCH_STOP, nearbyNeverShown } from "../dispatch/rules/searchStop.ts";
+import contract from "../../../contracts/contract.json" with { type: "json" };
+import { sv } from "../i18n/sv.ts";
+import { fr } from "../i18n/fr.ts";
 import { createLiveSettings } from "../live/liveSettings.ts";
 
 /**
@@ -77,10 +81,38 @@ const cardOf = (title: string) => {
 test("the field is always usable: it is not inside the 'No driver nearby' card, which can be switched off", () => {
   assert.doesNotMatch(cardOf("No driver nearby"), /searchStopAfterMin/);
   const card = cardOf("Search distance");
-  assert.match(card, /<Num [^\n]*value=\{zone\.searchStopAfterMin\} unit="min" min=\{5\} max=\{120\} disabled=\{disabled\}/);
+  assert.match(card, /<Num [^\n]*value=\{zone\.searchStopAfterMin\} unit="min" min=\{SEARCH_STOP\.min\} max=\{SEARCH_STOP\.max\} disabled=\{disabled\}/);
 });
 
 test("no text says any more that a live ride's search goes on until the rider cancels", () => {
   const files = ["../dispatch/ZoneSettings.tsx", "../ui/settingInfo/dispatchZone.ts", "../i18n/en/c8-no-driver-nearby.ts", "../i18n/sv/c8-no-driver-nearby.ts", "../i18n/fr/c8-no-driver-nearby.ts"];
   for (const file of files) assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), "utf8"), /until the rider cancels\.|tills resenären avbokar\.|jusqu’à ce que le passager annule\.|however long the search takes/, file);
+});
+
+test("the range and the default are the contract's (contract.json#dispatch.searchStop)", () => {
+  const { min, max, default: standard } = contract.dispatch.searchStop;
+  assert.deepEqual(SEARCH_STOP, { min, max, default: standard });
+  assert.deepEqual(SEARCH_STOP, { min: 5, max: 120, default: 15 });
+  assert.ok(contract.configDocs.keptKeys.dispatch.includes("searchStopAfterMin"));
+});
+
+test("a hint, never a refusal: 'No driver nearby' that is not before the limit is never shown to the rider", () => {
+  const zone = zoneDefault("Z001");
+  const set = (on: boolean, minutes: number, searchStopAfterMin: number) => ({ ...zone, searchStopAfterMin, noDriverNearby: { ...zone.noDriverNearby, on, afterSec: minutes * 60 } });
+  assert.equal(nearbyNeverShown(zone), false, "the defaults (5 and 15 min) are fine");
+  assert.equal(nearbyNeverShown(set(true, 9, 10)), false);
+  assert.equal(nearbyNeverShown(set(true, 10, 10)), true, "the same minute: the end wins");
+  assert.equal(nearbyNeverShown(set(true, 20, 10)), true);
+  assert.equal(nearbyNeverShown(set(false, 20, 10)), false, "switched off: nothing to warn about");
+  assert.deepEqual(zoneIssues(set(true, 20, 10)), zoneIssues(zone), "it can still be published");
+});
+
+test("the hint is beside both numbers, in three languages", () => {
+  const text = "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.";
+  for (const title of ["Search distance", "No driver nearby"]) assert.match(cardOf(title), /nearbyHint/, title);
+  assert.ok(page.includes(text));
+  for (const dictionary of [sv, fr] as Record<string, string>[]) {
+    assert.ok(dictionary[text] && dictionary[text] !== text);
+    assert.match(dictionary[text]!, /\{0\}.*\{1\}/);
+  }
 });

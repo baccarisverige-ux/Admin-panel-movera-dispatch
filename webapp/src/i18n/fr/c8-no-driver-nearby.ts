@@ -33,4 +33,5 @@ export const frC8NoDriverNearby: Record<keyof typeof enC8NoDriverNearby, string>
   "Rides now: with no driver after this time the ride ends by itself, also when the app is closed. The rider pays nothing and can book again. A new number counts for new searches.": "Courses immédiates : sans chauffeur après ce délai, la course se termine d’elle-même, même si l’application est fermée. Le passager ne paie rien et peut réserver à nouveau. Une nouvelle valeur s’applique aux nouvelles recherches.",
   "Stop the search: 5 to 120 whole minutes.": "Arrêter la recherche : 5 à 120 minutes entières.",
   "Stop the search after (min)": "Arrêter la recherche après (min)",
+  "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.": "« Aucun chauffeur à proximité » est réglé sur {0} min, mais la recherche s’arrête après {1} min : les passagers ne voient jamais ce message.",
 };

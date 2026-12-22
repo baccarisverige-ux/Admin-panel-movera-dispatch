@@ -31,4 +31,5 @@ export const enC8NoDriverNearby = {
   "Rides now: with no driver after this time the ride ends by itself, also when the app is closed. The rider pays nothing and can book again. A new number counts for new searches.": "Rides now: with no driver after this time the ride ends by itself, also when the app is closed. The rider pays nothing and can book again. A new number counts for new searches.",
   "Stop the search: 5 to 120 whole minutes.": "Stop the search: 5 to 120 whole minutes.",
   "Stop the search after (min)": "Stop the search after (min)",
+  "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.": "'No driver nearby' is set to {0} min, but the search stops after {1} min: riders never see that message.",
 };
