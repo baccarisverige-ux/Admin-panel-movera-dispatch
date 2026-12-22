@@ -122,7 +122,8 @@ export function ReportsPage() {
   return (
     <div className="dx-page rp-page">
       <header className="dx-head">
-        <button data-command="admin.reports.view" type="button" className="dash-btn ghost dx-back" aria-label={tr("Go back")} onClick={() => (params.get("admin") ? set({ admin: null }) : globalThis.history.length > 1 ? navigate(-1) : navigate("/"))}><ArrowLeft size={16} aria-hidden="true" /> {tr("Back")}</button>
+        {/* Back reads the address, not the drawn page: a second quick press comes before the page is drawn again. */}
+        <button data-command="admin.reports.view" type="button" className="dash-btn ghost dx-back" aria-label={tr("Go back")} onClick={() => (new URLSearchParams(globalThis.location.search).get("admin") ? set({ admin: null }) : globalThis.history.length > 1 ? navigate(-1) : navigate("/"))}><ArrowLeft size={16} aria-hidden="true" /> {tr("Back")}</button>
         <div className="dx-head-text">
           <h2>{tr("Reports for {0}", [trx(market.name)])}</h2>
           <p>{window.label} · {market.currency} · {tr("{0} time", [market.timeZone.replace("_", " ")])}{liveData ? null : <> · {tr("Demo data until the backend is connected.")}</>}</p>
