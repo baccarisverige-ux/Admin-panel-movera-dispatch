@@ -185,6 +185,10 @@ export function errorText(error: unknown): string {
   if (error.status === 403 && error.reason === "zone_out_of_scope") return tr("This is outside your zones.");
   // v0.18.226 P1 step 4 (contract.json#adminApproval.errorTexts): over the limit says what to do, never "Your role…".
   const approval = approvalErrorText(error); if (approval) return approval;
+  // Rule 0 (auditor 2026-12-22; words Fable 3): the support release's refusals.
+  if (error.reason === "super_admin_only") return tr("Only a Super admin can do this.");
+  if (error.reason === "auto_message_invalid") return tr("This automatic message is not valid. Check its text and times.");
+  if (error.reason === "auto_message_name_not_allowed") return tr("{name} cannot be used in this message.");
   if (error.status === 403) return tr("Your role cannot do that.");
   if (error.status === 401) return tr("Sign in again.");
   if (error.status === 409 && error.code === "version_mismatch") return tr("Someone else changed this record. It was reloaded; check it and try again.");
