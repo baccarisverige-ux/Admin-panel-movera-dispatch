@@ -217,6 +217,8 @@ export type FleetInvitation = {
   createdAt: string;
   expiresAt: string;
   decidedAt?: string;
+  /** Admins only (L-INVITE-GONE-HINT): why it can no longer be accepted, e.g. joined_other_fleet_since. Not sent by the live server yet. */
+  cannotAccept?: string;
   version: number;
 };
 

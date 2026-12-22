@@ -150,6 +150,7 @@ export const frB8DriverMoneySupplyDemand: Record<keyof typeof enB8DriverMoneySup
   "The driver asked to join": "Le chauffeur a demandé à rejoindre",
   "The owner invited": "Le propriétaire a invité",
   "not signed up yet": "pas encore inscrit",
+  "Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.": "Fermée pour ce chauffeur : il a rejoint une autre flotte après cette invitation. Envoyez une nouvelle invitation.",
   "Accept is possible once that number has signed up.": "Accepter sera possible une fois ce numéro inscrit.",
   "Cancel invitation": "Annuler l’invitation",
   "Accept invitation": "Accepter l’invitation",

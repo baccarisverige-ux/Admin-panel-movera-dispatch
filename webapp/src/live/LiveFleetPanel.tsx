@@ -17,6 +17,10 @@ type InvitationDecision = { action: "accept" | "cancel"; invitation: FleetInvita
 
 /** Who the invitation concerns: the driver (a link), or the invited number while nobody has signed up with it. */
 function InvitationWho({ invitation }: { invitation: FleetInvitation }) {
+  if (invitation.cannotAccept === "joined_other_fleet_since") {
+    const who = invitation.driverId ? <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link> : invitation.phone ?? "—";
+    return <>{who} <span className="live-muted">{tr("Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.")}</span></>;
+  }
   if (invitation.driverId) return <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link>;
   return (
     <>
