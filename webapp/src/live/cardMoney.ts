@@ -33,7 +33,7 @@ export const closeAlertPath = (alertKey: string) => `/admin/payments/card-alerts
 /** Labels (English keys, translated with tr() where shown). */
 export const DEBT_STATUS_LABEL: Record<CardDebtStatus, string> = { open: "Open: retries running", next_payment: "Taken with the next card ride", disputed: "Disputed: paused", paid: "Paid", waived: "Waived", written_off: "Written off" };
 /** contract.json#debtWallet.erasedRider.change: who wrote a debt off; any other value (a later admin:<id>) is shown raw. */
-export const WRITTEN_OFF_BY_LABEL: Readonly<Record<string, string>> = { "system:erased_rider": "By the system (rider erased)" };
+export const WRITTEN_OFF_BY_LABEL: Readonly<Record<string, string>> = { "system:erased_rider": "By the system (rider erased)", "system:under_minimum": "By the system (under the smallest card charge)" };
 /** Debts still to collect: the card box marks them (open, next_payment, disputed). */
 const DEBT_STATUS_WARN = new Set<string>(["open", "next_payment", "disputed"]);
 
