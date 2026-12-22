@@ -1,4 +1,5 @@
 import { matchDriver, matchRider } from "../riders/match";
+import "../styles/support.css";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { AlarmClock, ArrowLeft, CarFront, CheckCircle2, Clock3, Inbox, Languages, Layers, MessageSquareText, RotateCcw, Settings2, Siren, Star, UserRound, Users } from "lucide-react";
