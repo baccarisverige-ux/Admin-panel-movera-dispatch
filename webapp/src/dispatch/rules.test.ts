@@ -3,6 +3,8 @@ import {
 } from "./offers.ts";
 import {
   approve,
+  RADAR_LIST_MAX,
+  radarListShown,
   completeReservation,
   LATE_ETA_REASSIGN_TO,
   completeCountry,
@@ -142,6 +144,14 @@ assert(once.filter((step) => step.title === "Exclusive to a").length === 1, "a d
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, popup: 9 } }).some((line) => line.includes("popup")), "popup has a limit");
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, fullOn: false, popupOn: false } }).some((line) => line.includes("cannot see")), "radar needs a screen");
 // Two independent radar screens (Radar · Exclusive · Reservations): the list locks while driving; the map cards can have their own limit while driving.
+// Job 32 addition: the server never sends one driver more than 8 open Radar offers (RADAR_LIST_MAX).
+{
+  const saved = normalizeDispatchBook(JSON.parse(JSON.stringify({ ...emptyDispatchBook(), live: { Z001: { ...base, radarApp: { ...base.radarApp, full: 15 } } } })));
+  assert(RADAR_LIST_MAX === 8 && radarListShown(liveRules(saved, "Z001").radarApp.full) === 8 && radarListShown(3) === 3, "a saved 15 is shown as 8");
+  assert(liveRules(saved, "Z001").radarApp.full === 15, "and stays 15 until somebody changes it");
+  assert(!zoneIssues(liveRules(saved, "Z001")).some((line) => line.includes("full screen must show")), "a saved 15 does not stop a publish");
+  assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, full: 0 } }).some((line) => line.includes("1 to 8 offers")), "the text says 1 to 8");
+}
 assert(base.radarApp.fullLockWhileDriving === true && base.radarApp.popupSplitByDriving === false && base.radarApp.popupWhileDriving === 1, "new radar screen defaults");
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, popupSplitByDriving: true, popupWhileDriving: 3 } }).some((line) => line.includes("while driving")), "cards while driving never exceed the stopped limit");
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, popupSplitByDriving: true, popupWhileDriving: 1 } }).every((line) => !line.includes("while driving")), "1 card while driving with 2 when stopped is fine");
@@ -167,17 +177,17 @@ assert(changeLines(base, { ...base, autoOffline: { on: true, after: 8, noFixMinu
 
 // Ride check: four triggers, each on or off, with their numbers.
 const rcDefault = base.rideCheck;
-assert(rcDefault.farOn && rcDefault.stopOn && !("farM" in rcDefault) && !("stopMin" in rcDefault), "far from drop-off and long stop are on; their numbers are shared by every zone");
-assert(rcDefault.routeOn && rcDefault.routeKm === 2 && rcDefault.longerOn && rcDefault.longerPct === 50 && rcDefault.crashOn, "by default 2 km off the route, 50% longer, and possible crash on");
+assert(rcDefault.farCheckOn && rcDefault.stopCheckOn && !("farM" in rcDefault) && !("stopMin" in rcDefault), "far from drop-off and long stop are on; their numbers are shared by every zone");
+assert(rcDefault.routeCheckOn && rcDefault.routeKm === 2 && !rcDefault.longerCheckOn && rcDefault.longerPct === 50 && !("crashOn" in rcDefault), "by default 2 km off the route, longer than expected off (v0.18.233), and no crash switch");
 const withRc = (patch: Partial<ZoneDispatch["rideCheck"]>): ZoneDispatch => ({ ...base, rideCheck: { ...rcDefault, ...patch } });
 const rcIssues = (patch: Partial<ZoneDispatch["rideCheck"]>) => zoneIssues(withRc(patch)).filter((line) => line.startsWith("Ride check:"));
 assert(rcIssues({ routeKm: 25 })[0] === "Ride check: off the route must be 0.5 to 20 km.", "off the route has a limit");
-assert(rcIssues({ longerPct: 5 })[0] === "Ride check: longer than expected must be 10 to 300%.", "longer than expected has a limit");
-assert(rcIssues({ farOn: false, stopOn: false, routeOn: false, routeKm: 0, longerOn: false, longerPct: 0 }).length === 0, "a trigger that is off is not checked");
+assert(rcIssues({ longerCheckOn: true, longerPct: 5 })[0] === "Ride check: longer than expected must be 10 to 300%.", "longer than expected has a limit");
+assert(rcIssues({ farCheckOn: false, stopCheckOn: false, routeCheckOn: false, routeKm: 0, longerCheckOn: false, longerPct: 0 }).length === 0, "a trigger that is off is not checked");
 assert(rcIssues({ routeKm: Number.NaN }).length === 1, "an empty number is not valid");
-const rcLines = changeLines(base, withRc({ stopOn: false, crashOn: false, routeKm: 3 }));
+const rcLines = changeLines(base, withRc({ stopCheckOn: false, longerCheckOn: true, routeKm: 3 }));
 assert(rcLines.includes("Ride check on an unexpected long stop: on → off"), "change line for the long stop");
-assert(rcLines.includes("Ride check on a possible crash: on → off"), "change line for possible crash");
+assert(rcLines.includes("Ride check when longer than expected: off → on"), "change line for longer than expected");
 assert(rcLines.includes("Off the route from (km): 2 → 3"), "change line for off the route");
 assert(copyParts(withRc({ routeKm: 9 }), zoneDefault("Z002"), ["safety"]).rideCheck.routeKm === 9, "copying the Safety tab copies Ride check");
 assert(copyParts(withRc({ routeKm: 9 }), zoneDefault("Z002"), ["modes"]).rideCheck.routeKm === 2, "other tabs leave Ride check alone");
@@ -187,18 +197,18 @@ const { rideCheck: _rc, ...rcOld } = base;
 void _rc;
 const rcBook = normalizeDispatchBook(JSON.parse(JSON.stringify({
   ...emptyDispatchBook(),
-  live: { Z001: rcOld, Z002: { ...base, rideCheck: { stopMin: 7, longerPct: 70, farOn: "yes", routeKm: null } } },
+  live: { Z001: rcOld, Z002: { ...base, rideCheck: { stopMin: 7, longerPct: 70, farCheckOn: "yes", routeKm: null } } },
 })));
 assert(JSON.stringify(liveRules(rcBook, "Z001").rideCheck) === JSON.stringify(rcDefault) && zoneIssues(liveRules(rcBook, "Z001")).length === 0, "old live rules get Ride check");
 const rcPartial = liveRules(rcBook, "Z002").rideCheck;
-assert(rcPartial.longerPct === 70 && rcPartial.farOn === true && rcPartial.routeKm === 2 && !("stopMin" in rcPartial), "a part-saved Ride check keeps its values, fills the rest and drops the old per-zone numbers");
+assert(rcPartial.longerPct === 70 && rcPartial.farCheckOn === true && rcPartial.routeKm === 2 && !("stopMin" in rcPartial), "a part-saved Ride check keeps its values, fills the rest and drops the old per-zone numbers");
 assert(changeLines(liveRules(rcBook, "Z001"), draftRules(rcBook, "Z001")).length === 0, "old rules without Ride check do not show as changed");
 const rcPreset: Preset = { id: "P-check", name: "Old", note: "", builtIn: false, values: rcOld as unknown as Preset["values"] };
 assert(applyPreset(zoneDefault("Z003"), rcPreset, "SE").rideCheck.longerPct === 50, "an old preset gets Ride check");
 const rcFile = rulesFile(rcBook, "SE", "now");
-assert(rcFile.zones[0].rules.rideCheck.farOn && rcFile.zones[0].rules.rideCheck.endFarMeters === 500 && rcFile.glossary.rideCheck.includes("endFarMeters"), "the rules file has Ride check with the zone's own endFarMeters");
+assert(rcFile.zones[0].rules.rideCheck.farCheckOn && rcFile.zones[0].rules.rideCheck.endFarMeters === 5000 && rcFile.glossary.rideCheck.includes("endFarMeters"), "the rules file has Ride check with the zone's own endFarMeters");
 assert(!rcFile.glossary.rideCheck.includes("finishFarFromDropoffKm"), "the retired shared finishFarFromDropoffKm is no longer described");
-assert(JSON.stringify(rcFile.rideCheckThresholds) === JSON.stringify({ longStopMinutes: 2 }) && !("finishFarFromDropoffKm" in rcFile.rideCheckThresholds), "the rules file has the default shared threshold, without the retired finishFarFromDropoffKm");
+assert(JSON.stringify(rcFile.rideCheckThresholds) === JSON.stringify({ longStopMinutes: 15 }) && !("finishFarFromDropoffKm" in rcFile.rideCheckThresholds), "the rules file has the default shared threshold, without the retired finishFarFromDropoffKm");
 assert(JSON.stringify(rulesFile(rcBook, "SE", "now", { longStopMinutes: 10 }).rideCheckThresholds) === JSON.stringify({ longStopMinutes: 10 }), "the rules file has the admin-set threshold");
 assert(!("finishFarFromDropoffKm" in rulesFile(rcBook, "SE", "now", { finishFarFromDropoffKm: 5, longStopMinutes: 10 } as unknown as { longStopMinutes: number }).rideCheckThresholds), "an old stored finishFarFromDropoffKm is not passed on to the apps");
 

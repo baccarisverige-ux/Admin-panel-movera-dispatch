@@ -6,6 +6,7 @@ import { riderSeesLine } from "./cancelFees";
 import {
   EXTRAS, homePopupSkippedBelowMin, leaveNowBeforeMin, RESERVATION_STEP_LABEL, reservationTimeline, stepAfterDriverCancel, WAIT_KINDS,
   type DriverGroup, type OfferMode, type ReservationTimelineStep, type ZoneDispatch,
+  radarListShown,
 } from "./rules";
 import { tr, trn, trx, trSentences, uiLocale } from "../i18n";
 import { market } from "../markets/markets";
@@ -28,6 +29,7 @@ export function DriverOfferPreview({ zone, money, country, commission = { pct: 2
   const shown: OfferMode = zone[mode].on ? mode : first;
   const [view, setView] = useState<OfferView>("popup");
   const app = zone.radarApp;
+  const full = radarListShown(app.full);
   const card = zone.offerCard;
   const driving = zone.exclusiveWhileDriving;
   const radarView: OfferView = view === "popup" && !app.popupOn ? (app.fullOn ? "full" : "popup") : view === "full" && !app.fullOn ? "popup" : view === "full" ? "full" : "popup";
@@ -60,13 +62,13 @@ export function DriverOfferPreview({ zone, money, country, commission = { pct: 2
         <div className="dp-status"><span>9:41</span><span className="ra-notch" aria-hidden="true" /><span>5G</span></div>
         {shown === "radar" && current === "full" ? (
           <div className="dx-radar-full" aria-label={tr("Full-screen radar")}>
-            <b>{trn("{0} Radar · {1} offers max", <Radar size={13} aria-hidden="true" />, app.full)}</b>
+            <b>{trn("{0} Radar · {1} offers max", <Radar size={13} aria-hidden="true" />, full)}</b>
             <ul>
-              {Array.from({ length: Math.min(app.full, 6) }, (_, index) => (
+              {Array.from({ length: Math.min(full, 6) }, (_, index) => (
                 <li key={index}><span><b>{money(Math.round(fare * (1 - index * 0.07)))}</b><small>{card.pickupDistance ? tr("{0} km · {1} min to pickup", [(0.8 + index * 0.6).toFixed(1), 2 + index]) : card.pickupAddress ? sample.pickup : tr("Pickup nearby")}</small></span><i>{trn("{0}s", seconds)}</i></li>
               ))}
             </ul>
-            {app.full > 6 ? <small>{trn("+{0} more when you scroll", app.full - 6)}</small> : null}
+            {full > 6 ? <small>{trn("+{0} more when you scroll", full - 6)}</small> : null}
           </div>
         ) : null}
         {current === "driving" && !stack ? <p className="dx-radar-off">{tr("No offers while driving a rider in this zone.")}</p> : null}

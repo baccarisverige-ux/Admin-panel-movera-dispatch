@@ -12,11 +12,10 @@ import { zoneIssues, countryIssues, modeLabel } from "./checks.ts";
 /** Dispatch rules, part: Change lines, publish, approvals, undo, copy and presets (was rules.ts lines 1207–1554). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Readable labels for the settings, used in change lists and the history. */
 const LABELS: Record<string, string> = {
-  "rideCheck.farOn": "Ride check when finished far from drop-off",
-  "rideCheck.stopOn": "Ride check on an unexpected long stop",
-  "rideCheck.routeOn": "Ride check off the route", "rideCheck.routeKm": "Off the route from (km)",
-  "rideCheck.longerOn": "Ride check when longer than expected", "rideCheck.longerPct": "Longer than expected from (%)",
-  "rideCheck.crashOn": "Ride check on a possible crash",
+  "rideCheck.farCheckOn": "Ride check when finished far from drop-off",
+  "rideCheck.stopCheckOn": "Ride check on an unexpected long stop",
+  "rideCheck.routeCheckOn": "Ride check off the route", "rideCheck.routeKm": "Off the route from (km)",
+  "rideCheck.longerCheckOn": "Ride check when longer than expected", "rideCheck.longerPct": "Longer than expected from (%)",
   "rideCheck.on": "Ride check by the server", "rideCheck.stopMinutes": "Long stop (min)", "rideCheck.endFarMeters": "Ended far from the drop-off (m)",
   "rideCheck.noAnswerSeconds": "Time to answer (s)", "rideCheck.repeatMinutes": "Ask again after (min)", "rideCheck.noAnswerAlarm": "No answer rings the alarm",
   "rideCheck.scanEverySeconds": "Check the GPS at most every (s)",

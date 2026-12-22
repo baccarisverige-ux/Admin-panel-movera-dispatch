@@ -1,11 +1,11 @@
-# Movera API v0.18.232 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
+# Movera API v0.18.233 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
 openapi: 3.1.0
 info:
   title: Movera API
-  version: 0.18.232
+  version: 0.18.233
   description: '**Proposed contract — no backend exists yet.** One future backend serves the Rider (Flutter), Driver (Flutter)
     and Admin (React/TS) apps. Source of truth for names, enums, transitions, realtime and errors is `contract.json` + `CONTRACT.md`
-    v0.18.232 in this folder; this file must agree with them.
+    v0.18.233 in this folder; this file must agree with them.
 
 
     Wire rules: ids match `^[A-Za-z0-9_-]{1,64}$`; times are RFC 3339 UTC with `Z`; durations are integer seconds; money is
@@ -84,7 +84,7 @@ tags:
 - name: Admin · Finance
 x-contract:
   name: movera
-  version: 0.18.232
+  version: 0.18.233
   source: contract.json
 paths:
   /auth/otp/request:
@@ -3178,17 +3178,19 @@ paths:
         fixes that arrive late are looked at for a long stop. v0.18.118 (contract chain supervisor 2026-11-16 SF2, Rules audits/impact/contract-chain-supervisor-2026-11-16.md;
         server src/safety/rideCheckServer.ts ONBOARD): "On a trip" = with the rider on board (rider_onboard, in_trip or approaching_dropoff,
         onTrip.rideCheck.detection.when); in other statuses no scan is booked. The time the same fix keeps being sent counts
-        as standing time for long_stop, unless the fix said the car was moving (onTrip.rideCheck.detection.long_stop). The
-        Idempotency-Key header is checked as on every mutation (missing or not 16-128 characters: 400) but is never stored:
-        a repeat with the same key runs again; it is never replayed and never 409, also with another body. A resent batch
-        is safe: a fix that is not new writes no location event and the trip trace keeps one row per fix time. v0.18.218 (contract.json#staleFix):
-        POST /driver/location: a fix with resentAt and moving not true is stored while measuredAt is at most max(10, staleFixMaxMinutes)
-        minutes old (without resentAt: 10 minutes, unchanged); older is not stored (it does not count in accepted), so the
-        driver is then set offline by the unchanged no-position rule (configDefaults.noFixMinutesBeforeOffline). resentAt
-        is used only when it is not before measuredAt, not more than resentAheadSeconds after the server''s time and not more
-        than resentMaxAgeSeconds before it; otherwise the fix is handled as if it had no resentAt (never refused for that).
-        A newer measured position replaces the stored one and clears the mark. A driver app that does not send resentAt behaves
-        exactly as before: only (a) applies, and a position measured more than 10 minutes ago is not stored.'
+        as standing time for long_stop, unless the fix said the car was moving (onTrip.rideCheck.detection.long_stop). v0.18.233:
+        with the rider on board, a send whose only position is a repeated one that is too old to be stored books the scan
+        too (it is used only for the long stop). The Idempotency-Key header is checked as on every mutation (missing or not
+        16-128 characters: 400) but is never stored: a repeat with the same key runs again; it is never replayed and never
+        409, also with another body. A resent batch is safe: a fix that is not new writes no location event and the trip trace
+        keeps one row per fix time. v0.18.218 (contract.json#staleFix): POST /driver/location: a fix with resentAt and moving
+        not true is stored while measuredAt is at most max(10, staleFixMaxMinutes) minutes old (without resentAt: 10 minutes,
+        unchanged); older is not stored (it does not count in accepted), so the driver is then set offline by the unchanged
+        no-position rule (configDefaults.noFixMinutesBeforeOffline). resentAt is used only when it is not before measuredAt,
+        not more than resentAheadSeconds after the server''s time and not more than resentMaxAgeSeconds before it; otherwise
+        the fix is handled as if it had no resentAt (never refused for that). A newer measured position replaces the stored
+        one and clears the mark. A driver app that does not send resentAt behaves exactly as before: only (a) applies, and
+        a position measured more than 10 minutes ago is not stored.'
       tags:
       - Driver · Session
       x-actor:
@@ -35862,7 +35864,11 @@ components:
       - long_stop
       - off_route
       - possible_crash
-      description: 'v0.12.0: what made the app open the ride check card (contract.json#safety.rideCheck.triggers).'
+      description: 'v0.12.0: what made the app open the ride check card (contract.json#safety.rideCheck.triggers). v0.18.233:
+        when the server asks: contract.json#onTrip.rideCheck.detection. v0.18.233 (owner approved sv and fr): the title asks
+        the question (texts.title), the line under it gives the reason, the same in the card and in the push. No number (minutes,
+        metres, km, percent) in any ride check reason, push or info text in the apps; the emergency number 112 is the only
+        digit. A server question never shows a setting as if it was measured.'
     IncidentRideCheck:
       type: object
       description: v0.12.0 (CONTRACT.md §22).
@@ -37911,7 +37917,15 @@ components:
       description: 'Ride check settings (Safety). v0.18.9: DriverAppConfig.rideCheck (Admin › Safety › Ride check, per zone,
         live: the server reads the zone''s live driver document at each check). GET /rider/config serves the same object as
         RiderAppConfig.rideCheck (copied from the zone''s driver document), so both apps show the same numbers. A missing
-        field or one outside its range reads as the default.'
+        field or one outside its range reads as the default. v0.18.233: the five row switches farCheckOn, stopCheckOn, routeCheckOn,
+        longerCheckOn and crashCheckOn are optional; missing = the default. `on` false stops every reason. The server and
+        both apps read them from the zone, like the numbers: an app never uses its own number or switch when the zone sends
+        one. farOn, stopOn, routeOn, crashOn and longerOn are not read. (The admin saved them in published zones while nothing
+        used them, so an old saved value can never switch a check on or off silently.) v0.18.233: PUT of the driver document
+        with a rideCheck number outside settings.ranges: 400 invalid_request, reason invalid_document. A number already stored
+        outside its range still reads as the default. v0.18.233: a zone that has its own saved numbers keeps them (no automatic
+        change). No zone above 20 minutes for stopMinutes before the driver app build that keeps sending the repeated position
+        is the lowest allowed build.'
       properties:
         'on':
           type: boolean
@@ -37922,10 +37936,8 @@ components:
           type: number
           minimum: 0
           description: 'v0.18.9: Long stop: the car stood still (every fix within 50 m) this many minutes with the rider on
-            board (default 2; 1–30). v0.18.118 (owner 2026-11-16 "Keep, note at setting (Rec.)"): A stop seen only as one
-            repeated fix is found only when stopMinutes is below about 10 (a fix can be sent again for at most 10 minutes
-            after it was measured; detection.long_stop).'
-          default: 2
+            board (default 15; 1–30). A repeated position of a standing car counts too (detection.long_stop).'
+          default: 15
         offRouteKm:
           type: number
           minimum: 0
@@ -37936,8 +37948,8 @@ components:
           type: integer
           minimum: 0
           description: 'v0.18.9: Unexpected end: the driver ended the trip (complete, or cancel with the rider on board) farther
-            than this from the drop-off (default 500; 100–5000).'
-          default: 500
+            than this from the drop-off (default 5000; 100–20000).'
+          default: 5000
         noAnswerSeconds:
           type: integer
           minimum: 0
@@ -37968,6 +37980,33 @@ components:
             An admin change applies from the trip''s next scan. The trigger rules, repeatMinutes, the complete / cancel check
             (dropped_far) and the apps are unchanged.'
           default: 30
+        farCheckOn:
+          type: boolean
+          description: 'v0.18.233: Ended far from the destination (dropped_far): true = asked (default true); false = neither
+            the server nor the apps ask for this reason.'
+          default: true
+        stopCheckOn:
+          type: boolean
+          description: 'v0.18.233: Long stop (long_stop): true = asked (default true); false = neither the server nor the
+            apps ask for this reason.'
+          default: true
+        routeCheckOn:
+          type: boolean
+          description: 'v0.18.233: Off route (off_route): true = asked (default true); false = neither the server nor the
+            apps ask for this reason.'
+          default: true
+        longerCheckOn:
+          type: boolean
+          description: 'v0.18.233: Trip takes longer than expected (the apps'' own check, reported as off_route): true = asked;
+            false (default) = not asked. It is the traffic jam alarm, so it is off; the check stays in the apps'' code.'
+          default: false
+        crashCheckOn:
+          type: boolean
+          description: 'v0.18.233: crashCheckOn: whether an app that can notice a possible crash may ask for this reason (default
+            true, as before). It promises no detection: at 0.18.233 no app build notices a crash reliably (rider: GPS speed
+            only; driver: no sensor). Until a later version says otherwise, the admin shows this row as ''Not active yet''
+            and no app, store or info text promises a crash check.'
+          default: true
     CategoryWaiting:
       type: object
       description: Waiting terms of one category. Default free wait 5 min, xl 3 min (contract.json#configDefaults).
@@ -49158,7 +49197,10 @@ components:
         a trip_projection event without a version change; also on every GET /trips/{tripId}. Both apps open the same ''Is
         everything OK?'' card (texts below) when rideCheck has a checkId they have not answered and their own side has no
         answer, and answer with the existing POST /{rider|driver}/trips/{tripId}/ride-check { checkId, trigger, at, answer
-        } (contract §22). A shown report is not needed (the server already counts the card as shown at askedAt).'
+        } (contract §22). A shown report is not needed (the server already counts the card as shown at askedAt). One open
+        server check per trip at a time; the same trigger again only after repeatMinutes. v0.18.233: A side that answered
+        OK to the same reason within repeatMinutes, also in the app''s own card, is not asked again. An OK from one side never
+        closes the other side''s question.'
       required:
       - checkId
       - trigger

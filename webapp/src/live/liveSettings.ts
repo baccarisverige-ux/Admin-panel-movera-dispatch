@@ -19,7 +19,7 @@ import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
 import { normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
 import { catalogChanges, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
-import { DISPATCH_KEY, draftRules, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
+import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
 import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
 import {
@@ -64,6 +64,7 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
+import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
 import { readDispatchTools, sendToolCalls, toolCalls, toolRefusal, toolsOf, type DispatchTools } from "./dispatchTools.ts";
 
 /** Every zone of the admin's markets and each country's Standard. */
@@ -717,6 +718,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // Never the slice: draft and tool saves overwrite it with the edited book. Never read yet: read the server first.
     const prior = baseline.dispatch ?? (await readDispatch(book));
     const before = stateWith({ dispatch: prior });
+    // v0.18.233 (job 32): asked only when the change needs it, and before anything is written.
+    const priorBook = normalizeDispatchBook(prior);
+    if (zoneIds.some((id) => needsRideCheckServer(liveRules(priorBook, id).rideCheck, liveRules(book, id).rideCheck))) await requireRideCheckServer();
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same
     // for the pickup entrance chips switch (V21), read from the same rider document.
@@ -1014,6 +1018,16 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     return "Published. The drivers get it now.";
   }
 
+  /** v0.18.233 (job 32): stops, before anything is written, when the server does not read the new Ride check values. */
+  async function requireRideCheckServer(): Promise<void> {
+    if (!contractAtLeast(await http.serverContract?.(), RIDE_CHECK_SINCE)) throw new Error(tr(RIDE_CHECK_SERVER_OLD));
+  }
+
+  /** The same for a whole driver document that other zones are about to get (copy, or back to the Standard). */
+  async function requireServerFor(driver: Doc | null, id: string): Promise<void> {
+    if (needsRideCheckServer(rideCheckDefault(), rulesOfDispatch({}, driver, zoneDefault(id)).rideCheck)) await requireRideCheckServer();
+  }
+
   /**
    * G3-D8 (owner: "Keep each zone own setting and add copy all zone botton"): the driver app settings of the zone or
    * Standard being viewed are copied to every other zone of its country and published to their drivers. Each zone
@@ -1024,6 +1038,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (!country) throw new Error("Choose a zone first.");
     const source = await readDraft(http, "driver_app_config", sourceId);
     if (!source) throw new Error("Nothing to copy.");
+    await requireServerFor(source.document, sourceId);
     // Fable 2 follow-up A: Card & Apple Pay is not copied. It is the zone's own (rider and driver documents together,
     // written by the Dispatch publish after the card question): the copy keeps each zone's driver value equal to the
     // value its riders get, so it never turns card on and the two documents always agree.
@@ -1089,6 +1104,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const [zoneLive, standardLive] = await Promise.all([publishedDocumentOf(doc, zoneId), publishedDocumentOf(doc, standardKey(country))]).catch((error: unknown) => {
         throw new Error(tr("Not changed: the published settings could not be read. Try again."), { cause: error });
       });
+      if (doc === "driver_app_config") await requireServerFor(standardLive, zoneId);
       const after = standardLive?.["cardPayments"];
       // A zone that never published its own document serves the Standard: going back changes nothing for its riders.
       changes.push({ before: zoneLive ? zoneLive["cardPayments"] : after, after });

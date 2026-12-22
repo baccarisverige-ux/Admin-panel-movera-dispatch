@@ -192,6 +192,8 @@ const ENTRIES: Entry[] = [
       "waiting.noShowAfterMin", "waiting.noShowFee", "waiting.byCategory", "waiting.cancelAfterArrivedIsNoShow", "waiting.farPickup",
       "waiting.rideTypes", "waiting.stopFreeWaitMin", "waiting.perMinShown", "rideCheck", "rideCheck.stopMinutes", "rideCheck.offRouteKm",
       "rideCheck.endFarMeters", "rideCheck.noAnswerSeconds", "rideCheck.repeatMinutes", "rideCheck.noAnswerAlarm", "rideCheck.scanEverySeconds",
+      // v0.18.233 (job 32): the switches are written in the driver document; the rider document keeps what it has.
+      "rideCheck.farCheckOn", "rideCheck.stopCheckOn", "rideCheck.routeCheckOn", "rideCheck.longerCheckOn", "rideCheck.crashCheckOn",
       "appUpdate.storeUrl", "raisePrice", "raisePrice.maxFactor", "dontMatchAgain", "routeChange", "paymentOptions", "emergencyNumbers",
       // v0.18.154 P16c: written by Settings › Minimum app version (config/AppUpdatePanel.tsx) only; kept by every other save.
       "appUpdate.minVersion", "appUpdate.storeUrls",
@@ -209,6 +211,8 @@ const ENTRIES: Entry[] = [
       "pickupPay.byCategory", "pickupPay.perKm", "pickupPay.perMin", "pickupPay.freeKm", "pickupPay.freeMin", "pickupPay.ranges", "pickupPay.maxPerRide",
       "driverBonus", "driverBonus.defaultLimit", "driverBonus.hardMax", "appUpdate.storeUrl", "dontMatchAgain", "paymentOptions",
       "emergencyNumbers", "sosContactsSms", "sosContactsSms.connected",
+      // v0.18.233 (job 32): "Possible crash" is not active yet: no switch, never sent, a stored value stays.
+      "rideCheck.crashCheckOn",
       // v0.18.155 driver profile: the server serves the zone's rider-document driverProfile in the driver document; the admin never writes it there.
       "driverProfile", "driverProfile.reviews",
       // v0.18.154 P16c: written by Settings › Minimum app version (config/AppUpdatePanel.tsx) only; kept by every other save.

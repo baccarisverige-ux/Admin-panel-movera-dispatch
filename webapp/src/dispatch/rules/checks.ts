@@ -7,7 +7,7 @@ import { DEFAULT_FEE_CATEGORIES, cancelFeeIssues, type FeeCategory } from "../ca
 import { cancelReasonIssues, exclusiveReasonIssues, pickupWaitIssues } from "../offers.ts";
 import { destinationModeIssues, nextTripsIssues } from "../tripRules.ts";
 import { tr, trx } from "../../i18n/core.ts";
-import { type OfferMode, type ReservationStep, RIDE_TYPES, PICKUP_MOVE_MAX_METERS, RESERVATION_STEP_LABEL, BOOKING_WINDOW_DEFAULT, BOOKING_LIMITS, MAX_TRIP_KM_LIMIT, BOOKING_LABELS, type ReservationRules, type ZoneDispatch, type CountryDispatch, type DriverGroup, arrivedDistanceIssues } from "./model.ts";
+import { type OfferMode, type ReservationStep, RIDE_TYPES, PICKUP_MOVE_MAX_METERS, RADAR_LIST_MAX, RESERVATION_STEP_LABEL, BOOKING_WINDOW_DEFAULT, BOOKING_LIMITS, MAX_TRIP_KM_LIMIT, BOOKING_LABELS, type ReservationRules, type ZoneDispatch, type CountryDispatch, type DriverGroup, arrivedDistanceIssues } from "./model.ts";
 import { raiseCap, countryOfZone, rideCheckIssues } from "./defaults.ts";
 import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
 import { livePickupEtaProblems } from "./livePickupEta.ts";
@@ -25,7 +25,7 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (zone.exclusive.on && (zone.exclusive.seconds < 5 || zone.exclusive.seconds > 60)) issues.push("Exclusive: time to accept must be 5 to 60 seconds.");
   // v0.18.219 (contract.json#oldPositionOffers.rangeSeconds).
   if (zone.exclusive.on) issues.push(...oldPositionSecondsIssues(zone.exclusive.oldPositionSeconds));
-  if (zone.radar.on && zone.radarApp.fullOn && (zone.radarApp.full < 1 || zone.radarApp.full > 20)) issues.push("Radar in the driver app: full screen must show 1 to 20 offers.");
+  if (zone.radar.on && zone.radarApp.fullOn && zone.radarApp.full < 1) issues.push(`Radar in the driver app: full screen must show 1 to ${RADAR_LIST_MAX} offers.`);
   if (zone.radar.on && zone.radarApp.popupOn && (zone.radarApp.popup < 1 || zone.radarApp.popup > 5)) issues.push("Radar in the driver app: the popup must show 1 to 5 offers.");
   if (zone.radar.on && !zone.radarApp.fullOn && !zone.radarApp.popupOn) issues.push("Radar in the driver app: switch on the full screen or the popup, or drivers cannot see Radar offers.");
   if (zone.radar.on && zone.radarApp.popupOn && zone.radarApp.popupSplitByDriving && (zone.radarApp.popupWhileDriving < 1 || zone.radarApp.popupWhileDriving > zone.radarApp.popup || !Number.isInteger(zone.radarApp.popupWhileDriving))) issues.push("Radar in the driver app: offer cards while driving must be 1 to the number shown while stopped.");

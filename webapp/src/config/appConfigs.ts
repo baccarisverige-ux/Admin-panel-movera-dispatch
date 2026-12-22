@@ -304,7 +304,8 @@ function rideCheck(base: Common, state: AppConfigState) {
     scanEverySeconds: rules.scanEverySeconds,
     stopMinutes: rules.stopMinutes ?? state.rideCheck.longStopMinutes,
     offRouteKm: rules.routeKm,
-    farOn: rules.farOn, stopOn: rules.stopOn, routeOn: rules.routeOn, longerOn: rules.longerOn, longerPct: rules.longerPct, crashOn: rules.crashOn,
+    // v0.18.233 (job 32): the row switches the server and both apps read. No crash switch: that check is not active yet.
+    farCheckOn: rules.farCheckOn, stopCheckOn: rules.stopCheckOn, routeCheckOn: rules.routeCheckOn, longerCheckOn: rules.longerCheckOn, longerPct: rules.longerPct,
   };
 }
 
