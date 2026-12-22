@@ -18,7 +18,7 @@ type InvitationDecision = { action: "accept" | "cancel"; invitation: FleetInvita
 /** Why it cannot be accepted, in the admin's words; null = no reason sent, or one this panel does not know. */
 function cannotAcceptText(why: string | undefined): string | null {
   if (why === "fleet_account") return tr("Cannot be accepted: fleet owner's account");
-  if (why === "other_fleet") return tr("Cannot be accepted: the driver is in another fleet");
+  if (why === "other_fleet") return tr("Cannot be accepted: driver is in another fleet");
   if (why === "other_country") return tr("Cannot be accepted: driver of another country");
   return null;
 }

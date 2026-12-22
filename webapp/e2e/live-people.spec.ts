@@ -271,7 +271,7 @@ test("drivers, fleets and vehicles lists: server search and status filter; a fai
 });
 
 for (const [language, owner, fleet, country] of [
-  ["en", "Cannot be accepted: fleet owner's account", "Cannot be accepted: the driver is in another fleet", "Cannot be accepted: driver of another country"],
+  ["en", "Cannot be accepted: fleet owner's account", "Cannot be accepted: driver is in another fleet", "Cannot be accepted: driver of another country"],
   ["sv", "Kan inte accepteras: konto för en flottägare", "Kan inte accepteras: föraren är i en annan flotta", "Kan inte accepteras: föraren hör till ett annat land"],
   ["fr", "Ne peut pas être acceptée\u00a0: compte d'un propriétaire de flotte", "Ne peut pas être acceptée\u00a0: le chauffeur est dans une autre flotte", "Ne peut pas être acceptée\u00a0: le chauffeur est d'un autre pays"],
 ] as const) {

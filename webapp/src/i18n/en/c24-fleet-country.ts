@@ -2,6 +2,6 @@
 export const enC24FleetCountry = {
   "This driver works in another country. A fleet works in one country only.": "This driver works in another country. A fleet works in one country only.",
   "Cannot be accepted: fleet owner's account": "Cannot be accepted: fleet owner's account",
-  "Cannot be accepted: the driver is in another fleet": "Cannot be accepted: the driver is in another fleet",
+  "Cannot be accepted: driver is in another fleet": "Cannot be accepted: driver is in another fleet",
   "Cannot be accepted: driver of another country": "Cannot be accepted: driver of another country",
 } as const;
