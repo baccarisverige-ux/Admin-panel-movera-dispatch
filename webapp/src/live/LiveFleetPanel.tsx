@@ -31,7 +31,7 @@ function InvitationWho({ invitation }: { invitation: FleetInvitation }) {
     <>
       {invitation.driverId ? <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link> : (invitation.phone ?? "—")}
       {invitation.driverId || invitation.cannotAccept ? null : <> <span className="live-muted">{tr("not signed up yet")}</span></>}
-      {why ? <><br /><span className="live-muted" data-testid="cannot-accept">{why}</span></> : null}
+      {why ? <span className="live-muted" data-testid="cannot-accept" style={{ display: "block", whiteSpace: "normal", maxWidth: 200 }}>{why}</span> : null}
     </>
   );
 }
