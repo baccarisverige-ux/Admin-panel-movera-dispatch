@@ -73,6 +73,8 @@ type CommandButtonProps = {
   summary?: ReactNode;
   /** Plain lines the dialog lists in full (every one, never "and N more"), e.g. each document an Undo puts back. */
   details?: readonly string[];
+  /** Steps to do in order, numbered, after the details. */
+  steps?: { title: string; lines: readonly string[] };
   /** The dialog asks for the "Yes, I'm sure" tick without the "more than 50 %" wording of `largeChanges`. */
   sure?: boolean;
   /** Said in the dialog as an alert; Confirm stays off while it is set (e.g. a document that could not be read). */
@@ -121,6 +123,7 @@ export function CommandButton({
   optionalNote = false,
   summary,
   details,
+  steps,
   sure: askTick = false,
   blockedReason,
   where,
@@ -272,6 +275,7 @@ export function CommandButton({
               command={command}
             />
             {details?.length ? <ul className="confirm-details" data-testid="command-details">{details.map((line) => <li key={line}>{line}</li>)}</ul> : null}
+            {steps ? <div data-testid="command-steps"><p className="fine-print">{steps.title}</p><ol className="confirm-details">{steps.lines.map((line) => <li key={line}>{line}</li>)}</ol></div> : null}
             {blockedReason ? <p className="state-line" role="alert" data-testid="command-blocked">{blockedReason}</p> : null}
             {askSure ? (
               <div className="state-line" role="alert" data-testid="large-change-warning">{trn("{0} {1} by more than 50% from the published value:{2}", <strong>{tr("Are you sure?")}</strong>, largeChanges!.length === 1 ? tr("This value changes") : tr("These values change"), <ul>

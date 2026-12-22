@@ -277,6 +277,9 @@ export function errorText(error: unknown): string {
   // Fable security H1 (contract.json#cardPayments.transferRefused): a payout Stripe pays by card transfer, not refused.
   // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running): nothing was closed; press again later.
   if (error.status === 409 && error.reason === "card_job_running") return tr("Card payouts are being sent right now. Try again in a minute.");
+  // Fleet stop (server #444): a driver who left a fleet with money earned there.
+  if (error.reason === "nothing_for_company") return tr("Everything in this range was earned after the driver left: it is the driver's own and is paid after the pause is released.");
+  if (error.reason === "holds_own_money") return tr("This payout also holds the driver's own money, so it cannot be closed as paid to the fleet.");
   if (error.status === 409 && error.reason === "paid_by_card_transfer") return tr("This payout is paid by card transfer and cannot be marked paid by hand.");
   // Driver payouts (Fable 2 follow-up D): the same type, amount, reason and trip is already waiting for the next payout.
   if (error.status === 409 && error.reason === "duplicate_adjustment") return tr("This adjustment is already saved and waiting for the next payout (same type, amount, reason and trip). Nothing new was saved.");

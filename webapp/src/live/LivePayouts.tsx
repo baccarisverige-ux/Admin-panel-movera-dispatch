@@ -90,6 +90,12 @@ function payoutTo(value: unknown): string {
   return tr("Not connected yet");
 }
 
+/** The period the server used, not the one that was asked: for a driver who left a fleet it ends when they left. */
+const payoutCreatedText = (answer: unknown): string => {
+  const { periodStart, periodEnd } = (answer ?? {}) as { periodStart?: unknown; periodEnd?: unknown };
+  return typeof periodStart === "string" && typeof periodEnd === "string" ? tr("Payout created for {0} – {1}.", [shortDateTime(periodStart, uiLocale()), shortDateTime(periodEnd, uiLocale())]) : tr("Payout created.");
+};
+
 export function LivePayouts() {
   const { client, can } = useLiveSession();
   const queryClient = useQueryClient();
@@ -130,13 +136,13 @@ export function LivePayouts() {
     void queryClient.invalidateQueries({ queryKey: ["live", "payouts"] });
     void queryClient.invalidateQueries({ queryKey: ["live", "refund-payouts"] });
   };
-  async function run(action: () => Promise<unknown>, done: string) {
+  async function run(action: () => Promise<unknown>, done: string | ((result: unknown) => string)) {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
       const result = await action();
-      setNotice(heldNoticeOf(result) ?? done); // v0.18.226 P1 step 4: a held refund says so, never the done text
+      setNotice(heldNoticeOf(result) ?? (typeof done === "function" ? done(result) : done)); // v0.18.226 P1 step 4: a held refund says so, never the done text
       refresh();
     } catch (failure) {
       setError(failure);
@@ -300,8 +306,8 @@ export function LivePayouts() {
           <label>{tr("Note")}<input aria-label={tr("Payout note")} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         </div>
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
-        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), tr("Payout created."))}>{tr("Create payout")}</button>
-        <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={tr("Payout created.")} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
+        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), payoutCreatedText)}>{tr("Create payout")}</button>
+        <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={payoutCreatedText} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
       </section>
 
       <section className="panel fn-panel" aria-label={tr("Refunds to send by hand")} data-testid="live-refunds-to-send">

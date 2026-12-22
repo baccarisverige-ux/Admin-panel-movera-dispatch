@@ -125,7 +125,7 @@ function BC_TEXT(): string {
 
 /** Fleet stop (server #444, src/payments/companyStop.ts holdLeavingMember): the server's own pause reason, in our words. */
 test("payout pause: the server's fleet reason is said in our words; every other or joined reason stays as it was sent", async () => {
-  const { payoutHoldReason, releaseWarnings } = await import("./payoutHoldReason.ts");
+  const { payoutHoldReason, payFleetSteps, releaseWarning } = await import("./payoutHoldReason.ts");
   const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
   const { sv } = await import("../i18n/sv.ts");
   const { fr } = await import("../i18n/fr.ts");
@@ -133,19 +133,21 @@ test("payout pause: the server's fleet reason is said in our words; every other 
   registerDictionary("sv", sv);
   registerDictionary("fr", fr);
   try {
-    for (const [language, reason, ...warnings] of [
-      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.", "To pay the fleet instead: first press \"Create payout\" for this driver, so that the money not yet in a payout becomes one (it also takes what the driver earned after leaving). Pay the fleet outside Movera. Close those payouts with \"Mark as paid\" and a reason. Then release the pause for the rest."],
-      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.", "För att betala flottan i stället: tryck först på \"Skapa utbetalning\" för föraren, så att pengarna som inte ligger i någon utbetalning än hamnar i en (den tar också med det som föraren tjänade efter tiden i flottan). Betala flottan utanför Movera. Stäng de utbetalningarna med \"Markera som betald\" och en orsak. Släpp sedan pausen för resten."],
-      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.", "Pour payer la flotte à la place\u00a0: appuyez d'abord sur «\u00a0Créer un versement\u00a0» pour ce chauffeur, afin que l'argent qui n'est encore dans aucun versement en forme un (il comprend aussi ce que le chauffeur a gagné après son départ de la flotte). Payez la flotte hors de Movera. Clôturez ces versements avec «\u00a0Marquer comme payé\u00a0» et un motif. Reprenez ensuite les versements pour le reste."],
+    for (const [language, reason, warning] of [
+      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet."],
+      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan."],
+      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte."],
     ] as const) {
       setLanguage(language);
       assert.equal(payoutHoldReason(fleet), reason);
-      assert.deepEqual(releaseWarnings(fleet), warnings);
-      assert.deepEqual(releaseWarnings(`Licence under review · ${fleet}`), warnings, "a joined reason: the money is the same, so the warning shows");
+      assert.equal(releaseWarning(fleet), warning);
+      assert.equal(payFleetSteps(fleet)?.lines.length, 4);
+      assert.equal(releaseWarning(`Licence under review · ${fleet}`), warning, "a joined reason: the money is the same, so the warning shows");
     }
   } finally {
     setLanguage("en");
   }
   for (const other of ["Licence under review", `Licence under review · ${fleet}`, `${fleet} · ${fleet}`, `${fleet} · Bank check`, "left company with money earned there", ""]) assert.equal(payoutHoldReason(other), other);
-  assert.deepEqual(releaseWarnings("Licence under review"), []);
+  assert.equal(releaseWarning("Licence under review"), null);
+  assert.equal(payFleetSteps("Licence under review"), undefined);
 });
