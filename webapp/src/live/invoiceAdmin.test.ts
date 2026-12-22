@@ -19,7 +19,10 @@ test("the line types are the contract's 22, in its order", () => {
 });
 
 test("unset: every line and then the VAT rate a country_rate line needs; complete = empty", () => {
-  assert.equal(unsetParts(blank()).length, 22);
+  assert.equal(unsetParts(blank()).length, 21);
+  // Job 21: a long ride line exists only in a zone that is On, and On needs its rule first (Dispatch › Long ride). So a
+  // country with the other 21 rules set can still make invoices, and the panel must not say it cannot.
+  assert.deepEqual(unsetParts({ lineRules: Object.fromEntries(LINE_TYPES.filter((t) => t !== "delay").map((t) => [t, { rule: "no_vat" as const }])), vatRatePct: null }), []);
   const all = Object.fromEntries(LINE_TYPES.map((t) => [t, { rule: "country_rate" as const }]));
   assert.deepEqual(unsetParts({ lineRules: all, vatRatePct: null }), ["vatRatePct"]);
   assert.deepEqual(unsetParts({ lineRules: all, vatRatePct: 6 }), []);

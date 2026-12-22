@@ -65,10 +65,11 @@ const filled = (text: Text3 | null | undefined) => Boolean(text && text.sv.trim(
 /**
  * What is still unset in a country, by the server's own rule (src/finance/invoices.ts prepareInvoice): a line type of
  * the ride without a rule, and the VAT rate when a line uses it. The VAT-exempt sentence is needed only for a seller not
- * registered for VAT (exemptMissing); the keeping years are not needed to make an invoice. Empty = invoices can be made.
+ * registered for VAT (exemptMissing); "delay" (long ride, job 21) is not counted: its line exists only in a zone that is
+ * On, and On is locked until its rule is set (dispatch/longRideLive.ts); the keeping years are not needed to make an invoice. Empty = invoices can be made.
  */
 export function unsetParts(settings: Pick<InvoiceSettings, "lineRules" | "vatRatePct">): string[] {
-  const missing = LINE_TYPES.filter((type) => !settings.lineRules[type]);
+  const missing = LINE_TYPES.filter((type) => type !== "delay" && !settings.lineRules[type]);
   const needsRate = Object.values(settings.lineRules).some((rule) => rule.rule === "country_rate");
   return needsRate && settings.vatRatePct === null ? [...missing, "vatRatePct"] : missing;
 }
