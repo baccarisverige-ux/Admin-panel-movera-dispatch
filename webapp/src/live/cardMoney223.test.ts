@@ -229,3 +229,10 @@ test("v0.18.234 Card money: a debt under the smallest card charge says so in the
   assert.equal(debtStatusText(small, dict(sv), day), "Avskriven · 2026-12-22 · Av systemet (under det minsta kortbeloppet)");
   assert.equal(debtStatusText(small, dict(fr), day), "Passée en pertes · 2026-12-22 · Par le système (sous le montant minimum par carte)");
 });
+
+test("a card ride without a hold has its own words; an unknown state still shows no box", () => {
+  const raw = (state: string) => ({ state, hold: null, captured: null, availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), debt: null, openDisputes: 0 });
+  assert.deepEqual(cardStateLines(cardPaymentStateOf(raw("no_hold"))!), [{ label: "Card state", text: "No hold on the card", warn: false }]);
+  assert.deepEqual(cardStateLines(cardPaymentStateOf(raw("never_charged"))!), [{ label: "Card state", text: "The card was never charged", warn: true }]);
+  assert.equal(cardPaymentStateOf(raw("something_new")), null);
+});

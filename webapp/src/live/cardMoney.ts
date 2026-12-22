@@ -24,7 +24,8 @@ export type CardTransfer = { payoutId: string; driverId: string; transferId: str
 export type ConnectAccount = { driverId: string; firstName: string; status: "pending" | "active"; createdAt: string; updatedAt: string };
 export type CardAlert = { alertKey: string; zoneId: string | null; tripId: string | null; driverId: string | null; title: string; detail: string | null; createdAt: string; closedAt: string | null };
 export type CardMoneyOverview = { debts: CardDebt[]; disputes: CardDispute[]; heldShares: HeldShare[]; transfers: CardTransfer[]; accounts: ConnectAccount[]; alerts: CardAlert[] };
-export type CardState = "held" | "captured" | "released" | "debt";
+/** no_hold / never_charged: a card ride where nothing was held (L-ADMIN-CARD-BOX); an older server sends no box for it. */
+export type CardState = "held" | "captured" | "released" | "debt" | "no_hold" | "never_charged";
 export type CardPaymentState = { state: CardState; hold: Money | null; captured: Money | null; availableOn: string | null; refundQueued: Money; refundSent: Money; refundRefused: Money; debt: { amount: Money; status: DebtStatusWord } | null; openDisputes: number };
 
 export const CARD_MONEY_PATH = "/admin/payments/card";
@@ -51,7 +52,7 @@ export function statusTextOf(labels: Readonly<Record<string, string>>, d: { stat
 }
 /** The Card money list's status cell (DEBT_STATUS_LABEL). */
 export const debtStatusText = (d: { status: string; writtenOffAt?: string | null; writtenOffBy?: string | null }, t: (key: string) => string, date: (iso: string) => string): string => statusTextOf(DEBT_STATUS_LABEL, d, t, date);
-export const CARD_STATE_LABEL: Record<CardState, string> = { held: "Held on the card", captured: "Paid by card", released: "Hold released", debt: "Card debt" };
+export const CARD_STATE_LABEL: Record<CardState, string> = { held: "Held on the card", captured: "Paid by card", released: "Hold released", debt: "Card debt", no_hold: "No hold on the card", never_charged: "The card was never charged" };
 export const HELD_REASON_LABEL: Record<"dispute" | "unsettled", string> = { dispute: "Open dispute", unsettled: "Money not settled yet" };
 export const HELD_OUTCOME_LABEL: Record<"released" | "forfeited", string> = { released: "Sent to the driver", forfeited: "Kept for a lost dispute" };
 export const ACCOUNT_STATUS_LABEL: Record<"pending" | "active", string> = { pending: "Pending", active: "Active" };
@@ -149,7 +150,7 @@ export function cardMoneyOverviewOf(body: unknown): CardMoneyOverview {
 export function cardPaymentStateOf(raw: unknown): CardPaymentState | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const state = oneOf(r["state"], ["held", "captured", "released", "debt"] as const);
+  const state = oneOf(r["state"], ["held", "captured", "released", "debt", "no_hold", "never_charged"] as const);
   const hold = r["hold"] === null ? null : moneyOf(r["hold"]);
   const captured = r["captured"] === null ? null : moneyOf(r["captured"]);
   const availableOn = strOrNull(r["availableOn"]);
@@ -169,7 +170,7 @@ export function cardPaymentStateOf(raw: unknown): CardPaymentState | null {
 /** rawText: `text` is the server's own word (a debt status without a label), shown as it is, never translated. */
 export type CardLine = { label: string; money?: Money; text?: string; rawText?: boolean; date?: string; count?: number; warn?: boolean };
 export function cardStateLines(s: CardPaymentState): CardLine[] {
-  const lines: CardLine[] = [{ label: "Card state", text: CARD_STATE_LABEL[s.state], warn: s.state === "debt" }];
+  const lines: CardLine[] = [{ label: "Card state", text: CARD_STATE_LABEL[s.state], warn: s.state === "debt" || s.state === "never_charged" }];
   if (s.hold) lines.push({ label: "Held on the card", money: s.hold });
   if (s.captured) lines.push({ label: "Paid by card", money: s.captured });
   if (s.availableOn) lines.push({ label: "Money available on", date: s.availableOn });
