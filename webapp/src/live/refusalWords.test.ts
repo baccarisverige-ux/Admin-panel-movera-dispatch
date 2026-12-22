@@ -108,3 +108,14 @@ test("B10 cleaning fee above the maximum refused by the server: the words of B5,
   assert.equal(errorText(explained), "Avgift för städning eller skada får vara högst 150 €.", "errorText keeps the words");
   assert.equal(explainCleaningFee(error, "FR-PC", 100), error);
 });
+
+// ANSWERS-B 21:43 (server train n3 9ac84bf0, F23): marking a failed card refund paid when the card got it after all
+// is refused, 409 conflict card_refund_sent. One plain sentence in en / sv / fr, not the server's English.
+test("card_refund_sent: the card got this refund after all, in en / sv / fr", async () => {
+  const error = await refusal(409, "conflict", "card_refund_sent");
+  const said = { en: "", sv: "", fr: "" };
+  for (const language of ["en", "sv", "fr"] as const) { setLanguage(language); said[language] = errorText(error); }
+  assert.equal(said.en, "The card got this refund after all. Do not pay it again.");
+  assert.equal(said.sv, "Kortet fick den här återbetalningen ändå. Betala inte ut den igen.");
+  assert.equal(said.fr, "La carte a finalement reçu ce remboursement. Ne le payez pas une deuxième fois.");
+});
