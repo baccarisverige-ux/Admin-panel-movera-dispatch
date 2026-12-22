@@ -6,13 +6,14 @@ import { OPEN } from "../drivers/onboardingSettings";
 import { COUNTRY_LABEL } from "../i18n/countries";
 import type { MarketId } from "../markets/markets";
 import { tr, trx } from "../i18n";
-import { REQUEST_LIMIT_FIELDS, REQUEST_LIMIT_LABEL, REQUEST_LIMIT_RANGES, requestLimitIssue, requestLimitsOf, withRequestLimits, type RequestLimits } from "./requestLimits";
+import { CHANGE_LIMIT_FIELDS, changedLimits, REQUEST_LIMIT_FIELDS, REQUEST_LIMIT_LABEL, REQUEST_LIMIT_RANGES, requestLimitIssue, requestLimitsOf, SIGN_IN_LIMIT_FIELDS, withRequestLimits, type RequestLimitField, type RequestLimits } from "./requestLimits";
+import { errorText } from "../live/format";
 
 const COUNTRIES = (Object.keys(OPEN) as MarketId[]).filter((country) => OPEN[country]);
 
 /**
  * Settings › Request limits (contract v0.18.24, owner 2026-11-04 "Yes, admin setting"): how many changes a person may
- * send per minute, per country. Saved in the country's Standard; the server uses it within about a minute.
+ * send per minute, and how many sign-in codes and uploads (contract.json#countryLimits), per country. Saved in the country's Standard; the server uses it within about a minute.
  * Live server only: the demo has no server limit to set.
  */
 export default function RequestLimitsPanel({ editable }: { editable: boolean }) {
@@ -55,17 +56,35 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
     if (!live || !shown || !draft || issues.length) return;
     setBusy(true);
     try {
-      await savePublish(live.client, "country_rules", `standard-${country}`, draft, withRequestLimits(draft.document, shown));
+      await savePublish(live.client, "country_rules", `standard-${country}`, draft, withRequestLimits(draft.document, changedLimits(saved, shown)));
       const fresh = await readDraft(live.client, "country_rules", `standard-${country}`);
       setDraft(fresh);
       setShown(requestLimitsOf(fresh?.document ?? null));
       setMessage(tr("Saved. The server uses the new limits within a minute."));
     } catch (error) {
-      setMessage((error as Error).message || tr("Could not save. Try again."));
+      setMessage(errorText(error));
     } finally {
       setBusy(false);
     }
   }
+
+  const fieldOf = (field: RequestLimitField, values: RequestLimits) => (
+    <label key={field}>
+      <span style={{ display: "block" }}>{trx(REQUEST_LIMIT_LABEL[field])}</span>
+      <NumberField
+        info={`settings.requestLimits.${field}`}
+        label={trx(REQUEST_LIMIT_LABEL[field])}
+        value={values[field]}
+        min={REQUEST_LIMIT_RANGES[field][0]}
+        max={REQUEST_LIMIT_RANGES[field][1]}
+        step={1}
+        disabled={!editable || busy}
+        changed={values[field] !== saved[field]}
+        invalid={requestLimitIssue(field, values[field]) !== null}
+        onChange={(value) => setShown({ ...values, [field]: value })}
+      />
+    </label>
+  );
 
   return (
     <article className="panel" id="request-limits" data-testid="request-limits">
@@ -87,21 +106,12 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
           ) : !draft ? (
             <p className="dx-calm">{tr("This country has no published Standard yet.")}</p>
           ) : (
-            REQUEST_LIMIT_FIELDS.map((field) => (
-              <NumberField
-                info={`settings.requestLimits.${field}`}
-                key={field}
-                label={trx(REQUEST_LIMIT_LABEL[field])}
-                value={shown[field]}
-                min={REQUEST_LIMIT_RANGES[field][0]}
-                max={REQUEST_LIMIT_RANGES[field][1]}
-                step={1}
-                disabled={!editable || busy}
-                changed={shown[field] !== saved[field]}
-                invalid={requestLimitIssue(field, shown[field]) !== null}
-                onChange={(value) => setShown({ ...shown, [field]: value })}
-              />
-            ))
+            <>
+              <div className="field-grid">{CHANGE_LIMIT_FIELDS.map((field) => fieldOf(field, shown))}</div>
+              <h4>{tr("Sign-in codes and uploads")}</h4>
+              <p className="dx-calm">{tr("Stops someone who guesses codes, sends many text messages or fills the server with files. Above a limit the person waits.")}</p>
+              <div className="field-grid">{SIGN_IN_LIMIT_FIELDS.map((field) => fieldOf(field, shown))}</div>
+            </>
           )}
           {issues.length ? <p className="pl-warn" role="alert">{issues[0]}</p> : null}
           {message ? <p role="status">{message}</p> : null}

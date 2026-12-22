@@ -14,4 +14,10 @@ export const svC2RequestLimits: Record<keyof typeof enC2RequestLimits, string> =
   "Enter a whole number.": "Ange ett heltal.",
   "Between {0} and {1}.": "Mellan {0} och {1}.",
   "Save request limits": "Spara begäransgränser",
+  "Wrong sign-in codes per phone number per day": "Fel inloggningskoder per telefonnummer per dygn",
+  "Sign-in codes per phone number per hour": "Inloggningskoder per telefonnummer per timme",
+  "Sign-in codes per internet address per hour": "Inloggningskoder per internetadress per timme",
+  "Document uploads per driver per hour": "Uppladdade dokument per förare per timme",
+  "Sign-in codes and uploads": "Inloggningskoder och uppladdningar",
+  "Stops someone who guesses codes, sends many text messages or fills the server with files. Above a limit the person waits.": "Stoppar den som gissar koder, skickar många sms eller fyller servern med filer. Över en gräns får personen vänta.",
 };

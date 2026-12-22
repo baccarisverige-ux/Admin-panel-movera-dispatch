@@ -1,5 +1,6 @@
 import { ApiError } from "../api/httpClient.ts";
 import { trx } from "../i18n/index.ts";
+import { errorText } from "./format.ts";
 import { newKey, type LiveClient } from "./session.ts";
 import { statusTextOf, type DebtStatusWord } from "./cardMoney.ts";
 
@@ -137,7 +138,7 @@ export function disputeErrorText(error: unknown): string {
     if (error.reason === "card_debt_not_found" || error.status === 404) return "This debt was not found (or it is in a zone you do not cover).";
     if (error.status === 403) return "Your role cannot do this.";
   }
-  return error instanceof Error ? error.message : String(error);
+  return errorText(error);
 }
 
 /* ---- settings (RiderAppConfig.cardDebtRetry): kept in ../dispatch/cardDebtRetry.ts (the zone rules read them too). */

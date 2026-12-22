@@ -22,8 +22,10 @@ export class ApiError extends Error {
   readonly details: readonly string[];
   /** Seconds from a Retry-After header on 429 / 503, when the server sent one. */
   readonly retryAfterSeconds: number | null;
+  /** True when `message` is the server's own (English) sentence, not a text of this panel (live/format.ts errorText). */
+  readonly serverMessage: boolean;
 
-  constructor(status: number, message: string, body: Partial<ApiErrorBody> & { retryAfterSeconds?: number | null } = {}) {
+  constructor(status: number, message: string, body: Partial<ApiErrorBody> & { retryAfterSeconds?: number | null; serverMessage?: boolean } = {}) {
     super(message);
     this.status = status;
     this.code = body.code ?? codeForStatus(status);
@@ -33,6 +35,7 @@ export class ApiError extends Error {
     this.reason = body.reason ?? null;
     this.details = Array.isArray(body.details) ? body.details.filter((item): item is string => typeof item === "string") : [];
     this.retryAfterSeconds = body.retryAfterSeconds ?? null;
+    this.serverMessage = body.serverMessage === true;
   }
 }
 
@@ -134,7 +137,7 @@ export async function apiFetch(base: string, path: string, init: ApiRequestInit 
     const body = parseErrorBody(await response.json().catch(() => null));
     const echoed = response.headers?.get("X-Request-Id") ?? null;
     const retryAfter = retryAfterSeconds(response.headers);
-    if (body) throw new ApiError(response.status, body.message, { ...body, requestId: body.requestId || echoed || requestId, retryAfterSeconds: retryAfter });
+    if (body) throw new ApiError(response.status, body.message, { ...body, requestId: body.requestId || echoed || requestId, retryAfterSeconds: retryAfter, serverMessage: true });
     throw new ApiError(response.status, classifyStatus(response.status), { requestId: echoed ?? requestId, retryAfterSeconds: retryAfter });
   }
   return response;

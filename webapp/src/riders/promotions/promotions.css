@@ -1,6 +1,6 @@
 /* Riders › Promotions: list, dialogs, results, Home cards (b4 + owner addition). Uses the panel tokens and the pf-* form classes. */
 .pm-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-.pm-list td { vertical-align: middle; }
+.pm-table td { vertical-align: middle; }
 .pm-status { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--text); white-space: nowrap; }
 .pm-status.running { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
 .pm-status.paused { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); white-space: normal; }
