@@ -35,7 +35,7 @@ const LABELS: Record<string, string> = {
   "choose.how": "How the mode is chosen", "choose.radarAbove": "Busy level for Radar", "choose.main": "Main mode", "start.mode": "Start & order", "start.nearKm": "Exclusive first within", "limits.maxPickupKm": "Farthest pickup", "limits.maxPickupEtaMin": "Longest pickup time", "limits.farReachKm": "Far reach", "reaskLimit": "Ask one driver at most (offers)", "noDriverNearby.on": "No driver nearby", "liveTraffic.on": "Live traffic (Google)", "livePickupEta.on": "Live pickup time", "guestBooking.on": "Book for someone else", "livePickupEta.pollAfterSeconds": "Live pickup time: ask again every (s)", "livePickupEta.staleAfterSeconds": "Live pickup time: stop the pulse after (s)", "livePickupEta.freshFixSeconds": "Live pickup time: newest car position at most (s)", "liveTraffic.offRouteMeters": "Off the route from (m)", "liveTraffic.offRouteSeconds": "Off the route for (s)", "liveTraffic.behindMinutes": "Behind the planned arrival by (min)", "liveTraffic.roadLines.on": "Google road lines", "liveTraffic.roadLines.maxCallsPerTrip": "Max Google calls per trip (safety ceiling)", "liveTraffic.roadLines.reroutesPerTrip": "Re-routes per trip", "noDriverNearby.afterSec": "No driver nearby after (s)", "noDriverNearby.message": "No driver nearby message", "neighbours.on": "Neighbour zones", "choose.times": "Time rules",
   // Live fix 2026-11-02 (audit 1f): the Start & order fields had no label, so "Se ändringar" showed raw keys.
   "radar.steps": "Radar distance steps", "exclusive.steps": "Exclusive distance steps", "neighbours.zoneIds": "Neighbour zones list", "neighbours.afterStep": "Neighbours from step",
-  rulesFrom: "Whose rules", "radius.steps": "Search distance steps", "radius.maxWaitMin": "Longest search",
+  rulesFrom: "Whose rules", "radius.steps": "Search distance steps", "radius.maxWaitMin": "Longest search", searchStopAfterMin: "Stop the search after (min)",
   "batching.on": "Smart waiting", "batching.seconds": "Smart waiting seconds", "batching.fromRatio": "Smart waiting from busy level",
   "finishing.radar": "Finishing nearby on Radar", "finishing.exclusive": "Finishing nearby on Exclusive", "finishing.withinMin": "Finishing within minutes", "finishing.withinKm": "Finishing within km",
   "favourite.on": "Favourite drivers", "favourite.maxKm": "Favourite max distance", "favourite.waitSec": "Wait for favourite",
@@ -328,7 +328,7 @@ const PART_KEYS: Record<TabId, (keyof ZoneDispatch)[]> = {
   radar: ["radar", "radarApp", "hiddenComesBackMin", "autoOffline"],
   exclusive: ["exclusive", "exclusiveWhileDriving", "bookedNext"],
   reservations: ["reservation"],
-  best: ["factors", "radius", "batching", "finishing", "favourite"],
+  best: ["factors", "radius", "searchStopAfterMin", "batching", "finishing", "favourite"],
   waiting: ["waiting", "noDriverNearby", "reaskLimit"],
   rides: ["liveTraffic", "livePickupEta", "guestBooking", "extras", "longTripKm", "stops", "pickupMove", "samePoint", "pickupSpots", "driverCancel", "riderCancel", "airport", "pickupWait", "cardPayments"],
   drivers: ["goingHome", "fairness", "decline", "oneStream", "oneStreamFallback"],

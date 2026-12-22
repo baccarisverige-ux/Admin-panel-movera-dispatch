@@ -136,6 +136,7 @@ function defaultSample(): [id: string, value: number | boolean | string][] {
     ["settings.walletFirst", se.walletFirst],
     ["dispatch.zone.useRadarWhenBusy", zone.choose.radarAbove],
     ["dispatch.zone.farReach", zone.limits.farReachKm],
+    ["dispatch.zone.searchStop", zone.searchStopAfterMin],
     ["dispatch.offer.timeOnTheRadar", zone.radar.seconds],
     ["dispatch.offer.timeToAccept", zone.exclusive.seconds],
     ["dispatch.offer.driversToTry", zone.exclusive.drivers],
