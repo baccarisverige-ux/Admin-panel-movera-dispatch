@@ -9094,6 +9094,7 @@
 ["At stop {0} since {1}","At stop {0} since {1}"],
 ["This driver works in another country. A fleet works in one country only.","This driver works in another country. A fleet works in one country only."],
 ["This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again.","This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again."],
+["This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.","This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again."],
 ["Missed or declined {0} offers in a row","Missed or declined {0} offers in a row"],
 ["Missed or declined offers in a row","Missed or declined offers in a row"],
 ["The driver app was restarted while online","The driver app was restarted while online"],

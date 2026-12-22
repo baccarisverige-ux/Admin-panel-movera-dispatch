@@ -3,4 +3,5 @@ export const frC24FleetCountry = {
   "This driver works in another country. A fleet works in one country only.": "Ce chauffeur travaille dans un autre pays. Une flotte travaille dans un seul pays.",
   // L-INVITE-GONE-HINT (server 2109321a): Accept refused, 409 joined_other_fleet_since.
   "This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again.": "Cette invitation ne peut plus être acceptée : le chauffeur a rejoint une autre flotte après son envoi. Annulez d'abord l'ancienne invitation, puis le propriétaire de la flotte doit inviter de nouveau le chauffeur.",
+  "This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.": "Cette invitation ne peut plus être acceptée : elle a été envoyée quand le chauffeur ne pouvait pas rejoindre cette flotte. Annulez d'abord l'ancienne invitation, puis le propriétaire de la flotte doit inviter de nouveau le chauffeur.",
 } as const;

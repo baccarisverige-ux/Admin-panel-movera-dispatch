@@ -94,3 +94,27 @@ test("fleet invitation: the Accept hint is hidden only when cannotAccept is join
   assert.ok(panel.includes(`title={invitation.driverId || closedForDriver(invitation) ? undefined : ${hint}}`), "title hidden");
   assert.ok(panel.includes(`{invitation.driverId || closedForDriver(invitation) ? null : <span className="live-muted">{${hint}}</span>}`), "line hidden");
 });
+
+/**
+ * Server #465 (src/drivers/invitations.ts): Accept, by an admin, on an invitation saved unlinked because the driver could
+ * not join when it was sent, gets 409 conflict `invitation_not_linked`. Words like its sibling joined_other_fleet_since
+ * (ANSWERS-B 20:01: "keep it simple"), en / sv / fr.
+ */
+test("fleet invitation accept: 409 invitation_not_linked has its own text in en / sv / fr", () => {
+  const refusal = new ApiError(409, "This invitation can no longer be accepted.", { code: "conflict", reason: "invitation_not_linked" });
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  const want = {
+    en: "This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.",
+    sv: "Den här inbjudan kan inte längre accepteras: den skickades när föraren inte kunde gå med i den här flottan. Avbryt den gamla inbjudan först, sedan måste flottans ägare bjuda in föraren igen.",
+    fr: "Cette invitation ne peut plus être acceptée : elle a été envoyée quand le chauffeur ne pouvait pas rejoindre cette flotte. Annulez d'abord l'ancienne invitation, puis le propriétaire de la flotte doit inviter de nouveau le chauffeur.",
+  } as const;
+  try {
+    for (const language of ["en", "sv", "fr"] as const) {
+      setLanguage(language);
+      assert.equal(errorText(refusal), want[language], language);
+    }
+  } finally {
+    setLanguage("en");
+  }
+});

@@ -300,6 +300,8 @@ export function errorText(error: unknown): string {
   if (error.status === 409 && error.reason === "fleet_other_country") return tr("This driver works in another country. A fleet works in one country only.");
   // L-INVITE-GONE-HINT (server 2109321a): the driver joined another fleet after the invitation was sent.
   if (error.status === 409 && error.reason === "joined_other_fleet_since") return tr("This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again.");
+  // Server #465: an invitation saved unlinked because the driver could not join when it was sent (admins only).
+  if (error.status === 409 && error.reason === "invitation_not_linked") return tr("This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.");
   if (error.status === 404 && error.reason === "invitation_not_found") return tr("This invitation is no longer on the fleet.");
   if (error.status === 429) return error.retryAfterSeconds ? tr("Too many attempts. Wait {0} s.", [error.retryAfterSeconds]) : tr("Too many attempts. Wait.");
   if (error.status === 0) return trx(error.message);
