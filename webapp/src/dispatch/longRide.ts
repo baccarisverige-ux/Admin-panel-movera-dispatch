@@ -59,6 +59,23 @@ export function longRideIssues(value: LongRide | undefined, zoneId: string): str
 }
 
 /**
+ * The server's own refusals of a long ride (contract v0.18.245, contract.json#longRide.adminTexts): they come in English,
+ * for example when another admin changed the setting or the VAT rule while this page was open. Their words are the panel's.
+ */
+const SERVER_REFUSALS: readonly MessageKey[] = [
+  LONG_RIDE_SUPER_ONLY,
+  LONG_RIDE_NO_VAT,
+  "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.",
+  "Long ride: one of the categories that are never asked does not exist. Nothing was saved.",
+];
+/** The panel's sentence for a server refusal of a long ride; null = not about the long ride. */
+export function longRideRefusal(error: unknown): MessageKey | null {
+  const message = error instanceof Error ? error.message : "";
+  if (message === "The question for a much longer ride is switched on per zone, not in a country's standard.") return LONG_RIDE_STANDARD_ON;
+  return SERVER_REFUSALS.find((text) => text === message) ?? null;
+}
+
+/**
  * "Copy to other zones" gives the numbers, and Off or Measure only. It never turns the question ON: that is one zone at
  * a time, after the question (the owner's yes is per zone).
  */

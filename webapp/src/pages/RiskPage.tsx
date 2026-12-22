@@ -136,7 +136,7 @@ function SafetyRules({ editable }: { editable: boolean }) {
           <Card title={tr("Numbers for {0}", [zoneById(id)?.name ?? id])} icon={<Gauge size={18} />} tone="blue">
             {NUMBERS.map((item) => (
               <Row key={item.key} label={item.title} help={item.help}>
-                <span className="op-unit-input"><input aria-label={trx(item.label)} type="number" min="0" value={Number(policy[item.key])} onChange={(event) => setDraft({ ...policy, [item.key]: Number(event.target.value) })} /><small>{trx(item.unit)}</small></span>
+                <span className="op-unit-input"><input aria-label={trx(item.label)} type="number" min="0" value={Number(policy[item.key])} onChange={(event) => setDraft({ ...policy, [item.key]: Number(event.target.value) })} /><small>{item.unit === "s" ? "s" : trx(item.unit)}</small></span>
               </Row>
             ))}
           </Card>

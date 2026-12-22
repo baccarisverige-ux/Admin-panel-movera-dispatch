@@ -87,7 +87,7 @@ test("one line per status, in the contract's words (sv / fr / en)", () => {
   assert.equal(line("off", 0), "Sms till nödkontakter: av");
   setLanguage("fr");
   assert.equal(line("failed"), "Échec du SMS à 2 contacts d’urgence");
-  assert.equal(line("no_contacts", 0), "SMS aux contacts d’urgence : le chauffeur n’en a aucun");
+  assert.equal(line("no_contacts", 0), "SMS aux contacts d’urgence\u00a0: le chauffeur n’en a aucun");
   assert.equal(fr["SMS to the driver's emergency contacts on SOS"], "SMS aux contacts d’urgence du chauffeur lors d’un SOS");
   assert.equal(sv["SMS to the driver's emergency contacts on SOS"], "Sms till förarens nödkontakter vid SOS");
   assert.equal(en["SMS to the driver's emergency contacts on SOS"], "SMS to the driver's emergency contacts on SOS");

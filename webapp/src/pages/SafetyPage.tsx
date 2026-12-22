@@ -271,7 +271,7 @@ export function SafetyPage() {
         <aside className="op-case-list" aria-label={tr("Cases")}>
           <div className="dx-choice" role="radiogroup" aria-label={tr("Show")}>
             {(["all", "open", "solved"] as const).map((id) => (
-              <label key={id} className={show === id ? "on" : undefined}>{/* info-skip: list filter, not a setting */}<input type="radio" name="incident-show" checked={show === id} onChange={() => set({ show: id === "all" ? null : id, case: null })} />{id === "all" ? tr("All") : id === "open" ? tr("Open") : tr("Solved")}</label>
+              <label key={id} className={show === id ? "on" : undefined}>{/* info-skip: list filter, not a setting */}<input type="radio" name="incident-show" checked={show === id} onChange={() => set({ show: id === "all" ? null : id, case: null })} />{id === "all" ? tr("All") : id === "open" ? tr("Open cases") : tr("Solved cases")}</label>
             ))}
           </div>
           {/* info-skip: list filter, not a setting */}<select aria-label={tr("Level")} value={levelFilter} onChange={(event) => set({ level: event.target.value, case: null })}>

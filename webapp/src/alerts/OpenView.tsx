@@ -41,7 +41,7 @@ export function OpenView({ old = false }: { old?: boolean } = {}) {
     { id: "critical", label: tr("Critical"), count: data.counts.critical },
     { id: "important", label: tr("Important"), count: data.counts.important },
     { id: "info", label: tr("Info"), count: data.counts.info },
-    { id: "mine", label: tr("Mine"), count: data.counts.mine },
+    { id: "mine", label: tr("My alerts"), count: data.counts.mine },
     { id: "new", label: tr("Not taken"), count: data.counts.notTaken },
   ];
   const mutedKinds = Object.entries(data.book.mutes).filter(([, mute]) => Date.parse(mute.until) > data.now);

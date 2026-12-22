@@ -8,7 +8,7 @@ import { SettingsView } from "../alerts/SettingsView";
 import { tr, trn, trx } from "../i18n";
 
 const VIEWS = [
-  { id: "open", get label() { return tr("Open"); }, icon: Bell },
+  { id: "open", get label() { return tr("Open alerts tab"); }, icon: Bell },
   { id: "old", get label() { return tr("Old"); }, icon: Archive },
   { id: "history", get label() { return tr("History & numbers"); }, icon: History },
   { id: "settings", get label() { return tr("Settings"); }, icon: Settings2 },

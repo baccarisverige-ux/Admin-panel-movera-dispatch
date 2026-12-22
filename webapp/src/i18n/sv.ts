@@ -136,6 +136,7 @@ import { svC100IdentityCheck } from "./sv/c100-identity-check.ts";
 import { svC98MoveraFee } from "./sv/c98-movera-fee.ts";
 import { svC100RideCheck } from "./sv/c100-ride-check.ts";
 import { svC101LongRide } from "./sv/c101-long-ride.ts";
+import { svC103SmallRows } from "./sv/c103-small-rows.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -277,4 +278,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC100RideCheck,
   ...svC100IdentityCheck,
   ...svC101LongRide,
+  ...svC103SmallRows,
 };

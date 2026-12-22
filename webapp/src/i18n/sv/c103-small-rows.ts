@@ -1,0 +1,20 @@
+/** Swedish dictionary, area c103-small-rows: words of the Alerts, Safety and Errors filters, Copy to all zones, long ride refusals (ledger 2026-12-22). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
+export const svC103SmallRows = {
+  "Open alerts tab": "Öppna",
+  "My alerts": "Mina",
+  "Open cases": "Öppna",
+  "Solved cases": "Lösta",
+  "Open error": "Öppet",
+  "Fixed error": "Åtgärdat",
+  "Open card": "Öppen",
+  "Dispatch rules: Modes, Best driver, Radar, Exclusive, Search limit, Coming back to a driver, Rider waiting, Raise price and Upgrade offer": "Dispatch-regler: lägen, bästa förare, Radar, Exklusiv, sökgräns, tillbaka till en förare, resenär väntar, höj priset och uppgraderingserbjudande",
+  "For riders and drivers: Booking, Cancel rules and fees, Waiting and stops, PIN, Share trip, Live location, Reservations, Driving limits, Ride Check, Destination and next trips": "För resenärer och förare: bokning, avbokningsregler och avgifter, väntan och stopp, PIN, dela resa, liveposition, reservationer, körgränser, Resekontroll, destination och nästa resor",
+  "Driver app: switches, app version, texts and notices": "Förarappen: på/av-val, appversion, texter och notiser",
+  "Not copied, each zone keeps its own: Neighbour zones, Card & Apple Pay and its debt tries, Long ride and prices": "Kopieras inte, varje zon behåller sina egna: grannzoner, kort och Apple Pay och dess skuldförsök, lång resa och priser",
+  "A Dispatch draft that is not published is not copied": "Ett Dispatch-utkast som inte är publicerat kopieras inte",
+  "A zone that uses the Standard gets settings of its own when you copy from another zone": "En zon som använder Standard får egna inställningar när du kopierar från en annan zon",
+  "Nothing was copied: the live settings of {0} could not be read. Try again.": "Inget kopierades: de publicerade inställningarna för {0} kunde inte läsas. Försök igen.",
+  "Stopped at {0}: {1} These zones already have the settings: {2}.": "Stoppade vid {0}: {1} De här zonerna har redan inställningarna: {2}.",
+  "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.": "Lång resa: innan På i Frankrike, välj kategorierna som aldrig får frågan, eller välj inga. Inget sparades.",
+  "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Lång resa: en av kategorierna som aldrig får frågan finns inte. Inget sparades.",
+} as const;

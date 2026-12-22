@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
+import { all } from "./listPages";
 import { readUncounted } from "./listTotalParam";
 import { PAYOUT_LINE_LABEL, payoutLineLabel } from "./payoutLines";
 import { liveMoney, shortDateTime } from "./format";
@@ -98,7 +99,7 @@ export function LivePayouts() {
   const zoneQuery = new URLSearchParams(zoneFilter.params).toString();
   const payouts = useQuery({ queryKey: ["live", "payouts", zoneQuery], queryFn: () => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as Page<LivePayout>) : readUncounted<Page<LivePayout>>(client, `/admin/payouts?limit=100${zoneQuery ? `&${zoneQuery}` : ""}`)) });
   const refunds = useQuery({ queryKey: ["live", "refund-payouts"], queryFn: () => client.json<Page<RefundToSend>>("/admin/refunds/payouts?payoutStatus=pending") });
-  const drivers = useQuery({ queryKey: ["live", "payout-drivers"], queryFn: () => readUncounted<Page<Driver>>(client, "/admin/drivers?limit=200") });
+  const drivers = useQuery({ queryKey: ["live", "payout-drivers"], queryFn: () => all<Driver>(client, "/admin/drivers") });
   // Fable security H1: the open card alerts say which payouts Stripe refused (the same read as Payments › card money).
   const cardMoney = useQuery({ queryKey: CARD_MONEY_KEY, enabled: can("finance.read"), retry: false, queryFn: () => loadCardMoney(client) });
   // ?payout=<id> (a transfer_refused card alert's link) picks that payout.
@@ -288,13 +289,14 @@ export function LivePayouts() {
           <label>{tr("Driver")}
             <select aria-label={tr("Payout driver")} value={form.driverId} onChange={(event) => setForm({ ...form, driverId: event.target.value })}>
               <option value="">{tr("Pick a driver")}</option>
-              {(drivers.data?.items ?? []).map((driver) => <option key={driver.driverId} value={driver.driverId}>{[driver.firstName, driver.lastName].filter(Boolean).join(" ")}</option>)}
+              {(drivers.data ?? []).map((driver) => <option key={driver.driverId} value={driver.driverId}>{[driver.firstName, driver.lastName].filter(Boolean).join(" ")}</option>)}
             </select>
           </label>
           <label>{tr("First day")}<DateInput aria-label={tr("First day")} value={form.from} onChange={(event) => setForm({ ...form, from: event.target.value })} /></label>
           <label>{tr("Up to (not included)")}<DateInput aria-label={tr("Up to (not included)")} value={form.to} onChange={(event) => setForm({ ...form, to: event.target.value })} /></label>
           <label>{tr("Note")}<input aria-label={tr("Payout note")} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         </div>
+        {drivers.error ? <ErrorLine error={drivers.error} onRetry={() => void drivers.refetch()} /> : null}
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
         <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), tr("Payout created."))}>{tr("Create payout")}</button>
         <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={tr("Payout created.")} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
