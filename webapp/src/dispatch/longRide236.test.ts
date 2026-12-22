@@ -15,8 +15,8 @@ import { applyPreset, changeLines, copyParts, defaultZone, emptyDispatchBook, li
  * zone, OFF by default. What is saved comes back; an older server and an admin who is not a Super admin change nothing.
  */
 type Doc = Record<string, unknown>;
-type LongRide = { mode: string; extraMinutes: number | null; extraKm: number | null; extraPercent: number | null; minDelayMinutes: number; maxRaisePercent: number; reminderMinutes: number };
-type WithLongRide = ZoneDispatch & { longRide?: LongRide };
+type LongRide = { mode: "off" | "measure" | "on"; extraMinutes: number | null; extraKm: number | null; extraPercent: number | null; minDelayMinutes: number; maxRaisePercent: number; reminderMinutes: number };
+type WithLongRide = ZoneDispatch;
 const NOW = "2026-12-22T10:00:00Z";
 const DEFAULTS = (contract as unknown as { configDefaults: { longRide: LongRide } }).configDefaults.longRide;
 const OLDER = ["0.18.233", "0.18.235", null, "new"];
@@ -67,6 +67,7 @@ async function save(server: ReturnType<typeof keepingServer>, patch: Partial<Lon
   const book = (await settings.readSlice("dispatchRules", emptyDispatchBook())) as DispatchBook;
   const zone = liveRules(book, id) as WithLongRide;
   const next = publish(book, { [id]: { ...zone, longRide: { ...DEFAULTS, ...zone.longRide, ...patch } } as ZoneDispatch }, {}, [id], "nora", NOW, "", { direct: true });
+  if (next.error) throw new Error(next.error); // the page refuses it before the server is asked
   return settings.command("admin.dispatch.publish", { targetId: "dispatch", value: next.book });
 }
 /** What the page shows after a reload, or on another admin's computer. */
@@ -140,7 +141,7 @@ test("only a Super admin changes it: another role is refused and nothing is writ
   }
 });
 
-// A guard: already true before the build (the key is in no copy list), and it must stay true.
+// It was green before the build only because the key was in no list; it must stay true.
 test("Copy to all zones leaves every zone its own long ride settings (as Card & Apple Pay)", async () => {
   const server = keepingServer("0.18.243", { "standard-SE": { ...DEFAULTS, mode: "on" }, Z001: { ...DEFAULTS, mode: "measure", extraMinutes: 45 } });
   await createLiveSettings(server.http, () => NOW).command("admin.config.copyAppToZones", { targetId: "standard-SE" });
@@ -227,7 +228,7 @@ test("On needs the country's VAT rule for the line \"delay\"; without it nothing
 });
 
 test("a country's Standard is Off or Measure only, never On", async () => {
-  const standard = (mode: string) => ({ ...withRide({ mode }), zoneId: "standard-SE" });
+  const standard = (mode: LongRide["mode"]) => ({ ...withRide({ mode }), zoneId: "standard-SE" });
   assert.ok(zoneIssues(standard("on")).some((line) => /long ride/i.test(line)));
   assert.deepEqual(zoneIssues(standard("measure")).filter((line) => /long ride/i.test(line)), []);
   const server = keepingServer("0.18.243", {});

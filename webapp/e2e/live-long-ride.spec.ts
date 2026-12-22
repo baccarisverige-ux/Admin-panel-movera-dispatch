@@ -21,7 +21,7 @@ async function open(page: Page, contract: string, role: "super" | "ops" = "super
   await page.route(`${API}/api/v1/admin/invoice-settings/SE`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ country: "SE", version: 1, vatRatePct: null, lineRules: delayRule ? { delay: { rule: "no_vat" } } : {}, exemptText: null, onBehalfOn: false, onBehalfText: null, invoiceRetentionYears: null, platformRetentionYears: null }) }));
   await page.route(`${API}/api/v1/admin/long-rides?**`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : list ? route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ items: ROWS, nextCursor: null, total: 14 }) }) : route.fulfill({ status: 404, headers: CORS, body: JSON.stringify({ code: "not_found", message: "Not found" }) }));
   await signIn(page, "Dashboard");
-  await page.goto(`/dispatch?zone=${zone}&tab=rides`);
+  await page.goto(`/dispatch?${zone.startsWith("standard-") ? `scope=all,${zone}&` : ""}zone=${zone}&tab=rides`);
   return { settings, card: page.getByRole("region", { name: "Long ride", exact: true }), stored: () => settings.docs.get("driver_app_config:Z002")!.document["longRide"] };
 }
 
@@ -102,6 +102,7 @@ test("the money lines are marked, and the measured rides are listed; words stay 
   const table = card.getByRole("table", { name: "Measured rides" });
   await expect(table.getByRole("row")).toHaveCount(3);
   await expect(table).toContainText("Not known");
+  await expect(table, "the zone's own clock (Stockholm), not the computer's").toContainText("18:42");
   await expect(table.getByRole("link").first()).toHaveAttribute("href", /\/trips\/T2001/);
   for (const width of [360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

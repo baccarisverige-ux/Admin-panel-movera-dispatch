@@ -4,6 +4,7 @@ import { DEFAULT_FEE_CATEGORIES, cancelFeeDefaults, feeRow, type CancelFeeTable 
 import { EXCLUSIVE_REASONS as EXCLUSIVE_REASON_LIST, WAIT_FIELDS as WAIT_FIELD_LIST, cancelReasonLines } from "../offers.ts";
 import { TRIP_RULE_LABELS } from "../tripRules.ts";
 import { CARD_DEBT_RETRY_LABELS } from "../cardDebtRetry.ts";
+import { copiedLongRide, LONG_RIDE_LABELS, LONG_RIDE_MODE_WORDS, longRideOf, type LongRideMode } from "../longRide.ts";
 import { tr, trx } from "../../i18n/core.ts";
 import { type TabId, type RideTypeRule, RIDE_TYPES, type ZoneDispatch, type CountryDispatch, type Preset, type Control, type Version, type DispatchBook } from "./model.ts";
 import { clone, feeDefaults, raiseCap, complete, liveRules, draftRules, liveCountry } from "./defaults.ts";
@@ -80,6 +81,8 @@ for (const [rule, words] of [["farPickup", "Far pickup"], ["rideTypes.scheduled"
 Object.assign(LABELS, TRIP_RULE_LABELS);
 // v0.18.228 (contract.json#debtWallet.settings): Card debt tries.
 Object.assign(LABELS, CARD_DEBT_RETRY_LABELS);
+// Job 21 (contract.json#longRide): Long ride.
+Object.assign(LABELS, LONG_RIDE_LABELS);
 
 /** Labels for the reservation settings in Dispatch › Reservations. */
 Object.assign(LABELS, {
@@ -147,6 +150,8 @@ function showWords(raw: string | undefined, path = ""): string {
   if (/^limits\./.test(path) && raw === "0") return "no limit";
   if (path === "neighbours.afterStep" && raw === "0") return "the last step";
   const value = JSON.parse(raw) as unknown;
+  if (path === "longRide.mode") return LONG_RIDE_MODE_WORDS[value as LongRideMode];
+  if (value === null && path.startsWith("longRide.")) return "off";
   if (value === null) return /\.riderFees\.|\.fees\./.test(path) ? "none" : "same as the zone";
   if (/\.(riderFees|fees)\.\w+\.type$/.test(path) && typeof value === "string") return value === "percent" ? "% of price" : "fixed";
   if (typeof value === "string" && PATH_WORDS[path]?.[value]) return PATH_WORDS[path][value];
@@ -167,6 +172,8 @@ function showWords(raw: string | undefined, path = ""): string {
 export function changeLines(before: ZoneDispatch, after: ZoneDispatch, shown = false): string[] {
   const withFees = (zone: ZoneDispatch, other: ZoneDispatch): ZoneDispatch => ({
     ...zone,
+    // Job 21: a zone that never had the long ride settings has the defaults.
+    ...(zone.longRide || other.longRide ? { longRide: longRideOf(zone.longRide) } : {}),
     riderCancel: { ...zone.riderCancel, fees: alignFees(zone.riderCancel.fees, other.riderCancel.fees) },
     reservation: { ...zone.reservation, riderFees: alignFees(zone.reservation.riderFees, other.reservation.riderFees) },
   });
@@ -339,10 +346,13 @@ const PART_KEYS: Record<TabId, (keyof ZoneDispatch)[]> = {
 // v0.18.228 (contract.json#debtWallet.settings): Card debt tries are copied with Rides & stops.
 PART_KEYS.rides.push("cardDebtRetry");
 
-export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly TabId[]): ZoneDispatch {
+/** withLongRide: false for an admin who may not change the long ride (only a Super admin may): each zone keeps its own. */
+export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly TabId[], withLongRide = true): ZoneDispatch {
   const next = clone(to) as unknown as Record<string, unknown>;
   // v0.18.163: an optional part not set (liveTraffic: the country default) is copied as not set.
   for (const part of parts) for (const key of PART_KEYS[part]) if (from[key] === undefined) delete next[key]; else next[key] = clone(from[key]);
+  const longRide = withLongRide && parts.includes("rides") ? copiedLongRide(from.longRide, to.longRide) : to.longRide;
+  if (longRide) next["longRide"] = clone(longRide);
   return next as unknown as ZoneDispatch;
 }
 
@@ -355,6 +365,8 @@ export function applyPreset(zone: ZoneDispatch, preset: Preset, country: MarketI
   return {
     ...values,
     zoneId: zone.zoneId,
+    // Job 21: a preset never changes the long ride.
+    longRide: zone.longRide,
     // Built-in presets carry no money, so fees stay in the country's currency.
     riderCancel: preset.builtIn ? { ...values.riderCancel, fees: cancelFeeDefaults("live", country) } : values.riderCancel,
     stops: preset.builtIn ? { ...values.stops, perMin: money.perMin, perStop: money.perStop } : values.stops,
@@ -363,8 +375,9 @@ export function applyPreset(zone: ZoneDispatch, preset: Preset, country: MarketI
 }
 
 export function presetFrom(zone: ZoneDispatch, name: string, id: string): Preset {
-  const { zoneId: _drop, ...values } = clone(zone);
+  const { zoneId: _drop, longRide: _own, ...values } = clone(zone);
   void _drop;
+  void _own;
   return { id, name, note: `Saved from ${zoneById(zone.zoneId)?.name ?? zone.zoneId}`, builtIn: false, values };
 }
 

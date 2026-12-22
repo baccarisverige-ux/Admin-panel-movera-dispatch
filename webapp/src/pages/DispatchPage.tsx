@@ -489,6 +489,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
           money={money}
           symbol={symbol}
           agentId={agent?.id ?? ""}
+          isSuper={agent?.role === "super"}
           onNotice={say}
           commissionOf={commissionOf}
           sampleFareOf={sampleFareOf}

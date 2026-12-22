@@ -8,6 +8,7 @@ import { destinationModeIssues, nextTripsIssues } from "../tripRules.ts";
 import { tr, trx } from "../../i18n/core.ts";
 import { type OfferMode, type ReservationStep, RIDE_TYPES, PICKUP_MOVE_MAX_METERS, RADAR_LIST_MAX, RESERVATION_STEP_LABEL, BOOKING_WINDOW_DEFAULT, BOOKING_LIMITS, MAX_TRIP_KM_LIMIT, BOOKING_LABELS, type ReservationRules, type ZoneDispatch, type CountryDispatch, type DriverGroup, arrivedDistanceIssues } from "./model.ts";
 import { raiseCap, countryOfZone, rideCheckIssues } from "./defaults.ts";
+import { longRideIssues } from "../longRide.ts";
 import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
 import { livePickupEtaProblems } from "./livePickupEta.ts";
 import { oldPositionSecondsIssues } from "../oldPosition.ts";
@@ -98,6 +99,7 @@ export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[
   if (!Number.isInteger(zone.pickupPin.lockMinutes) || zone.pickupPin.lockMinutes < 1 || zone.pickupPin.lockMinutes > 60) issues.push("Rider PIN: lock minutes must be 1 to 60.");
   if (zone.safety.minRating && (zone.safety.ratingBelow < 1 || zone.safety.ratingBelow > 5)) issues.push("Safety: lowest rating must be 1 to 5.");
   issues.push(...rideCheckIssues(zone.rideCheck));
+  issues.push(...longRideIssues(zone.longRide, zone.zoneId));
   issues.push(...destinationModeIssues(zone.destinationMode), ...nextTripsIssues(zone.nextTrips));
   if (zone.alerts.some((alert) => alert.on && !alert.panel && !alert.email && !alert.sms)) issues.push("Alerts: each alert that is on needs a place to show (panel, email or SMS).");
   return issues;

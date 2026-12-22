@@ -2,6 +2,7 @@ import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
 import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
 import { cardDebtRetryOf } from "../dispatch/cardDebtRetry.ts";
+import { longRideOf } from "../dispatch/longRide.ts";
 import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only
@@ -182,6 +183,8 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.pickupPin = { required: pin.required === true, maxAttempts: whole(pin.maxAttempts, 1, 10, zone.pickupPin.maxAttempts), lockMinutes: whole(pin.lockMinutes, 1, 60, zone.pickupPin.lockMinutes) };
   }
   // v0.18.9 (G7): the server's ride check, the route change switches and the max stops as the zone's drivers get them.
+  // Job 21, v0.18.236 (contract.json#longRide): kept as not set when the document has none (= the defaults, off).
+  if (driver?.["longRide"] !== undefined) zone.longRide = longRideOf(driver["longRide"]);
   const check = driver?.["rideCheck"] as Record<string, unknown> | undefined;
   if (check && typeof check === "object") {
     const n = (key: string, limit: { min: number; max: number }, fallback: number) => (typeof check[key] === "number" && (check[key] as number) >= limit.min && (check[key] as number) <= limit.max ? (check[key] as number) : fallback);

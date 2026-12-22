@@ -210,6 +210,8 @@ const ENTRIES: Entry[] = [
     schema: "DriverAppConfig",
     built: driverAppConfig(ZONE, appState) as unknown as Doc,
     writers: DRIVER_WRITERS,
+    // Job 21, v0.18.236 (contract.json#longRide): Dispatch › Rides & stops › Long ride writes it once the zone has its own value (never set = not sent = off).
+    ownedWhenSet: contractPaths("DriverAppConfig").filter((path) => path === "longRide" || path.startsWith("longRide.")),
     kept: [
       "currency", "timeZone", "country", "catalog", "catalog.categories", "offers.exclusiveReasons", "pickupPay", "pickupPay.offers", "pickupPay.display",
       "pickupPay.byCategory", "pickupPay.perKm", "pickupPay.perMin", "pickupPay.freeKm", "pickupPay.freeMin", "pickupPay.ranges", "pickupPay.maxPerRide",
