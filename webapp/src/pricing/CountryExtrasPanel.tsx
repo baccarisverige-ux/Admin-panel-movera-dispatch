@@ -238,9 +238,9 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 <small>{trn("The highest promo discount on one ride, shown to the rider in {0}. At most {1}.", symbol, money(promoCapMax(country), country))}</small>
               </div>
               <label className="mini-switch big">
-                <input type="checkbox" aria-label={tr("Cap promo discounts")} checked={shown.promoCap !== null} disabled={!canEdit} onChange={(event) => edit({ promoCap: event.target.checked ? saved.promoCap ?? fromSek(100, country) : null })} /><SettingInfo id="tips.promoCap" label={tr("Cap promo discounts")} />
+                <input type="checkbox" aria-label={tr("Cap promo discounts")} checked={shown.promoCap !== null} disabled={!canEdit} onChange={(event) => edit({ promoCap: event.target.checked ? saved.promoCap ?? fromSek(100, country) : null })} />
                 <span aria-hidden="true"><i /></span>
-                {shown.promoCap === null ? tr("No cap") : tr("Capped")}
+                {shown.promoCap === null ? tr("No cap") : tr("Capped")}<SettingInfo id="tips.promoCap" label={tr("Cap promo discounts")} />
               </label>
               {/* info-skip: the cap amount; the Cap promo discounts i explains it */}
               {shown.promoCap !== null ? <NumberField label={tr("Promo cap")} value={shown.promoCap} unit={symbol} step={moneyStep(country)} max={promoCapMax(country)} disabled={!canEdit} changed={shown.promoCap !== saved.promoCap} onChange={(promoCap) => edit({ promoCap })} /> : null}
@@ -316,9 +316,9 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 <small>{tr("Rider and driver call each other in the app, during the trip and for this many minutes after the drop-off. Nobody sees a phone number. Calls are not recorded.")}</small>
               </div>
               <label className="mini-switch big">
-                <input type="checkbox" aria-label={tr("Calls on")} data-testid="calls-on" checked={shown.calls.on} disabled={!canEdit} onChange={(event) => edit({ calls: { ...shown.calls, on: event.target.checked } })} /><SettingInfo id="tips.calls.on" label={tr("Calls on")} />
+                <input type="checkbox" aria-label={tr("Calls on")} data-testid="calls-on" checked={shown.calls.on} disabled={!canEdit} onChange={(event) => edit({ calls: { ...shown.calls, on: event.target.checked } })} />
                 <span aria-hidden="true"><i /></span>
-                {shown.calls.on ? tr("On") : tr("Off")}
+                {shown.calls.on ? tr("On") : tr("Off")}<SettingInfo id="tips.calls.on" label={tr("Calls on")} />
               </label>
               <label className="check-row">{tr("Call mode")}{" "}
                 <select data-testid="calls-mode" value={shown.calls.mode} disabled={!canEdit || !shown.calls.on} onChange={(event) => edit({ calls: { ...shown.calls, mode: event.target.value === "phone" ? "phone" : "in_app" } })}>
@@ -342,9 +342,9 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 <small>{tr("On a low rating the rider and the driver can tick \"Don't match me again\". They are never matched again. Neither side is ever told. Only Support can undo a block.")}</small>
               </div>
               <label className="mini-switch big">
-                <input type="checkbox" aria-label={tr("Don't match again")} data-testid="dont-match-on" checked={shown.dontMatchAgain.on} disabled={!canEdit} onChange={(event) => edit({ dontMatchAgain: { ...shown.dontMatchAgain, on: event.target.checked } })} /><SettingInfo id="tips.dontMatch.on" label={tr("Don't match again")} />
+                <input type="checkbox" aria-label={tr("Don't match again")} data-testid="dont-match-on" checked={shown.dontMatchAgain.on} disabled={!canEdit} onChange={(event) => edit({ dontMatchAgain: { ...shown.dontMatchAgain, on: event.target.checked } })} />
                 <span aria-hidden="true"><i /></span>
-                {shown.dontMatchAgain.on ? tr("On") : tr("Off")}
+                {shown.dontMatchAgain.on ? tr("On") : tr("Off")}<SettingInfo id="tips.dontMatch.on" label={tr("Don't match again")} />
               </label>
               <label className="check-row">{tr("Offer the tick at")}{" "}
                 <select data-testid="dont-match-stars" value={shown.dontMatchAgain.atStars} disabled={!canEdit || !shown.dontMatchAgain.on} onChange={(event) => edit({ dontMatchAgain: { ...shown.dontMatchAgain, atStars: Number(event.target.value) } })}>
