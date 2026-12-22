@@ -53,4 +53,5 @@ export const svC94CardDebts: Record<keyof typeof enC94CardDebts, string> = {
   "Written off": "Avskriven",
   "By the system (rider erased)": "Av systemet (kunden raderad)",
   "This debt is already closed (paid, waived or written off).": "Den här skulden är redan stängd (betald, efterskänkt eller avskriven).",
+  "By the system (under the smallest card charge)": "Av systemet (under det minsta kortbeloppet)",
 };
