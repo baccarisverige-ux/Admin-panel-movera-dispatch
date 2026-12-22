@@ -64,4 +64,12 @@ export const svC101LongRide = {
   "Long ride: percent counts only above (min)": "Lång resa: procent räknas bara över (min)",
   "Long ride: highest raise (%)": "Lång resa: högsta höjning (%)",
   "Long ride: reminder after (min)": "Lång resa: påminnelse efter (min)",
+  "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.": "Lång resa: innan På i Frankrike, välj kategorierna som aldrig får frågan, eller välj inga. Inget sparades.",
+  "Long ride: never asked for": "Lång resa: aldrig fråga för",
+  "Never asked for": "Fråga aldrig för",
+  "Rides in these categories are never asked. In France: choose the taxi categories here, or No category.": "Resor i de här kategorierna får aldrig frågan. I Frankrike: välj taxikategorierna här, eller Ingen kategori.",
+  "On is locked: choose the categories that are never asked, or No category.": "På är låst: välj kategorierna som aldrig får frågan, eller Ingen kategori.",
+  "{0} (not offered in this zone)": "{0} (erbjuds inte i zonen)",
+  "not chosen": "inte valt",
+  "No category": "Ingen kategori",
 } as const;

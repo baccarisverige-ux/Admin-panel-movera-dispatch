@@ -4,19 +4,20 @@ import { Hourglass } from "lucide-react";
 import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { confirmCardOn } from "./cardPayments";
-import { Card, Choice, Num, Row } from "./fields";
-import { LONG_RIDE_DEFAULTS, LONG_RIDE_MODE_WORDS, LONG_RIDE_ON_QUESTION, LONG_RIDE_RANGES, longRideOf, PERCENT_WHEN_ON, type LongRide, type LongRideMode } from "./longRide";
+import type { FeeCategory } from "./cancelFees";
+import { Card, Check, Choice, Num, Row } from "./fields";
+import { LONG_RIDE_DEFAULTS, LONG_RIDE_MODE_WORDS, LONG_RIDE_ON_QUESTION, LONG_RIDE_RANGES, longRideOf, needsNeverCategories, PERCENT_WHEN_ON, type LongRide, type LongRideMode } from "./longRide";
 import { readVatRuleReady } from "./longRideLive";
 import type { ZoneDispatch } from "./rules";
 
-type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; isSuper: boolean; country: string };
+type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; isSuper: boolean; country: string; categories: readonly FeeCategory[] };
 
 /**
  * Job 21 (contract v0.18.236, contract.json#longRide): Dispatch › Rides & stops "Long ride", per zone, OFF by default.
  * Only a Super admin changes it. On asks first, needs the country's VAT rule for the invoice line, and is not offered on
  * a country's Standard. The rides the server measured or asked are in the own view "Long rides" (LongRidesView.tsx).
  */
-export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Props) {
+export function LongRideCard({ zone, onChange, disabled, isSuper, country, categories }: Props) {
   const value = longRideOf(zone.longRide);
   // What is typed is kept as typed (also out of range: the publish check names it).
   const shown: LongRide = { ...value, ...zone.longRide };
@@ -30,13 +31,17 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
   listSearch.set("view", "longrides");
   const vat = useQuery({ queryKey: ["live", "long-ride-vat", country], enabled: Boolean(session) && !standard, queryFn: () => readVatRuleReady(session!.client, country) });
   const noVat = Boolean(session) && !standard && vat.data !== true;
+  const never = shown.neverCategories;
+  const noCategories = needsNeverCategories(shown, zone.zoneId);
+  // The zone's car types; a chosen one the zone does not offer now is still shown, so it can be taken away.
+  const types = [...categories, ...(never ?? []).filter((id) => !categories.some((item) => item.id === id)).map((id) => ({ id, label: tr("{0} (not offered in this zone)", [id]) }))];
   const set = (patch: Partial<LongRide>) => onChange({ ...zone, longRide: { ...shown, ...patch } });
   const modes = (["off", "measure", "on"] as const).filter((mode) => !(standard && mode === "on"));
   const pick = (mode: LongRideMode) => {
     if (mode === "on" && !confirmCardOn(tr(LONG_RIDE_ON_QUESTION))) return;
     set({ mode });
   };
-  const num = (field: Exclude<keyof LongRide, "mode">, label: string, unit: string) => (
+  const num = (field: Exclude<keyof LongRide, "mode" | "neverCategories">, label: string, unit: string) => (
     /* info-skip: the line around it has the i */ <Num label={label} value={shown[field] ?? 0} unit={unit} min={LONG_RIDE_RANGES[field][0]} max={LONG_RIDE_RANGES[field][1]} disabled={locked} onChange={(next) => set({ [field]: next })} />
   );
   const limit = (field: "extraMinutes" | "extraKm" | "extraPercent", start: number) => ({ on: shown[field] !== null, disabled: locked, onToggle: (on: boolean) => set({ [field]: on ? start : null }) });
@@ -45,13 +50,20 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country }: Pro
     <Card title={tr("Long ride")} tone="orange" icon={<Hourglass size={18} />} help={tr("When a ride gets much longer than booked, the rider can be asked to pay more. Measure only: the server writes down when it would have asked; nobody is asked and no price changes.")}>
       {!isSuper ? <p className="dx-readonly" role="status">{tr("Only a Super admin can change this.")}</p> : null}
       <Row info="dispatch.longRide.mode" label={tr("Ask the rider")} help={standard ? tr("The Standard can be Off or Measure only. On is chosen zone by zone.") : tr("Never for rides booked ahead. In France also never for taxi categories and airport flat fares.")}>
-        <Choice label={tr("Ask the rider")} value={shown.mode} disabled={locked} onChange={pick} options={modes.map((id) => ({ id, label: LONG_RIDE_MODE_WORDS[id], disabled: id === "on" && noVat && shown.mode !== "on" }))} />
+        <Choice label={tr("Ask the rider")} value={shown.mode} disabled={locked} onChange={pick} options={modes.map((id) => ({ id, label: LONG_RIDE_MODE_WORDS[id], disabled: id === "on" && (noVat || noCategories) && shown.mode !== "on" }))} />
       </Row>
       {noVat && !vat.isLoading ? (
         <p className="pl-warn" data-testid="long-ride-vat">
           {vat.error ? tr("On is locked: the VAT rules of this country could not be read.") : tr("On is locked: this country has no VAT rule for the invoice line Long ride.")} <Link to="/settings">{tr("Settings › Invoices")}</Link>
         </p>
       ) : null}
+      <Row info="dispatch.longRide.neverCategories" label={tr("Never asked for")} help={tr("Rides in these categories are never asked. In France: choose the taxi categories here, or No category.")}>
+        <span className="check-chips" role="group" aria-label={tr("Never asked for")}>
+          {/* info-skip: the line around it has the i */ <Check label={tr("No category")} on={never?.length === 0} disabled={locked} onChange={() => set({ neverCategories: [] })} />}
+          {types.map((item) => /* info-skip: the line around it has the i */ <Check key={item.id} label={item.label} on={Boolean(never?.includes(item.id))} disabled={locked} onChange={(on) => set({ neverCategories: on ? [...(never ?? []), item.id] : (never ?? []).filter((id) => id !== item.id) })} />)}
+        </span>
+      </Row>
+      {noCategories ? <p className="pl-warn" data-testid="long-ride-categories">{tr("On is locked: choose the categories that are never asked, or No category.")}</p> : null}
       <Row info="dispatch.longRide.extraMinutes" label={tr("Minutes longer")} help={tr("Counts when the ride is more than this many minutes longer than booked.")} {...limit("extraMinutes", LONG_RIDE_DEFAULTS.extraMinutes!)}>{num("extraMinutes", tr("Minutes longer"), "min")}</Row>
       <Row info="dispatch.longRide.extraKm" label={tr("Kilometres longer")} help={tr("Counts when the ride is more than this many km longer than booked.")} {...limit("extraKm", LONG_RIDE_DEFAULTS.extraKm!)}>{num("extraKm", tr("Kilometres longer"), "km")}</Row>
       <Row info="dispatch.longRide.extraPercent" label={tr("Percent longer")} help={tr("Counts when the ride takes more than this percent longer, and more than the minutes beside it.")} {...limit("extraPercent", PERCENT_WHEN_ON)}>

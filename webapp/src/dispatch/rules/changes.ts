@@ -146,6 +146,10 @@ function show(raw: string | undefined, path = "", shown = false): string {
 }
 
 function showWords(raw: string | undefined, path = ""): string {
+  if (path === "longRide.neverCategories") {
+    const ids = raw === undefined ? null : (JSON.parse(raw) as string[]);
+    return ids === null ? "not chosen" : ids.map((id) => DEFAULT_FEE_CATEGORIES.find((item) => item.id === id)?.label ?? id).join(", ") || "none";
+  }
   if (raw === undefined) return /^(radar|exclusive)\.steps$/.test(path) ? "Same as search distance" : "";
   if (/^limits\./.test(path) && raw === "0") return "no limit";
   if (path === "neighbours.afterStep" && raw === "0") return "the last step";
@@ -184,7 +188,7 @@ export function changeLines(before: ZoneDispatch, after: ZoneDispatch, shown = f
     if (path === "zoneId" || a.get(path) === value) continue;
     const english = LABELS[path] ?? feeLabel(path) ?? path;
     const label = shown ? trx(english) : english;
-    const listChanged = path === "searchingSheet.popupImage" || (Array.isArray(JSON.parse(value)) && !(JSON.parse(value) as unknown[]).every((item) => typeof item === "number"));
+    const listChanged = path === "searchingSheet.popupImage" || (path !== "longRide.neverCategories" && Array.isArray(JSON.parse(value)) && !(JSON.parse(value) as unknown[]).every((item) => typeof item === "number"));
     lines.push(listChanged ? (shown ? tr("{0} changed", [label]) : `${label} changed`) : `${label}: ${show(a.get(path), path, shown)} → ${show(value, path, shown)}`);
   }
   return lines;

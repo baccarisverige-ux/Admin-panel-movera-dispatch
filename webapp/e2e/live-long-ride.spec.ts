@@ -19,7 +19,7 @@ async function open(page: Page, contract: string, role: "super" | "ops" = "super
   await fakeTripServer(page, { admin: { ...RIGHTS, role } });
   const settings = await fakeSettings(page);
   await page.route(`${API}/healthz`, (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ status: "ok", contract }) }));
-  await page.route(`${API}/api/v1/admin/invoice-settings/SE`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ country: "SE", version: 1, vatRatePct: null, lineRules: delayRule ? { delay: { rule: "no_vat" } } : {}, exemptText: null, onBehalfOn: false, onBehalfText: null, invoiceRetentionYears: null, platformRetentionYears: null }) }));
+  await page.route(`${API}/api/v1/admin/invoice-settings/*`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ country: "SE", version: 1, vatRatePct: null, lineRules: delayRule ? { delay: { rule: "no_vat" } } : {}, exemptText: null, onBehalfOn: false, onBehalfText: null, invoiceRetentionYears: null, platformRetentionYears: null }) }));
   const asked: URL[] = [];
   await page.route(`${API}/api/v1/admin/long-rides?**`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fallback();
@@ -179,5 +179,47 @@ for (const [lang, button, title, why] of [["sv", /Svenska/, "Lång resa", "Mer t
     await card.locator('a[href*="view=longrides"]').click();
     await expect(page.locator("table.rc-table")).toContainText(why);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("never asked for: nothing chosen, then No category, then a category; each is there after a reload", async ({ page }) => {
+  const { card, stored } = await open(page, "0.18.245");
+  const chips = card.getByRole("group", { name: "Never asked for" });
+  await expect(chips.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await chips.getByRole("checkbox", { name: "No category", exact: true }).check();
+  await publish(page);
+  await expect.poll(() => (stored() as { neverCategories?: string[] } | undefined)?.neverCategories).toEqual([]);
+  await page.reload();
+  await expect(chips.getByRole("checkbox", { name: "No category", exact: true })).toBeChecked();
+  await chips.getByRole("checkbox", { name: "Movera", exact: true }).check();
+  await expect(chips.getByRole("checkbox", { name: "No category", exact: true })).not.toBeChecked();
+  await publish(page);
+  await expect.poll(() => (stored() as { neverCategories?: string[] } | undefined)?.neverCategories).toEqual(["economy"]);
+});
+
+test("a server before 0.18.245 is sent no never asked categories, and the page says so", async ({ page }) => {
+  const { card, stored } = await open(page, "0.18.244");
+  await card.getByRole("group", { name: "Never asked for" }).getByRole("checkbox", { name: "No category", exact: true }).check();
+  await publish(page);
+  await expect(page.getByText("Long ride: the server must be updated before you can change these settings. Nothing was saved.").first()).toBeVisible();
+  expect((stored() as { neverCategories?: string[] } | undefined)?.neverCategories).toBeUndefined();
+});
+
+for (const [language, locked, none] of [
+  [null, "On is locked: choose the categories that are never asked, or No category.", "No category"],
+  [/Svenska/, "På är låst: välj kategorierna som aldrig får frågan, eller Ingen kategori.", "Ingen kategori"],
+  [/Français/, "Activé est verrouillé\u00a0: choisissez les catégories jamais interrogées, ou Aucune catégorie.", "Aucune catégorie"],
+] as const) {
+  test(`France: On is locked until the never asked categories are filled in, none is enough (${language ? language.source : "English"})`, async ({ page }) => {
+    await open(page, "0.18.245", "super", { zone: "FR-PC", language, delayRule: true });
+    const warning = page.getByTestId("long-ride-categories");
+    await expect(warning).toHaveText(locked);
+    const card = page.locator(".dx-card", { has: warning });
+    const id = await card.first().evaluate((node) => { node.setAttribute("data-long-ride", "1"); return "[data-long-ride]"; });
+    const on = page.locator(id).getByRole("radio").nth(2);
+    await expect(on).toBeDisabled();
+    await page.locator(id).getByRole("checkbox", { name: none, exact: true }).check();
+    await expect(warning).toHaveCount(0);
+    await expect(on).toBeEnabled();
   });
 }
