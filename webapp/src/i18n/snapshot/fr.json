@@ -11090,4 +11090,5 @@
 ["On is locked: choose the categories that are never asked, or No category.","Activé est verrouillé : choisissez les catégories jamais interrogées, ou Aucune catégorie."],
 ["{0} (not offered in this zone)","{0} (non proposée dans cette zone)"],
 ["not chosen","non choisi"],
-["No category","Aucune catégorie"]]
+["No category","Aucune catégorie"],
+["Rider asked","Question posée au passager"]]

@@ -11090,4 +11090,5 @@
 ["On is locked: choose the categories that are never asked, or No category.","På är låst: välj kategorierna som aldrig får frågan, eller Ingen kategori."],
 ["{0} (not offered in this zone)","{0} (erbjuds inte i zonen)"],
 ["not chosen","inte valt"],
-["No category","Ingen kategori"]]
+["No category","Ingen kategori"],
+["Rider asked","Resenären fick frågan"]]

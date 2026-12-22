@@ -6,6 +6,7 @@ import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, parseMinor } from "./format";
 import { driverPayBody, singleFlight } from "./moneyGuard";
 import { TRIP_ENDED, driverPayBox } from "../trips/driverPayBox";
+import { TripLongRide, type TripLongRideView } from "../dispatch/TripLongRide";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { NotConnected } from "./NotConnected";
 import { lostDriverRow, moveraCommissionRow, moveraFeeRow, moveraFeeText } from "./moneyRows";
@@ -26,6 +27,9 @@ import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundR
 type M = { amountMinor: number; currency: string };
 type MoneyTrip = {
   tripId: string;
+  zoneId?: string;
+  /** Job 21 (contract.json#longRide.projection): only in mode on, only once asked. */
+  longRide?: TripLongRideView;
   /** v0.18.205 (contract.json#guestBooking.receipt): the receipt shows the guest beside the rider. */
   guestName?: string;
   version: number;
@@ -150,6 +154,8 @@ function Money({ tripId }: { tripId: string }) {
           </p>
         ) : null}
       </div>
+
+      <TripLongRide value={t.longRide} zoneId={t.zoneId} />
 
       {card ? <LiveCardPaymentState state={card} title={tr("Card payment")} testId="trip-card-payment" /> : null}
       {receiptCard ? <LiveCardPaymentState state={receiptCard} title={tr("Card payment on the receipt")} testId="receipt-card-payment" /> : null}

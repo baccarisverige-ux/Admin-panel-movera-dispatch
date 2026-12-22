@@ -72,4 +72,5 @@ export const enC101LongRide = {
   "{0} (not offered in this zone)": "{0} (not offered in this zone)",
   "not chosen": "not chosen",
   "No category": "No category",
+  "Rider asked": "Rider asked",
 } as const;

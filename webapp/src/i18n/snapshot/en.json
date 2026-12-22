@@ -11090,4 +11090,5 @@
 ["On is locked: choose the categories that are never asked, or No category.","On is locked: choose the categories that are never asked, or No category."],
 ["{0} (not offered in this zone)","{0} (not offered in this zone)"],
 ["not chosen","not chosen"],
-["No category","No category"]]
+["No category","No category"],
+["Rider asked","Rider asked"]]

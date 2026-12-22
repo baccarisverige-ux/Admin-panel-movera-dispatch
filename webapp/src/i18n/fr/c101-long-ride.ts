@@ -72,4 +72,5 @@ export const frC101LongRide = {
   "{0} (not offered in this zone)": "{0} (non proposée dans cette zone)",
   "not chosen": "non choisi",
   "No category": "Aucune catégorie",
+  "Rider asked": "Question posée au passager",
 } as const;
