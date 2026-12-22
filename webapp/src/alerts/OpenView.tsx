@@ -96,7 +96,6 @@ export function OpenView({ old = false }: { old?: boolean } = {}) {
                       <span><Clock size={11} aria-hidden="true" /> {ago(alert.since, data.now)}</span>
                     </small>
                     <StatusLine alert={alert} />
-                    {alert.solved && alert.owner ? <span className="al-status solved">{tr("Solved by itself: {0}", [alert.solved.text])}</span> : null}
                   </span>
                 </button>
                 <AlertActions alert={alert} compact onDone={setNotice} />
