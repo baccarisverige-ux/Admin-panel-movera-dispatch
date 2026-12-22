@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment_again.outputs.page_url || steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -142,7 +142,37 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
+          # One name per run attempt: with one fixed name a re-run holds two artifacts of that name and can never deploy.
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # PUBLISH-RETRY (2026-12-22): right after the upload GitHub's list of artifacts can still be empty, and the deploy
+      # then ends with "No artifacts named ... were found". So a failed first try is tried once more after 30 s. The
+      # second try is never passed over: when it fails too, the run is red. Each try stops after 4 minutes (normal: 6 to
+      # 17 s), so both fit in the job's time.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          timeout: 240000
+
+      - name: Pause before the second try
+        if: ${{ steps.deployment.outcome == 'failure' }}
+        run: |
+          echo "::warning::The first deploy try failed. Trying once more in 30 s."
+          sleep 30
+
+      - name: Deploy to GitHub Pages (second try)
+        id: deployment_again
+        if: ${{ steps.deployment.outcome == 'failure' }}
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          timeout: 240000
+
+      - name: Say that the page is not live
+        if: ${{ failure() && steps.deployment_again.outcome == 'failure' }}
+        run: |
+          echo "::error::NOT LIVE: both deploy tries failed. The web page still shows the version from before."
+          exit 1
