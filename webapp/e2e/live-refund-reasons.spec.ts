@@ -91,3 +91,41 @@ test.describe("sv", () => {
     await page.getByTestId("approvals-queue").screenshot({ path: `${SHOTS}/sv-2-queue.png` });
   });
 });
+
+/** Payment audit 9 (server #446): the box says what the server answered, and never offers more than what is left. */
+const MIXED = { ...FINISHED, paymentMethod: "card", walletApplied: SEK(3000), fare: SEK(10000), paymentStatus: "partially_refunded", moneySplit: { riderPaid: SEK(8000), driverTotal: SEK(6000), movera: SEK(2000), debtCollected: SEK(0), refunded: SEK(2000) },
+  cardPayment: { state: "captured", hold: SEK(8400), captured: SEK(7000), availableOn: null, refundQueued: SEK(0), refundSent: SEK(2000), refundRefused: SEK(0), debt: null, openDisputes: 0 } };
+for (const [language, tooMuch, split, credit, card] of [
+  ["en", "At most 80,00 kr can be refunded.", "Back to card: 50,00 kr. The rest, 20,00 kr, was paid with Movera credit.", "Back as Movera credit.", "The card gets it back"],
+  ["sv", "Högst 80,00 kr kan återbetalas.", "Tillbaka till kortet: 50,00 kr. Resten, 20,00 kr, betalades med Movera-kredit.", "Tillbaka som Movera-kredit.", "Kortet får tillbaka det"],
+  ["fr", "Au plus 80,00 kr peut être remboursé.", "Sur la carte : 50,00 kr. Le reste, 20,00 kr, a été payé avec du crédit Movera.", "Rendu en crédit Movera.", "La carte le récupère"],
+] as const) {
+  test(`${language}: a card ride partly paid with Movera credit: the most that is left, and what the server answered`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await fakeTripServer(page, { admin: { role: "super", permissions: PERMS, language }, trips: [structuredClone(MIXED)] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
+    await fakeSettings(page);
+    const answers = [{ amount: SEK(5000), destination: "card" }, { amount: SEK(1000), destination: "wallet" }];
+    await page.route(`${API}/api/v1/admin/trips/T2008/refund`, (route) => route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS })
+      : json(route, 201, { refundId: "rfd_1", tripId: "T2008", status: "done", reason: "x", ...answers.shift() }));
+    await signInSv(page);
+    await page.goto("/trips/T2008");
+    const money = page.getByTestId("live-trip-money");
+    const give = money.locator('button[data-command="admin.trip.partRefund"]');
+    const fill = async (sum: string) => {
+      await money.locator('[data-testid="refund-box"] input[inputmode="decimal"]').fill(sum);
+      await money.locator('[data-testid="refund-box"] .op-inline > input:not([type="radio"])').first().fill("Fel rutt");
+      await money.getByTestId("refund-reason").locator('input[type="radio"]').nth(1).check();
+    };
+    await fill("80,01");
+    await expect(money.getByTestId("refund-too-much")).toContainText(tooMuch);
+    await expect(give).toBeDisabled();
+    await fill("70");
+    await expect(money.getByTestId("refund-too-much")).toHaveCount(0);
+    await give.click();
+    await expect(money.getByRole("status").first()).toContainText(split);
+    await fill("10");
+    await give.click();
+    await expect(money.getByRole("status").first()).toContainText(credit);
+    await expect(money.getByRole("status").first()).not.toContainText(card);
+  });
+}
