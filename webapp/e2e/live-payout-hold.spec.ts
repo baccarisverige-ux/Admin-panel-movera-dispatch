@@ -62,9 +62,9 @@ test("without finance.edit the button is off", async ({ page }) => {
 });
 
 for (const [language, reason, warning, instead] of [
-  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.", "To pay the fleet instead: first press \"Create payout\" for this driver, so that the money not yet in a payout becomes one (it also takes what the driver earned after leaving). Pay the fleet outside Movera. Close those payouts with \"Mark as paid\" and a reason. Then release the pause for the rest."],
-  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.", "För att betala flottan i stället: tryck först på \"Skapa utbetalning\" för föraren, så att pengarna som inte ligger i någon utbetalning än hamnar i en (den tar också med det som föraren tjänade efter tiden i flottan). Betala flottan utanför Movera. Stäng de utbetalningarna med \"Markera som betald\" och en orsak. Släpp sedan pausen för resten."],
-  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.", "Pour payer la flotte à la place\u00a0: appuyez d'abord sur «\u00a0Créer un versement\u00a0» pour ce chauffeur, afin que l'argent qui n'est encore dans aucun versement en forme un (il comprend aussi ce que le chauffeur a gagné après son départ de la flotte). Payez la flotte hors de Movera. Clôturez ces versements avec «\u00a0Marquer comme payé\u00a0» et un motif. Reprenez ensuite les versements pour le reste."],
+  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.", "What the driver earned after leaving stays the driver's"],
+  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.", "Det som föraren tjänade efter tiden i flottan är förarens"],
+  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.", "Ce que le chauffeur a gagné après son départ de la flotte reste à lui"],
 ] as const) {
   test(`${language}: a driver who left a fleet with money there: the reason in our words, the warning in the release dialog`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -81,6 +81,7 @@ for (const [language, reason, warning, instead] of [
     await expect(page.getByTestId("payout-hold")).not.toContainText("left company");
     await page.getByTestId("payout-hold").getByRole("button").click();
     await expect(modal(page).getByTestId("command-details")).toContainText(warning);
-    await expect(modal(page).getByTestId("command-details")).toContainText(instead);
+    await expect(modal(page).getByTestId("command-steps").locator("ol > li")).toHaveCount(4);
+    await expect(modal(page).getByTestId("command-steps").locator("ol > li").nth(3)).toContainText(instead);
   });
 }

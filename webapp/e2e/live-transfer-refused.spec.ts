@@ -170,3 +170,28 @@ test("fleet money of a driver this page did not read: the server says company, a
   await detail.getByRole("button", { name: "Mark as paid" }).click();
   await expect.poll(() => bodies).toEqual([{}, { reason: "Paid the fleet by bank on 22 Dec" }]);
 });
+
+test("Create payout says the period the server used, and its two fleet refusals read in the admin's words", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  let refuse: string | null = null;
+  await page.route("**/api/v1/admin/payouts", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    if (refuse) return json(route, 409, { code: "invalid_transition", message: "Server English.", requestId: "r-409", retryable: false, reason: refuse });
+    return json(route, 201, { payoutId: "PY9", driverId: "D1001", status: "pending", periodStart: "2026-10-19T22:00:00Z", periodEnd: "2026-10-21T12:35:00Z", amount: { amountMinor: 10000, currency: "SEK" }, lines: [], tripCount: 1, source: "manual" });
+  });
+  await signIn(page);
+  await page.goto("/payouts");
+  const box = page.getByTestId("live-payout-create");
+  await box.getByLabel("Payout driver").selectOption("D1001");
+  await box.getByLabel("First day").fill("2026-10-20");
+  await box.getByLabel("Up to (not included)").fill("2026-10-24");
+  const create = box.getByRole("button", { name: "Create payout" });
+  await create.click();
+  await expect(page.getByText(/Payout created for .*21 Oct.*\d\d:35/)).toBeVisible();
+  for (const [reason, words] of [["nothing_for_company", "Everything in this range was earned after the driver left: it is the driver's own and is paid after the pause is released."], ["holds_own_money", "This payout also holds the driver's own money, so it cannot be closed as paid to the fleet."]] as const) {
+    refuse = reason;
+    await create.click();
+    await expect(page.getByText(words)).toBeVisible();
+    await expect(page.getByText("Server English.")).toHaveCount(0);
+  }
+});

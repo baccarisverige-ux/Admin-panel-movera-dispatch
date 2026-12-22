@@ -18,10 +18,18 @@ export function leftFleetOf(reason: string | undefined): string | null {
   return /(?:^| · )left company (.+?) with money earned there(?: · |$)/.exec(reason ?? "")?.[1] ?? null;
 }
 
-/** Said in the Release dialog when fleet money is waiting; [] = nothing to say. */
-export function releaseWarnings(reason: string): string[] {
-  return leftFleetOf(reason) === null ? [] : [
-    tr("Releasing sends ALL waiting money to the driver, also the part earned in the fleet."),
-    tr('To pay the fleet instead: first press "Create payout" for this driver, so that the money not yet in a payout becomes one (it also takes what the driver earned after leaving). Pay the fleet outside Movera. Close those payouts with "Mark as paid" and a reason. Then release the pause for the rest.'),
-  ];
+/** Said in the Release dialog when fleet money is waiting; null = nothing to say. */
+export function releaseWarning(reason: string): string | null {
+  return leftFleetOf(reason) === null ? null : tr("Releasing sends ALL waiting money to the driver, also the part earned in the fleet.");
+}
+
+/** The other way, step by step (server #444: Create payout ends at the moment the driver left); undefined = no fleet money. */
+export function payFleetSteps(reason: string): { title: string; lines: string[] } | undefined {
+  if (leftFleetOf(reason) === null) return undefined;
+  return { title: tr("To pay the fleet instead:"), lines: [
+    tr('Press "Create payout" for this driver, so that the money not yet in a payout becomes one. It stops at the moment the driver left.'),
+    tr("Pay the fleet outside Movera."),
+    tr('Close those payouts with "Mark as paid" and a reason.'),
+    tr("Release the pause. What the driver earned after leaving stays the driver's and is paid by the normal payout."),
+  ] };
 }

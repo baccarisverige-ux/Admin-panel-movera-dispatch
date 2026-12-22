@@ -2,7 +2,7 @@ import { PauseCircle } from "lucide-react";
 import { CommandButton } from "../ui/CommandButton";
 import { tr, uiLocale } from "../i18n/core";
 import { shortDate } from "./format";
-import { payoutHoldReason, releaseWarnings } from "./payoutHoldReason";
+import { payFleetSteps, payoutHoldReason, releaseWarning } from "./payoutHoldReason";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 
 /**
@@ -12,7 +12,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 export function LivePayoutHold({ driverId, hold }: { driverId: string; hold: { reason: string; at: string } | null }) {
   const session = useLiveSessionMaybe();
   const canEdit = session?.can("finance.edit") ?? false;
-  const warnings = hold ? releaseWarnings(hold.reason) : [];
+  const warning = hold ? releaseWarning(hold.reason) : null;
   return (
     <section className="fd-box" data-testid="payout-hold">
       <h3><PauseCircle size={15} aria-hidden="true" /> {tr("Payouts")}</h3>
@@ -24,7 +24,8 @@ export function LivePayoutHold({ driverId, hold }: { driverId: string; hold: { r
         before={hold ? tr("Payouts paused") : tr("On schedule")}
         after={hold ? tr("On schedule") : tr("Payouts paused")}
         value={{ held: !hold }}
-        details={warnings}
+        details={warning ? [warning] : undefined}
+        steps={hold ? payFleetSteps(hold.reason) : undefined}
         disabled={!canEdit}
       >
         {hold ? tr("Release payouts") : tr("Pause payouts")}
