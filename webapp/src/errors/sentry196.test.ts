@@ -146,17 +146,66 @@ test("8 KB cap: [truncated], and hostile text scrubs fast", () => {
   assert.equal(scrubText("a".repeat(9000)), "[truncated]");
   const cut = scrubText(`${"w ".repeat(4094)}anna@example.se`);
   assert.ok(cut.endsWith("[truncated]") && !cut.includes("anna"));
-  const slashes = performance.now();
-  scrubText("/".repeat(65536) + "?q=Anna");
-  assert.ok(performance.now() - slashes < 50);
-  for (const s of ["a".repeat(8192), "0-".repeat(4096), "a: ".repeat(2730), "aaa.".repeat(2048)]) {
-    const t0 = performance.now();
-    scrubText(s);
-    assert.ok(performance.now() - t0 < 200);
-  }
+  assert.equal(scrubText("/".repeat(65536) + "?q=Anna"), "[truncated]");
+  for (const [name, hostile] of Object.entries(HOSTILE)) assert.ok(growsWithLength(scrubText, hostile), `${name}: four times the text costs far more than four times the work`);
 });
 
-test("allowlist through the real SDK hooks: no adversarial text reaches the sent event", async () => {
+/** Hostile texts of n characters: each makes a careless pattern start over at every character. */
+const HOSTILE: Record<string, (n: number) => string> = {
+  letters: (n) => "a".repeat(n),
+  digits: (n) => "0-".repeat(n / 2),
+  keys: (n) => "a: ".repeat(n / 3),
+  dots: (n) => "aaa.".repeat(n / 4),
+  slashes: (n) => `${"/".repeat(n)}?q=Anna`,
+};
+/**
+ * The work, not the machine's speed: four times the text is about 4 times the work when every character is read a fixed
+ * number of times, and about 16 times when a pattern starts over at each one. Both lengths are timed side by side, the
+ * fastest of the rounds counts, and a busy machine only makes more rounds.
+ */
+function growsWithLength(run: (text: string) => unknown, hostile: (n: number) => string, length = 8192): boolean {
+  const [short, long] = [hostile(length), hostile(length * 4)];
+  const time = (text: string) => {
+    const t0 = performance.now();
+    run(text);
+    return performance.now() - t0;
+  };
+  let [a, b] = [Infinity, Infinity];
+  for (let round = 1; round <= 40; round++) {
+    a = Math.min(a, time(short));
+    b = Math.min(b, time(long));
+    if (round >= 5 && b < a * 8) return true;
+  }
+  return false;
+}
+test("the hostile-text check itself: work that starts over at every character is refused", () => {
+  assert.equal(growsWithLength((text) => /a+@/.test(text), HOSTILE["letters"]!, 1024), false);
+});
+
+/**
+ * What was sent, without the random ids Sentry makes itself. Such an id can hold "75002" (a Paris postcode of the
+ * fixture) by chance: 3 of 4,000 runs, 2026-12-22. Only these fields, and only when the value is exactly such an id.
+ */
+const SENTRY_ID: Record<string, RegExp> = { event_id: /^[0-9a-f]{32}$/, trace_id: /^[0-9a-f]{32}$/, span_id: /^[0-9a-f]{16}$/ };
+const wireOf = (sent: unknown): string =>
+  JSON.stringify(sent, (key, value: unknown) => (typeof value === "string" && Object.hasOwn(SENTRY_ID, key) && SENTRY_ID[key]!.test(value) ? "[sentry id]" : value));
+const leaks = (wire: string): string[] => adversarial.cases.flatMap((c) => c.needles).filter((n) => wire.includes(n) || wire.includes(JSON.stringify(n).slice(1, -1)));
+
+test("the leak check itself: a random Sentry id is no leak; 75002 anywhere else, or in such a field that is no id, is", () => {
+  const id32 = "b26118222e444a2d89275002cccc7c73";
+  const id16 = "2d89275002cccc7c";
+  assert.deepEqual(leaks(wireOf([{ event_id: id32 }, [[{ type: "event" }, { event_id: id32, contexts: { trace: { trace_id: id32, span_id: id16 } } }]]])), []);
+  const found = [
+    { message: "75002" }, { extra: { note: id32 } }, { tags: { who: id16 } }, { user: { id: id32 } }, { breadcrumbs: [{ data: { from: "75002 Paris" } }] },
+    { event_id: "75002" }, { event_id: `${id32} Paris` }, { event_id: id16 }, { event_id: id32.toUpperCase() }, { trace_id: "75002 Paris" }, { trace_id: id16 }, { span_id: "75002" }, { span_id: id32 }, { event_id: { text: "75002" } },
+  ];
+  for (const event of found) assert.ok(leaks(wireOf([event])).includes("75002"), JSON.stringify(event));
+  for (const n of adversarial.cases.flatMap((c) => c.needles)) for (const field of ["event_id", "trace_id", "span_id", "message"]) assert.ok(leaks(wireOf([{ [field]: n }])).includes(n), `${field}: ${n}`);
+});
+
+test("allowlist through the real SDK hooks: no adversarial text reaches the sent event", async (t) => {
+  // A set clock: the seconds of an event's own time can hold "75002" too (the next one is 2026-12-22 21:30:02 UTC).
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 22, 12) });
   resetAdminSentryForTest();
   setSentryAdmin("adm_42");
   const sent: unknown[] = [];
@@ -182,9 +231,9 @@ test("allowlist through the real SDK hooks: no adversarial text reaches the sent
     scope.captureMessage(c.text);
   }
   await client.flush(2000);
-  const wire = JSON.stringify(sent);
+  const wire = wireOf(sent);
   assert.ok(sent.length >= adversarial.cases.length * 2, `sent ${sent.length}`);
-  for (const c of adversarial.cases) for (const n of c.needles) assert.ok(!wire.includes(n) && !wire.includes(JSON.stringify(n).slice(1, -1)), `leaked: ${n}`);
+  assert.deepEqual(leaks(wire), [], "leaked");
   assert.ok(wire.includes("[message removed]"));
   assert.ok(wire.includes('"role":"admin"'));
 });
