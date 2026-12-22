@@ -130,13 +130,14 @@ export function fill(text: string, vars?: Vars): string {
 }
 
 /** The few keys whose English text is not the key itself; i18n.test.ts names each one and says why. */
-const OWN_ENGLISH: Readonly<Record<string, string>> = { "Finish chat": "Finish", "Earlier: {0}": "Before: {0}" };
+const OWN_ENGLISH: Readonly<Record<string, string>> = { "Finish chat": "Finish", "Earlier: {0}": "Before: {0}", "Open alerts tab": "Open", "My alerts": "Mine", "Open cases": "Open", "Solved cases": "Solved", "Open error": "Open", "Fixed error": "Fixed", "Open card": "Open" };
 
 /** The text of a key in a language; the key itself (its English) when the language has nothing for it. */
 export function translate(language: AppLanguage, key: string, vars?: Vars): string {
   const dictionary = language === "en" ? OWN_ENGLISH : loaded[language];
   const text = dictionary && Object.hasOwn(dictionary, key) ? dictionary[key] : key;
-  return fill(text, vars);
+  // French writes a space before ":" that never breaks the line. The dictionary keeps the contract's plain space.
+  return fill(language === "fr" && dictionary ? text.replaceAll(" :", "\u00a0:") : text, vars);
 }
 
 /** Translate a fixed text of the panel. */

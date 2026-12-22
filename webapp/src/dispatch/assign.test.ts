@@ -156,7 +156,7 @@ test("live test 2026-11-01: the over-limit and hard-max messages are in Swedish 
   try {
     await loadLanguage("fr");
     setLanguage("fr");
-    assert.equal(bonusIssue(2_000, 0, limits, fmt)?.message, "Au-delà de la limite de 18 € par course : modifiez la limite dans Tarifs.");
+    assert.equal(bonusIssue(2_000, 0, limits, fmt)?.message, "Au-delà de la limite de 18 € par course\u00a0: modifiez la limite dans Tarifs.");
     assert.equal(bonusIssue(10_000, 0, limits, fmt)?.message, "Au-delà du maximum absolu de 90 € par course. Aucune limite ne peut aller plus haut.");
     await loadLanguage("sv");
     setLanguage("sv");

@@ -69,7 +69,7 @@ export function CardsLibraryTab({ http, canEdit, src }: { http: PromotionsHttp; 
         <div className="pf-choice" role="radiogroup" aria-label={tr("Preview")}>
           {(["open", "tucked", "play"] as const).map((m) => (
             <button data-command="admin.promo.view" key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? "pf-chip on" : "pf-chip"} onClick={() => setMode(m)}>
-              {m === "open" ? tr("Open") : m === "tucked" ? tr("Tucked") : tr("Play")}
+              {m === "open" ? tr("Open card") : m === "tucked" ? tr("Tucked") : tr("Play")}
             </button>
           ))}
         </div>

@@ -403,6 +403,11 @@ test("G3-D8: Copy to all zones copies the driver app settings to every zone of t
   const live = await import("./liveSettings.ts");
   const app = (id: string, extra: Doc = {}) => ({ ...sample("driver_app_config"), zoneId: id, ...extra });
   const server = fakeServer({
+    // L-COPY-ALL-ZONES: the copy also reads each zone's Dispatch rules.
+    "dispatch:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z001" } },
+    "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" } },
+    "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" } },
+    "rider_app_config:Z001": { version: 1, liveVersion: 1, usesStandard: false, document: { ...sample("rider_app_config"), zoneId: "Z001" } },
     "driver_app_config:Z001": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z001", { offers: { source: true }, features: { wallet: false } }) },
     "driver_app_config:Z002": { version: 3, liveVersion: 1, usesStandard: false, document: app("Z002") },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("Z003") },
@@ -411,10 +416,16 @@ test("G3-D8: Copy to all zones copies the driver app settings to every zone of t
     "rider_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: { ...sample("rider_app_config"), zoneId: "" } },
     "rider_app_config:standard-SE": { version: 1, liveVersion: 1, document: { ...sample("rider_app_config"), zoneId: "" } },
   });
+  // History: here the live document of a scope is its row's.
+  const row = server.http.json;
+  server.http.json = async <T,>(path: string) => {
+    const found = await row<T>(path);
+    return path.includes("/history") ? ({ items: [{ version: 1, document: (found as { document: Doc }).document }] } as T) : found;
+  };
   const settings = createLiveSettings(server.http, () => "2026-10-30T10:00:00Z");
   assert.ok(live.copyTargets("Z001").includes("Z002") && !live.copyTargets("Z001").includes("Z001") && !live.copyTargets("Z001").includes("FR-PC"));
   assert.match(said(await settings.command("admin.config.copyAppToZones", { targetId: "Z001" })), /Copied/);
-  const puts = server.calls.filter((c) => c.method === "PUT").map((c) => c.body as { zoneId: string; document: Doc });
+  const puts = server.calls.filter((c) => c.method === "PUT" && c.path === "/admin/config/driver_app_config").map((c) => c.body as { zoneId: string; document: Doc });
   for (const zone of ["Z002", "Z003"]) {
     const sent = puts.find((b) => b.zoneId === zone)!;
     assert.deepEqual([sent.document["offers"], sent.document["features"], sent.document["zoneId"]], [{ source: true }, { wallet: false }, zone]);

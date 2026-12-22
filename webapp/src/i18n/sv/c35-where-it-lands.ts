@@ -72,7 +72,7 @@ export const svC35WhereItLands = {
   "Each country whose payment methods or languages you changed: its Standard and every open zone of it.": "Varje land vars betalsätt eller språk du ändrade: dess Standard och varje öppen zon i det.",
   "Riders and drivers of those countries: their apps get them with the next app settings.": "Resenärer och förare i de länderna: deras appar får dem med nästa appinställningar.",
   "Every other zone of {0}: {1}. The Standard does not change.": "Varje annan zon i {0}: {1}. Standarden ändras inte.",
-  "The drivers of those zones: their app gets these settings.": "Förarna i de zonerna: deras app får dessa inställningar.",
+  "The riders and drivers of those zones: new rides follow these settings.": "Resenärer och förare i de zonerna: nya resor följer de här inställningarna.",
   "{0} only: it follows the {1} Standard from now on. The Standard and the other zones do not change.": "Bara {0}: den följer Standarden för {1} från och med nu. Standarden och de andra zonerna ändras inte.",
   "Riders and drivers of {0}: their apps get the Standard's values with the next app settings.": "Resenärer och förare i {0}: deras appar får Standardens värden med nästa appinställningar.",
   "Undo is blocked: the History of these documents is too long to read here, and one of them may belong to this save. {0}": "Ångra är spärrat: historiken för dessa dokument är för lång för att läsas här, och ett av dem kan höra till den här sparningen. {0}",

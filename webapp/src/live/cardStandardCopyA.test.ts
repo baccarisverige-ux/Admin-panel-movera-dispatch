@@ -102,8 +102,12 @@ test("A: Go back to Standard that does not turn card ON asks nothing", async () 
 
 test("A: Copy to all zones never writes the source's card into a DRIVER document: each zone's driver value = its riders' value", async () => {
   const server = fakeServer({
+    // L-COPY-ALL-ZONES: the copy also reads each zone's Dispatch rules.
+    "dispatch:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z001" } },
+    "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" } },
+    "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" } },
     "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", { cardPayments: ON, offers: { source: true } }) },
-    "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", { cardPayments: ON }) },
+    "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", { cardPayments: ON, busyLabel: { source: true } }) },
     "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", { cardPayments: OFF }) },
     "rider_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z002", { cardPayments: OFF }) },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("driver_app_config", "", { cardPayments: { on: false, holdPercent: 30 } }) },
@@ -115,9 +119,12 @@ test("A: Copy to all zones never writes the source's card into a DRIVER document
   assert.equal(out.status, "fulfilled");
   assert.deepEqual(asked, [], "the copy turns card on nowhere, so nothing to ask");
   const puts = server.calls.filter((call) => call.method === "PUT").map((call) => ({ path: call.path, ...(call.body as { zoneId: string; document: Doc }) }));
-  assert.ok(puts.every((put) => put.path.startsWith("/admin/config/driver_app_config")), "the copy writes driver documents only");
-  const z2 = puts.find((put) => put.zoneId === "Z002")!;
-  const z3 = puts.find((put) => put.zoneId === "Z003")!;
+  const written = (doc: string, zoneId: string) => puts.find((put) => put.path === `/admin/config/${doc}` && put.zoneId === zoneId)!;
+  const z2 = written("driver_app_config", "Z002");
+  const z3 = written("driver_app_config", "Z003");
+  // L-COPY-ALL-ZONES: the riders' documents are written too, never with the source's card.
+  assert.deepEqual(written("rider_app_config", "Z002").document["cardPayments"], OFF, "Z002's riders keep card off");
+  assert.deepEqual(written("rider_app_config", "Z003").document["cardPayments"], { on: false, holdPercent: 30 }, "Z003's riders keep the value they are served");
   assert.deepEqual(z2.document["offers"], { source: true }, "the other driver settings are copied");
   assert.deepEqual(z2.document["cardPayments"], OFF, "Z002 keeps card off, as its riders' document");
   assert.deepEqual(z3.document["cardPayments"], { on: false, holdPercent: 30 }, "Z003 (on the Standard) = the value its riders get");

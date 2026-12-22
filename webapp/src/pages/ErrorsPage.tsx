@@ -42,7 +42,7 @@ const demoErrors = createDemoErrors();
 
 const appLabel = (app: ErrorApp) => (app === "driver" ? tr("Driver") : app === "rider" ? tr("Rider") : tr("Server"));
 const platformLabel = (platform: ErrorPlatform) => (platform === "android" ? tr("Android") : platform === "ios" ? tr("iPhone") : platform === "web" ? tr("Web") : tr("Server"));
-const statusLabel = (status: ErrorStatus) => (status === "open" ? tr("Open") : tr("Fixed"));
+const statusLabel = (status: ErrorStatus) => (status === "open" ? tr("Open error") : tr("Fixed error"));
 
 /**
  * Contract v0.16.0 §11 (owner 2026-10-29, "Crashes & errors"): crashes and errors from the driver app, the rider app
