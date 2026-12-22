@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { alertsFromServer, type FoundAlert } from "../alerts/engine.ts";
+import { ApiError } from "../api/httpClient.ts";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
+import { CARD_ALERT_WORDS, cardAlertWords } from "./cardAlertWords.ts";
+import { errorText } from "./format.ts";
+import { cardAlertTitle, markPaidErrorText } from "./transferRefused.ts";
+
+/**
+ * Rule 0 (auditor 2026-12-22): the admin showed the server's own English title or sentence. A card alert is known by its
+ * key (card_alerts.alert_key; on the Alerts page causeKey "card:" + the key), a refusal by its reason; never by a sentence.
+ */
+const SERVER = "The server's own English words";
+const DICTIONARIES = { en, sv, fr } as unknown as Record<string, Record<string, string>>;
+
+/** One real key of every kind of card alert the server writes (main, S1, #444, #446). */
+const KEYS = [
+  "approved_fee_refund_not_sent:refund:T1", "payout_schedule:payout_pause:acct_1:H1", "payout_schedule:payout_restore:acct_1:H1",
+  "erased_disputed:DB1", "payout_failed:po_1", "dispute:dp_1", "refund_failed:re_1", "refund_outside:ch_1:500",
+  "transfer.failed:tr_1", "transfer.reversed:tr_1", "stripe_auth_refused:2026-12-22", "connect_webhook_secret_missing",
+  "card_job_stuck:T1", "refund_refused:refund:T1", "transfer_unrecorded:P1", "low_balance:SEK:2026-12-22", "renewal_refused:T1:1766390000000",
+  "transfer_refused:payout_pause:acct_1:H1", "transfer_refused:payout_restore:acct_1:H1",
+  "card_debt_stuck:debt:DB1:pay:1", "company_payout_stop:D1:F1", "hold_outside:pi_1",
+];
+const UNKNOWN = ["", "new_kind:1", "dispute", "disputes:1", "connect_webhook_secret_missing_2", "refund_failed_twice:re_1", "payout_schedule:other:1", "constructor", "__proto__:1"];
+
+const found = (causeKey: string | undefined, kind = "payment_failed"): FoundAlert => ({ alertId: "a1", ...(causeKey === undefined ? {} : { causeKey }), kind: kind as FoundAlert["kind"], level: "important", title: SERVER, titleT: { t: SERVER, a: [] }, detail: "T1", since: "2026-12-22T10:00:00Z", state: "open" });
+const alertTitle = (alert: FoundAlert) => alertsFromServer([alert], [])[0]!.title;
+const refusal = (status: number, reason: string, details: string[] = []) => new ApiError(status, { code: status === 403 ? "forbidden" : status === 409 ? "conflict" : "invalid_request", message: SERVER, requestId: "r1", retryable: false, reason, details });
+
+test("every card alert has our words, on Payments and on the Alerts page", () => {
+  for (const key of KEYS) {
+    const words = cardAlertWords(key);
+    assert.ok(words && words !== SERVER, key);
+    assert.equal(cardAlertTitle({ alertKey: key, title: SERVER }), words, `Payments: ${key}`);
+    assert.equal(alertTitle(found(`card:${key}`)), words, `Alerts: ${key}`);
+  }
+});
+
+test("a refused transfer names its payout on the Alerts page as on Payments", () => {
+  for (const key of ["transfer_refused:card_payout:PY7", "transfer_refused:card_hold_release:PY8:T2001"]) {
+    const title = alertTitle(found(`card:${key}`));
+    assert.equal(title, cardAlertTitle({ alertKey: key, title: SERVER }));
+    assert.match(title, /PY[78]/);
+  }
+});
+
+test("an unknown key keeps the server's title, so a new alert is never hidden", () => {
+  for (const key of UNKNOWN) {
+    assert.equal(cardAlertTitle({ alertKey: key, title: SERVER }), SERVER, `Payments: ${key}`);
+    assert.equal(alertTitle(found(`card:${key}`)), SERVER, `Alerts: ${key}`);
+  }
+  assert.equal(alertTitle(found(undefined)), SERVER);
+  assert.equal(alertTitle(found("dispute:dp_1")), SERVER, "not a card alert's cause");
+  assert.equal(alertTitle(found("card:dispute:dp_1", "refund_approval")), SERVER, "another kind of alert");
+});
+
+test("the words are in English, Swedish and French", () => {
+  const words = Object.values(CARD_ALERT_WORDS);
+  assert.ok(words.length >= 20);
+  for (const text of words) {
+    for (const [language, dictionary] of Object.entries(DICTIONARIES)) assert.ok(dictionary[text]?.trim(), `${language}: ${text}`);
+    assert.notEqual(DICTIONARIES["sv"]![text], text, `sv: ${text}`);
+    assert.notEqual(DICTIONARIES["fr"]![text], text, `fr: ${text}`);
+  }
+});
+
+test("one key for two cases: the words do not say which one", () => {
+  assert.doesNotMatch(cardAlertWords("hold_outside:pi_1") ?? "", /captur|cancel|taken|released/i);
+  assert.doesNotMatch(cardAlertWords("company_payout_stop:D1:F1") ?? "", /left|paused/i);
+});
+
+test("the refusals have our words in three languages", () => {
+  const cases: [number, string, string[]][] = [
+    [409, "payout_goes_to_company", []], [400, "refund_too_large", []], [400, "auto_message_invalid", ["message:m1"]],
+    [400, "auto_message_invalid", ["autoMessages"]], [400, "auto_message_name_not_allowed", ["message:m1"]], [403, "super_admin_only", []],
+  ];
+  for (const [status, reason, details] of cases) {
+    const text = errorText(refusal(status, reason, details));
+    assert.ok(!text.includes(SERVER), reason);
+    assert.notEqual(text, "Your role cannot do that.", reason);
+    for (const [language, dictionary] of Object.entries(DICTIONARIES)) assert.ok(dictionary[text]?.trim(), `${language}: ${text}`);
+  }
+  assert.equal(markPaidErrorText(refusal(409, "payout_goes_to_company")), errorText(refusal(409, "payout_goes_to_company")));
+  assert.equal(errorText(refusal(403, "another_reason")), "Your role cannot do that.");
+  assert.equal(errorText(refusal(400, "a_new_reason")), SERVER);
+});
+
+test("no server sentence is compared", () => {
+  const code = readFileSync(new URL("./cardAlertWords.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(code, /\.title|\.detail|\.message/);
+});
