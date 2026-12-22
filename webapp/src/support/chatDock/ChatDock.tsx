@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, X } from "lucide-react";
@@ -11,7 +11,7 @@ import { isRiderTicket } from "../../live/supportInbox";
 import type { Page, SupportTicket } from "../../live/types";
 import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
 import "../../styles/chatDock.css";
-import { MY_CHATS_PATH, isMine, myChats, personPath, unreadCount } from "./dock";
+import { MY_CHATS_PATH, isMine, myChats, personPath, refreshEvery, unreadCount } from "./dock";
 
 const who = (ticket: SupportTicket) => (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
 
@@ -26,12 +26,12 @@ export function ChatDock() {
   const [openId, setOpenId] = useState("");
   const [seen, setSeen] = useState<Record<string, string>>({});
   const [leaving, setLeaving] = useState("");
-  const [error, setError] = useState<unknown>(null);
-  const list = useQuery({ queryKey: ["live", "tickets", "dock"], queryFn: () => readUncounted<Page<SupportTicket>>(client, MY_CHATS_PATH), enabled: on });
+  const [error, setError] = useState<{ id: string; failure: unknown } | null>(null);
+  const list = useQuery({ queryKey: ["live", "tickets", "dock"], queryFn: () => readUncounted<Page<SupportTicket>>(client, MY_CHATS_PATH), enabled: on, refetchInterval: (query) => refreshEvery(myChats(query.state.data?.items ?? [], admin?.adminId)) });
   const chats = myChats(list.data?.items ?? [], admin?.adminId);
   // The messages of the open chat and of those where the person waits (for the number on the tab).
   const wanted = [...new Set([...chats.filter((c) => c.unreadForAdmin || c.waitingSince).map((c) => c.ticketId), ...(openId ? [openId] : [])])];
-  const read = useQueries({ queries: wanted.map((id) => ({ queryKey: ["live", "ticket", id], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(id)}`), enabled: on })) });
+  const read = useQueries({ queries: wanted.map((id) => ({ queryKey: ["live", "ticket", id], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(id)}`), enabled: on, refetchInterval: refreshEvery(chats.filter((c) => c.ticketId === id)) })) });
   const details = new Map(wanted.map((id, at) => [id, read[at]?.data]));
   const open = details.get(openId) ?? chats.find((c) => c.ticketId === openId);
 
@@ -51,7 +51,7 @@ export function ChatDock() {
       await client.post(call.path, call.body);
       if (id === openId) show("");
     } catch (failure) {
-      setError(failure);
+      setError({ id, failure });
     } finally {
       setLeaving("");
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
@@ -59,11 +59,14 @@ export function ChatDock() {
     }
   };
 
+  // A chat that could not be left: inside the open window (never over its answer box), with the name when it is another one.
+  const failed = error ? <>{error.id !== openId ? <b>{chats.find((c) => c.ticketId === error.id)?.subject}: </b> : null}<ErrorLine error={error.failure} onRetry={() => setError(null)} /></> : null;
+
   if (!on || (!chats.length && !open)) return null;
   return (
     <div className="chat-dock" data-testid="chat-dock">
-      {open ? <ChatPopUp key={openId} ticket={open} mine={isMine(open, admin?.adminId)} loadError={read[wanted.indexOf(openId)]?.error} leaving={leaving === openId} onDown={() => show("")} onLeave={() => void leave(openId)} /> : null}
-      {error ? <div className="chat-dock-error"><ErrorLine error={error} onRetry={() => setError(null)} /></div> : null}
+      {open ? <ChatPopUp key={openId} ticket={open} mine={isMine(open, admin?.adminId)} leaveError={failed} loadError={read[wanted.indexOf(openId)]?.error} leaving={leaving === openId} onDown={() => show("")} onLeave={() => void leave(openId)} /> : null}
+      {failed && !open ? <div className="chat-dock-error" data-testid="chat-dock-error">{failed}</div> : null}
       <ul className="chat-tabs" aria-label={tr("My chats")}>
         {chats.map((chat) => {
           const id = chat.ticketId;
@@ -83,7 +86,7 @@ export function ChatDock() {
   );
 }
 
-function ChatPopUp({ ticket, mine, loadError, leaving, onDown, onLeave }: { ticket: SupportTicket; mine: boolean; loadError: unknown; leaving: boolean; onDown: () => void; onLeave: () => void }) {
+function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onLeave }: { ticket: SupportTicket; mine: boolean; leaveError: ReactNode; loadError: unknown; leaving: boolean; onDown: () => void; onLeave: () => void }) {
   const { client } = useLiveSession();
   const queryClient = useQueryClient();
   const id = ticket.ticketId;
@@ -132,6 +135,7 @@ function ChatPopUp({ ticket, mine, loadError, leaving, onDown, onLeave }: { tick
       <Link className="chat-full" to={`/tickets/${encodeURIComponent(id)}`} onClick={onDown}>{tr("Open the full conversation")}</Link>
       {!mine ? <p className="chat-note" role="status" data-testid="chat-not-mine">{tr("You no longer work on this chat. Your words are kept.")}</p> : null}
       {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
+      {leaveError ? <div className="chat-note" data-testid="chat-leave-error">{leaveError}</div> : null}
       <footer>
         <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={2} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />
         <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={busy || !mine || !text.trim()} onClick={() => void send()}>{tr("Send")}</button>

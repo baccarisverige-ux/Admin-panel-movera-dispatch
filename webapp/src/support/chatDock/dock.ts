@@ -12,6 +12,14 @@ export function myChats(items: readonly SupportTicket[], adminId: string | undef
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.ticketId.localeCompare(b.ticketId));
 }
 
+/**
+ * The server sends its live event for a ticket without a zone to all-zone admins only (server src/realtime/adminEvents.ts
+ * mayHearLive), so an agent who holds such a chat would never see a new message. Only then the tabs read again by
+ * themselves; every other chat is refreshed by the event.
+ */
+export const NO_ZONE_REFRESH_MS = 30_000;
+export const refreshEvery = (chats: readonly SupportTicket[]): number | false => (chats.some((c) => !c.zoneId) ? NO_ZONE_REFRESH_MS : false);
+
 /** The person's messages after support's last answer that I have not seen; seen = the last message I had on screen. */
 export function unreadCount(messages: readonly TicketMessage[] | undefined, seen: string | undefined): number {
   const all = messages ?? [];

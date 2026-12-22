@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ADMIN, API, SOS_INCIDENT, TICKETS, fakeTripServer, signIn, type Incident } from "./live-fake";
+import { ADMIN, API, SOS_INCIDENT, TICKETS, fakeSettings, fakeTripServer, signIn, type Incident } from "./live-fake";
 
 /** Job 19 (owner 2026-12-22): my support chats as tabs at the bottom of every page, with a small window to answer in. */
 const ALL = { admin: { permissions: [...ADMIN.permissions, "support.reply", "incidents.read", "safety.edit"] } };
@@ -121,6 +121,63 @@ test("no tabs without the right to answer", async ({ page }) => {
   expect(state.calls.filter((c) => c.path === "/api/v1/admin/tickets").length).toBe(0);
 });
 
+test("leaving fails: the reason shows inside the open window, above the answer box, and the chat stays mine", async ({ page }) => {
+  await start(page);
+  for (const id of ["TKA", "TKB"]) await page.route(`${API}/api/v1/admin/tickets/${id}/leave`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_not_yours", message: "This chat cannot be left now.", requestId: "r1", retryable: false }) }));
+  await openTab(page, "TKA");
+  await box(page).fill("Keep me");
+  await pop(page).getByRole("button", { name: "Leave ticket" }).click();
+  const failed = pop(page).getByTestId("chat-leave-error");
+  await expect(failed).toContainText("This chat cannot be left now.");
+  const [reason, field] = [(await failed.boundingBox())!, (await box(page).boundingBox())!];
+  expect(reason.y + reason.height).toBeLessThanOrEqual(field.y);
+  await expect(box(page)).toHaveValue("Keep me");
+  // Another chat's tab while this window is open: the same place, with that chat's name.
+  await tab(page, "TKB").getByRole("button", { name: "Leave chat: Lost phone" }).click();
+  await expect(failed).toContainText("Lost phone: This chat cannot be left now.");
+  await expect(page.getByTestId("chat-dock-error")).toHaveCount(0);
+  // With no window open it shows above the tabs.
+  await pop(page).getByRole("button", { name: "Put the chat down" }).click();
+  await tab(page, "TKB").getByRole("button", { name: "Leave chat: Lost phone" }).click();
+  await expect(page.getByTestId("chat-dock-error")).toContainText("Lost phone: This chat cannot be left now.");
+});
+
+// The bars that ask to publish: Pricing's at the bottom, Dispatch's sticky one at the top (its right end holds the button).
+for (const place of [{ name: "Pricing", path: "/pricing?scope=all,standard-SE&zone=standard-SE&tab=fees", bar: ".draft-bar" }, { name: "Dispatch", path: "/dispatch?zone=Z002", bar: ".dx-publish.has-changes" }]) {
+  test(`${place.name} with an unpublished change, 1280 x 600, chat window open: Publish can be clicked`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await start(page, undefined, { admin: { permissions: [...ALL.admin.permissions, "settings.read", "settings.edit", "settings.publish"] } });
+    await fakeSettings(page);
+    await page.goto(place.path);
+    const field = place.name === "Dispatch" ? page.getByRole("region", { name: "Rider raise limit" }).getByLabel("Rider raise limit") : page.locator(".page input[type=number]:enabled, .page input[inputmode=decimal]:enabled, .page input[inputmode=numeric]:enabled").first();
+    await field.fill("2.5");
+    await field.press("Tab");
+    await expect(page.locator(place.bar)).toBeVisible();
+    await openTab(page, "TKA");
+    await expect(pop(page)).toContainText("I am checking it.");
+    if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/publish-${place.name}.png` });
+    if (place.name === "Dispatch") {
+      // As a person does: scroll until the bar stands under the page's top bar (64 px). It must fit above the window.
+      await page.locator(place.bar).evaluate((el) => { window.scrollTo(0, 0); window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top - 76)); });
+      const [bar, win] = [(await page.locator(place.bar).boundingBox())!, (await pop(page).boundingBox())!];
+      expect(bar.y).toBeGreaterThanOrEqual(64);
+      expect(bar.y + bar.height).toBeLessThanOrEqual(win.y);
+    }
+    if (place.name === "Pricing") {
+      // The bar lies at the bottom: the tabs stand above it, on a computer and on a phone.
+      for (const size of [{ width: 1280, height: 600 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(size);
+        const [low, tabs, win] = [(await page.locator(place.bar).boundingBox())!, (await page.locator(".chat-tabs").boundingBox())!, (await pop(page).boundingBox())!];
+        expect(tabs.y + tabs.height).toBeLessThanOrEqual(low.y);
+        expect(win.y).toBeGreaterThanOrEqual(64);
+      }
+      await page.setViewportSize({ width: 1280, height: 600 });
+    }
+    await page.locator(place.bar).getByRole("button", { name: /^Publish/ }).last().click({ timeout: 5000 });
+    await expect(page.locator(".modal.open")).toBeVisible();
+  });
+}
+
 for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
   test(`${size.width} px: tabs and window never cover the SOS alarm or its sound box, and stay on the screen`, async ({ page }) => {
     await page.setViewportSize(size);
@@ -163,6 +220,21 @@ for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) 
     expect(win.y + win.height).toBeLessThanOrEqual(low.y + 1);
     expect(await hit(".incident-ring .dash-btn")).toBe(true);
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // The worst case: the window is open while the sound box still shows (the test's own click is kept from the page's
+    // "somebody clicked" check). Both alarm buttons are really clicked.
+    await fresh.goto("/");
+    await expect(sound).toBeVisible();
+    await fresh.evaluate(() => document.body.addEventListener("click", (event) => { if ((event.target as Element).closest(".chat-dock")) event.stopPropagation(); }));
+    await openTab(fresh, "TKA");
+    await expect(pop(fresh)).toContainText("I am checking it.");
+    await expect(sound).toBeVisible();
+    await inside(pop(fresh));
+    if (process.env["SHOTS"]) await fresh.screenshot({ path: `${process.env["SHOTS"]}/worst-${size.width}.png` });
+    await sound.getByRole("button", { name: "Turn on alarm sound" }).click({ timeout: 5000 });
+    await expect(sound).toHaveCount(0);
+    await expect(pop(fresh)).toBeVisible();
+    await ring.getByRole("link", { name: "Open the case" }).click({ timeout: 5000 });
+    await expect(fresh).toHaveURL(/\/incidents\?case=/);
     if (process.env["SHOTS"]) await fresh.screenshot({ path: `${process.env["SHOTS"]}/open-${size.width}.png` });
   });
 }
