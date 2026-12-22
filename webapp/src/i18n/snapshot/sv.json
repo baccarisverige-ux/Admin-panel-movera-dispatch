@@ -11082,4 +11082,8 @@
 ["Long ride: percent longer","Lång resa: procent längre"],
 ["Long ride: percent counts only above (min)","Lång resa: procent räknas bara över (min)"],
 ["Long ride: highest raise (%)","Lång resa: högsta höjning (%)"],
-["Long ride: reminder after (min)","Lång resa: påminnelse efter (min)"]]
+["Long ride: reminder after (min)","Lång resa: påminnelse efter (min)"],
+["Notify the driver of a new chat message when the app is closed","Avisera föraren om nytt chattmeddelande när appen är stängd"],
+["Notify the rider of a new chat message when the app is closed","Avisera resenären om nytt chattmeddelande när appen är stängd"],
+["Only the first name is shown, never the message.","Bara förnamnet visas, aldrig meddelandet."],
+["Chat notification: the server must be updated before you can change these switches. Nothing was saved.","Chattavisering: servern måste uppdateras innan du kan ändra de här reglagen. Inget sparades."]]

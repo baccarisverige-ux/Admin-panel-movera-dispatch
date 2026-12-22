@@ -1,5 +1,6 @@
 import { MessagesSquare, Plus, Trash2 } from "lucide-react";
 import {
+  AWAY_PUSH_FIELDS,
   CHAT_FIELDS,
   CHAT_LANGS,
   CHAT_RANGES,
@@ -67,6 +68,14 @@ export function ChatSettingsCard({ shown, saved, canEdit, onChange }: Props) {
           <label key={field.key} className="field"><span>{tr(field.label)}</span><NumberField info={`tips.chat.${field.key}`} label={tr(field.label)} value={shown[field.key]} step={1} min={CHAT_RANGES[field.key][0]} max={CHAT_RANGES[field.key][1]} disabled={!canEdit} changed={shown[field.key] !== saved[field.key]} onChange={(value) => set({ [field.key]: value })} /></label>
         ))}
         <Toggle info="tips.chat.sound" label={tr("Sound on a new message")} testId="chat-sound" on={shown.sound} disabled={!canEdit} onChange={(sound) => set({ sound })} />
+        {shown.awayPush ? (
+          <>
+            {AWAY_PUSH_FIELDS.map(({ key, label }) => (
+              <Toggle key={key} info={`tips.chat.awayPush.${key}`} label={tr(label)} testId={`chat-away-push-${key}`} on={shown.awayPush?.[key] === true} disabled={!canEdit} onChange={(on) => set({ awayPush: { driver: false, rider: false, ...shown.awayPush, [key]: on } })} />
+            ))}
+            <small className="dx-note">{tr("Only the first name is shown, never the message.")}</small>
+          </>
+        ) : null}
         <label className="check-row">{tr("Folded trip sheet opens by itself")}{" "}
           <select data-testid="chat-sheet-auto-open" value={shown.sheetAutoOpen} disabled={!canEdit} onChange={(event) => set({ sheetAutoOpen: event.target.value === "off" ? "off" : "new_message" })}>
             <option value="new_message">{chatAutoOpenText("new_message")}</option>

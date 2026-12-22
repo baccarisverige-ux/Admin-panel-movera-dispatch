@@ -11082,4 +11082,8 @@
 ["Long ride: percent longer","Long ride: percent longer"],
 ["Long ride: percent counts only above (min)","Long ride: percent counts only above (min)"],
 ["Long ride: highest raise (%)","Long ride: highest raise (%)"],
-["Long ride: reminder after (min)","Long ride: reminder after (min)"]]
+["Long ride: reminder after (min)","Long ride: reminder after (min)"],
+["Notify the driver of a new chat message when the app is closed","Notify the driver of a new chat message when the app is closed"],
+["Notify the rider of a new chat message when the app is closed","Notify the rider of a new chat message when the app is closed"],
+["Only the first name is shown, never the message.","Only the first name is shown, never the message."],
+["Chat notification: the server must be updated before you can change these switches. Nothing was saved.","Chat notification: the server must be updated before you can change these switches. Nothing was saved."]]

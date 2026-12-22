@@ -515,6 +515,12 @@ export const COUNTRY_RULES_DRAFT_STANDARD_ONLY = ["riderFeeStripe"] as const;
 /** Never stored in a document: the server's marks on a read. */
 const COUNTRY_RULES_READ_MARKS = ["usesStandard", "zoneId"] as const;
 
+/** The chat block as sent: without awayPush when the server does not know it (null). */
+function chatDocumentOf(chat: ChatSettings): Record<string, unknown> {
+  const { awayPush, ...rest } = structuredClone(chat);
+  return awayPush ? { ...rest, awayPush } : rest;
+}
+
 /**
  * CountryRules (CONTRACT.md §6.5) from the Tips & limits panel's values (major units). `standard`: the document is the
  * country Standard's (false for a zone's own rules).
@@ -564,7 +570,7 @@ export function countryRulesOf(country: string, currency: CurrencyCode, input: C
     // v0.18.38 §62 (fix job 8): Tips & limits › Calls; a save without it keeps the stored block.
     ...(input.calls ? { calls: { ...stored("calls"), ...input.calls } } : base?.["calls"] ? { calls: base["calls"] } : {}),
     // v0.18.56 §78 (G9 part 2): Tips & limits › Chat; a save without it keeps the stored block.
-    ...(input.chat ? { chat: storedDeep("chat", JSON.parse(JSON.stringify(input.chat)) as ChatSettings) } : base?.["chat"] ? { chat: base["chat"] } : {}),
+    ...(input.chat ? { chat: storedDeep("chat", chatDocumentOf(input.chat)) } : base?.["chat"] ? { chat: base["chat"] } : {}),
     // v0.18.43 §64 (fix job 10): Tips & limits › Don't match again; a save without it keeps the stored block.
     ...(input.dontMatchAgain ? { dontMatchAgain: { ...stored("dontMatchAgain"), ...input.dontMatchAgain } } : base?.["dontMatchAgain"] ? { dontMatchAgain: base["dontMatchAgain"] } : {}),
     // v0.18.57 §79: Tips & limits › Emergency numbers, on the country standard only (a zone's own rules never carry it).

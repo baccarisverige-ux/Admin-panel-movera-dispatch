@@ -237,6 +237,22 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Off: new messages come in silently.",
     "Off: new messages come in silently; On: a sound plays.",
   ),
+  "tips.chat.awayPush.driver": t(
+    "Sends the driver a notification when a new chat message comes in while the driver app is closed or the phone is locked. Only the sender's first name is shown, never the message.",
+    "Pricing › Tips & limits › Chat, per country (or the zones chosen at the top). Driver app.",
+    "On or off.",
+    "Off.",
+    "On: the rider writes while the driver's phone is locked, and the driver gets \"New message from\" and the rider's first name.",
+    "Off: a driver with the app closed does not hear of the message; On: at most one notification every 30 seconds per ride.",
+  ),
+  "tips.chat.awayPush.rider": t(
+    "Sends the rider a notification when a new chat message comes in while the rider app is closed or the phone is locked. Only the sender's first name is shown, never the message.",
+    "Pricing › Tips & limits › Chat, per country (or the zones chosen at the top). Rider app: switch it on only after the rider app made for it is out.",
+    "On or off.",
+    "Off.",
+    "On: the driver writes while the rider's phone is locked, and the rider gets \"New message from\" and the driver's first name.",
+    "Off: a rider with the app closed does not hear of the message; On too early: an older rider app keeps the notification in its list.",
+  ),
   "tips.chat.sheetAutoOpen": t(
     "Whether the folded trip sheet opens by itself when a new message comes in.",
     CHAT,

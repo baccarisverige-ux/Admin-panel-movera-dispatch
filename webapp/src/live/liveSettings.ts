@@ -9,7 +9,7 @@ import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges, confirmCardOn } f
  */
 import { liveLocationOf } from "../dispatch/rules/liveLocation.ts";
 import { callSettingsOf } from "../config/callSettings.ts";
-import { chatSettingsOf } from "../config/chatSettings.ts";
+import { AWAY_PUSH_SERVER_OLD, AWAY_PUSH_SINCE, chatForServer, chatSettingsOf } from "../config/chatSettings.ts";
 import { dontMatchOf } from "../config/dontMatchSettings.ts";
 import { emergencyNumbersOf } from "../config/emergencyNumbers.ts";
 import { sosContactsSmsOf } from "../config/sosContactsSms.ts";
@@ -477,11 +477,15 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     return best;
   }
 
+  /** L-CHAT-PUSH: whether the server reads CountryRules.chat.awayPush (asked at each read and save; no answer = no). */
+  const serverKnowsAwayPush = async () => contractAtLeast(await http.serverContract?.(), AWAY_PUSH_SINCE);
+
   async function readCountries(fallback: unknown): Promise<CountrySettingsBook> {
     // Live G8 fix 2: the pages ask with a null fallback (useCountrySettings, I18nProvider); reading `.countries` of it
     // threw before any request, so the page showed the defaults (every method ticked) instead of what the server serves.
     const book = normalizeCountrySettingsBook(fallback ?? null);
     const countries = { ...book.countries };
+    const awayPush = serverKnowsAwayPush();
     await Promise.all(readMarkets().map(async (market) => {
       const found = await draft("country_rules", standardKey(market.id), true);
       if (found) countries[market.id] = settingsOfRules(countrySettingsOf(book, market.id), market, found.document);
@@ -509,6 +513,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
         languages: { rider: lang.rider ?? base.languages.rider, driver: lang.driver ?? base.languages.driver, admin: lang.admin ?? base.languages.admin },
       };
     }));
+    const knows = await awayPush;
+    for (const [id, settings] of Object.entries(countries)) countries[id as MarketId] = { ...settings, chat: chatForServer(settings.chat, knows) };
     const next = { ...book, countries };
     slices.set(COUNTRY_SETTINGS_KEY, next);
     baseline.countries = next;
@@ -522,6 +528,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   async function readZoneRules(): Promise<Record<string, CountrySettings>> {
     const book = (slices.get(COUNTRY_SETTINGS_KEY) as CountrySettingsBook | undefined) ?? { draftRev: 0, countries: {} as CountrySettingsBook["countries"] };
     const zones: Record<string, CountrySettings> = {};
+    const awayPush = serverKnowsAwayPush();
     await Promise.all(readScopes().map(async (id) => {
       const market = marketOfZone(id);
       if (!market) return;
@@ -533,7 +540,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       // The page read them only from the country's Standard, so after a zone save it showed the switch off.
       const own = await draft("rider_app_config", id, true).catch(() => null);
       const served = own && !own.usesStandard ? own : await draft("rider_app_config", standardKey(market.id), true).catch(() => null);
-      const rest = { ...settings, mixedTipRules: undefined };
+      const rest = { ...settings, mixedTipRules: undefined, chat: chatForServer(settings.chat, await awayPush) };
       if (found || served) zones[id] = served ? { ...rest, tipRules: tipRulesOf(served.document, market, base.tipRules) } : rest;
     }));
     baseline.zoneRules = zones;
@@ -827,6 +834,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const priorBook = baseline.countries ?? (await readCountries(null));
     const priorZones = baseline.zoneRules ?? (await readZoneRules());
     const prior: CountrySettingsBook = { ...priorBook, zones: { ...(priorBook as { zones?: Record<string, CountrySettings> }).zones, ...priorZones } } as CountrySettingsBook;
+    const awayPush = await serverKnowsAwayPush();
+    const awayPushOf = (from: CountrySettingsBook, id: string) => { const market = marketOfZone(id); return market ? JSON.stringify(zoneSettingsOf(from, market.id as MarketId, id).chat.awayPush) : ""; };
+    if (!awayPush && targets.some((id) => awayPushOf(book, id) !== awayPushOf(prior, id))) throw new Error(tr(AWAY_PUSH_SERVER_OLD));
     const saveId = newSaveId(now());
     tipsSaves.clear();
     const viaStandardNames: string[] = [];
@@ -845,7 +855,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       }
       const facts = zoneFacts(id);
       const hardMax = driverBonusHardMax(market.id as MarketId);
-      const doc = countryRulesOf(market.id, facts.currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined && JSON.stringify(next.smsSignInOther) !== JSON.stringify(smsOtherOf((current?.document as { smsSignInOtherCountries?: unknown } | undefined)?.smsSignInOtherCountries)) ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, current?.document ?? null, { standard: id === standardKey(market.id) });
+      const doc = countryRulesOf(market.id, facts.currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: chatForServer(next.chat, awayPush), dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined && JSON.stringify(next.smsSignInOther) !== JSON.stringify(smsOtherOf((current?.document as { smsSignInOtherCountries?: unknown } | undefined)?.smsSignInOtherCountries)) ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, current?.document ?? null, { standard: id === standardKey(market.id) });
       await savePublish(http, "country_rules", id, current, doc, saveNote(saveId, current?.usesStandard === true));
       drafts.delete(key("country_rules", id));
       standardMarks.set("country_rules", id, false);

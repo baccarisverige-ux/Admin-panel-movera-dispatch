@@ -10,6 +10,8 @@ export const CHAT_LANGS = ["sv", "fr", "en"] as const satisfies readonly ChatLan
 export type ChatText = Record<ChatLang, string>;
 export type QuickReply = { id: string; text: ChatText };
 export type ChatSide = "driver" | "rider";
+/** L-CHAT-PUSH (contract v0.18.246): who gets a notice of a new chat message while the app is closed. */
+export type AwayPush = Record<ChatSide, boolean>;
 export type SheetAutoOpen = "new_message" | "off";
 export type ChatSettings = {
   keepDays: number;
@@ -24,6 +26,8 @@ export type ChatSettings = {
   quickRepliesOn: boolean;
   quickReplies: Record<ChatSide, QuickReply[]>;
   autoArrived: { on: boolean; text: ChatText };
+  /** null = the server is older than AWAY_PUSH_SINCE (or does not say): the switches are not shown and nothing is sent. */
+  awayPush: AwayPush | null;
 };
 
 export const CHAT_RANGES = { keepDays: [1, 365], maxLength: [100, 2000], spamPerMin: [1, 60] } as const;
@@ -60,6 +64,7 @@ export const CHAT_DEFAULTS: ChatSettings = {
     ],
   },
   autoArrived: { on: true, text: { sv: "Jag är framme vid upphämtningsplatsen.", fr: "Je suis au point de prise en charge.", en: "I've arrived at the pickup point." } },
+  awayPush: { driver: false, rider: false },
 };
 
 /** The 3 number boxes of the Chat card. */
@@ -68,6 +73,15 @@ export const CHAT_FIELDS = [
   { key: "maxLength", label: "Longest message (characters)" },
   { key: "spamPerMin", label: "Messages per minute per sender" },
 ] as const satisfies readonly { key: RangeKey; label: MessageKey }[];
+
+/** The first contract whose server reads CountryRules.chat.awayPush. */
+export const AWAY_PUSH_SINCE = "0.18.246";
+export const AWAY_PUSH_SERVER_OLD = "Chat notification: the server must be updated before you can change these switches. Nothing was saved.";
+/** The 2 switches; the rider's stays off until the rider app that never keeps the notice is out. */
+export const AWAY_PUSH_FIELDS = [
+  { key: "driver", label: "Notify the driver of a new chat message when the app is closed" },
+  { key: "rider", label: "Notify the rider of a new chat message when the app is closed" },
+] as const satisfies readonly { key: ChatSide; label: MessageKey }[];
 
 const obj = (raw: unknown): Record<string, unknown> => (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
 const inRange = (key: RangeKey, v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= CHAT_RANGES[key][0] && v <= CHAT_RANGES[key][1];
@@ -107,7 +121,13 @@ export function chatSettingsOf(raw: unknown): ChatSettings {
     quickRepliesOn: bool(v["quickRepliesOn"], CHAT_DEFAULTS.quickRepliesOn),
     quickReplies: { driver: listOf(qr["driver"], CHAT_DEFAULTS.quickReplies.driver), rider: listOf(qr["rider"], CHAT_DEFAULTS.quickReplies.rider) },
     autoArrived: { on: bool(arrived["on"], CHAT_DEFAULTS.autoArrived.on), text: textOf(arrived["text"]) ?? copyText(CHAT_DEFAULTS.autoArrived.text) },
+    awayPush: v["awayPush"] === null ? null : { driver: obj(v["awayPush"])["driver"] === true, rider: obj(v["awayPush"])["rider"] === true },
   };
+}
+
+/** The chat settings for a server that does (`knows`) or does not read awayPush. */
+export function chatForServer(chat: ChatSettings, knows: boolean): ChatSettings {
+  return knows ? chat : { ...chat, awayPush: null };
 }
 
 export function defaultChatSettings(): ChatSettings {
@@ -156,6 +176,9 @@ export function chatSettingsLines(before: ChatSettings, after: ChatSettings): st
   }
   if (before.autoArrived.on !== after.autoArrived.on) lines.push(tr("Automatic \"I've arrived\" message: {0} → {1}", [onOff(before.autoArrived.on), onOff(after.autoArrived.on)]));
   if (JSON.stringify(before.autoArrived.text) !== JSON.stringify(after.autoArrived.text)) lines.push(tr("\"I've arrived\" text changed"));
+  for (const { key, label } of AWAY_PUSH_FIELDS) {
+    if (before.awayPush && after.awayPush && before.awayPush[key] !== after.awayPush[key]) lines.push(`${tr(label)}: ${onOff(before.awayPush[key])} → ${onOff(after.awayPush[key])}`);
+  }
   return lines;
 }
 

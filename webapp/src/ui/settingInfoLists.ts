@@ -2,7 +2,7 @@ import { UPGRADE_CATEGORIES } from "../dispatch/upgradeOffer.ts";
 import { PRICE_ROWS } from "../pricing/zonePricing.ts";
 import { PICKUP_OFFERS } from "../pricing/pickupPay.ts";
 import { CALL_FIELDS } from "../config/callSettings.ts";
-import { CHAT_FIELDS } from "../config/chatSettings.ts";
+import { AWAY_PUSH_FIELDS, CHAT_FIELDS } from "../config/chatSettings.ts";
 import { APP_IDS } from "../config/countrySettings.ts";
 import { ZONE_PAYMENT_METHODS } from "../config/zoneDefaults.ts";
 import { REQUEST_LIMIT_FIELDS } from "../config/requestLimits.ts";
@@ -22,6 +22,7 @@ export const SETTING_INFO_LISTS: Readonly<Record<string, readonly string[]>> = {
   "pricing.fee.": ["airportPickup", "airportDropoff", "reservationFee", "cleaningFee"],
   "pricing.pickup.offer.": PICKUP_OFFERS.map((item) => item.kind),
   "tips.calls.": CALL_FIELDS.map((field) => field.key),
+  "tips.chat.awayPush.": AWAY_PUSH_FIELDS.map((field) => field.key),
   "tips.chat.": CHAT_FIELDS.map((field) => field.key),
   // pages/ConfigPage.tsx SwitchRow: cash, applePay, scheduled, bookLater and scheduledRides show a "set elsewhere" line, no switch.
   "config.switch.": ["wallet", "pin", "shareTrip", "showRating", "showAcceptance", "showCancellation"],

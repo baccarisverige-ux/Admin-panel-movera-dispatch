@@ -11082,4 +11082,8 @@
 ["Long ride: percent longer","Course longue : pourcentage en plus"],
 ["Long ride: percent counts only above (min)","Course longue : le pourcentage compte au-delà de (min)"],
 ["Long ride: highest raise (%)","Course longue : hausse maximale (%)"],
-["Long ride: reminder after (min)","Course longue : rappel après (min)"]]
+["Long ride: reminder after (min)","Course longue : rappel après (min)"],
+["Notify the driver of a new chat message when the app is closed","Prévenir le chauffeur d'un nouveau message quand l'application est fermée"],
+["Notify the rider of a new chat message when the app is closed","Prévenir le passager d'un nouveau message quand l'application est fermée"],
+["Only the first name is shown, never the message.","Seul le prénom est affiché, jamais le message."],
+["Chat notification: the server must be updated before you can change these switches. Nothing was saved.","Notification du chat : le serveur doit être mis à jour avant que vous puissiez modifier ces réglages. Rien n'a été enregistré."]]
