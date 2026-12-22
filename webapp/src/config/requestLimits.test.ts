@@ -57,3 +57,11 @@ test("429: the admin waits Retry-After before retrying (at most 60 s)", () => {
   assert.equal(retryDelay(0, new ApiError(503, "Down", { code: "unavailable" })), 1000);
   assert.equal(retryDelay(2, new Error("x")), 4000);
 });
+
+test("L-ADMIN-LIMIT-LOCK-HELP: the help of 'wrong codes per day' says the number is locked everywhere at 4 times it (contract.json auth.otp.note)", async () => {
+  const { SETTINGS_INFO } = await import("../ui/settingInfo/settings.ts");
+  const note = (contract as { auth: { otp: { note: string } } }).auth.otp.note;
+  assert.match(note, /4 × countryLimits\.wrongCodesPerDay wrong codes in 24 h over all addresses/);
+  const what = SETTINGS_INFO["settings.requestLimits.wrongCodesPerDay"].what;
+  assert.match(what, /At 4 times this number of wrong codes in 24 hours, from all internet addresses together, the phone number is locked everywhere/);
+});

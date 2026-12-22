@@ -274,7 +274,7 @@ export const SETTINGS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "People not signed in yet (sign-in, waiting list).",
   ),
   "settings.requestLimits.wrongCodesPerDay": t(
-    "How many wrong sign-in codes one phone number may get from one internet address in 24 hours. Then that address is locked for that number until the oldest wrong code is 24 hours old. An admin can unlock it.",
+    "How many wrong sign-in codes one phone number may get from one internet address in 24 hours. Then that address is locked for that number until the oldest wrong code is 24 hours old. An admin can unlock it. At 4 times this number of wrong codes in 24 hours, from all internet addresses together, the phone number is locked everywhere.",
     "Settings › Request limits, per country (the phone number's country code), on the live server. The server uses the new limit within a minute.",
     "Whole number, 3 to 100.",
     "15.",
