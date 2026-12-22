@@ -9062,7 +9062,7 @@
 ["Check the GPS at most every","Kolla GPS:en högst var"],
 ["The server looks at each trip's position for a ride check at most this often. Shorter finds a problem sooner; longer keeps the server lighter.","Servern tittar på varje resas position för en resekoll högst så här ofta. Kortare hittar ett problem tidigare; längre belastar servern mindre."],
 ["Check the GPS at most every (s)","Kolla GPS:en högst var (s)"],
-["Ride check: check the GPS at most every must be 10 to 60 s.","Resekoll: Kolla GPS:en högst var måste vara 10 till 60 s."],
+["Ride check: check the GPS at most every must be 10 to 60 s.","Resekontroll: Kolla GPS:en högst var måste vara 10 till 60 s."],
 ["SMS to the driver's emergency contacts on SOS","Sms till förarens nödkontakter vid SOS"],
 ["{0} SMS to the driver's emergency contacts on SOS","{0} Sms till förarens nödkontakter vid SOS"],
 ["When a driver presses SOS during a trip, each of their emergency contacts gets one SMS with their position. Off: no SMS; the call and the Movera alert stay. Sent only once an SMS company is connected.","När en förare trycker på SOS under en resa får var och en av förarens nödkontakter ett sms med förarens position. Av: inget sms; samtalet och Movera-larmet finns kvar. Skickas först när ett sms-företag är anslutet."],
