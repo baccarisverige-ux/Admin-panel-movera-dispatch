@@ -1,3 +1,4 @@
+import { SEARCH_STOP } from "../dispatch/rules/searchStop.ts";
 import { upgradeOfferDefault, upgradePopupDefault } from "../dispatch/upgradeOffer.ts";
 /**
  * Contract v0.8.0 settings flow, admin side: the demo stores (Pricing's ZoneBook, Dispatch's ZoneDispatch, the app
@@ -20,6 +21,7 @@ import type { ZoneDispatch } from "../dispatch/rules.ts";
 import { staleFixPart } from "../config/staleFix.ts";
 import { pickupLockOf, pickupLockOutgoing } from "../pricing/pickupLock.ts";
 import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
+import { reofferPart } from "../dispatch/reoffer.ts";
 
 export type ConfigDocName = "rider_app_config" | "driver_app_config" | "pricing" | "dispatch" | "country_rules" | "onboarding";
 export type Doc = Record<string, unknown>;
@@ -220,6 +222,7 @@ function n2Parts(zone: ZoneDispatch, base: Doc | null): Doc {
   const out: Doc = {};
   if (base === null || "reaskLimit" in base || zone.reaskLimit !== N2_DEFAULTS.reaskLimit) out["reaskLimit"] = zone.reaskLimit;
   if (base === null || "noDriverNearby" in base || JSON.stringify(nd) !== JSON.stringify(N2_DEFAULTS.noDriverNearby)) out["noDriverNearby"] = nd;
+  if (base === null || "searchStopAfterMin" in base || zone.searchStopAfterMin !== SEARCH_STOP.default) out["searchStopAfterMin"] = zone.searchStopAfterMin;
   return out;
 }
 
@@ -250,6 +253,8 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
     // v0.18.39 §63 (owner N2): "No driver nearby" once, afterSec after the search started (live rides).
     // v0.18.39 §63: like start/limits, written only when the server document has it or the admin changed it from the default.
     ...n2Parts(zone, base),
+    // v0.18.241 (contract.json#dispatchReoffer): only once the admin changed it, or when the server document has it.
+    ...reofferPart(zone.reoffer, base),
     // v0.18.163 (contract.json#liveTraffic.setting): only once the admin set it (else the country default on the server).
     ...(zone.liveTraffic ? { liveTraffic: { ...zone.liveTraffic } } : {}),
     // v0.18.204 (contract.json#livePickupEta.setting): only once the admin set it (else off on the server).
@@ -270,7 +275,7 @@ export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./disp
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {
-  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "cardPayments", "cardDebtRetry"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports"] },
+  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "cardPayments", "cardDebtRetry"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports", "longRide"] },
   settings: { rider: ["features", "appUpdate"], driver: ["features", "appUpdate"] },
   content: { rider: [], driver: ["texts", "notices"] },
 };
@@ -594,6 +599,10 @@ export type ConfigHttp = {
   post: <T>(path: string, body: unknown) => Promise<T>;
   /** DELETE with a fresh Idempotency-Key (v0.18.6 dispatch tools); optional so older test fakes still fit. */
   del?: (path: string) => Promise<unknown>;
+  /** The contract version the server runs (GET /healthz), null when not known; optional for older test fakes (= not known). */
+  serverContract?: () => Promise<string | null>;
+  /** The signed-in admin's role; optional for older test fakes (= not known, so nothing only a Super admin may change). */
+  adminRole?: () => string | null;
 };
 
 /** A 409 from the server: someone changed the settings since this page read them. */

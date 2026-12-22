@@ -205,3 +205,19 @@ test("Safety points to the one cancel rate limit, and document colours follow th
   await again.getByLabel("Driving licence expiry date").fill(day(10, now));
   await expect(again.locator(".fd-health")).toHaveText("Expires in 10 days");
 });
+
+// Owner 2026-12-22 (contract.json#searchingSheet.game): the searching game is Movera Race; the old name is gone from the page.
+test("Dispatch › Safety names the searching game Movera Race, in English, Swedish and French", async ({ page }) => {
+  await session(page);
+  for (const [language, game] of [["en", "Movera Race game"], ["sv", "Spelet Movera Race"], ["fr", "Jeu Movera Race"]] as const) {
+    if (language !== "en") {
+      await page.goto("/settings"); // the panel starts in English
+      await page.getByTestId("language-quick-switch").getByRole("button", { name: { sv: "Svenska", fr: "Français" }[language] }).click();
+    }
+    if (language !== "en") await expect(page.locator("html")).toHaveAttribute("lang", new RegExp(`^${language}`));
+    await page.goto("/dispatch?zone=Z001&tab=safety");
+    await expect(page.locator(".dx-row-text b", { hasText: game })).toBeVisible();
+    await expect(page.getByTestId("searching-card-game")).toContainText("Movera Race");
+    await expect(page.locator("body")).not.toContainText("Movera Park");
+  }
+});

@@ -1,3 +1,4 @@
+import type { ReofferRules } from "../reoffer.ts";
 import type { UpgradeOffer, UpgradePopup } from "../upgradeOffer.ts";
 import { market, type MarketId } from "../../markets/markets.ts";
 import { PICKUP_MOVE_RANGE } from "../offerRules.ts";
@@ -373,7 +374,10 @@ export type Factor = { id: FactorId; on: boolean; weight: number };
 /**
  * Ride check: when the driver and rider apps show "Is everything OK?". Each trigger can be off.
  * Off the route has two parts: km away from the route, or the trip that much longer than expected.
- * The far-from-drop-off km and the long-stop minutes are shared by every zone (safety/rideCheckSettings).
+ * Every number and switch is the zone's own (DriverAppConfig.rideCheck).
+ * v0.18.233 (job 32): the four row switches have new names. The old ones (farOn, stopOn, routeOn, longerOn, crashOn)
+ * were saved but read by nobody, so what a zone holds under them says nothing and is not read. There is no crash
+ * switch here: that check is not active yet (its stored crashCheckOn, if any, stays as the server has it).
  */
 export type RideCheckRules = {
   /**
@@ -392,20 +396,25 @@ export type RideCheckRules = {
    * a trip's GPS for a ride check at most once every this many seconds (DriverAppConfig.rideCheck.scanEverySeconds).
    */
   scanEverySeconds: number;
-  farOn: boolean;
-  stopOn: boolean;
-  routeOn: boolean;
+  farCheckOn: boolean;
+  stopCheckOn: boolean;
+  routeCheckOn: boolean;
   routeKm: number;
-  longerOn: boolean;
+  longerCheckOn: boolean;
+  /** Kept as saved, not shown: the contract has no such number (the apps use their own). */
   longerPct: number;
-  crashOn: boolean;
 };
+
+/** The server never sends one driver more open Radar offers than this (movera-server dispatch/runtime/shared.ts RADAR_LIST_MAX). */
+export const RADAR_LIST_MAX = 8;
+/** What the page shows for a saved list length: an older, higher number reads as 8 and is not written back by itself. */
+export const radarListShown = (full: number): number => Math.min(full, RADAR_LIST_MAX);
 
 /** Lowest and highest value for each Ride check number, used by the fields and the checks. */
 export const RIDE_CHECK_LIMITS = {
   routeKm: { min: 0.5, max: 20 },
   stopMinutes: { min: 1, max: 30 },
-  endFarMeters: { min: 100, max: 5000 },
+  endFarMeters: { min: 100, max: 20000 },
   noAnswerSeconds: { min: 30, max: 600 },
   repeatMinutes: { min: 1, max: 120 },
   scanEverySeconds: { min: 10, max: 60 },
@@ -413,7 +422,7 @@ export const RIDE_CHECK_LIMITS = {
 } as const;
 
 export function rideCheckDefault(): RideCheckRules {
-  return { on: true, stopMinutes: 2, endFarMeters: 500, noAnswerSeconds: 120, repeatMinutes: 10, noAnswerAlarm: false, scanEverySeconds: 30, farOn: true, stopOn: true, routeOn: true, routeKm: 2, longerOn: true, longerPct: 50, crashOn: true };
+  return { on: true, stopMinutes: 15, endFarMeters: 5000, noAnswerSeconds: 120, repeatMinutes: 10, noAnswerAlarm: false, scanEverySeconds: 30, farCheckOn: true, stopCheckOn: true, routeCheckOn: true, routeKm: 2, longerCheckOn: false, longerPct: 50 };
 }
 
 export type ZoneDispatch = {
@@ -455,6 +464,10 @@ export type ZoneDispatch = {
   guestBooking?: { on: boolean };
   /** v0.18.39 §63 (boss 1 for the owner): a driver who let this many offers of a trip pass is not asked again in that search (1–5, default 2). */
   reaskLimit: number;
+  /** Search limit (owner 2026-12-22): a live ride with no driver ends by itself after these minutes (5–120, default 15; rules/searchStop.ts). */
+  searchStopAfterMin: number;
+  /** v0.18.241 (contract.json#dispatchReoffer): may a ride come back to a driver who declined it or let it run out (../reoffer.ts). */
+  reoffer: ReofferRules;
   /** v0.18.9: drivers of these zones also get offers from search step afterStep (0 = the last step). */
   neighbours: { on: boolean; zoneIds: string[]; afterStep: number };
   /**
@@ -566,6 +579,8 @@ export type ZoneDispatch = {
   cardPayments?: import("../cardPayments.ts").CardPayments;
   /** v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone (rider document cardDebtRetry); not set = the defaults. */
   cardDebtRetry?: import("../cardDebtRetry.ts").CardDebtRetry;
+  /** Job 21, v0.18.236 (contract.json#longRide): the long ride of the zone (driver document longRide); not set = the defaults (off). */
+  longRide?: import("../longRide.ts").LongRide;
   /**
    * v0.18.155 driver profile (owner 2026-11-20 "Now build all"; contract.json#driverProfile.setting): the rider's driver
    * profile sheet and the written reviews on it, per zone. Dispatch › Safety. Sent as the rider document's driverProfile.

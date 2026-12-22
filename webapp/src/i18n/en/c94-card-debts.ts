@@ -51,5 +51,8 @@ export const enC94CardDebts = {
   "Written off": "Written off",
   "By the system (rider erased)": "By the system (rider erased)",
   "This debt is already closed (paid, waived or written off).": "This debt is already closed (paid, waived or written off).",
+  "Written off, rider erased": "Written off, rider erased",
+  "Written off, under the smallest card charge": "Written off, under the smallest card charge",
+  "{0} (debts: {1})": "{0} (debts: {1})",
   "By the system (under the smallest card charge)": "By the system (under the smallest card charge)",
 };

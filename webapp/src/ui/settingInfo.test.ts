@@ -35,7 +35,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
     "dispatch/BookingPolicy.tsx", "dispatch/CancelFeeTable.tsx", "dispatch/CancelReasonsView.tsx", "dispatch/DestinationSettings.tsx",
     "dispatch/DriverBonusBox.tsx", "dispatch/DriverGroupsCard.tsx", "dispatch/EventsView.tsx", "dispatch/HandlePanel.tsx", "dispatch/OfferSections.tsx",
     "dispatch/OfferSettings.tsx", "dispatch/PickupWaitCard.tsx", "dispatch/Previews.tsx", "dispatch/RadarZones.tsx", "dispatch/ReservationSettings.tsx",
-    "dispatch/RideCheckCard.tsx", "dispatch/SearchingSheetCard.tsx", "dispatch/BusyLabelCard.tsx", "dispatch/LivePickupEtaCard.tsx", "dispatch/GuestBookingCard.tsx", "dispatch/CardPaymentsCard.tsx", "dispatch/CardDebtRetryCard.tsx", "dispatch/RulesView.tsx", "dispatch/TestView.tsx", "dispatch/ZoneSettings.tsx",
+    "dispatch/RideCheckCard.tsx", "dispatch/SearchingSheetCard.tsx", "dispatch/BusyLabelCard.tsx", "dispatch/LivePickupEtaCard.tsx", "dispatch/GuestBookingCard.tsx", "dispatch/CardPaymentsCard.tsx", "dispatch/CardDebtRetryCard.tsx", "dispatch/LongRideCard.tsx", "dispatch/ComebackCard.tsx", "dispatch/RulesView.tsx", "dispatch/TestView.tsx", "dispatch/ZoneSettings.tsx",
   ],
   "Content": ["pages/ContentPage.tsx", "content/DriverTexts.tsx", "content/LegalEditor.tsx"],
   "Onboarding": ["pages/OnboardingPage.tsx", "drivers/OnboardingSettingsEditor.tsx"],
@@ -47,6 +47,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Settings › Promotions in this country": ["riders/promotionForm/PromotionsEnabledSetting.tsx", "config/PromotionsCountryPanel.tsx"],
   // v0.18.226 P1b: Settings › Invoices.
   "Settings › Invoices": ["config/InvoiceSettingsPanel.tsx"],
+  "Settings › Virtual session (identity check)": ["config/IdentityCheckPanel.tsx"],
 };
 
 /** Areas whose "i" is not attached yet (the record lists them). The inventory test prints them; it does not fail on them. */
@@ -136,6 +137,9 @@ function defaultSample(): [id: string, value: number | boolean | string][] {
     ["settings.walletFirst", se.walletFirst],
     ["dispatch.zone.useRadarWhenBusy", zone.choose.radarAbove],
     ["dispatch.zone.farReach", zone.limits.farReachKm],
+    ["dispatch.zone.searchStop", zone.searchStopAfterMin],
+    ["dispatch.offer.reofferOthersFirst", zone.reoffer.othersFirst.drivers],
+    ["dispatch.offer.reofferWait", zone.reoffer.waitSeconds > 0],
     ["dispatch.offer.timeOnTheRadar", zone.radar.seconds],
     ["dispatch.offer.timeToAccept", zone.exclusive.seconds],
     ["dispatch.offer.driversToTry", zone.exclusive.drivers],

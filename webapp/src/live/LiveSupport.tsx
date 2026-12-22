@@ -10,8 +10,11 @@ import type { Page, ReadyReply, SupportSettings, SupportTicket } from "./types";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { deskCall, settingsIssue } from "./supportDesk";
+import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText } from "./supportInbox";
+import { finishCall, notFinishedText, starsText, writerName } from "../support/chatDock/ticketState";
+import "../styles/chatDock.css";
 import { answerSent, editAnswerDraft, useAnswerDraft, type AnswerDraft } from "../support/chatDock/answerDrafts";
 import { MoveraComposer } from "./MoveraComposer";
 import { closeCall, showReopen, ticketTags } from "./moveraMessages";
@@ -228,6 +231,7 @@ export function LiveSupport() {
   };
   // The ticket id and the text come from the same draft, so an answer can only reach the ticket it was written on.
   const reply = (id: string, draft: AnswerDraft) => void run(id, async () => { await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: draft.text.trim(), status: draft.after }); answerSent(id, draft.text); }, tr("Answer sent. It shows in their app."));
+  const finish = (id: string, answer: string) => void run(id, async () => { const call = finishCall(id, answer); await client.post(call.path, call.body); answerSent(id, answer); }, tr("The chat is finished."));
   const ticket = detail.data ?? inList;
   const solved = ticket ? ticket.status === "resolved" || ticket.status === "closed" : false;
   // Checker MED1 (owner "Never" + "Leave ticket"): another admin's claimed ticket is read-only here.
@@ -243,7 +247,7 @@ export function LiveSupport() {
           {view === "tickets" ? <button type="button" className={composing ? "primary-btn" : "secondary-btn"} data-command="admin.ticket.view" data-testid="movera-new" aria-pressed={composing} onClick={() => setComposing(!composing)}>{tr("New message")}</button> : null}
         </div>
       </header>
-      {view === "settings" ? <LiveSupportSettings country={country} /> : (
+      {view === "settings" ? <><LiveAutoMessages country={country} /><LiveSupportSettings country={country} /></> : (
         <>
           {composing ? <MoveraComposer onSent={(done) => { setComposed(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
           {composed ? <p role="status">{composed}</p> : null}
@@ -283,6 +287,7 @@ export function LiveSupport() {
                         {item.assignedTo ? <> · {adminLabel(item.assignedTo.name)}</> : null}
                         {item.late?.reply || item.late?.solve || item.late?.followUp ? <> · <b className="danger-text">{tr("Late")}</b></> : null}
                         {waiting ? <> · <span data-testid="live-ticket-waiting">{waiting}</span></> : null}
+                        {item.notFinished ? <> · <b className="sp-tag warn" data-testid="live-ticket-unfinished">{tr("Not finished · needs someone")}</b></> : null}
                         {ticketTags(item).map((tag) => <span key={tag}> · <b className={tag === "Unread reply" ? "danger-text" : undefined} data-testid="live-ticket-tag">{tr(tag as Parameters<typeof tr>[0])}</b></span>)}
                       </small>
                     </button>
@@ -297,11 +302,14 @@ export function LiveSupport() {
                   {!inList && !list.isLoading ? <p className="op-help" data-testid="live-ticket-gone">{tr("This ticket is no longer in this list.")}</p> : null}
                   {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} />{followUpText(ticket, when) ? <><br /><b className={ticket.late?.followUp ? "danger-text" : undefined} data-testid="ticket-follow-up">{followUpText(ticket, when)}</b></> : null}<br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
                   <p className="op-help">
-                    {categoryLabel(ticket.category)} · {isRiderTicket(ticket) && ticket.riderId ? <Link className="link-action" to={`/riders/${ticket.riderId}`}>{tr("Rider")} {ticket.riderId}</Link> : ticket.driverId ? <Link className="link-action" to={`/drivers/${ticket.driverId}`}>{tr("Driver")} {ticket.driverId}</Link> : null}
+                    {categoryLabel(ticket.category)} · {isRiderTicket(ticket) && ticket.riderId ? <Link className="link-action" to={`/riders/${ticket.riderId}`}>{ticket.person?.firstName ? tr("{0} (rider)", [ticket.person.firstName]) : <>{tr("Rider")} {ticket.riderId}</>}</Link> : ticket.driverId ? <Link className="link-action" to={`/drivers/${ticket.driverId}`}>{ticket.person?.firstName ? tr("{0} (driver)", [ticket.person.firstName]) : <>{tr("Driver")} {ticket.driverId}</>}</Link> : null}
                     {ticket.tripId ? <> · <Link className="link-action" to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
                   </p>
+                  {ticket.notFinished ? <p className="chat-unfinished" role="status" data-testid="live-ticket-not-finished">{notFinishedText(ticket, when)}</p> : null}
+                  {ticket.person?.blocked ? <p className="op-help" data-testid="live-ticket-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
                   <p className="op-help" data-testid="live-ticket-desk">
                     {ticket.assignedTo ? tr("Works on it: {0}", [adminLabel(ticket.assignedTo.name)]) : tr("Nobody works on it yet.")}
+                    {ticket.workedBefore?.length ? <> · {tr("Earlier: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null}
                     {ticket.firstReplyDueAt && !ticket.firstReplyAt ? <> · {tr("Answer by {0}", [when(ticket.firstReplyDueAt)])}</> : null}
                     {ticket.solveDueAt && !solved ? <> · {tr("Solve by {0}", [when(ticket.solveDueAt)])}</> : null}
                     {ticket.late?.reply ? <> · <b className="danger-text">{tr("First answer late")}</b></> : null}
@@ -309,12 +317,12 @@ export function LiveSupport() {
                     {ticket.incidentId ? <> · <Link to="/incidents">{tr("Safety case {0}", [ticket.incidentId])}</Link></> : null}
                   </p>
                   {detail.error ? <ErrorLine error={detail.error} onRetry={() => void detail.refetch()} /> : null}
-                  {ticket.feedback ? <p className="op-help" data-testid="live-ticket-feedback"><b>{tr("Their comment after solving")}:</b> {ticket.feedback.text} · {when(ticket.feedback.at)}</p> : null}
+                  {ticket.feedback ? <p className="op-help" data-testid="live-ticket-feedback">{ticket.feedback.stars ? <><b>{tr("Their rating")}:</b> <span role="img" aria-label={tr("{0} of 5 stars", [String(ticket.feedback.stars)])}>{starsText(ticket.feedback.stars)}</span></> : null}{ticket.feedback.stars && ticket.feedback.text ? " · " : null}{ticket.feedback.text ? <><b>{tr("Their comment after solving")}:</b> {ticket.feedback.text}</> : null} · {when(ticket.feedback.at)}</p> : null}
                   <ol className="op-chat" aria-label={tr("Messages")}>
                     {(detail.data?.messages ?? []).map((message) => (
                       <li key={message.messageId} className={message.from === "support" ? "driver" : "rider"}>
                         <span>{message.text}</span>
-                        <small>{message.from === "support" ? message.adminName ?? tr("Support") : message.from === "rider" ? tr("Rider") : tr("Driver")} · {when(message.at)}</small>
+                        <small>{writerName(message)} · {when(message.at)}</small>
                       </li>
                     ))}
                   </ol>
@@ -344,9 +352,10 @@ export function LiveSupport() {
                   <div className="sp-actions">
                     {!solved ? (
                       <>
-                        <button type="button" className="dash-btn" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Mark solved")}</button>
+                        <button type="button" className="dash-btn ghost" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Solve without a message")}</button>
                         {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
                         <button type="button" className="dash-btn ghost" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(openId, async () => { await client.post(call.path, call.body); editDraft(openId, { text: "" }); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
+                        <button type="button" className="dash-btn ghost chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish chat")}</button>
                       </>
                     ) : (
                       showReopen(ticket) ? <button type="button" className="dash-btn ghost" data-command="admin.ticket.reopen" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button> : null

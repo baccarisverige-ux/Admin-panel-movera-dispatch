@@ -46,3 +46,10 @@ test("typed words belong to their own ticket; a send never eats words typed afte
   clearAnswerDrafts();
   assert.equal(draftOf("b").text, "");
 });
+
+test("an automatic message is no answer: the person's messages before it stay counted", () => {
+  const messages = said("support", "rider", "rider", "support");
+  messages[3]!.auto = "person_wrote";
+  assert.equal(unreadCount(messages, undefined), 2);
+  assert.equal(unreadCount(messages, "M3"), 0);
+});

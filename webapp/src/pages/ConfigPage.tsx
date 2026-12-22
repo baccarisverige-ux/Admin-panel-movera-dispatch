@@ -51,6 +51,7 @@ const AppUpdatePanel = lazy(() => import("../config/AppUpdatePanel"));
 const GoogleBudgetPanel = lazy(() => import("../config/GoogleBudgetPanel"));
 // v0.18.226 P1b (contract.json#sellerDetails.invoice.settings): Settings › Invoices of the country picked at the top.
 const InvoiceSettingsPanel = lazy(() => import("../config/InvoiceSettingsPanel"));
+const IdentityCheckPanel = lazy(() => import("../config/IdentityCheckPanel"));
 import { can } from "../auth/permissions";
 import { tr, trn, trx, trSentences } from "../i18n";
 import { LanguageQuickSwitch } from "../i18n/LanguageQuickSwitch";
@@ -248,6 +249,11 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
       {/* v0.18.226 P1b: Settings › Invoices (settings.read sees it, settings.publish saves). */}
       <Suspense fallback={null}>
         <InvoiceSettingsPanel editable={Boolean(agent && can(agent.role, "settings.publish"))} />
+      </Suspense>
+
+      {/* Job 33: the driver's virtual session as a live face scan, one switch per country, OFF by default. */}
+      <Suspense fallback={null}>
+        <IdentityCheckPanel editable={Boolean(agent && can(agent.role, "settings.publish"))} />
       </Suspense>
 
       <article className="panel" data-testid="config-impact">

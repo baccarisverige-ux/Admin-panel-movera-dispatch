@@ -1,3 +1,4 @@
+import { REOFFER_DEFAULT } from "../reoffer.ts";
 import { searchingSheetDefault } from "../searchingSheet.ts";
 import { busyLabelDefault } from "../busyLabel.ts";
 import { cardPaymentsDefault } from "../cardPayments.ts";
@@ -11,6 +12,8 @@ import { cancelFeeDefaults, completeCancelFees, legacyCancelFees } from "../canc
 import { CANCEL_RATE_LIMIT_DEFAULT, cancelReasonsDefault, completeCancelReasons, completeExclusiveReasons, completeOfferCard, completePickupWait, exclusiveReasonsDefault, offerCardDefault, pickupWaitDefault } from "../offers.ts";
 import { completeDestinationMode, completeNextTrips, destinationModeDefault, nextTripsDefault } from "../tripRules.ts";
 import { EARLY_END_DEFAULT, completeEarlyEnd, EXTRAS, type RideTypeId, type LateEtaReassignTo, type RideTypeRule, RESERVATION_LIST_TO, HOME_POPUP_TO, RIDE_TYPES, RAISE_CAP_SEK, RESERVATION_CANCEL_TO, LATE_ETA_REASSIGN_TO, type LateEtaRules, BOOKING_WINDOW_DEFAULT, completeBookingWindow, type ReservationRules, type WaitStep, type RideCheckRules, RIDE_CHECK_LIMITS, rideCheckDefault, type ZoneDispatch, type CountryDispatch, type DispatchEvent, type DriverGroup, type Preset, type DispatchBook } from "./model.ts";
+
+import { SEARCH_STOP } from "./searchStop.ts";
 
 /** Dispatch rules, part: Defaults, presets and filling older saves (was rules.ts lines 588–956). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** v0.18.39 §63: the contract defaults of the far reach and "No driver nearby" (one source). */
@@ -84,6 +87,8 @@ export function defaultZone(zone: Pick<MarketZone, "id" | "kind">): ZoneDispatch
     limits: { maxPickupKm: 0, maxPickupEtaMin: 0, farReachKm: NO_DRIVER_NEARBY.farReachKm },
     noDriverNearby: { ...NO_DRIVER_NEARBY.noDriverNearby },
     reaskLimit: NO_DRIVER_NEARBY.reaskLimit,
+    searchStopAfterMin: SEARCH_STOP.default,
+    reoffer: structuredClone(REOFFER_DEFAULT),
     neighbours: { on: false, zoneIds: [], afterStep: 0 },
     factors: [
       { id: "eta", on: true, weight: 40 },
@@ -338,8 +343,8 @@ export function completeRideCheck(base: RideCheckRules, stored: unknown): RideCh
 export function rideCheckIssues(check: RideCheckRules): string[] {
   const issues: string[] = [];
   const out = (value: number, limit: { min: number; max: number }) => !Number.isFinite(value) || value < limit.min || value > limit.max;
-  if (check.routeOn && out(check.routeKm, RIDE_CHECK_LIMITS.routeKm)) issues.push(`Ride check: off the route must be ${RIDE_CHECK_LIMITS.routeKm.min} to ${RIDE_CHECK_LIMITS.routeKm.max} km.`);
-  if (check.longerOn && out(check.longerPct, RIDE_CHECK_LIMITS.longerPct)) issues.push(`Ride check: longer than expected must be ${RIDE_CHECK_LIMITS.longerPct.min} to ${RIDE_CHECK_LIMITS.longerPct.max}%.`);
+  if (check.routeCheckOn && out(check.routeKm, RIDE_CHECK_LIMITS.routeKm)) issues.push(`Ride check: off the route must be ${RIDE_CHECK_LIMITS.routeKm.min} to ${RIDE_CHECK_LIMITS.routeKm.max} km.`);
+  if (check.longerCheckOn && out(check.longerPct, RIDE_CHECK_LIMITS.longerPct)) issues.push(`Ride check: longer than expected must be ${RIDE_CHECK_LIMITS.longerPct.min} to ${RIDE_CHECK_LIMITS.longerPct.max}%.`);
   if (check.on) {
     if (out(check.stopMinutes, RIDE_CHECK_LIMITS.stopMinutes)) issues.push(`Ride check: long stop must be ${RIDE_CHECK_LIMITS.stopMinutes.min} to ${RIDE_CHECK_LIMITS.stopMinutes.max} min.`);
     if (out(check.endFarMeters, RIDE_CHECK_LIMITS.endFarMeters)) issues.push(`Ride check: ended far from the drop-off must be ${RIDE_CHECK_LIMITS.endFarMeters.min} to ${RIDE_CHECK_LIMITS.endFarMeters.max} m.`);

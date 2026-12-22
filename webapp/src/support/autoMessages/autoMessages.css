@@ -1,0 +1,45 @@
+/* Support > Settings > Automatic messages, as the approved picture (2026-12-22). */
+.am-panel { --am-soft: #5f6763; padding: 20px; display: grid; gap: 14px; }
+.am-panel h3, .am-panel h4, .am-panel p { margin: 0; }
+.am-panel h3 { font-size: 18px; }
+.am-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.am-intro { margin-top: 4px !important; color: var(--am-soft); font-size: 13.5px; }
+.am-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.am-langs button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid #dfe3e4; background: #fff; color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.am-langs button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #fff; }
+.am-fields { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 18px; }
+.am-section { min-width: 0; display: grid; gap: 9px; }
+.am-section h4 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--am-soft); }
+.am-box { min-width: 0; display: grid; gap: 9px; padding: 13px 14px; border: 1px solid #e3e6e7; border-radius: 12px; background: #fff; }
+.am-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; min-height: 24px; }
+.am-box-head b { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.am-box-head small { display: block; margin-top: 3px; font-size: 12px; color: var(--am-soft); }
+.am-box-tools { display: flex; align-items: center; gap: 12px; flex: none; }
+.am-box textarea { width: 100%; min-height: 38px; padding: 9px 11px; border: 1px solid #dfe3e4; border-radius: 10px; background: #fff; color: var(--text); font-size: 13.5px; line-height: 1.4; resize: none; field-sizing: content; }
+.am-box select, .am-time input { height: 32px; padding: 0 8px; border: 1px solid #dfe3e4; border-radius: 9px; background: #fff; color: var(--text); font-size: 12.5px; }
+.am-when { min-width: 0; max-width: 100%; font-weight: 600; }
+.am-time { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--am-soft); white-space: nowrap; }
+.am-time input { width: 52px; text-align: right; }
+.am-time input[aria-invalid="true"] { border-color: var(--danger); }
+.am-panel input.am-switch[type="checkbox"] { appearance: none; padding: 0; border: 0; min-width: 38px; position: relative; flex: none; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: #c5cacd; cursor: pointer; transition: background .15s; }
+.am-panel input.am-switch[type="checkbox"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.am-panel input.am-switch[type="checkbox"]:checked { background: #0b7d12; }
+.am-panel input.am-switch[type="checkbox"]:checked::after { transform: translateX(16px); }
+.am-panel input.am-switch[type="checkbox"]:disabled { cursor: not-allowed; }
+.am-add { justify-self: start; padding: 4px 0; border: 0; background: none; color: #1b66c4; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.am-remove { color: var(--danger); font-size: 12.5px; }
+.am-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 14px; }
+.am-foot span { font-size: 13px; color: var(--am-soft); }
+.am-foot button { height: 40px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+.am-save { background: var(--text); color: #fff; }
+.am-undo { background: #fff; color: var(--text); }
+.am-foot button:disabled { opacity: .5; cursor: not-allowed; }
+.am-panel :is(button, select, input, textarea):focus-visible { outline: 2px solid #1b66c4; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .am-panel { padding: 14px; }
+  .am-box-head { flex-wrap: wrap; }
+  .am-box-tools { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .am-box textarea, .am-box select, .am-time input { font-size: 16px; }
+  .am-langs button, .am-box select, .am-time input { height: 40px; }
+  .am-time input { width: 64px; }
+}

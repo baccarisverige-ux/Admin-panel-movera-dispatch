@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   Banknote,
@@ -40,6 +41,7 @@ import {
 } from "lucide-react";
 import { can, canUseZone } from "../auth/permissions";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
+import { IDENTITY_REVIEWS_KEY, menuShows, readReviews } from "../live/identityCheck";
 import { useSession } from "../auth/SessionContext";
 import { useInbox, useSearch, useSlice } from "../api/hooks";
 import { useAdminApi } from "../api/AdminApiContext";
@@ -129,7 +131,10 @@ function ShellInner({ page, children }: AppShellProps) {
   // A live build lists only the pages that read the server; the demo pages stay reachable by address, marked "not live".
   // Live: the server's expanded permission list decides (Chat needs support.reply, contract v0.13.0 §22).
   const live = useLiveSessionMaybe();
-  const visible = MENU.filter((item) => (!agent || (live ? live.can(item.permission) : can(agent.role, item.permission))) && showInMenu(item.id, agent?.role, panel) && !(live && LIVE_HIDDEN_PAGES.has(item.id)));
+  // Job 33: "Identity checks" is in the menu only while the server has the list (not off, not an older server); its page stays.
+  const identity = useQuery({ queryKey: [...IDENTITY_REVIEWS_KEY, "menu"], queryFn: () => readReviews(live!.client, null), enabled: Boolean(live?.can("documents.approve")), retry: false });
+  const identityHidden = Boolean(live) && !menuShows({ answered: identity.data !== undefined, error: identity.error });
+  const visible = MENU.filter((item) => (!agent || (live ? live.can(item.permission) : can(agent.role, item.permission))) && showInMenu(item.id, agent?.role, panel) && !(live && LIVE_HIDDEN_PAGES.has(item.id)) && !(item.id === "identity-checks" && identityHidden));
   const groups = MENU_GROUPS.filter((group) => visible.some((item) => item.group === group));
   const env = api.kind === "http" ? "live" : import.meta.env.VITE_DATA || "demo";
   const scope = params.get("scope") ?? "";

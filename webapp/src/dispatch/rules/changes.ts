@@ -1,9 +1,11 @@
+import { REOFFER_LABELS, reofferWords } from "../reoffer.ts";
 import { market, zoneById, type MarketId } from "../../markets/markets.ts";
 import { rulesOfDispatch } from "../../live/dispatchDoc.ts";
 import { DEFAULT_FEE_CATEGORIES, cancelFeeDefaults, feeRow, type CancelFeeTable } from "../cancelFees.ts";
 import { EXCLUSIVE_REASONS as EXCLUSIVE_REASON_LIST, WAIT_FIELDS as WAIT_FIELD_LIST, cancelReasonLines } from "../offers.ts";
 import { TRIP_RULE_LABELS } from "../tripRules.ts";
 import { CARD_DEBT_RETRY_LABELS } from "../cardDebtRetry.ts";
+import { copiedLongRide, LONG_RIDE_LABELS, LONG_RIDE_MODE_WORDS, longRideOf, type LongRideMode } from "../longRide.ts";
 import { tr, trx } from "../../i18n/core.ts";
 import { type TabId, type RideTypeRule, RIDE_TYPES, type ZoneDispatch, type CountryDispatch, type Preset, type Control, type Version, type DispatchBook } from "./model.ts";
 import { clone, feeDefaults, raiseCap, complete, liveRules, draftRules, liveCountry } from "./defaults.ts";
@@ -12,11 +14,10 @@ import { zoneIssues, countryIssues, modeLabel } from "./checks.ts";
 /** Dispatch rules, part: Change lines, publish, approvals, undo, copy and presets (was rules.ts lines 1207–1554). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Readable labels for the settings, used in change lists and the history. */
 const LABELS: Record<string, string> = {
-  "rideCheck.farOn": "Ride check when finished far from drop-off",
-  "rideCheck.stopOn": "Ride check on an unexpected long stop",
-  "rideCheck.routeOn": "Ride check off the route", "rideCheck.routeKm": "Off the route from (km)",
-  "rideCheck.longerOn": "Ride check when longer than expected", "rideCheck.longerPct": "Longer than expected from (%)",
-  "rideCheck.crashOn": "Ride check on a possible crash",
+  "rideCheck.farCheckOn": "Ride check when finished far from drop-off",
+  "rideCheck.stopCheckOn": "Ride check on an unexpected long stop",
+  "rideCheck.routeCheckOn": "Ride check off the route", "rideCheck.routeKm": "Off the route from (km)",
+  "rideCheck.longerCheckOn": "Ride check when longer than expected", "rideCheck.longerPct": "Longer than expected from (%)",
   "rideCheck.on": "Ride check by the server", "rideCheck.stopMinutes": "Long stop (min)", "rideCheck.endFarMeters": "Ended far from the drop-off (m)",
   "rideCheck.noAnswerSeconds": "Time to answer (s)", "rideCheck.repeatMinutes": "Ask again after (min)", "rideCheck.noAnswerAlarm": "No answer rings the alarm",
   "rideCheck.scanEverySeconds": "Check the GPS at most every (s)",
@@ -35,7 +36,7 @@ const LABELS: Record<string, string> = {
   "choose.how": "How the mode is chosen", "choose.radarAbove": "Busy level for Radar", "choose.main": "Main mode", "start.mode": "Start & order", "start.nearKm": "Exclusive first within", "limits.maxPickupKm": "Farthest pickup", "limits.maxPickupEtaMin": "Longest pickup time", "limits.farReachKm": "Far reach", "reaskLimit": "Ask one driver at most (offers)", "noDriverNearby.on": "No driver nearby", "liveTraffic.on": "Live traffic (Google)", "livePickupEta.on": "Live pickup time", "guestBooking.on": "Book for someone else", "livePickupEta.pollAfterSeconds": "Live pickup time: ask again every (s)", "livePickupEta.staleAfterSeconds": "Live pickup time: stop the pulse after (s)", "livePickupEta.freshFixSeconds": "Live pickup time: newest car position at most (s)", "liveTraffic.offRouteMeters": "Off the route from (m)", "liveTraffic.offRouteSeconds": "Off the route for (s)", "liveTraffic.behindMinutes": "Behind the planned arrival by (min)", "liveTraffic.roadLines.on": "Google road lines", "liveTraffic.roadLines.maxCallsPerTrip": "Max Google calls per trip (safety ceiling)", "liveTraffic.roadLines.reroutesPerTrip": "Re-routes per trip", "noDriverNearby.afterSec": "No driver nearby after (s)", "noDriverNearby.message": "No driver nearby message", "neighbours.on": "Neighbour zones", "choose.times": "Time rules",
   // Live fix 2026-11-02 (audit 1f): the Start & order fields had no label, so "Se ändringar" showed raw keys.
   "radar.steps": "Radar distance steps", "exclusive.steps": "Exclusive distance steps", "neighbours.zoneIds": "Neighbour zones list", "neighbours.afterStep": "Neighbours from step",
-  rulesFrom: "Whose rules", "radius.steps": "Search distance steps", "radius.maxWaitMin": "Longest search",
+  rulesFrom: "Whose rules", "radius.steps": "Search distance steps", "radius.maxWaitMin": "Longest search", searchStopAfterMin: "Stop the search after (min)",
   "batching.on": "Smart waiting", "batching.seconds": "Smart waiting seconds", "batching.fromRatio": "Smart waiting from busy level",
   "finishing.radar": "Finishing nearby on Radar", "finishing.exclusive": "Finishing nearby on Exclusive", "finishing.withinMin": "Finishing within minutes", "finishing.withinKm": "Finishing within km",
   "favourite.on": "Favourite drivers", "favourite.maxKm": "Favourite max distance", "favourite.waitSec": "Wait for favourite",
@@ -53,7 +54,7 @@ const LABELS: Record<string, string> = {
   "decline.on": "Saying no rules", "decline.countsAcceptance": "No lowers acceptance", "decline.pauseAfter": "Pause after no's", "decline.pauseMin": "No pause minutes",
   "decline.longTripFree": "Long trips free to refuse", "decline.farPickupFree": "Far pickups free to refuse", "decline.farPickupKm": "Far pickup from",
   "safety.minRating": "Lowest rating check", "pickupPin.required": "Rider PIN before Start", "pickupPin.maxAttempts": "Wrong tries before lock", "pickupPin.lockMinutes": "Lock minutes", "safety.ratingBelow": "Lowest rating", "safety.maxCancel": "No requests over the cancel rate limit",
-  "safety.doNotMatch": "Do not match list", "safety.womenOnly": "Women-only rides", "shareTrip.on": "Riders can share a live trip link", "crashReports.rider": "Rider app sends crash reports", "crashReports.driver": "Driver app sends crash reports", "driverProfile.on": "Riders see the driver profile", "driverProfile.reviews": "Written reviews on the driver profile", "liveLocation.share": "Riders and drivers can share their live location", "liveLocation.adjustPickupMeters": "Adjust-pickup banner from", "searchingSheet.autoAdvanceSeconds": "Searching sheet cards: auto-advance (s)", "searchingSheet.gameOn": "Searching sheet cards: Movera Park game", "searchingSheet.popupImage": "Searching sheet cards: popup image", "searchingSheet.cards": "Searching sheet cards", "busyLabel.on": "Show Busy on Choose your ride", "busyLabel.text.sv": "Busy text (Svenska)", "busyLabel.text.fr": "Busy text (Français)", "busyLabel.text.en": "Busy text (English)", "cardPayments.on": "Riders can pay by card and Apple Pay", "cardPayments.holdPercent": "Hold extra %", "oneStream.on": "One live connection per driver phone", "oneStreamFallback.failuresInARow": "Backup after failed tries", "oneStreamFallback.retryOneAfterMinutes": "Try the one connection again after (minutes)", alerts: "Alerts",
+  "safety.doNotMatch": "Do not match list", "safety.womenOnly": "Women-only rides", "shareTrip.on": "Riders can share a live trip link", "crashReports.rider": "Rider app sends crash reports", "crashReports.driver": "Driver app sends crash reports", "driverProfile.on": "Riders see the driver profile", "driverProfile.reviews": "Written reviews on the driver profile", "liveLocation.share": "Riders and drivers can share their live location", "liveLocation.adjustPickupMeters": "Adjust-pickup banner from", "searchingSheet.autoAdvanceSeconds": "Searching sheet cards: auto-advance (s)", "searchingSheet.gameOn": "Searching sheet cards: Movera Race game", "searchingSheet.popupImage": "Searching sheet cards: popup image", "searchingSheet.cards": "Searching sheet cards", "busyLabel.on": "Show Busy on Choose your ride", "busyLabel.text.sv": "Busy text (Svenska)", "busyLabel.text.fr": "Busy text (Français)", "busyLabel.text.en": "Busy text (English)", "cardPayments.on": "Riders can pay by card and Apple Pay", "cardPayments.holdPercent": "Hold extra %", "oneStream.on": "One live connection per driver phone", "oneStreamFallback.failuresInARow": "Backup after failed tries", "oneStreamFallback.retryOneAfterMinutes": "Try the one connection again after (minutes)", alerts: "Alerts",
 };
 
 /** Labels for the offer and waiting settings (Round 3, Q14–Q20). */
@@ -81,6 +82,10 @@ for (const [rule, words] of [["farPickup", "Far pickup"], ["rideTypes.scheduled"
 Object.assign(LABELS, TRIP_RULE_LABELS);
 // v0.18.228 (contract.json#debtWallet.settings): Card debt tries.
 Object.assign(LABELS, CARD_DEBT_RETRY_LABELS);
+// Job 21 (contract.json#longRide): Long ride.
+Object.assign(LABELS, LONG_RIDE_LABELS);
+// Job 34 (contract.json#dispatchReoffer): Coming back to a driver.
+Object.assign(LABELS, REOFFER_LABELS);
 
 /** Labels for the reservation settings in Dispatch › Reservations. */
 Object.assign(LABELS, {
@@ -148,6 +153,10 @@ function showWords(raw: string | undefined, path = ""): string {
   if (/^limits\./.test(path) && raw === "0") return "no limit";
   if (path === "neighbours.afterStep" && raw === "0") return "the last step";
   const value = JSON.parse(raw) as unknown;
+  const reoffer = reofferWords(path, value);
+  if (reoffer !== null) return reoffer;
+  if (path === "longRide.mode") return LONG_RIDE_MODE_WORDS[value as LongRideMode];
+  if (value === null && path.startsWith("longRide.")) return "off";
   if (value === null) return /\.riderFees\.|\.fees\./.test(path) ? "none" : "same as the zone";
   if (/\.(riderFees|fees)\.\w+\.type$/.test(path) && typeof value === "string") return value === "percent" ? "% of price" : "fixed";
   if (typeof value === "string" && PATH_WORDS[path]?.[value]) return PATH_WORDS[path][value];
@@ -168,6 +177,8 @@ function showWords(raw: string | undefined, path = ""): string {
 export function changeLines(before: ZoneDispatch, after: ZoneDispatch, shown = false): string[] {
   const withFees = (zone: ZoneDispatch, other: ZoneDispatch): ZoneDispatch => ({
     ...zone,
+    // Job 21: a zone that never had the long ride settings has the defaults.
+    ...(zone.longRide || other.longRide ? { longRide: longRideOf(zone.longRide) } : {}),
     riderCancel: { ...zone.riderCancel, fees: alignFees(zone.riderCancel.fees, other.riderCancel.fees) },
     reservation: { ...zone.reservation, riderFees: alignFees(zone.reservation.riderFees, other.reservation.riderFees) },
   });
@@ -326,9 +337,9 @@ export type CopyPart = TabId;
 const PART_KEYS: Record<TabId, (keyof ZoneDispatch)[]> = {
   modes: ["choose", "rulesFrom", "offerCard", "raisePrice"],
   radar: ["radar", "radarApp", "hiddenComesBackMin", "autoOffline"],
-  exclusive: ["exclusive", "exclusiveWhileDriving", "bookedNext"],
+  exclusive: ["exclusive", "exclusiveWhileDriving", "bookedNext", "reoffer"],
   reservations: ["reservation"],
-  best: ["factors", "radius", "batching", "finishing", "favourite"],
+  best: ["factors", "radius", "searchStopAfterMin", "batching", "finishing", "favourite"],
   waiting: ["waiting", "noDriverNearby", "reaskLimit"],
   rides: ["liveTraffic", "livePickupEta", "guestBooking", "extras", "longTripKm", "stops", "pickupMove", "samePoint", "pickupSpots", "driverCancel", "riderCancel", "airport", "pickupWait", "cardPayments"],
   drivers: ["goingHome", "fairness", "decline", "oneStream", "oneStreamFallback"],
@@ -340,22 +351,28 @@ const PART_KEYS: Record<TabId, (keyof ZoneDispatch)[]> = {
 // v0.18.228 (contract.json#debtWallet.settings): Card debt tries are copied with Rides & stops.
 PART_KEYS.rides.push("cardDebtRetry");
 
-export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly TabId[]): ZoneDispatch {
+/** withLongRide: false for an admin who may not change the long ride (only a Super admin may): each zone keeps its own. */
+export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly TabId[], withLongRide = true): ZoneDispatch {
   const next = clone(to) as unknown as Record<string, unknown>;
   // v0.18.163: an optional part not set (liveTraffic: the country default) is copied as not set.
   for (const part of parts) for (const key of PART_KEYS[part]) if (from[key] === undefined) delete next[key]; else next[key] = clone(from[key]);
+  const longRide = withLongRide && parts.includes("rides") ? copiedLongRide(from.longRide, to.longRide) : to.longRide;
+  if (longRide) next["longRide"] = clone(longRide);
   return next as unknown as ZoneDispatch;
 }
 
 export function applyPreset(zone: ZoneDispatch, preset: Preset, country: MarketId): ZoneDispatch {
   // G4-F2: a preset saved on the server holds a dispatch document's parts; only those parts of the zone change.
-  if (preset.doc) return rulesOfDispatch(preset.doc, null, zone);
+  // Job 34: a preset without "Coming back to a driver" leaves the zone's own.
+  if (preset.doc) return { ...rulesOfDispatch(preset.doc, null, zone), ...("reoffer" in preset.doc ? {} : { reoffer: clone(zone.reoffer) }) };
   const money = feeDefaults(country);
   // Presets saved before newer settings existed get those settings from the defaults.
   const values = complete(zone.zoneId, clone(preset.values) as Partial<ZoneDispatch>);
   return {
     ...values,
     zoneId: zone.zoneId,
+    // Job 21: a preset never changes the long ride.
+    longRide: zone.longRide,
     // Built-in presets carry no money, so fees stay in the country's currency.
     riderCancel: preset.builtIn ? { ...values.riderCancel, fees: cancelFeeDefaults("live", country) } : values.riderCancel,
     stops: preset.builtIn ? { ...values.stops, perMin: money.perMin, perStop: money.perStop } : values.stops,
@@ -364,8 +381,9 @@ export function applyPreset(zone: ZoneDispatch, preset: Preset, country: MarketI
 }
 
 export function presetFrom(zone: ZoneDispatch, name: string, id: string): Preset {
-  const { zoneId: _drop, ...values } = clone(zone);
+  const { zoneId: _drop, longRide: _own, ...values } = clone(zone);
   void _drop;
+  void _own;
   return { id, name, note: `Saved from ${zoneById(zone.zoneId)?.name ?? zone.zoneId}`, builtIn: false, values };
 }
 

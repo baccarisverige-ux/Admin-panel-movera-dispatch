@@ -17,8 +17,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import type { Page, RiskPerson } from "../live/types";
 import { tr, trn, trx } from "../i18n";
-import { useRideCheckSettings } from "../safety/RideCheckSettingsCard";
-import type { RideCheckThresholds } from "../safety/rideCheckSettings";
 import { agentName } from "../trips/TripParts";
 import { CommandButton } from "../ui/CommandButton";
 import { zoneFilterOf } from "../live/zoneFilter";
@@ -34,13 +32,12 @@ const NUMBERS: { key: keyof SafetyPolicy; label: string; title: string; help: st
 ];
 
 /** What Ride check asks on in a zone, in one line. Set in Dispatch → Safety. */
-function rideCheckLine(check: RideCheckRules, shared: RideCheckThresholds): string {
+function rideCheckLine(check: RideCheckRules): string {
   const on = [
-    check.farOn ? tr("finished over {0} m from drop-off", [check.endFarMeters]) : "",
-    check.stopOn ? tr("stop over {0} min", [shared.longStopMinutes]) : "",
-    check.routeOn ? tr("{0} km off the route", [check.routeKm]) : "",
-    check.longerOn ? tr("{0}% longer", [check.longerPct]) : "",
-    check.crashOn ? tr("possible crash") : "",
+    check.farCheckOn ? tr("finished over {0} m from drop-off", [check.endFarMeters]) : "",
+    check.stopCheckOn ? tr("stop over {0} min", [check.stopMinutes]) : "",
+    check.routeCheckOn ? tr("{0} km off the route", [check.routeKm]) : "",
+    check.longerCheckOn ? tr("longer than expected") : "",
   ].filter(Boolean);
   return on.length ? tr("Asks on: {0}.", [on.join(", ")]) : tr("Off in this zone.");
 }
@@ -110,7 +107,6 @@ function SafetyRules({ editable }: { editable: boolean }) {
   const policy = draft ?? store.value.policies[id] ?? DEFAULT_SAFETY;
   const error = validateSafety(policy);
   const dispatchBook = normalizeDispatchBook(dispatch.value);
-  const rideCheckShared = useRideCheckSettings();
   const rest = liveCountry(dispatchBook, scope.market.id).rest;
   useDirtyWarning(Boolean(draft));
   return (
@@ -130,7 +126,7 @@ function SafetyRules({ editable }: { editable: boolean }) {
         {id ? (
           <div className="op-rest rc-risk">
             <ListChecks size={16} aria-hidden="true" />
-            <span><b>{tr("Ride check (Dispatch)")}</b><small>{rideCheckLine(liveRules(dispatchBook, id).rideCheck, rideCheckShared.settings)}</small></span>
+            <span><b>{tr("Ride check (Dispatch)")}</b><small>{rideCheckLine(liveRules(dispatchBook, id).rideCheck)}</small></span>
             <Link className="dash-btn small ghost" to={`/dispatch?zone=${id}&tab=safety`}>{tr("Ride check settings")}</Link>
           </div>
         ) : null}

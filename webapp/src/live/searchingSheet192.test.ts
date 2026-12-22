@@ -61,8 +61,25 @@ test("publish: the rider document carries searchingSheet; read back from it; the
 
 test("the card is on the Safety tab with every control, in three languages", () => {
   assert.ok(ZONE_TAB.includes("<SearchingSheetCard zone={zone}"));
-  for (const key of ["Searching sheet cards", "Auto-advance (s)", "Movera Park game", "Popup image", "Upload image", "Image link", "Move up", "Move down"]) {
+  for (const key of ["Searching sheet cards", "Auto-advance (s)", "Movera Race game", "Popup image", "Upload image", "Image link", "Move up", "Move down"]) {
     assert.ok(ZONE_UI.includes(`tr("${key}")`) || ZONE_UI.includes(`"${key}"`), key);
     assert.ok(key in en && key in sv && key in fr, `${key} translated`);
   }
+});
+
+// Owner 2026-12-22 (contract.json#searchingSheet.game, v0.18.231): the searching game is Movera Race, a driving game.
+test("the searching game is called Movera Race everywhere, never Movera Park or a parking game", () => {
+  const info = readFileSync(new URL("../ui/settingInfo/dispatchZone.ts", import.meta.url), "utf8");
+  const changes = readFileSync(new URL("../dispatch/rules/changes.ts", import.meta.url), "utf8");
+  const dictionaries = [en, sv, fr].map((words) => JSON.stringify(words)).join("\n");
+  for (const [name, text] of Object.entries({ ZONE_UI, info, changes, dictionaries })) {
+    assert.doesNotMatch(text, /Movera Park\b/, name);
+    assert.doesNotMatch(text, /parking game|park the car in the green spot/, name);
+  }
+  for (const key of ["Movera Race", "Movera Race game", "Searching sheet cards: Movera Race game"]) {
+    for (const words of [en, sv, fr]) assert.match((words as Record<string, string>)[key] ?? "", /Movera Race/, key);
+  }
+  const zone = zoneDefault("Z001");
+  const zoneOff = { ...zone, searchingSheet: { ...searchingSheetDefault(), gameOn: false } };
+  assert.ok(changeLines(zone, zoneOff).some((line) => line.includes("Movera Race game")));
 });

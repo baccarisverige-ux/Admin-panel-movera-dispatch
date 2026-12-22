@@ -28,6 +28,14 @@ const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].
 /** "s", "ies", "y is": plural endings an English text adds; another language may write them as nothing. */
 const isEnding = (key: string) => key.length <= 7 && /^[a-z ]+$/.test(key);
 
+/** The only keys whose English text is not the key itself (job 19: the approved picture of the support chat shows these words). */
+const OWN_ENGLISH: Readonly<Record<string, string>> = {
+  // "Finish" is also the zone drawing tool's button, with another Swedish word (Slutför, not Avsluta).
+  "Finish chat": "Finish",
+  // "Before: {0}" also means the old value of a change (Före), not who worked on the chat before (Tidigare).
+  "Earlier: {0}": "Before: {0}",
+};
+
 test("every dictionary has exactly the keys of English", () => {
   const keys = Object.keys(en).sort();
   assert.ok(keys.length > 1000, "the panel's texts are in the dictionary");
@@ -36,7 +44,9 @@ test("every dictionary has exactly the keys of English", () => {
     assert.deepEqual(own.filter((key) => !Object.hasOwn(en, key)), [], `${name} has no key English lacks`);
     assert.deepEqual(keys.filter((key) => !Object.hasOwn(dictionary, key)), [], `${name} has every English key`);
   }
-  for (const [key, value] of Object.entries(en)) assert.equal(value, key, "English text is its own key");
+  for (const [key, value] of Object.entries(en)) assert.equal(value, OWN_ENGLISH[key] ?? key, "English text is its own key");
+  // The page has no English dictionary: what it shows must be the same words.
+  for (const [key, value] of Object.entries(en)) assert.equal(translate("en", key), value, "the page shows the English text");
 });
 
 test("translations keep the placeholders and are not left empty", () => {

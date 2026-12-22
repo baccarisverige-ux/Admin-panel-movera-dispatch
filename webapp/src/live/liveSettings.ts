@@ -1,7 +1,7 @@
 import { LIVE_ETA_LABEL, livePickupEtaServerError } from "../dispatch/rules/livePickupEta.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
-import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges } from "../dispatch/cardPayments.ts";
+import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges, confirmCardOn } from "../dispatch/cardPayments.ts";
 /**
  * The demo's Pricing, Dispatch, Settings and Tips & limits against the Movera server (contract v0.8.0 settings flow).
  * Reading a slice loads the server's drafts of every zone and of each country's Standard into the demo store;
@@ -19,7 +19,7 @@ import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
 import { normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
 import { catalogChanges, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
-import { DISPATCH_KEY, draftRules, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
+import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
 import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
 import {
@@ -64,6 +64,10 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
+import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
+import { readVatRuleReady } from "../dispatch/longRideLive.ts";
+import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
+import { REOFFER_DEFAULT, REOFFER_SERVER_OLD, REOFFER_SINCE, reofferOf, sameReoffer, type ReofferRules } from "../dispatch/reoffer.ts";
 import { readDispatchTools, sendToolCalls, toolCalls, toolRefusal, toolsOf, type DispatchTools } from "./dispatchTools.ts";
 
 /** Every zone of the admin's markets and each country's Standard. */
@@ -568,7 +572,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const patched = current ? patchChanged(current.document, was, built, keys) : { ...built, ...("zoneId" in built && !countryOfStandard(id) ? { zoneId: id } : {}) };
       // G2: features.pin (and any riderAlways path) is written on every publish, so a stale server value is corrected.
       const always = doc === "rider_app_config" ? owned.riderAlways ?? [] : [];
-      const document = current && always.length ? writePaths(patched, built, always) : patched;
+      const written = current && always.length ? writePaths(patched, built, always) : patched;
+      // Job 21: a changed long ride goes out whole, as the server reads it (a stored raise above 50 is refused on a save).
+      const document = current && keys.includes("longRide") && JSON.stringify(written["longRide"]) !== JSON.stringify(current.document["longRide"]) ? { ...written, longRide: { ...(written["longRide"] as Doc), ...(built["longRide"] as Doc) } } : written;
       const live = current ? await liveDocumentOf(http, doc, id) : null;
       await savePublishLive(http, doc, id, current, document, live, save?.saveId ? saveNote(save.saveId, current?.usesStandard === true) : undefined);
       drafts.delete(key(doc, id));
@@ -654,6 +660,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
    */
   async function saveTools(book: DispatchBook, done: string): Promise<string | SettingsAnswer> {
     const calls = toolCalls(lastTools, toolsOf(book));
+    // Job 34: a preset holds a dispatch document's parts, so the same rule as for a zone.
+    await requireReofferServer(calls.map((call) => ({ before: REOFFER_DEFAULT, after: reofferOf((call.body as { values?: Doc } | undefined)?.values?.["reoffer"]) })));
     let applied: DispatchTools | null;
     try {
       applied = await sendToolCalls(toolsHttp, calls, lastTools);
@@ -684,8 +692,12 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const chosen = (scope ?? "").split(",").filter((id) => settingsScopes().includes(id));
     const zoneIds = Object.keys(book.draft).filter((id) => settingsScopes().includes(id) && (!chosen.length || chosen.includes(id)));
     if (!zoneIds.length) throw new Error("Nothing to save. Change a rule first.");
+    // Every zone is read before the first is written: a refused change writes nothing (job 34).
+    const stored = new Map<string, Awaited<ReturnType<typeof draft>>>();
+    for (const id of zoneIds) stored.set(id, await draft("dispatch", id, true));
+    await requireReofferServer(zoneIds.map((id) => ({ before: reofferOf(stored.get(id)?.document["reoffer"]), after: draftRules(book, id).reoffer })));
     for (const id of zoneIds) {
-      const current = await draft("dispatch", id, true);
+      const current = stored.get(id) ?? null;
       const built = dispatchDocumentOf(draftRules(book, id), id, current?.document ?? null);
       // U1 (safe config saves): start from the stored document, like publishDispatch; only what the panel changed is written.
       // The "before" falls back to the zone default (never the edited rules), so an edit of a key the stored document lacks is sent.
@@ -717,6 +729,11 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // Never the slice: draft and tool saves overwrite it with the edited book. Never read yet: read the server first.
     const prior = baseline.dispatch ?? (await readDispatch(book));
     const before = stateWith({ dispatch: prior });
+    // v0.18.233 (job 32): asked only when the change needs it, and before anything is written.
+    const priorBook = normalizeDispatchBook(prior);
+    if (zoneIds.some((id) => needsRideCheckServer(liveRules(priorBook, id).rideCheck, liveRules(book, id).rideCheck))) await requireRideCheckServer();
+    await requireReofferServer(zoneIds.map((id) => ({ before: liveRules(priorBook, id).reoffer, after: liveRules(book, id).reoffer })));
+    await requireLongRide(zoneIds.map((id) => ({ id, before: liveRules(priorBook, id).longRide, after: liveRules(book, id).longRide })));
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same
     // for the pickup entrance chips switch (V21), read from the same rider document.
@@ -763,7 +780,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const owned = dispatchOwnedFor(!riderUnread.has(id));
       await publishAppParts(id, owned, state, id, before);
       pinKnown.add(id); // G2 follow-up: this publish wrote the zone's PIN, so the page now knows it.
-      for (const zone of await followers(id, "dispatch")) await publishAppParts(zone, owned, state, id, before);
+      for (const zone of await followers(id, "dispatch")) await publishAppParts(zone, await longRideIsOn(zone) ? { ...owned, driver: owned.driver.filter((key) => key !== "longRide") } : owned, state, id, before);
     }
     baseline.dispatch = book;
     if (viaStandardNames.length) return tr("Published. These zones use the Standard and got it through the Standard, with no copy of their own: {0}.", [viaStandardNames.join(", ")]);
@@ -1014,6 +1031,41 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     return "Published. The drivers get it now.";
   }
 
+  /** v0.18.233 (job 32): stops, before anything is written, when the server does not read the new Ride check values. */
+  async function requireRideCheckServer(): Promise<void> {
+    if (!contractAtLeast(await http.serverContract?.(), RIDE_CHECK_SINCE)) throw new Error(tr(RIDE_CHECK_SERVER_OLD));
+  }
+
+  /** Job 34 (contract v0.18.241, contract.json#dispatchReoffer): the same for "Coming back to a driver". No change = nothing is asked. */
+  async function requireReofferServer(changes: readonly { before: ReofferRules; after: ReofferRules }[]): Promise<void> {
+    if (changes.every((change) => sameReoffer(change.before, change.after))) return;
+    if (!contractAtLeast(await http.serverContract?.(), REOFFER_SINCE)) throw new Error(tr(REOFFER_SERVER_OLD));
+  }
+
+  /**
+   * Job 21 (contract v0.18.236, contract.json#longRide): stops a changed long ride before anything is written. Only a
+   * Super admin, only a server that keeps it, never On in a country's Standard, and On only with the country's VAT rule
+   * for the invoice line. No change = nothing is asked.
+   */
+  async function requireLongRide(changes: readonly { id: string; before: unknown; after: unknown }[]): Promise<void> {
+    const changed = changes.filter((change) => !sameLongRide(change.before, change.after));
+    if (!changed.length) return;
+    if (http.adminRole?.() !== "super") throw new Error(tr(LONG_RIDE_SUPER_ONLY));
+    if (!contractAtLeast(await http.serverContract?.(), LONG_RIDE_SINCE)) throw new Error(tr(LONG_RIDE_SERVER_OLD));
+    for (const change of changed.filter((item) => turnsLongRideOn(item.before, item.after))) {
+      if (countryOfStandard(change.id)) throw new Error(tr(LONG_RIDE_STANDARD_ON));
+      if (!(await readVatRuleReady(http, marketOfZone(change.id)?.id ?? ""))) throw new Error(tr(LONG_RIDE_NO_VAT));
+    }
+  }
+
+  /** On is chosen zone by zone: a change of the Standard does not touch a zone that is On. */
+  const longRideIsOn = async (id: string) => longRideOf((await draft("driver_app_config", id, true))?.document["longRide"]).mode === "on";
+
+  /** The same for a whole driver document that other zones are about to get (copy, or back to the Standard). */
+  async function requireServerFor(driver: Doc | null, id: string): Promise<void> {
+    if (needsRideCheckServer(rideCheckDefault(), rulesOfDispatch({}, driver, zoneDefault(id)).rideCheck)) await requireRideCheckServer();
+  }
+
   /**
    * G3-D8 (owner: "Keep each zone own setting and add copy all zone botton"): the driver app settings of the zone or
    * Standard being viewed are copied to every other zone of its country and published to their drivers. Each zone
@@ -1024,10 +1076,12 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (!country) throw new Error("Choose a zone first.");
     const source = await readDraft(http, "driver_app_config", sourceId);
     if (!source) throw new Error("Nothing to copy.");
+    await requireServerFor(source.document, sourceId);
     // Fable 2 follow-up A: Card & Apple Pay is not copied. It is the zone's own (rider and driver documents together,
     // written by the Dispatch publish after the card question): the copy keeps each zone's driver value equal to the
     // value its riders get, so it never turns card on and the two documents always agree.
-    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])].filter((key) => key !== "cardPayments");
+    // Job 21: the long ride is the zone's own too (the owner's yes is per zone).
+    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])].filter((key) => key !== "cardPayments" && key !== "longRide");
     const zones = copyTargets(sourceId).filter((id) => !unknownZones.has(id));
     const skipped: string[] = [];
     for (const id of zones) {
@@ -1040,7 +1094,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
         skipped.push(zoneById(id)?.name ?? id);
         continue;
       }
-      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...source.document, zoneId: id }), riderCard);
+      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...withoutLongRide(source.document), zoneId: id }), riderCard);
       await savePublishLive(http, "driver_app_config", id, current ? { ...current, usesStandard: false } : null, document, current ? await liveDocumentOf(http, "driver_app_config", id) : null);
       drafts.delete(key("driver_app_config", id));
       unpublishedMarks.set("driver_app_config", id, []);
@@ -1082,6 +1136,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     // the Card & Apple Pay switch's question is asked first; No = nothing changes.
     const country = marketOfZone(zoneId)?.id;
     const changes: { before: unknown; after: unknown }[] = [];
+    let longRideOn = false;
     for (const doc of (["rider_app_config", "driver_app_config"] as const).filter((name) => docs.includes(name))) {
       const own = await draft(doc, zoneId, true);
       if (!own || own.usesStandard || !country) continue;
@@ -1089,11 +1144,19 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const [zoneLive, standardLive] = await Promise.all([publishedDocumentOf(doc, zoneId), publishedDocumentOf(doc, standardKey(country))]).catch((error: unknown) => {
         throw new Error(tr("Not changed: the published settings could not be read. Try again."), { cause: error });
       });
+      if (doc === "driver_app_config") {
+        await requireServerFor(standardLive, zoneId);
+        // A zone that never published its own document serves the Standard: nothing changes for it.
+        const was = zoneLive ? zoneLive["longRide"] : standardLive?.["longRide"];
+        await requireLongRide([{ id: zoneId, before: was, after: standardLive?.["longRide"] }]);
+        longRideOn = turnsLongRideOn(was, standardLive?.["longRide"]);
+      }
       const after = standardLive?.["cardPayments"];
       // A zone that never published its own document serves the Standard: going back changes nothing for its riders.
       changes.push({ before: zoneLive ? zoneLive["cardPayments"] : after, after });
     }
     if (!confirmCardChanges(changes, country, tr(CARD_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
+    if (longRideOn && !confirmCardOn(tr(LONG_RIDE_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
     for (const doc of docs) {
       const current = await draft(doc, zoneId, true);
       if (!current || current.usesStandard) continue;
@@ -1185,6 +1248,11 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
 }
 
 /** `document` without Card & Apple Pay. */
+function withoutLongRide({ longRide: _own, ...rest }: Doc): Doc {
+  void _own;
+  return rest;
+}
+
 function withoutCard(document: Doc): Doc {
   const next = { ...document };
   delete next["cardPayments"];
