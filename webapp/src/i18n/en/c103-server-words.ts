@@ -26,4 +26,5 @@ export const enC103ServerWords = {
   "A disputed card debt of an erased account waits for an admin": "A disputed card debt of an erased account waits for an admin",
   "A ride's card payment is not finished": "A ride's card payment is not finished",
   "The card part of a ride was never charged": "The card part of a ride was never charged",
+  "The price stayed as booked: the car's last position was {age} old, {distance} from the drop-off.": "The price stayed as booked: the car's last position was {age} old, {distance} from the drop-off.",
 };
