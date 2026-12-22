@@ -42,7 +42,6 @@ export const enC2ServerAlerts = {
   "Enough drivers again {0}": "Enough drivers again {0}",
   "Back online {0}": "Back online {0}",
   "New document approved {0}": "New document approved {0}",
-  "Answered in Support {0}": "Answered in Support {0}",
   "Taken or answered in Support {0}": "Taken or answered in Support {0}",
   "Answered in Support {0}": "Answered in Support {0}",
   "The rule no longer holds {0}": "The rule no longer holds {0}",

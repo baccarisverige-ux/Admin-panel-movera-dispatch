@@ -42,7 +42,6 @@ export const svC2ServerAlerts = {
   "Enough drivers again {0}": "Tillräckligt med förare igen {0}",
   "Back online {0}": "Online igen {0}",
   "New document approved {0}": "Nytt dokument godkänt {0}",
-  "Answered in Support {0}": "Besvarat i Support {0}",
   "Taken or answered in Support {0}": "Tagen eller besvarad i Support {0}",
   "Answered in Support {0}": "Besvarad i Support {0}",
   "The rule no longer holds {0}": "Regeln gäller inte längre {0}",
