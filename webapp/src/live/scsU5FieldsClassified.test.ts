@@ -144,12 +144,11 @@ const ENTRIES: Entry[] = [
     schema: "DispatchDocument",
     built: dispatchDocumentOf(liveRules(emptyDispatchBook(), ZONE), ZONE, null),
     // v0.18.219 (contract.json#oldPositionOffers.setting): exclusive.oldPositionSeconds is written when not the default 8 or already stored.
-    ownedWhenSet: ["exclusive.oldPositionSeconds", "limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
+    // v0.18.241 (contract.json#dispatchReoffer, job 34): reoffer is written when it is not the start values or already stored.
+    ownedWhenSet: ["reoffer", "reoffer.afterExclusive", "reoffer.afterRadar", "reoffer.as", "reoffer.othersFirst", "reoffer.waitSeconds", "exclusive.oldPositionSeconds", "limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
     kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds",
       // v0.18.219 (contract.json#oldPositionOffers): the radar side has no admin setting; kept as stored.
-      "radar.oldPositionSeconds",
-      // v0.18.241 (plan job 34, coming back to a driver): no admin setting yet; a kept key of the contract too.
-      "reoffer", "reoffer.afterExclusive", "reoffer.afterRadar", "reoffer.as", "reoffer.othersFirst", "reoffer.waitSeconds"],
+      "radar.oldPositionSeconds"],
     save: merge,
   },
   {
