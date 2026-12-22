@@ -89,3 +89,9 @@ export const checkBody = (decision: "approved" | "rejected", note: string): { de
   const text = note.trim();
   return { decision, ...(text ? { note: text } : {}) };
 };
+
+/** A check that did not pass: Approve warns first, so nobody approves it by mistake. */
+export const didNotPass = (reason: string): boolean => reason === "three_failures" || reason === "no_attestation";
+
+/** The menu item: hidden while the check is off, on an older server and until the first answer; a failed read keeps it (the page says what failed). */
+export const menuShows = ({ answered, error }: { answered: boolean; error: unknown }): boolean => (error ? failureKind(error) === "error" : answered);

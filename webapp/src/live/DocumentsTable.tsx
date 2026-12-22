@@ -11,7 +11,7 @@ import { documentHasFile, documentRows, documentTypeName, isAdminCheck, viewable
 import { DateText, DecisionDialog, ErrorLine, Status } from "./ui";
 import type { DocumentRecord, DocumentSummary, FleetView } from "./types";
 import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
-import { checkBody, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
+import { checkBody, didNotPass, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
 
 type Props = {
@@ -327,6 +327,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
         confirmLabel={identity === "rejected" ? tr("Reject") : tr("Approve")}
         note={identity === "rejected" ? "required" : "optional"}
         danger={identity === "rejected"}
+        {...(identity === "approved" && waiting && didNotPass(waiting.reason) ? { extra: <p className="pl-warn" role="alert" data-testid="identity-not-passed">{tr("This check did not pass: {0}. Approve only if you have checked the person another way.", [trx(reviewReasonText(waiting.reason))])}</p> } : {})}
         onClose={() => setIdentity(null)}
         onConfirm={async ({ note }) => {
           if (!identity || !driverId) return;

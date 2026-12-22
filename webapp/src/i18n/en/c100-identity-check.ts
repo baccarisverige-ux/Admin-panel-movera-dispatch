@@ -38,4 +38,5 @@ export const enC100IdentityCheck = {
   "The driver sees your note and gets three new tries.": "The driver sees your note and gets three new tries.",
   "The virtual session then counts as approved for activation.": "The virtual session then counts as approved for activation.",
   "The server's answer has no list.": "The server's answer has no list.",
+  "This check did not pass: {0}. Approve only if you have checked the person another way.": "This check did not pass: {0}. Approve only if you have checked the person another way.",
 };

@@ -38,4 +38,5 @@ export const svC100IdentityCheck = {
   "The driver sees your note and gets three new tries.": "Föraren ser din anteckning och får tre nya försök.",
   "The virtual session then counts as approved for activation.": "Det virtuella mötet räknas sedan som godkänt för aktivering.",
   "The server's answer has no list.": "Serverns svar har ingen lista.",
+  "This check did not pass: {0}. Approve only if you have checked the person another way.": "Den här kontrollen gick inte igenom: {0}. Godkänn bara om du har kontrollerat personen på ett annat sätt.",
 };

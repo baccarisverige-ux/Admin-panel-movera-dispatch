@@ -4,7 +4,7 @@ import { ApiError } from "../api/httpClient.ts";
 import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
-import { REVIEW_REASONS, checkBody, driverReview, failureKind, readReviews, readSettings, reviewReasonText, settingFor, switchState, type IdentityReview, type IdentitySetting } from "./identityCheck.ts";
+import { REVIEW_REASONS, checkBody, didNotPass, driverReview, failureKind, menuShows, readReviews, readSettings, reviewReasonText, settingFor, switchState, type IdentityReview, type IdentitySetting } from "./identityCheck.ts";
 
 /** Job 33 (server note identity-check.md): the pure parts of the "Virtual session (identity check)" switch and its list. */
 const setting = (patch: Partial<IdentitySetting> = {}): IdentitySetting => ({ country: "SE", enabled: false, providerConnected: true, updatedAt: null, updatedBy: null, ...patch });
@@ -72,4 +72,20 @@ test("the three reasons have words in English, Swedish and French; an unknown on
     assert.notEqual((fr as Record<string, string>)[key], key);
   }
   assert.equal(reviewReasonText("something_new"), "something_new");
+});
+
+test("only a check that did not pass is warned about before Approve", () => {
+  assert.equal(didNotPass("three_failures"), true);
+  assert.equal(didNotPass("no_attestation"), true);
+  assert.equal(didNotPass("scan_ready"), false);
+});
+
+test("the menu item shows only once the server has a list: not while off, on an older server or still asking", () => {
+  assert.equal(menuShows({ answered: true, error: null }), true);
+  assert.equal(menuShows({ answered: false, error: null }), false);
+  assert.equal(menuShows({ answered: false, error: new ApiError(404, "No route") }), false);
+  assert.equal(menuShows({ answered: false, error: new ApiError(403, "x", { reason: "identity_check_off" }) }), false);
+  assert.equal(menuShows({ answered: false, error: new Error("network") }), true);
+  // Turned off since the last answer: the newest answer counts.
+  assert.equal(menuShows({ answered: true, error: new ApiError(404, "No route") }), false);
 });

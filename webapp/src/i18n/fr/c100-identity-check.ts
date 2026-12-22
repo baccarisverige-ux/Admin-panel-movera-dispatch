@@ -38,4 +38,5 @@ export const frC100IdentityCheck = {
   "The driver sees your note and gets three new tries.": "Le chauffeur voit votre note et obtient trois nouveaux essais.",
   "The virtual session then counts as approved for activation.": "La session virtuelle compte alors comme approuvée pour l’activation.",
   "The server's answer has no list.": "La réponse du serveur ne contient pas de liste.",
+  "This check did not pass: {0}. Approve only if you have checked the person another way.": "Ce contrôle n’a pas réussi : {0}. N’approuvez que si vous avez vérifié la personne d’une autre façon.",
 };

@@ -195,6 +195,64 @@ test("staff approve or reject on the driver's documents; a rejection needs a not
   ]);
 });
 
+test("a check that did not pass: Approve warns above the button; a ready scan has no warning; Reject has none", async ({ page }) => {
+  await people(page);
+  await identityServer(page, { enabled: true });
+  await signIn(page);
+  const row = page.getByTestId("live-documents").locator('tr[data-document-type="info_session"]');
+  const dialog = page.getByRole("dialog");
+  const warning = dialog.getByTestId("identity-not-passed");
+  for (const [driver, reason] of [["D1002", "Three failed tries"], ["D1003", "The phone could not prove the app is real"]] as const) {
+    await page.goto(`/drivers/${driver}?tab=documents`);
+    await row.getByRole("button", { name: "Approve" }).click();
+    await expect(warning).toHaveText(`This check did not pass: ${reason}. Approve only if you have checked the person another way.`);
+    const button = await dialog.getByRole("button", { name: "Approve" }).boundingBox();
+    const line = await warning.boundingBox();
+    expect(line!.y + line!.height).toBeLessThanOrEqual(button!.y);
+    if (SHOTS && driver === "D1002") await dialog.screenshot({ path: `${SHOTS}/4-approve-warning.png` });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await row.getByRole("button", { name: "Reject" }).click();
+    await expect(dialog).toContainText("three new tries");
+    await expect(warning).toHaveCount(0);
+  }
+  await page.goto("/drivers/D1001?tab=documents");
+  await row.getByRole("button", { name: "Approve" }).click();
+  await expect(dialog).toContainText("counts as approved for activation");
+  await expect(warning).toHaveCount(0);
+});
+
+test("the menu item: hidden while the check is off, there once it is turned on, gone when off again; the page stays", async ({ page }) => {
+  await people(page);
+  await fakeSettings(page);
+  await identityServer(page);
+  await signIn(page);
+  await page.goto("/settings");
+  const item = page.getByRole("navigation").getByRole("link", { name: "Identity checks" });
+  const box = page.getByTestId("identity-check").getByRole("switch");
+  const dialog = page.getByTestId("identity-check-dialog");
+  await expect(box).toBeEnabled();
+  await expect(item).toHaveCount(0);
+  await box.click();
+  await dialog.getByRole("button", { name: "Turn on" }).click();
+  await expect(item).toBeVisible();
+  await box.click();
+  await dialog.getByRole("button", { name: "Turn off" }).click();
+  await expect(item).toHaveCount(0);
+  await page.goto("/identity-checks");
+  await expect(page.getByTestId("identity-reviews-off")).toBeVisible();
+  await expect(item).toHaveCount(0);
+});
+
+test("the menu item is hidden on an older server; the page and its address stay", async ({ page }) => {
+  await people(page);
+  await signIn(page);
+  await page.goto("/identity-checks");
+  await expect(page.getByTestId("identity-reviews-older")).toBeVisible();
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Onboarding" })).toBeVisible();
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Identity checks" })).toHaveCount(0);
+});
+
 test("the list: Load more, nothing waiting, off in every country, and a failed read are four different things", async ({ page }) => {
   await people(page);
   const server = await identityServer(page, { enabled: true, pageSize: 2 });

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { tr, trx } from "../i18n";
 import { ApiError } from "../api/httpClient";
 import { Row } from "../dispatch/fields";
 import { errorText } from "../live/format";
-import { failureKind, readSettings, saveSetting, settingFor, switchState, type IdentitySetting } from "../live/identityCheck";
+import { failureKind, IDENTITY_REVIEWS_KEY, readSettings, saveSetting, settingFor, switchState, type IdentitySetting } from "../live/identityCheck";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useMarketScope } from "../markets/useMarketScope";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
@@ -18,6 +19,7 @@ const saveError = (error: unknown) => (error instanceof ApiError && error.reason
 
 export default function IdentityCheckPanel({ editable }: { editable: boolean }) {
   const live = useLiveSessionMaybe();
+  const queryClient = useQueryClient();
   const { market } = useMarketScope();
   const country = market.id;
   const name = trx(market.name);
@@ -57,6 +59,8 @@ export default function IdentityCheckPanel({ editable }: { editable: boolean }) 
       const fresh = await saveSetting(live.client, country, enabled);
       setItems((list) => (list ?? []).map((item) => (item.country === fresh.country ? fresh : item)));
       setAsking(null);
+      // The list and its menu item follow the switch at once.
+      void queryClient.invalidateQueries({ queryKey: IDENTITY_REVIEWS_KEY });
       setNotice(fresh.enabled ? tr("The identity check is on in {0}.", [name]) : tr("The identity check is off in {0}.", [name]));
     } catch (error) {
       setFailure(saveError(error));
