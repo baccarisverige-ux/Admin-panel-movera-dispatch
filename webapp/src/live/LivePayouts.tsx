@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
+import { readAllPages } from "./allPages";
 import { readUncounted } from "./listTotalParam";
 import { PAYOUT_LINE_LABEL, payoutLineLabel } from "./payoutLines";
 import { liveMoney, shortDateTime } from "./format";
@@ -98,7 +99,7 @@ export function LivePayouts() {
   const zoneQuery = new URLSearchParams(zoneFilter.params).toString();
   const payouts = useQuery({ queryKey: ["live", "payouts", zoneQuery], queryFn: () => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as Page<LivePayout>) : readUncounted<Page<LivePayout>>(client, `/admin/payouts?limit=100${zoneQuery ? `&${zoneQuery}` : ""}`)) });
   const refunds = useQuery({ queryKey: ["live", "refund-payouts"], queryFn: () => client.json<Page<RefundToSend>>("/admin/refunds/payouts?payoutStatus=pending") });
-  const drivers = useQuery({ queryKey: ["live", "payout-drivers"], queryFn: () => readUncounted<Page<Driver>>(client, "/admin/drivers?limit=200") });
+  const drivers = useQuery({ queryKey: ["live", "payout-drivers"], queryFn: () => readAllPages<Driver>(client, "/admin/drivers?limit=200") });
   // Fable security H1: the open card alerts say which payouts Stripe refused (the same read as Payments › card money).
   const cardMoney = useQuery({ queryKey: CARD_MONEY_KEY, enabled: can("finance.read"), retry: false, queryFn: () => loadCardMoney(client) });
   // ?payout=<id> (a transfer_refused card alert's link) picks that payout.

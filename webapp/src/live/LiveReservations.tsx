@@ -7,6 +7,7 @@ import { tr, trx } from "../i18n";
 import { marketOfZone, market } from "../markets/markets";
 import { useLiveRefetch, zonedLabel } from "../api/hooks";
 import { useLiveSession } from "./LiveSessionContext";
+import { readAllPages } from "./allPages";
 import { readUncounted } from "./listTotalParam";
 import { ErrorLine } from "./ui";
 import { useMarketScope } from "../markets/useMarketScope";
@@ -45,7 +46,7 @@ export function LiveReservations() {
   const { client, can } = useLiveSession();
   const queryClient = useQueryClient();
   // Live test MED 7: the admin picks drivers by name (the zone's drivers from the server), never a raw id.
-  const drivers = useQuery({ queryKey: ["live", "reservationDrivers"], queryFn: () => readUncounted<{ items: { driverId: string; firstName?: string; lastName?: string; onlineStatus?: string; zoneIds?: string[] }[] }>(client, "/admin/drivers?accountStatus=active&limit=200"), staleTime: 60_000 });
+  const drivers = useQuery({ queryKey: ["live", "reservationDrivers"], queryFn: () => readAllPages<{ driverId: string; firstName?: string; lastName?: string; onlineStatus?: string; zoneIds?: string[] }>(client, "/admin/drivers?accountStatus=active&limit=200"), staleTime: 60_000 });
   const refetchInterval = useLiveRefetch("reservations", 30_000);
   // Q132 round 3: the page reads its own booked rides of the country and zones in the top bar (the alert bar no longer
   // reads trips on live). The key keeps the ["live", "reservations"] prefix, so saves and live events still reload it.
