@@ -311,7 +311,7 @@ export function createLiveClient(options: Options) {
 
     /** A document file as a Blob with its media type, fetched with the bearer token (never a token in a URL). */
     async blob(path: string): Promise<{ blob: Blob; mediaType: string }> {
-      const response = await fetchAuthed(path);
+      const response = await fetchAuthed(path, { timeoutMs: 120_000 }); // CSV exports, invoices, documents: 2-minute limit
       if (!response.blob) throw new ApiError(0, "The response has no body.", { code: "internal", retryable: false });
       const blob = await response.blob();
       return { blob, mediaType: response.headers?.get("Content-Type") ?? blob.type ?? "" };
