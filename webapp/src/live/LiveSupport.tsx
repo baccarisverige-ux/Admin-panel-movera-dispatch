@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
@@ -161,11 +161,15 @@ export function LiveSupport() {
   const [composing, setComposing] = useState(false);
   // The open ticket stays the open one, whatever a refresh does to the list (an answer went to another person's ticket
   // when this was "the clicked one, else the first in the list"). chosen: clicked, typed on or acted on.
+  // /tickets/<id> (an alert, the page of a rider or a driver) opens that ticket, not the first of the list.
+  const linked = useParams()["id"] ?? "";
   const [opened, setOpened] = useState<{ id: string; chosen: boolean } | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState("");
+  // What a button did, per ticket: an answer that ends late, after another ticket was opened, says so on its own ticket.
+  const [results, setResults] = useState<Record<string, { notice?: string; error?: unknown }>>({});
+  const setResult = (id: string, result: { notice?: string; error?: unknown }) => setResults((all) => ({ ...all, [id]: result }));
+  const [composed, setComposed] = useState("");
   // v0.17.2: the tickets of the country and zones picked in the top bar.
   const zoneFilter = zoneFilterOf(scope.effective);
   const zoneQuery = new URLSearchParams(zoneFilter.params).toString();
@@ -183,16 +187,19 @@ export function LiveSupport() {
   });
   const items = joinInboxPages(list.data?.pages ?? []);
   // The first ticket opens by itself; a filter picked by the admin may open another first one while nothing was chosen.
-  const listKey = [status, assigned, origin, zoneQuery].join("|");
-  const [shownKey, setShownKey] = useState(listKey);
-  if (shownKey !== listKey) {
-    setShownKey(listKey);
-    if (opened && !opened.chosen) setOpened(null);
+  // Another country closes the ticket: "Hand to" and the ready replies are that country's. Its half-written text stays.
+  const listKey = [status, assigned, origin, zoneQuery, country].join("|");
+  const [shown, setShown] = useState({ listKey, country, linked: "" });
+  if (shown.listKey !== listKey || shown.linked !== linked) {
+    setShown({ listKey, country, linked });
+    if (linked && shown.linked !== linked) setOpened({ id: linked, chosen: true });
+    else if (opened && (!opened.chosen || shown.country !== country)) setOpened(null);
   } else if (!opened && items[0]) setOpened({ id: items[0].ticketId, chosen: false });
   const openId = opened?.id ?? "";
   const inList = items.find((item) => item.ticketId === openId);
   const detail = useQuery({ queryKey: ["live", "ticket", openId], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(openId)}`), enabled: Boolean(openId) });
   const { text, after, reason, note, assignee } = drafts[openId] ?? EMPTY_DRAFT;
+  const { notice, error } = results[openId] ?? {};
   const editDraft = (id: string, part: Partial<Draft>) => {
     setDrafts((all) => ({ ...all, [id]: { ...(all[id] ?? EMPTY_DRAFT), ...part } }));
     setOpened((now) => (now?.id === id ? { id, chosen: true } : now));
@@ -207,15 +214,14 @@ export function LiveSupport() {
     if (!ticketId || busy) return;
     setOpened((now) => (now?.id === ticketId ? { id: ticketId, chosen: true } : now));
     setBusy(true);
-    setError(null);
-    setNotice("");
+    setResult(ticketId, {});
     try {
       await call();
-      setNotice(done);
+      setResult(ticketId, { notice: done });
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
       void queryClient.invalidateQueries({ queryKey: ["live", "ticket", ticketId] });
     } catch (failure) {
-      setError(failure);
+      setResult(ticketId, { error: failure });
     } finally {
       setBusy(false);
     }
@@ -244,8 +250,8 @@ export function LiveSupport() {
       </header>
       {view === "settings" ? <LiveSupportSettings country={country} /> : (
         <>
-          {composing ? <MoveraComposer onSent={(done) => { setNotice(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
-          {notice && !ticket ? <p role="status">{notice}</p> : null}
+          {composing ? <MoveraComposer onSent={(done) => { setComposed(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
+          {composed ? <p role="status">{composed}</p> : null}
           <div className="op-inline wrap">
             <label className="field">{tr("Ticket origin")}
               <select aria-label={tr("Ticket origin")} value={origin} onChange={(event) => setOrigin(event.target.value as typeof origin)}>
@@ -275,7 +281,7 @@ export function LiveSupport() {
                   const waiting = waitingSinceText(item, when);
                   return (
                   <li key={item.ticketId} className={item.ticketId === openId ? "selected" : undefined}>
-                    <button type="button" className="link-action" data-command="admin.ticket.view" onClick={() => { setOpened({ id: item.ticketId, chosen: true }); setNotice(""); setError(null); }}>
+                    <button type="button" className="link-action" data-command="admin.ticket.view" onClick={() => { setOpened({ id: item.ticketId, chosen: true }); setResult(openId, {}); setComposed(""); }}>
                       <b>{item.subject}</b>
                       <small>
                         {isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)} · {isRiderTicket(item) ? tr("Rider") : tr("Driver")} · {tr(STATUS_LABEL[item.status] as Parameters<typeof tr>[0])} · {when(item.updatedAt)}
@@ -353,7 +359,7 @@ export function LiveSupport() {
                     {ticket.tripId && !ticket.incidentId ? <button type="button" className="danger-btn" data-command="admin.ticket.case" disabled={othersClaim || busy || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("case", { reason: reason.trim() }, tr("Safety case opened. The safety team sees it in Incidents."))}>{tr("Open a safety case")}</button> : null}
                   </div>
                   {notice ? <p className="dx-calm" role="status">{notice}</p> : null}
-                  {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
+                  {error ? <ErrorLine error={error} onRetry={() => setResult(openId, {})} /> : null}
                   {ticket.status === "closed" ? <p className="dx-calm">{tr("This ticket is closed.")}</p> : (
                     <div className="sp-reply">
                       {readyReplies.length ? (
@@ -376,7 +382,7 @@ export function LiveSupport() {
                     </div>
                   )}
                 </article>
-              ) : null}
+              ) : detail.error ? <ErrorLine error={detail.error} onRetry={() => void detail.refetch()} /> : detail.isLoading ? <p className="state-line">{tr("Loading.")}</p> : null}
             </div>
           )}
         </>

@@ -4,7 +4,7 @@ import { ADMIN, API, TICKETS, fakeTripServer, signIn, type TripState } from "./l
 /**
  * Job 19 F1 (Admin › Support): an answer written for one person must never go to another person's ticket. The open
  * ticket stays open and what is typed belongs to its own ticket. The list refreshes the way it does live: the
- * server's ticket.changed event on GET /admin/events. Tests 1 to 6 were red before the fix, the controls green.
+ * server's ticket.changed event on GET /admin/events. Tests 1 to 6 and 8 to 11 were red before the fix, the controls green.
  */
 const ALL = { admin: { permissions: [...ADMIN.permissions, "support.reply"] } };
 const ticket = (id: string, subject: string, extra: Record<string, unknown> = {}) => ({ ...TICKETS[0], ticketId: id, tripId: undefined, subject, feedback: undefined, ...extra });
@@ -30,6 +30,7 @@ async function open(page: Page, tickets: Record<string, unknown>[]) {
 const sentTo = (state: TripState) => state.calls.filter((c) => c.method === "POST" && c.path.endsWith("/reply")).map((c) => `${c.path.split("/").at(-2)}: ${String((c.body as { text: string }).text)}`);
 const list = (page: Page) => page.getByTestId("live-ticket-list");
 const answer = (page: Page) => page.getByTestId("live-ticket").getByLabel("Answer", { exact: true });
+const country = (page: Page, name: string) => page.locator(".country-switch:visible").getByRole("radio", { name }).click();
 const send = async (page: Page) => {
   const button = page.getByTestId("live-ticket").getByRole("button", { name: "Send answer" });
   await button.click();
@@ -103,6 +104,64 @@ test("6. Hand to offers a colleague who has no ticket yet", async ({ page }) => 
   await open(page, [A]);
   // The server's own list of who may get tickets in the country: GET /admin/support/settings agents (here Erik Ek).
   await expect(page.getByLabel("Hand to")).toContainText("Erik", { timeout: 3000 });
+});
+
+for (const refused of [false, true]) {
+  test(`8. a slow answer to Anna that ends (${refused ? "refused" : "sent"}) after I opened Bertil says so on Anna's ticket only`, async ({ page }) => {
+    const { state } = await open(page, [A, B]);
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route(`${API}/api/v1/admin/tickets/TKA/reply`, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await held;
+      return refused ? route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", message: "Another admin works on it.", requestId: "r-1", retryable: false }) }) : route.fallback();
+    });
+    await list(page).getByRole("button", { name: /Anna/ }).click();
+    await answer(page).fill(SECRET);
+    await page.getByTestId("live-ticket").getByRole("button", { name: "Send answer" }).click();
+    await list(page).getByRole("button", { name: /Bertil/ }).click();
+    const done = page.waitForResponse((r) => r.url().endsWith("/tickets/TKA/reply") && r.request().method() === "POST");
+    release();
+    await done;
+    await page.waitForTimeout(500);
+    const said = refused ? "Another admin works on it." : "Answer sent.";
+    await expect(page.getByTestId("live-ticket").getByRole("heading", { level: 3 })).toContainText("Bertil");
+    await expect(page.getByTestId("live-ticket")).not.toContainText(said);
+    await list(page).getByRole("button", { name: /Anna/ }).click();
+    await expect(page.getByTestId("live-ticket")).toContainText(said);
+    await expect(answer(page)).toHaveValue(refused ? SECRET : "");
+    expect(sentTo(state)).toEqual(refused ? [] : [`TKA: ${SECRET}`]);
+  });
+}
+
+test("9. another country closes the ticket; the half-written text stays with it", async ({ page }) => {
+  // Below 1280 px the country switch is in the "⋯" menu.
+  await page.setViewportSize({ width: 1680, height: 900 });
+  await open(page, [A]);
+  await answer(page).fill(SECRET);
+  await country(page, "France");
+  // Anna's ticket is Swedish: it still exists, but the French list is empty.
+  await expect(page.getByText("No tickets.")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("live-ticket")).toHaveCount(0);
+  await country(page, "Sweden");
+  await expect(answer(page)).toHaveValue(SECRET);
+});
+
+test("10. a ticket that is not in the list and cannot be read shows the error, not an empty panel", async ({ page }) => {
+  await open(page, [B]);
+  await page.goto("/tickets/TKX");
+  await expect(page.getByTestId("live-support")).toContainText("No such ticket.");
+  await expect(page.getByTestId("live-ticket")).toHaveCount(0);
+});
+
+test("11. a link to one ticket (an alert, a person's page) opens that ticket, not the first of the list", async ({ page }) => {
+  const { state } = await open(page, [B, A]);
+  await page.goto("/tickets/TKA");
+  await expect(page.getByTestId("live-ticket").getByRole("heading", { level: 3 })).toContainText("Anna");
+  await answer(page).fill(SECRET);
+  await send(page);
+  expect(sentTo(state)).toEqual([`TKA: ${SECRET}`]);
 });
 
 test("control a: nothing changes: the answer goes to Anna", async ({ page }) => {
