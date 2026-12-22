@@ -251,9 +251,12 @@ test("radar offers in the driver app and going offline automatically", async ({ 
   const phone = page.getByLabel("Driver offer preview");
   await expect(phone.getByLabel("3 offers stacked")).toHaveCount(1);
   await expect(phone).toContainText("1 of 3 offers");
-  await page.getByLabel("Offers on full-screen radar").fill("10");
+  // The server never sends one driver more than 8 open Radar offers, so the list stops at 8: 9 is refused with a message.
+  await page.getByLabel("Offers on full-screen radar").fill("9");
+  await expect(page.getByLabel("Offers on full-screen radar")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Offers on full-screen radar").fill("7");
   await phone.getByRole("button", { name: "Full screen" }).click();
-  await expect(phone.getByLabel("Full-screen radar")).toContainText("10 offers max");
+  await expect(phone.getByLabel("Full-screen radar")).toContainText("7 offers max");
   await expect(phone.getByRole("button", { name: "While driving" })).toHaveCount(0);
   await tabs.getByRole("tab", { name: "Exclusive" }).click();
   await page.getByLabel("Exclusive while driving on").uncheck();

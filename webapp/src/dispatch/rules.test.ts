@@ -3,6 +3,8 @@ import {
 } from "./offers.ts";
 import {
   approve,
+  RADAR_LIST_MAX,
+  radarListShown,
   completeReservation,
   LATE_ETA_REASSIGN_TO,
   completeCountry,
@@ -142,6 +144,14 @@ assert(once.filter((step) => step.title === "Exclusive to a").length === 1, "a d
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, popup: 9 } }).some((line) => line.includes("popup")), "popup has a limit");
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, fullOn: false, popupOn: false } }).some((line) => line.includes("cannot see")), "radar needs a screen");
 // Two independent radar screens (Radar · Exclusive · Reservations): the list locks while driving; the map cards can have their own limit while driving.
+// Job 32 addition: the server never sends one driver more than 8 open Radar offers (RADAR_LIST_MAX).
+{
+  const saved = normalizeDispatchBook(JSON.parse(JSON.stringify({ ...emptyDispatchBook(), live: { Z001: { ...base, radarApp: { ...base.radarApp, full: 15 } } } })));
+  assert(RADAR_LIST_MAX === 8 && radarListShown(liveRules(saved, "Z001").radarApp.full) === 8 && radarListShown(3) === 3, "a saved 15 is shown as 8");
+  assert(liveRules(saved, "Z001").radarApp.full === 15, "and stays 15 until somebody changes it");
+  assert(!zoneIssues(liveRules(saved, "Z001")).some((line) => line.includes("full screen must show")), "a saved 15 does not stop a publish");
+  assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, full: 0 } }).some((line) => line.includes("1 to 8 offers")), "the text says 1 to 8");
+}
 assert(base.radarApp.fullLockWhileDriving === true && base.radarApp.popupSplitByDriving === false && base.radarApp.popupWhileDriving === 1, "new radar screen defaults");
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, popupSplitByDriving: true, popupWhileDriving: 3 } }).some((line) => line.includes("while driving")), "cards while driving never exceed the stopped limit");
 assert(zoneIssues({ ...base, radarApp: { ...base.radarApp, popupSplitByDriving: true, popupWhileDriving: 1 } }).every((line) => !line.includes("while driving")), "1 card while driving with 2 when stopped is fine");

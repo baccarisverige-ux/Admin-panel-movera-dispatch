@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Car, Layers, ListOrdered, Plus, Power, Radar, Route, Smartphone, Target, Trash2 } from "lucide-react";
 import { Card, Choice, Num, Row, Switch } from "./fields";
 import { autoOfflineText } from "./offerRules";
-import type { OfferMode, StartMode, ZoneDispatch } from "./rules";
+import { RADAR_LIST_MAX, radarListShown, type OfferMode, type StartMode, type ZoneDispatch } from "./rules";
 import { tr, trn } from "../i18n";
 import { CONFIG_DEFAULTS } from "../config/zoneDefaults";
 import { OLD_POSITION_SECONDS_RANGE, oldPositionSecondsOf } from "./oldPosition";
@@ -98,7 +98,7 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
           <b>{trn("{0} Full-screen radar list", <Smartphone size={13} aria-hidden="true" />)}</b>
           <small>{tr("When the driver opens the radar screen: a list of the rides on the radar.")}</small>
           <Row info="dispatch.offer.fullScreenRadar" label={tr("Full-screen radar")} help={tr("Most rides shown in the list at once.")} on={app.fullOn} disabled={off} onToggle={(fullOn) => setApp({ fullOn })}>
-            <Num label={tr("Offers on full-screen radar")} before="up to" value={app.full} unit="offers" min={1} max={20} disabled={off || !app.fullOn} onChange={(full) => setApp({ full })} />
+            <Num label={tr("Offers on full-screen radar")} before="up to" value={radarListShown(app.full)} unit="offers" min={1} max={RADAR_LIST_MAX} disabled={off || !app.fullOn} onChange={(full) => setApp({ full })} />
           </Row>
           <Row info="dispatch.offer.lockTheFullScreenListWhile" label={tr("Lock the full-screen list while driving")} help={tr("While the car is moving the driver cannot open the list. It opens again as soon as the car stops.")} on={app.fullLockWhileDriving} disabled={off || !app.fullOn} onToggle={(fullLockWhileDriving) => setApp({ fullLockWhileDriving })} />
         </div>

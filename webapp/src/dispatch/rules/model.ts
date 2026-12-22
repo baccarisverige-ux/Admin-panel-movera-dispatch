@@ -404,6 +404,11 @@ export type RideCheckRules = {
   longerPct: number;
 };
 
+/** The server never sends one driver more open Radar offers than this (movera-server dispatch/runtime/shared.ts RADAR_LIST_MAX). */
+export const RADAR_LIST_MAX = 8;
+/** What the page shows for a saved list length: an older, higher number reads as 8 and is not written back by itself. */
+export const radarListShown = (full: number): number => Math.min(full, RADAR_LIST_MAX);
+
 /** Lowest and highest value for each Ride check number, used by the fields and the checks. */
 export const RIDE_CHECK_LIMITS = {
   routeKm: { min: 0.5, max: 20 },
