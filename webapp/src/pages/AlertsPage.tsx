@@ -21,7 +21,8 @@ export function AlertsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const data = useAlertsData();
-  const view: View = VIEWS.some((item) => item.id === params.get("view")) ? (params.get("view") as View) : "open";
+  const viewIn = (search: URLSearchParams): View => VIEWS.find((item) => item.id === search.get("view"))?.id ?? "open";
+  const view = viewIn(params);
 
   function go(next: View) {
     const copy = new URLSearchParams(params);
@@ -33,7 +34,8 @@ export function AlertsPage() {
   return (
     <div className="dx-page al-page">
       <header className="dx-head">
-        <button data-command="admin.alerts.view" type="button" className="dash-btn ghost dx-back" aria-label={tr("Go back")} onClick={() => (view !== "open" ? go("open") : window.history.length > 1 ? navigate(-1) : navigate("/"))}>{trn("{0} Back", <ArrowLeft size={16} aria-hidden="true" />)}</button>
+        {/* Back reads the address, not the drawn page: a second quick press comes before the page is drawn again. */}
+        <button data-command="admin.alerts.view" type="button" className="dash-btn ghost dx-back" aria-label={tr("Go back")} onClick={() => (viewIn(new URLSearchParams(window.location.search)) !== "open" ? go("open") : window.history.length > 1 ? navigate(-1) : navigate("/"))}>{trn("{0} Back", <ArrowLeft size={16} aria-hidden="true" />)}</button>
         <div className="dx-head-text">
           <h2>{trn("Alerts in {0}", trx(data.market.name))}</h2>
           <p>{tr("Everything that needs an admin now, in one place. Take it, solve it, and everyone sees who did.")}</p>
