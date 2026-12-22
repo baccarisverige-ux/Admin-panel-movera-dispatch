@@ -132,6 +132,7 @@ import { frC75UpgradeWhileSearching } from "./fr/c75-upgrade-while-searching.ts"
 import { frC97DocumentNumbers } from "./fr/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { frC96Invoices } from "./fr/c96-invoices.ts";
+import { frC100IdentityCheck } from "./fr/c100-identity-check.ts";
 import { frC98MoveraFee } from "./fr/c98-movera-fee.ts";
 import { frC100RideCheck } from "./fr/c100-ride-check.ts";
 
@@ -273,4 +274,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC92WorkEmail,
   ...frC92PaymentDefaults,
   ...frC100RideCheck,
+  ...frC100IdentityCheck,
 };

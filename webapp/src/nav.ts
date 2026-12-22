@@ -79,6 +79,8 @@ export const MENU: MenuItem[] = [
   { id: "fleets", path: "/fleets", label: "Fleet owners", group: "Fleet & Drivers", permission: "drivers.read", icon: "Building2" },
   { id: "vehicles", path: "/vehicles", label: "Vehicles", group: "Fleet & Drivers", permission: "drivers.read", icon: "Car" },
   { id: "onboarding", path: "/onboarding", label: "Onboarding", group: "Fleet & Drivers", permission: "drivers.read", icon: "UserPlus" },
+  // Job 33: the drivers whose live face scan (virtual session) waits for a person.
+  { id: "identity-checks", path: "/identity-checks", label: "Identity checks", group: "Fleet & Drivers", permission: "documents.approve", icon: "Shield" },
   { id: "payments", path: "/payments", label: "Payments", group: "Finance", permission: "finance.read", icon: "Wallet" },
   { id: "payouts", path: "/payouts", label: "Payouts", group: "Finance", permission: "finance.read", icon: "Banknote" },
   // v0.18.153 P29 (contract.json#driverIncomeYear, DAC7): the yearly income per driver or company for the accountant.

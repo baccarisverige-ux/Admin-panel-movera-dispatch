@@ -131,6 +131,7 @@ import { enC75UpgradeWhileSearching } from "./en/c75-upgrade-while-searching.ts"
 import { enC97DocumentNumbers } from "./en/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { enC96Invoices } from "./en/c96-invoices.ts";
+import { enC100IdentityCheck } from "./en/c100-identity-check.ts";
 import { enC98MoveraFee } from "./en/c98-movera-fee.ts";
 import { enC100RideCheck } from "./en/c100-ride-check.ts";
 
@@ -272,6 +273,7 @@ export const en = {
   ...enC92WorkEmail,
   ...enC92PaymentDefaults,
   ...enC100RideCheck,
+  ...enC100IdentityCheck,
 } as const;
 
 export type MessageKey = keyof typeof en;

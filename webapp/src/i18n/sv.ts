@@ -132,6 +132,7 @@ import { svC75UpgradeWhileSearching } from "./sv/c75-upgrade-while-searching.ts"
 import { svC97DocumentNumbers } from "./sv/c97-document-numbers.ts";
 // v0.18.226 P1b
 import { svC96Invoices } from "./sv/c96-invoices.ts";
+import { svC100IdentityCheck } from "./sv/c100-identity-check.ts";
 import { svC98MoveraFee } from "./sv/c98-movera-fee.ts";
 import { svC100RideCheck } from "./sv/c100-ride-check.ts";
 
@@ -273,4 +274,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC92WorkEmail,
   ...svC92PaymentDefaults,
   ...svC100RideCheck,
+  ...svC100IdentityCheck,
 };
