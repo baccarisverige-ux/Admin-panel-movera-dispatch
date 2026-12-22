@@ -9,7 +9,7 @@ import { ADMIN, API, fakeSettings, fakeTripServer, signIn } from "./live-fake";
 const SAFETY = { permissions: [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit", "incidents.read", "safety.edit"] };
 const SHOTS = process.env["RIDE_CHECK_SHOTS"] === "1";
 
-async function open(page: Page, contract: string, rideCheck: Record<string, unknown> | undefined, language?: RegExp) {
+async function open(page: Page, contract: string, rideCheck: Record<string, unknown> | undefined, language?: { button: RegExp; code: string }) {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await fakeTripServer(page, { admin: SAFETY });
   const settings = await fakeSettings(page);
@@ -20,7 +20,11 @@ async function open(page: Page, contract: string, rideCheck: Record<string, unkn
   else delete document["rideCheck"];
   settings.docs.set("driver_app_config:Z002", { ...driver, document });
   await signIn(page, "Dashboard");
-  if (language) await page.getByTestId("language-quick-switch").getByRole("button", { name: language }).click();
+  if (language) {
+    await page.getByTestId("language-quick-switch").getByRole("button", { name: language.button }).click();
+    // The choice is stored once its dictionary is loaded: leaving the page before that keeps English.
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+  }
   await page.goto("/dispatch?zone=Z002&tab=safety");
   return { settings, card: page.getByRole("region", { name: "Ride check", exact: true }) };
 }
@@ -78,6 +82,10 @@ test("20 000 m: a new server gets it, an older one does not and the page says so
   await far.fill("20000");
   await publish(page);
   await expect(page.getByText("the server must be updated before you can save more than 5 000 m", { exact: false }).first()).toBeVisible();
+  // The page is free again after the refusal, with the change still there to correct.
+  await expect(page.getByRole("region", { name: "Publish" }).getByRole("button", { name: "Publish now" })).toBeEnabled();
+  await expect(page.getByText("Please wait")).toHaveCount(0);
+  await expect(far).toHaveValue(/^20\s?000$/);
   if (SHOTS) await page.screenshot({ path: "e2e/ride-check/screenshots/older-server.png" });
   expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
 });
@@ -94,7 +102,7 @@ test("20 000 m is saved on a new server and is there after a reload", async ({ p
 
 for (const locale of ["sv", "fr"] as const) {
   test(`the card in ${locale}, on a phone`, async ({ page }) => {
-    await open(page, "0.18.233", undefined, locale === "sv" ? /Svenska/ : /Français/);
+    await open(page, "0.18.233", undefined, { button: locale === "sv" ? /Svenska/ : /Français/, code: locale });
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await page.setViewportSize({ width: 390, height: 844 });
     const crash = page.locator(".dx-row", { hasText: locale === "sv" ? "Möjlig krock" : "Accident possible" });
