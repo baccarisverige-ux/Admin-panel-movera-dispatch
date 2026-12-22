@@ -8,6 +8,7 @@ import { createLiveSettings } from "../live/liveSettings.ts";
 import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
+import { MARKETS } from "../markets/markets.ts";
 import { applyPreset, changeLines, copyParts, defaultZone, emptyDispatchBook, liveRules, presetFrom, publish, zoneDefault, zoneIssues, type DispatchBook, type ZoneDispatch } from "./rules.ts";
 
 /**
@@ -15,7 +16,7 @@ import { applyPreset, changeLines, copyParts, defaultZone, emptyDispatchBook, li
  * zone, OFF by default. What is saved comes back; an older server and an admin who is not a Super admin change nothing.
  */
 type Doc = Record<string, unknown>;
-type LongRide = { mode: "off" | "measure" | "on"; extraMinutes: number | null; extraKm: number | null; extraPercent: number | null; minDelayMinutes: number; maxRaisePercent: number; reminderMinutes: number };
+type LongRide = { mode: "off" | "measure" | "on"; extraMinutes: number | null; extraKm: number | null; extraPercent: number | null; minDelayMinutes: number; maxRaisePercent: number; reminderMinutes: number; neverCategories?: string[] };
 type WithLongRide = ZoneDispatch;
 const NOW = "2026-12-22T10:00:00Z";
 const DEFAULTS = (contract as unknown as { configDefaults: { longRide: LongRide } }).configDefaults.longRide;
@@ -287,4 +288,56 @@ test("the result: only measured, or the rider's answer; an unknown answer is no 
   assert.deepEqual(states, ["Accepted", "Kept the agreed price", "The bank said no", "The rider ended the ride", "Closed without an answer", "Waiting for an answer"]);
   assert.equal(longRideResult({ mode: "measure" }), "Only measured");
   assert.equal(longRideResult({ mode: "on", state: "something_new" }), null);
+});
+
+/** Contract v0.18.245 (contract.json#longRide.settings.neverCategories): [] = none, on purpose; missing = not filled in. */
+const PARIS = MARKETS.find((item) => item.id === "FR")!.zones[0]!.id;
+const never = (list: string[] | undefined, patch: Partial<LongRide> = {}, id = "Z002") => withRide({ ...patch, ...(list ? { neverCategories: list } : {}) }, zoneDefault(id));
+const longRideLines = (zone: ZoneDispatch) => zoneIssues(zone).filter((line) => /long ride/i.test(line));
+
+test("the never asked categories: none on purpose is not the same as not filled in; a wrong list makes it off", () => {
+  assert.equal(read({ mode: "measure" })?.neverCategories, undefined);
+  assert.deepEqual(read({ mode: "measure", neverCategories: [] })?.neverCategories, []);
+  assert.deepEqual(read({ mode: "measure", neverCategories: ["taxi", "economy"] })?.neverCategories, ["taxi", "economy"]);
+  assert.equal(read({ mode: "on", neverCategories: "taxi" })?.mode, "off");
+  assert.equal(read({ mode: "on", neverCategories: [7] })?.mode, "off");
+});
+
+test("the never asked categories are saved and come back; none is saved as an empty list, not filled in is not sent", async () => {
+  const server = keepingServer("0.18.245", {});
+  await save(server, { mode: "measure" });
+  assert.ok(!("neverCategories" in server.stored("Z002")!), "not filled in is not sent");
+  await save(server, { neverCategories: ["economy"] });
+  assert.deepEqual((await reload(server))?.neverCategories, ["economy"]);
+  await save(server, { neverCategories: [] });
+  assert.deepEqual(server.stored("Z002")?.neverCategories, []);
+});
+
+test("a server before 0.18.245 is not sent the never asked categories; the other values still save there", async () => {
+  const server = keepingServer("0.18.244", {});
+  await assert.rejects(save(server, { neverCategories: [] }), /server must be updated/);
+  assert.deepEqual(server.writes, []);
+  await save(server, { mode: "measure" });
+  assert.equal(server.stored("Z002")?.mode, "measure");
+});
+
+test("France: On needs the never asked categories, or none; Sweden and Measure only do not", () => {
+  assert.deepEqual(longRideLines(never(undefined, { mode: "on" }, PARIS)), ["Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved."]);
+  for (const zone of [never([], { mode: "on" }, PARIS), never(["taxi"], { mode: "on" }, PARIS), never(undefined, { mode: "measure" }, PARIS), never(undefined, { mode: "on" })]) assert.deepEqual(longRideLines(zone), []);
+});
+
+test("Copy to other zones leaves each zone its own never asked categories; the change list says them in words", () => {
+  const copied = (from: ZoneDispatch, to: ZoneDispatch) => (copyParts(from, to, ["rides"]) as WithLongRide).longRide;
+  const target = copied(never(["taxi"], { extraMinutes: 50 }), never(undefined, {}, PARIS));
+  assert.equal(target?.extraMinutes, 50);
+  assert.ok(!("neverCategories" in target!), "nobody filled it in for this zone");
+  assert.deepEqual(copied(never([], { extraMinutes: 50 }), never(["taxi"]))?.neverCategories, ["taxi"]);
+  assert.deepEqual(changeLines(never(undefined), never([])), ["Long ride: never asked for: not chosen → none"]);
+  assert.deepEqual(changeLines(never([]), never(["economy", "own_type"])), ["Long ride: never asked for: none → Economy, own_type"]);
+});
+
+test("the refusal in France reads as the contract's own words, in three languages", () => {
+  const key = "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.";
+  assert.equal((sv as Record<string, string>)[key], "Lång resa: innan På i Frankrike, välj kategorierna som aldrig får frågan, eller välj inga. Inget sparades.");
+  assert.equal((fr as Record<string, string>)[key], "Course longue : avant Activé en France, choisissez les catégories jamais interrogées, ou aucune. Rien n'a été enregistré.");
 });
