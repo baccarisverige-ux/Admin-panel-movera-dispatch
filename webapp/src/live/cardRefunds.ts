@@ -1,0 +1,79 @@
+import type { MessageKey } from "../i18n/index.ts";
+
+/**
+ * Server #467 (contract 0.18.245 cardPayments.refundDestinationCardRow.cardRefund; plan job 13): the true state of a card
+ * refund, as the server sends it on each refund row (GET /admin/refunds?tripId=…, Refund.cardRefund):
+ * on_its_way = queued or not yet confirmed by Stripe; sent = confirmed (sentAt); failed = refused, the rider chooses
+ * again; not_charged = nothing goes back to the card; no field = not known. "Sent" is only ever said for sent.
+ * And the server's list of card refunds that failed (GET /admin/refunds/card-failed, finance.read; server main d558e1fc,
+ * not yet in the contract): one line each, with its one button Let the rider choose.
+ */
+export type Money = { amountMinor: number; currency: string };
+export type CardRefund = { state: "on_its_way" | "failed" | "not_charged"; amount?: Money } | { state: "sent"; sentAt: string; amount?: Money };
+export type TripRefund = { refundId: string; amount: Money; status: string; createdAt: string; destination: string | null; cardRefund: CardRefund | null };
+export type FailedCardRefund = { failureId: string; tripId: string; riderId: string; riderName?: string; amount: Money; createdAt: string; canLetChoose: boolean };
+
+export const CARD_REFUND_WORDS = {
+  heading: "Refunds of this trip",
+  toCard: "Back to the card",
+  onItsWay: "On its way to the card",
+  sent: "Sent to the card {0}",
+  failed: "Failed: the rider chooses again",
+  notCharged: "Not charged: nothing goes back to the card",
+  notKnown: "Not known yet",
+  riderChooses: "The rider chooses where it goes",
+  failedHeading: "Card refunds that failed",
+  failedNote: "The card did not take these refunds, and they are never sent to the card again. Let the rider choose where the money goes: the rider is told in the app.",
+  letChoose: "Let the rider choose",
+  noRow: "No refund to change: check it in Stripe",
+  none: "No card refunds that failed.",
+  done: "The rider can choose now.",
+  whatToDo: "What to do",
+} as const satisfies Record<string, MessageKey>;
+
+const isMoney = (v: unknown): v is Money => typeof v === "object" && v !== null && Number.isInteger((v as Money).amountMinor) && typeof (v as Money).currency === "string";
+const str = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+
+export function cardRefundOf(raw: unknown): CardRefund | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const amount = isMoney(r["amount"]) ? { amount: r["amount"] } : {};
+  if (r["state"] === "sent") return str(r["sentAt"]) ? { state: "sent", sentAt: r["sentAt"], ...amount } : null;
+  if (r["state"] === "on_its_way" || r["state"] === "failed" || r["state"] === "not_charged") return { state: r["state"], ...amount };
+  return null;
+}
+
+function itemsOf(raw: unknown): Record<string, unknown>[] {
+  const items = (raw as { items?: unknown } | null)?.items;
+  return Array.isArray(items) ? items.filter((i): i is Record<string, unknown> => typeof i === "object" && i !== null) : [];
+}
+
+export function tripRefundsOf(raw: unknown): TripRefund[] {
+  return itemsOf(raw).flatMap((r) => {
+    if (!str(r["refundId"]) || !isMoney(r["amount"]) || !str(r["status"]) || !str(r["createdAt"])) return [];
+    return [{ refundId: r["refundId"], amount: r["amount"], status: r["status"], createdAt: r["createdAt"], destination: str(r["destination"]) ? r["destination"] : null, cardRefund: cardRefundOf(r["cardRefund"]) }];
+  });
+}
+
+export function failedCardRefundsOf(raw: unknown): FailedCardRefund[] {
+  return itemsOf(raw).flatMap((r) => {
+    if (!str(r["failureId"]) || !str(r["tripId"]) || !str(r["riderId"]) || !isMoney(r["amount"]) || !str(r["createdAt"])) return [];
+    return [{ failureId: r["failureId"], tripId: r["tripId"], riderId: r["riderId"], ...(str(r["riderName"]) ? { riderName: r["riderName"] } : {}), amount: r["amount"], createdAt: r["createdAt"], canLetChoose: r["canLetChoose"] === true }];
+  });
+}
+
+type T = (key: string, args?: string[]) => string;
+/** One line of Refunds of this trip: amount (the card part when it is smaller), where it goes, its state. */
+export function tripRefundLine(r: TripRefund, t: T, day: (iso: string) => string): { amount: Money; where: string | null; state: string; warn: boolean } {
+  const amount = r.cardRefund?.amount ?? r.amount;
+  if (r.status === "pending_approval") return { amount, where: null, state: t("Waiting for a second admin"), warn: false };
+  if (r.status === "rejected") return { amount, where: null, state: t("Rejected"), warn: false };
+  if (r.destination !== "card") return { amount, where: null, state: t(CARD_REFUND_WORDS.riderChooses), warn: false };
+  const where = t(CARD_REFUND_WORDS.toCard);
+  const c = r.cardRefund;
+  if (!c) return { amount, where, state: t(CARD_REFUND_WORDS.notKnown), warn: false };
+  if (c.state === "sent") return { amount, where, state: t(CARD_REFUND_WORDS.sent, [day(c.sentAt)]), warn: false };
+  if (c.state === "failed") return { amount, where, state: t(CARD_REFUND_WORDS.failed), warn: true };
+  if (c.state === "not_charged") return { amount, where, state: t(CARD_REFUND_WORDS.notCharged), warn: false };
+  return { amount, where, state: t(CARD_REFUND_WORDS.onItsWay), warn: false };
+}

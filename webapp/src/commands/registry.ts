@@ -346,6 +346,8 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.feeStripeRefund", label: "Refund a card payment of a fee", reason: true, permission: "finance.edit" },
   // v0.18.223 Fable 2 M8 (contract.json#cardPayments.adminViews): close a card alert (optional note), audited by the server.
   { id: "admin.server.cardAlertClose", label: "Close a card alert", reason: false, permission: "finance.edit" },
+  // Server #467 (plan job 13): a card refund that failed: the rider chooses where the money goes.
+  { id: "admin.server.cardRefundLetChoose", label: "Let the rider choose", reason: true, permission: "payments.refund" },
   // v0.18.226 (contract.json#cardPayments.cardTestingLimits): change the card attempt limits; unblock a rider's card payments.
   // The panel asks the reason itself (required by the server), as Close a card alert asks its note.
   { id: "admin.server.cardLimitsSave", label: "Change the card attempt limits", reason: false, permission: "settings.publish" },

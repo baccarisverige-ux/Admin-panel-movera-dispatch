@@ -37,6 +37,8 @@ export const CARD_ALERT_WORDS = {
   "card_held_late": "A ride's card payment is not finished",
   // Server F22 5D: at the seven-day edge, a ride whose card part was never charged (words: ANSWERS-F 19:52).
   "card_part_never_charged": "The card part of a ride was never charged",
+  // Server #467 (cardRefundOutcome.ts:116): a card refund Stripe sent after all, when the money had already gone another way.
+  "refund_paid_twice": "A refund was paid twice: the card got it after all",
 } as const satisfies Record<string, MessageKey>;
 
 export function cardAlertWords(alertKey: string): string | null {
