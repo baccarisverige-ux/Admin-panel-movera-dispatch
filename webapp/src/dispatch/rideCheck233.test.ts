@@ -60,6 +60,28 @@ function keepingServer(contract: string | null, rideCheck: Doc | undefined) {
   return { http, writes, rideCheck: () => driver.document["rideCheck"] as Doc };
 }
 
+/** The same keeping server with two scopes: the Standard and the zone Z002, each with its own driver document. */
+function copyServer(contract: string | null, standard: Doc, zone: Doc) {
+  const documents: Record<string, Doc> = { "standard-SE": { ...sample("driver_app_config"), rideCheck: standard }, Z002: { ...sample("driver_app_config"), zoneId: "Z002", rideCheck: zone } };
+  const writes: { path: string; body: Doc }[] = [];
+  const write = async <T,>(path: string, body: unknown) => { writes.push({ path, body: body as Doc }); return { version: 5, liveVersion: 4, document: (body as Doc)["document"] } as T; };
+  const http: ConfigHttp = {
+    json: async <T,>(path: string) => {
+      const url = new URL(path, "http://x");
+      const id = url.searchParams.get("zoneId") ?? `standard-${url.searchParams.get("country")}`;
+      const [, , , doc, action] = url.pathname.split("/");
+      const document = doc === "driver_app_config" ? documents[id] : documents[id] ? { ...sample("rider_app_config"), zoneId: id } : undefined;
+      if (action === "history") return { items: document ? [{ version: 2, publishedAt: NOW, action: "publish", document }] : [] } as T;
+      if (!document) throw Object.assign(new Error("none"), { status: 404, reason: "zone_not_found" });
+      return structuredClone({ version: 3, liveVersion: 2, usesStandard: false, document }) as T;
+    },
+    put: write,
+    post: write,
+    serverContract: async () => contract,
+  };
+  return { http, writes };
+}
+
 async function change(server: ReturnType<typeof keepingServer>, patch: Partial<RideCheckRules>) {
   const settings = createLiveSettings(server.http, () => NOW);
   const book = (await settings.readSlice("dispatchRules", emptyDispatchBook())) as DispatchBook;
@@ -140,6 +162,32 @@ test("an older server (or one that does not say) is not sent more than 5 000 m, 
     const server = keepingServer(contract, { on: true, stopMinutes: 2, endFarMeters: 500 });
     await change(server, { endFarMeters: 5000, stopMinutes: 15 });
     assert.equal((await reload(server)).endFarMeters, 5000, "up to 5 000 m is saved as before");
+  }
+});
+
+test("Copy to all zones and Go back to Standard pass the same guard: an older server gets nothing", async () => {
+  const plain = { on: true, stopMinutes: 2, endFarMeters: 500 };
+  const ways = [
+    ["admin.config.copyAppToZones", { targetId: "standard-SE" }],
+    ["admin.config.useStandard", { targetId: "Z002", value: { docs: ["rider_app_config", "driver_app_config"] } }],
+  ] as const;
+  for (const [action, input] of ways) {
+    for (const standard of [{ ...plain, endFarMeters: 20000 }, { ...plain, stopCheckOn: false }, { ...plain, longerCheckOn: true }]) {
+      for (const contract of ["0.18.232", null]) {
+        const old = copyServer(contract, standard, plain);
+        await assert.rejects(createLiveSettings(old.http, () => NOW).command(action, input)!, /Ride check/, `${action} ${contract} ${JSON.stringify(standard)}`);
+        assert.deepEqual(old.writes, [], "nothing is written");
+      }
+      const current = copyServer("0.18.233", standard, plain);
+      await createLiveSettings(current.http, () => NOW).command(action, input);
+      assert.ok(current.writes.length > 0, `${action} on a new server`);
+    }
+    // Nothing special in it: works on an older server as before.
+    for (const same of [plain, { ...plain, endFarMeters: 5000 }, { ...plain, stopCheckOn: true, longerCheckOn: false }]) {
+      const old = copyServer("0.18.230", same, { ...plain, stopMinutes: 7 });
+      await createLiveSettings(old.http, () => NOW).command(action, input);
+      assert.ok(old.writes.length > 0, `${action} ${JSON.stringify(same)}`);
+    }
   }
 });
 
