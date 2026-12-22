@@ -34,20 +34,20 @@ export type InvoiceStatus = {
 export type SellerHistoryItem = { at: string; by: "admin"; adminId?: string; reason?: string; before: Record<string, unknown>; after: Record<string, unknown>; erased?: boolean };
 
 /**
- * contract.json#sellerDetails.invoice.lineTypes: the 21 line types, in the contract's order (written out so the first
+ * contract.json#sellerDetails.invoice.lineTypes: the 22 line types, in the contract's order (written out so the first
  * page load does not carry the contract's sellerDetails texts; invoiceAdmin.test.ts checks it equals the contract).
  */
 export const LINE_TYPES: readonly string[] = [
   "base", "distance", "time", "fixed_route", "surge", "minimum_adjust", "maximum_adjust", "stops", "extras", "airport", "reservation_fee",
-  "waiting", "stop_waiting", "rider_raise", "app_fee", "pickup_fee", "rounding", "outstanding_fee", "tip", "cancel", "no_show",
+  "waiting", "stop_waiting", "rider_raise", "app_fee", "pickup_fee", "rounding", "outstanding_fee", "tip", "cancel", "no_show", "delay",
 ];
 /** The countries the server keeps invoice settings for (the route's country enum). */
 export const INVOICE_COUNTRIES: readonly string[] = ["SE", "FR"];
 /**
  * Fable fix A1: each invoice line type in plain words — the panel's existing fare-line labels (live/format.ts
- * FARE_LINE_LABEL, 18 types) and three existing dictionary keys for the types that are not fare lines.
+ * FARE_LINE_LABEL, 18 types) and four dictionary keys for the types that are not fare lines.
  */
-const NOT_FARE_LINES: Readonly<Record<string, MessageKey>> = { tip: "Tip", cancel: "Cancellation fee", no_show: "No-show fee" };
+const NOT_FARE_LINES: Readonly<Record<string, MessageKey>> = { tip: "Tip", cancel: "Cancellation fee", no_show: "No-show fee", delay: "Long ride" };
 export function invoiceLineLabel(type: string): MessageKey | null {
   return NOT_FARE_LINES[type] ?? (FARE_LINE_LABEL as Readonly<Record<string, MessageKey>>)[type] ?? null;
 }
@@ -65,10 +65,11 @@ const filled = (text: Text3 | null | undefined) => Boolean(text && text.sv.trim(
 /**
  * What is still unset in a country, by the server's own rule (src/finance/invoices.ts prepareInvoice): a line type of
  * the ride without a rule, and the VAT rate when a line uses it. The VAT-exempt sentence is needed only for a seller not
- * registered for VAT (exemptMissing); the keeping years are not needed to make an invoice. Empty = invoices can be made.
+ * registered for VAT (exemptMissing); "delay" (long ride, job 21) is not counted: its line exists only in a zone that is
+ * On, and On is locked until its rule is set (dispatch/longRideLive.ts); the keeping years are not needed to make an invoice. Empty = invoices can be made.
  */
 export function unsetParts(settings: Pick<InvoiceSettings, "lineRules" | "vatRatePct">): string[] {
-  const missing = LINE_TYPES.filter((type) => !settings.lineRules[type]);
+  const missing = LINE_TYPES.filter((type) => type !== "delay" && !settings.lineRules[type]);
   const needsRate = Object.values(settings.lineRules).some((rule) => rule.rule === "country_rate");
   return needsRate && settings.vatRatePct === null ? [...missing, "vatRatePct"] : missing;
 }

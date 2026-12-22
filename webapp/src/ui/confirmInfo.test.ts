@@ -50,6 +50,7 @@ const CONFIRM_DIALOGS = [
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
   // v0.18.226 P1b: Save invoice settings; Edit company (seller) details; Create invoice (uses the seller's next number).
   "config/InvoiceSettingsPanel.tsx", "live/LiveFleetSellerDetails.tsx", "live/LiveTripInvoice.tsx",
+  "config/IdentityCheckPanel.tsx", // job 33: Turn on / off the identity check
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */
 const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];

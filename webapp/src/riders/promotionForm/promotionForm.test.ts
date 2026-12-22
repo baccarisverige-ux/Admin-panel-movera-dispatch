@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { en } from "../../i18n/en.ts";
 import { fr } from "../../i18n/fr.ts";
@@ -90,8 +91,8 @@ test("fraud_limits_required: rides per rider, max per ride and total budget are 
   assert.ok(fields(filled({ dates: { start: "2027-01-15", end: "2026-12-15" } })).includes("dates.end"));
 });
 
-test("look_defaults_black_and_2563EB: band black, price tag blue, per promotion", () => {
-  assert.deepEqual(LOOK_DEFAULTS, { band: "#111111", priceTag: "#2563EB" });
+test("look_defaults_black_and_347F54: band black, price tag green (owner 2026-12-22), per promotion", () => {
+  assert.deepEqual(LOOK_DEFAULTS, { band: "#111111", priceTag: "#347F54" });
   assert.deepEqual(newPromotionDraft("FR").look, LOOK_DEFAULTS);
   assert.notEqual(newPromotionDraft("FR").look, newPromotionDraft("SE").look, "each promotion has its own copy");
 });
@@ -99,8 +100,9 @@ test("look_defaults_black_and_2563EB: band black, price tag blue, per promotion"
 test("text_colour_contrast_4_5: text on the band / tag is white or black, whichever reaches 4.5:1", () => {
   assert.equal(textColourOn("#111111"), "#FFFFFF");
   assert.equal(textColourOn("#2563EB"), "#FFFFFF");
+  assert.equal(textColourOn("#347F54"), "#FFFFFF", "white on the default green: 4.87:1");
   assert.equal(textColourOn("#FACC15"), "#000000");
-  for (const bg of ["#111111", "#2563EB", "#FACC15", "#777777", "#00FF00", "#FF0000", "#FFFFFF"]) {
+  for (const bg of ["#111111", "#347F54", "#2563EB", "#FACC15", "#777777", "#00FF00", "#FF0000", "#FFFFFF"]) {
     assert.ok(contrastRatio(textColourOn(bg), bg) >= 4.5, bg);
   }
 });
@@ -186,4 +188,14 @@ test("sv / fr for every new admin text of this area", () => {
     assert.ok((sv as Record<string, string>)[k] && (sv as Record<string, string>)[k] !== k, "sv " + k);
     assert.ok((fr as Record<string, string>)[k] && (fr as Record<string, string>)[k] !== k, "fr " + k);
   }
+});
+
+test("the step 'Look' is about looks (Utseende, Apparence), not the word of the team page's view permissions (Titta)", async () => {
+  const [{ sv }, { fr }] = [await import("../../i18n/sv.ts"), await import("../../i18n/fr.ts")];
+  assert.equal(sv["{0} Look"], "{0} Utseende");
+  assert.equal(fr["{0} Look"], "{0} Apparence");
+  assert.equal(sv["Look"], "Titta");
+  const form = readFileSync(new URL("./PromotionForm.tsx", import.meta.url), "utf8");
+  assert.match(form, /step\.id === "look" \? tr\("\{0\} Look"/);
+  assert.doesNotMatch(form, /trx\((s|steps\[index \+ 1\]!)\.label\)/);
 });

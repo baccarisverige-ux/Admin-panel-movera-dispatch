@@ -41,7 +41,7 @@ export function OpenView({ old = false }: { old?: boolean } = {}) {
     { id: "critical", label: tr("Critical"), count: data.counts.critical },
     { id: "important", label: tr("Important"), count: data.counts.important },
     { id: "info", label: tr("Info"), count: data.counts.info },
-    { id: "mine", label: tr("Mine"), count: data.counts.mine },
+    { id: "mine", label: tr("My alerts"), count: data.counts.mine },
     { id: "new", label: tr("Not taken"), count: data.counts.notTaken },
   ];
   const mutedKinds = Object.entries(data.book.mutes).filter(([, mute]) => Date.parse(mute.until) > data.now);
@@ -66,7 +66,7 @@ export function OpenView({ old = false }: { old?: boolean } = {}) {
           {data.zones.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
         <span className="dx-choice" role="radiogroup" aria-label={tr("Show")}>
-          {([["open", "Open"], ["snoozed", "Snoozed"], ["muted", "Muted"]] as const).map(([id, label]) => (
+          {([["open", "Open alerts"], ["snoozed", "Snoozed"], ["muted", "Muted"]] as const).map(([id, label]) => (
             <label key={id} className={state === id ? "on" : undefined}><input type="radio" name="al-state" checked={state === id} onChange={() => setState(id)} />{trx(label)}</label>
           ))}
         </span>

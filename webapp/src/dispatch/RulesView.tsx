@@ -38,6 +38,7 @@ type Props = {
   money: (value: number) => string;
   symbol: string;
   agentId: string;
+  isSuper: boolean;
   onNotice: (text: string) => void;
   /** Movera's commission for a normal ride in a zone (Pricing), and a sample booked-ride fare there. */
   commissionOf: (zoneId: string) => CommissionRule;
@@ -192,6 +193,7 @@ export function RulesView(props: Props) {
               symbol={symbol}
               busy={busy}
               disabled={!editable}
+              isSuper={props.isSuper}
               money={money}
               groups={book.groups.filter((item) => item.country === market.id)}
               commission={props.commissionOf(zone.id)}
@@ -235,7 +237,7 @@ export function RulesView(props: Props) {
       </div>
 
       <CopyDialog open={copyOpen} tabs={tabs} onClose={() => setCopyOpen(false)} from={rules} zones={zones.filter((item) => item.id !== zone.id && canEdit(item.id))} rulesOf={rulesOf} onApply={(ids, parts) => {
-        const copies = ids.map((id) => ({ id, before: rulesOf(id), after: copyParts(rules, rulesOf(id), parts) }));
+        const copies = ids.map((id) => ({ id, before: rulesOf(id), after: copyParts(rules, rulesOf(id), parts, props.isSuper) }));
         // Fable 2 C: turning card ON in another zone asks the Card & Apple Pay switch's question first; No = nothing copied.
         if (!confirmCardChanges(copies.map((copy) => ({ before: copy.before.cardPayments, after: copy.after.cardPayments })), market.id, tr(CARD_ON_QUESTION))) return;
         for (const copy of copies) onRules(copy.id, copy.after);

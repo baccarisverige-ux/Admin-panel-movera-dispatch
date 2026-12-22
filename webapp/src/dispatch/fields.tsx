@@ -56,12 +56,12 @@ export function Num({ label, value, unit, onChange, min = 0, max, step = 1, disa
   );
 }
 
-export function Choice<T extends string>({ label, value, options, onChange, disabled, info }: { label: string; value: T; options: readonly { id: T; label: string; hint?: string }[]; onChange: (next: T) => void; disabled?: boolean; info?: string }) {
+export function Choice<T extends string>({ label, value, options, onChange, disabled, info }: { label: string; value: T; options: readonly { id: T; label: string; hint?: string; disabled?: boolean }[]; onChange: (next: T) => void; disabled?: boolean; info?: string }) {
   const group = (
     <span className="dx-choice" role="radiogroup" aria-label={trx(label)}>
       {options.map((option) => (
-        <label key={option.id} className={option.id === value ? "on" : undefined} title={trx(option.hint)}>
-          <input type="radio" name={label} checked={option.id === value} disabled={disabled} onChange={() => onChange(option.id)} />
+        <label key={option.id} className={option.id === value ? "on" : undefined} title={trx(option.hint)} style={option.disabled ? { opacity: 0.45 } : undefined}>
+          <input type="radio" name={label} checked={option.id === value} disabled={disabled || option.disabled} onChange={() => onChange(option.id)} />
           {trx(option.label)}
         </label>
       ))}

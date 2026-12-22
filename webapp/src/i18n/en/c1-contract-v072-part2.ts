@@ -19,6 +19,7 @@ export const enC1ContractV072Part2 = {
   "Since {0}": "Since {0}",
   "Critical alerts": "Critical alerts",
   "Open alerts": "Open alerts",
+  "My alerts": "My alerts",
   "Being worked on": "Being worked on",
   "Nobody has taken these yet": "Nobody has taken these yet",
   "Every alert has someone.": "Every alert has someone.",

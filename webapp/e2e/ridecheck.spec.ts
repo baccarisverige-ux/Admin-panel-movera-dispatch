@@ -27,13 +27,15 @@ test("Dispatch › Safety: Ride check triggers with their numbers, limits and ch
   const card = page.getByRole("region", { name: "Ride check", exact: true });
   await expect(card).toContainText("Finished far from drop-off");
   // v0.18.9 (G7): every ride check number is this zone's (DriverAppConfig.rideCheck), edited and published here.
-  await expect(card.getByLabel("Ended far from the drop-off")).toHaveValue("500");
-  await expect(card.getByLabel("Long stop", { exact: true })).toHaveValue("2");
+  await expect(card.getByLabel("Ended far from the drop-off")).toHaveValue(/^5\s?000$/);
+  await expect(card.getByLabel("Long stop", { exact: true })).toHaveValue("15");
   await expect(card.getByLabel("Time to answer")).toHaveValue("120");
   await expect(card.getByLabel("Ask again after")).toHaveValue("10");
   await expect(card.getByLabel("Off the route from")).toHaveValue("2");
-  await expect(card.getByLabel("Longer than expected from")).toHaveValue("50");
-  await expect(card.getByLabel("Possible crash on")).toBeChecked();
+  // v0.18.233 (job 32): longer than expected is off and has no number; the crash check is not active and has no switch.
+  await expect(card.getByLabel("Longer than expected on")).not.toBeChecked();
+  await expect(card.getByLabel("Possible crash on")).toHaveCount(0);
+  await expect(card.locator(".dx-row", { hasText: "Possible crash" })).toContainText("Not active yet");
 
   // A number outside its limits (0.5 to 20 km) stays as typed and is marked with the limit (UI-10).
   await card.getByLabel("Off the route from").fill("45");
@@ -43,13 +45,13 @@ test("Dispatch › Safety: Ride check triggers with their numbers, limits and ch
   await expect(card.locator(".num-field-error")).toContainText("Max 20");
   await card.getByLabel("Off the route from").fill("3");
   await card.getByLabel("Ended far from the drop-off").fill("800");
-  await card.getByLabel("Possible crash on").uncheck();
+  await card.getByLabel("Unexpected long stop on").uncheck();
   const bar = page.getByRole("region", { name: "Publish" });
   await bar.getByRole("button", { name: "See changes" }).click();
   const changes = page.getByRole("list", { name: "Changes not live yet" });
   await expect(changes).toContainText("Off the route from (km): 2 → 3");
-  await expect(changes).toContainText("Ride check on a possible crash: on → off");
-  await expect(changes).toContainText("Ended far from the drop-off (m): 500 → 800");
+  await expect(changes).toContainText("Ride check on an unexpected long stop: on → off");
+  await expect(changes).toContainText("Ended far from the drop-off (m): 5000 → 800");
   await bar.getByRole("button", { name: "Publish now" }).click();
   await confirm(page);
   await expect(page.getByText("Live now: Norrmalm.")).toBeVisible();
@@ -59,7 +61,7 @@ test("Dispatch › Safety: Ride check triggers with their numbers, limits and ch
 
   await page.goto("/risk");
   await expect(page.getByRole("complementary", { name: "Zones" })).toContainText("Ride check (Dispatch)");
-  await expect(page.getByRole("complementary", { name: "Zones" })).toContainText("stop over 2 min");
+  await expect(page.getByRole("complementary", { name: "Zones" })).not.toContainText("stop over");
   await expect(page.getByRole("complementary", { name: "Zones" })).toContainText(/finished over \d+ m from drop-off/);
   await expect(page.getByRole("complementary", { name: "Zones" })).not.toContainText("km from drop-off");
   await expect(page.getByRole("complementary", { name: "Zones" })).not.toContainText("possible crash");
@@ -69,14 +71,14 @@ test("Ride check triggers: one shared setting edited in Dispatch Live only; Disp
   await session(page);
   // v0.18.9 (G7): Dispatch › Safety shows only this zone's ride check (per zone), not the shared triggers card.
   await page.goto("/dispatch?zone=Z001&tab=safety");
-  await expect(page.getByRole("region", { name: "Ride check", exact: true }).getByLabel("Long stop", { exact: true })).toHaveValue("2");
+  await expect(page.getByRole("region", { name: "Ride check", exact: true }).getByLabel("Long stop", { exact: true })).toHaveValue("15");
   await expect(page.getByRole("region", { name: "Ride check triggers" })).toHaveCount(0);
 
   await page.goto("/dispatch?view=live");
   const triggers = page.getByRole("region", { name: "Ride check triggers" });
   // The retired shared "Finished far from drop-off" (km) is gone; the zone's endFarMeters is the only one.
   await expect(triggers.getByLabel("Finished far from drop-off")).toHaveCount(0);
-  await expect(triggers.getByLabel("Unexpected long stop")).toHaveValue("2");
+  await expect(triggers.getByLabel("Unexpected long stop")).toHaveValue("15");
   await expect(triggers.getByRole("button", { name: "Save" })).toBeDisabled();
   await triggers.getByLabel("Unexpected long stop").fill("10");
   await triggers.getByRole("button", { name: "Save" }).click();

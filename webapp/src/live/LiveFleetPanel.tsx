@@ -15,8 +15,15 @@ const STALE: MessageKey = "Someone else changed this record. It was reloaded; ch
 
 type InvitationDecision = { action: "accept" | "cancel"; invitation: FleetInvitation };
 
+/** L-INVITE-GONE-HINT: closed because the driver joined another fleet (admins only; the live server does not send it yet). */
+const closedForDriver = (invitation: FleetInvitation) => invitation.cannotAccept === "joined_other_fleet_since";
+
 /** Who the invitation concerns: the driver (a link), or the invited number while nobody has signed up with it. */
 function InvitationWho({ invitation }: { invitation: FleetInvitation }) {
+  if (closedForDriver(invitation)) {
+    const who = invitation.driverId ? <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link> : invitation.phone ?? "—";
+    return <>{who} <span className="live-muted">{tr("Closed for this driver: the driver joined another fleet after this invitation. Send a new invitation.")}</span></>;
+  }
   if (invitation.driverId) return <Link to={`/drivers/${encodeURIComponent(invitation.driverId)}`}>{invitation.driverName || invitation.driverId}</Link>;
   return (
     <>
@@ -135,12 +142,12 @@ function Panel({ fleetId }: { fleetId: string }) {
                             type="button"
                             className="link-action"
                             disabled={!invitation.driverId}
-                            title={invitation.driverId ? undefined : tr("Accept is possible once that number has signed up.")}
+                            title={invitation.driverId || closedForDriver(invitation) ? undefined : tr("Accept is possible once that number has signed up.")}
                             onClick={() => setDeciding({ action: "accept", invitation })}
                           >
                             {tr("Accept")}
                           </button>
-                          {invitation.driverId ? null : <span className="live-muted">{tr("Accept is possible once that number has signed up.")}</span>}
+                          {invitation.driverId || closedForDriver(invitation) ? null : <span className="live-muted">{tr("Accept is possible once that number has signed up.")}</span>}
                           <button data-command="admin.server.invitationCancel" type="button" className="link-action live-danger-link" onClick={() => setDeciding({ action: "cancel", invitation })}>
                             {tr("Cancel invitation")}
                           </button>

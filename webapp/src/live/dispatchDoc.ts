@@ -1,7 +1,9 @@
+import { SEARCH_STOP, isSearchStop } from "../dispatch/rules/searchStop.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
 import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
 import { cardDebtRetryOf } from "../dispatch/cardDebtRetry.ts";
+import { longRideOf } from "../dispatch/longRide.ts";
 import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 /**
  * The Dispatch rules read back from the server's documents (split from configDocs.ts so the first load carries only
@@ -58,6 +60,9 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.limits = { maxPickupKm: typeof raw.limits?.maxPickupKm === "number" ? raw.limits.maxPickupKm : 0, maxPickupEtaMin: typeof raw.limits?.maxPickupEtaMin === "number" ? raw.limits.maxPickupEtaMin : 0, farReachKm: typeof far === "number" && far > 0 && far <= 50 ? far : zone.limits.farReachKm };
     const ask = (doc as { reaskLimit?: unknown }).reaskLimit;
     zone.reaskLimit = typeof ask === "number" && Number.isInteger(ask) && ask >= 1 && ask <= 5 ? ask : zone.reaskLimit;
+    // Search limit (owner 2026-12-22): missing or out of 5–120 = the default, as the server reads it.
+    const stop = (doc as { searchStopAfterMin?: unknown }).searchStopAfterMin;
+    zone.searchStopAfterMin = isSearchStop(stop) ? stop : SEARCH_STOP.default;
     // v0.18.163 (contract.json#liveTraffic.setting): set in the document, else not set (the country default).
     const traffic = liveTrafficFromDoc(doc);
     if (traffic) zone.liveTraffic = traffic;
@@ -182,19 +187,25 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.pickupPin = { required: pin.required === true, maxAttempts: whole(pin.maxAttempts, 1, 10, zone.pickupPin.maxAttempts), lockMinutes: whole(pin.lockMinutes, 1, 60, zone.pickupPin.lockMinutes) };
   }
   // v0.18.9 (G7): the server's ride check, the route change switches and the max stops as the zone's drivers get them.
+  // Job 21, v0.18.236 (contract.json#longRide): kept as not set when the document has none (= the defaults, off).
+  if (driver?.["longRide"] !== undefined) zone.longRide = longRideOf(driver["longRide"]);
   const check = driver?.["rideCheck"] as Record<string, unknown> | undefined;
   if (check && typeof check === "object") {
     const n = (key: string, limit: { min: number; max: number }, fallback: number) => (typeof check[key] === "number" && (check[key] as number) >= limit.min && (check[key] as number) <= limit.max ? (check[key] as number) : fallback);
     const b = (key: string, fallback: boolean) => (typeof check[key] === "boolean" ? (check[key] as boolean) : fallback);
     const rc = zone.rideCheck;
+    // v0.18.233 (job 32): a missing or broken switch, stop time or distance is the contract default, as the server reads
+    // it: never the value this browser had, and never the old switch names.
+    const d = rideCheckDefault();
     zone.rideCheck = {
       ...rc,
       on: b("on", rc.on), noAnswerAlarm: b("noAnswerAlarm", rc.noAnswerAlarm),
-      stopMinutes: n("stopMinutes", RIDE_CHECK_LIMITS.stopMinutes, rc.stopMinutes), routeKm: n("offRouteKm", RIDE_CHECK_LIMITS.routeKm, rc.routeKm),
-      endFarMeters: n("endFarMeters", RIDE_CHECK_LIMITS.endFarMeters, rc.endFarMeters), noAnswerSeconds: n("noAnswerSeconds", RIDE_CHECK_LIMITS.noAnswerSeconds, rc.noAnswerSeconds),
+      stopMinutes: n("stopMinutes", RIDE_CHECK_LIMITS.stopMinutes, d.stopMinutes), routeKm: n("offRouteKm", RIDE_CHECK_LIMITS.routeKm, rc.routeKm),
+      endFarMeters: n("endFarMeters", RIDE_CHECK_LIMITS.endFarMeters, d.endFarMeters), noAnswerSeconds: n("noAnswerSeconds", RIDE_CHECK_LIMITS.noAnswerSeconds, rc.noAnswerSeconds),
       repeatMinutes: n("repeatMinutes", RIDE_CHECK_LIMITS.repeatMinutes, rc.repeatMinutes),
+      farCheckOn: b("farCheckOn", d.farCheckOn), stopCheckOn: b("stopCheckOn", d.stopCheckOn), routeCheckOn: b("routeCheckOn", d.routeCheckOn), longerCheckOn: b("longerCheckOn", d.longerCheckOn),
       // v0.18.100 (BQ-V37): missing or outside 10-60 (owner 2026-11-15: at most 60 s) reads as the contract default 30, as the server reads it.
-      scanEverySeconds: n("scanEverySeconds", RIDE_CHECK_LIMITS.scanEverySeconds, rideCheckDefault().scanEverySeconds),
+      scanEverySeconds: n("scanEverySeconds", RIDE_CHECK_LIMITS.scanEverySeconds, d.scanEverySeconds),
     };
   }
   const change = driver?.["routeChange"] as Record<string, unknown> | undefined;
