@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "../styles/support.css";
 import { GUEST_RIDE } from "../dispatch/rules/guestBooking";
 import { Link } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";

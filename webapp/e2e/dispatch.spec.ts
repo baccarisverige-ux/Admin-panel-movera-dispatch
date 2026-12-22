@@ -40,6 +40,30 @@ test("dispatch has its own menu item, a back button, and every zone with its mod
   await expect(page).toHaveURL(/\/dispatch\/map$/);
 });
 
+test("Back pressed twice quickly goes back twice: the second press does not wait for the page to be drawn again", async ({ page }) => {
+  await session(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Dispatch" }).click();
+  await expect(page).toHaveURL(/\/dispatch\/map$/);
+  await page.getByTestId("dispatch-section-tabs").getByRole("link", { name: "Rules" }).click();
+  await expect(page.getByRole("heading", { name: "Dispatch rules in Sweden" })).toBeVisible();
+  const twice = () => page.getByRole("button", { name: "Go back" }).evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+
+  // A view and a zone are open: the first press closes the view, the second the zone.
+  await zone(page, "Norrmalm").click();
+  await expect(page).toHaveURL(/zone=/);
+  await page.getByRole("button", { name: "All features" }).click();
+  await expect(page).toHaveURL(/view=features/);
+  await twice();
+  await expect(page).toHaveURL(/\/dispatch\/rules$/);
+
+  // Only a zone is open: the first press closes it, the second goes to the page before, the Live map.
+  await zone(page, "Norrmalm").click();
+  await expect(page.getByRole("heading", { name: /Norrmalm/ })).toBeVisible();
+  await twice();
+  await expect(page).toHaveURL(/\/dispatch\/map$/);
+});
+
 test("change Radar, publish now, see it in history, then undo", async ({ page }) => {
   await session(page);
   await page.goto("/offers?zone=Z001");
