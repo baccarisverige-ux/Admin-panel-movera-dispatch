@@ -12,4 +12,10 @@ export const enC2RequestLimits = {
   "Enter a whole number.": "Enter a whole number.",
   "Between {0} and {1}.": "Between {0} and {1}.",
   "Save request limits": "Save request limits",
+  "Wrong sign-in codes per phone number per day": "Wrong sign-in codes per phone number per day",
+  "Sign-in codes per phone number per hour": "Sign-in codes per phone number per hour",
+  "Sign-in codes per internet address per hour": "Sign-in codes per internet address per hour",
+  "Document uploads per driver per hour": "Document uploads per driver per hour",
+  "Sign-in codes and uploads": "Sign-in codes and uploads",
+  "Stops someone who guesses codes, sends many text messages or fills the server with files. Above a limit the person waits.": "Stops someone who guesses codes, sends many text messages or fills the server with files. Above a limit the person waits.",
 } as const;

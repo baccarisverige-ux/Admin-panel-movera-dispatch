@@ -13,7 +13,7 @@ export function PromotionsListView({ promotions, role, onAction }: { promotions:
   const money = (minor: number, currency: string) => formatCurrencyMoney(minor, currency as Market["currency"]);
   return (
     <div className="pf-scroll">
-      <table className="pf-review pm-list" data-testid="promotions-list">
+      <table className="pf-review pm-table" data-testid="promotions-list">
         <thead><tr><th>{tr("Name")}</th><th>{tr("Status")}</th><th>{tr("Budget used")}</th><th>{tr("Starts")}</th><th>{tr("Ends")}</th><th>{tr("Actions")}</th></tr></thead>
         <tbody>
           {promotions.map((p) => {

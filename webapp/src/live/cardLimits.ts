@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { errorText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
 
 /**
@@ -105,5 +106,5 @@ export function cardLimitsErrorText(error: unknown): string {
   if (error instanceof ApiError && error.reason === "card_limits_invalid") return tr("Refused attempts per day must be at least the number per hour.");
   if (error instanceof ApiError && error.status === 400) return tr("Check the numbers: each must be a whole number inside its limits.");
   if (error instanceof ApiError && error.status === 403) return tr("Your role cannot do that.");
-  return error instanceof Error && error.message ? error.message : tr("Something failed.");
+  return errorText(error);
 }

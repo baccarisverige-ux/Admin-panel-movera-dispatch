@@ -24,7 +24,7 @@ for (const item of PAGES) {
     await expect(page.locator("button.dx-back")).toBeVisible();
     await page.goto(item.open);
     await expect(page.getByRole("heading", { name: item.opened, level: 2 })).toBeVisible();
-    await page.locator("button.dx-back").evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await page.locator("button.dx-back").evaluate((button: HTMLButtonElement) => { setTimeout(() => { button.click(); button.click(); }); });
     await expect(page).toHaveURL(/\/trips$/);
   });
 
