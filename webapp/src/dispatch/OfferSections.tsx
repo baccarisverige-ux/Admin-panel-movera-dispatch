@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Car, Layers, ListOrdered, Plus, Power, Radar, Route, Smartphone, Target, Trash2 } from "lucide-react";
+import { ComebackCard } from "./ComebackCard";
 import { Card, Choice, Num, Row, Switch } from "./fields";
 import { autoOfflineText } from "./offerRules";
 import { RADAR_LIST_MAX, radarListShown, type OfferMode, type StartMode, type ZoneDispatch } from "./rules";
@@ -175,6 +176,7 @@ export function ExclusiveRules({ zone, onChange, disabled, zoneId }: Props) {
         </Row>
         <p className="dx-note">{trn("{0} The best driver, drivers finishing a ride nearby and favourite drivers are in {1}. What the offer card shows is in {2}.", <Target size={13} aria-hidden="true" />, <Link to={`/dispatch?tab=best&zone=${zoneId}`}>{tr("Dispatch › Best driver")}</Link>, <Link to={`/dispatch?zone=${zoneId}&card=Offer+card`}>{tr("Dispatch › Modes")}</Link>)}</p>
       </Card>
+      <ComebackCard zone={zone} onChange={onChange} disabled={disabled} zoneId={zoneId} />
     </>
   );
 }

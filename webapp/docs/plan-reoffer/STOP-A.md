@@ -26,3 +26,8 @@ Dispatch > Radar · Exclusive > tab Exclusive, a card of its own under the card 
 - "Copy to other zones": goes with the part Exclusive. Go back to Standard: the whole dispatch document, as the search limit.
 - Three warnings: As Exclusive while Exclusive is off; As Radar while Radar is off; a wait as long as the whole search. In each the ride can never come back.
 - "Ask one driver at most" stays where it is (Best driver). The card only shows its number.
+
+## After the review
+
+Built with three changes: a fourth warning ("Ask one driver at most" is 1), the contract's own words ("As before", not "As today"), and a link to Best driver beside that number. The pictures in this folder are the old drawings; the real page is in `webapp/e2e/reoffer/screenshots/`.
+"Overview" and "What will happen" are a job of their own.

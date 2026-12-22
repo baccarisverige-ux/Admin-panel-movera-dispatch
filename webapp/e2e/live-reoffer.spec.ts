@@ -8,6 +8,8 @@ import { ADMIN, API, fakeSettings, fakeTripServer, signIn } from "./live-fake";
  */
 const RIGHTS = { permissions: [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit"] };
 const SHOTS = process.env["REOFFER_SHOTS"] === "1";
+// Pictures a person looks at: twice as sharp.
+if (SHOTS) test.use({ deviceScaleFactor: 2 });
 const shot = (name: string) => `e2e/reoffer/screenshots/${name}.png`;
 
 async function open(page: Page, contract: string, { reoffer = null as Record<string, unknown> | null, zone = "Z002", language = null as { button: RegExp; code: string } | null, patch = {} as Record<string, unknown> } = {}) {
@@ -131,6 +133,11 @@ for (const [code, button, title] of [["sv", /Svenska/, "Tillbaka till en förare
     const card = page.getByRole("region", { name: title, exact: true });
     await expect(card).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    if (SHOTS) await card.screenshot({ path: shot(`phone-${code}`) });
+    if (SHOTS) {
+      await page.setViewportSize({ width: 390, height: 1300 });
+      await card.scrollIntoViewIfNeeded();
+      await card.evaluate((node) => node.scrollIntoView({ block: "end" }));
+      await card.screenshot({ path: shot(`phone-${code}`) });
+    }
   });
 }

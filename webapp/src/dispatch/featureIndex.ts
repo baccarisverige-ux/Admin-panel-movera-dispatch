@@ -34,6 +34,7 @@ export const FEATURE_INDEX: readonly FeatureEntry[] = [
   { id: "driver-groups", phrase: "Driver groups for sending a ride", section: "Radar · Exclusive · Reservations › Radar", keywords: "group hand-picked drivers radar send", ...offers("radar", "Driver groups") },
   // Radar · Exclusive · Reservations › Exclusive
   { id: "exclusive", phrase: "Exclusive: one driver at a time", section: "Radar · Exclusive · Reservations › Exclusive", keywords: "offer seconds while driving", ...offers("exclusive", "Exclusive") },
+  { id: "coming-back", phrase: "Coming back to a driver", section: "Radar · Exclusive · Reservations › Exclusive", keywords: "same ride again declined ignored other drivers first wait re-offer", ...offers("exclusive", "Coming back to a driver") },
   // Dispatch › Rules › Modes
   { id: "mode-runs", phrase: "Which mode runs, by time or how busy", section: "Dispatch › Modes", ...rules("modes", "Which mode runs") },
   { id: "offer-card", phrase: "What the driver's offer card shows", section: "Dispatch › Modes", ...rules("modes", "Offer card") },

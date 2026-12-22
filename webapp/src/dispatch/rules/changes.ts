@@ -1,3 +1,4 @@
+import { REOFFER_LABELS, reofferWords } from "../reoffer.ts";
 import { market, zoneById, type MarketId } from "../../markets/markets.ts";
 import { rulesOfDispatch } from "../../live/dispatchDoc.ts";
 import { DEFAULT_FEE_CATEGORIES, cancelFeeDefaults, feeRow, type CancelFeeTable } from "../cancelFees.ts";
@@ -83,6 +84,8 @@ Object.assign(LABELS, TRIP_RULE_LABELS);
 Object.assign(LABELS, CARD_DEBT_RETRY_LABELS);
 // Job 21 (contract.json#longRide): Long ride.
 Object.assign(LABELS, LONG_RIDE_LABELS);
+// Job 34 (contract.json#dispatchReoffer): Coming back to a driver.
+Object.assign(LABELS, REOFFER_LABELS);
 
 /** Labels for the reservation settings in Dispatch › Reservations. */
 Object.assign(LABELS, {
@@ -150,6 +153,8 @@ function showWords(raw: string | undefined, path = ""): string {
   if (/^limits\./.test(path) && raw === "0") return "no limit";
   if (path === "neighbours.afterStep" && raw === "0") return "the last step";
   const value = JSON.parse(raw) as unknown;
+  const reoffer = reofferWords(path, value);
+  if (reoffer !== null) return reoffer;
   if (path === "longRide.mode") return LONG_RIDE_MODE_WORDS[value as LongRideMode];
   if (value === null && path.startsWith("longRide.")) return "off";
   if (value === null) return /\.riderFees\.|\.fees\./.test(path) ? "none" : "same as the zone";
@@ -332,7 +337,7 @@ export type CopyPart = TabId;
 const PART_KEYS: Record<TabId, (keyof ZoneDispatch)[]> = {
   modes: ["choose", "rulesFrom", "offerCard", "raisePrice"],
   radar: ["radar", "radarApp", "hiddenComesBackMin", "autoOffline"],
-  exclusive: ["exclusive", "exclusiveWhileDriving", "bookedNext"],
+  exclusive: ["exclusive", "exclusiveWhileDriving", "bookedNext", "reoffer"],
   reservations: ["reservation"],
   best: ["factors", "radius", "searchStopAfterMin", "batching", "finishing", "favourite"],
   waiting: ["waiting", "noDriverNearby", "reaskLimit"],
@@ -358,7 +363,8 @@ export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly 
 
 export function applyPreset(zone: ZoneDispatch, preset: Preset, country: MarketId): ZoneDispatch {
   // G4-F2: a preset saved on the server holds a dispatch document's parts; only those parts of the zone change.
-  if (preset.doc) return rulesOfDispatch(preset.doc, null, zone);
+  // Job 34: a preset without "Coming back to a driver" leaves the zone's own.
+  if (preset.doc) return { ...rulesOfDispatch(preset.doc, null, zone), ...("reoffer" in preset.doc ? {} : { reoffer: clone(zone.reoffer) }) };
   const money = feeDefaults(country);
   // Presets saved before newer settings existed get those settings from the defaults.
   const values = complete(zone.zoneId, clone(preset.values) as Partial<ZoneDispatch>);

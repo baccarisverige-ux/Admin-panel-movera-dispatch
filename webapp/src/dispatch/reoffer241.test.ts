@@ -162,7 +162,7 @@ test("a saved preset with it is not sent to an older server; one without it is",
   for (const [version, zone, refused] of [["0.18.240", zoneWith({ as: "radar" }), true], ["0.18.240", zoneDefault("Z002"), false], ["0.18.241", zoneWith({ as: "radar" }), false]] as const) {
     const server = keepingServer(version);
     const { settings, book } = await open(server);
-    const run = settings.command("admin.dispatch.preset", { targetId: "Night", value: withPreset(book, zone) });
+    const run = settings.command("admin.dispatch.preset", { targetId: "Night", value: withPreset(book, zone) })!;
     if (refused) await assert.rejects(run, (error: Error) => error.message === REOFFER_SERVER_OLD);
     else await run.catch((error: Error) => assert.notEqual(error.message, REOFFER_SERVER_OLD));
     assert.equal(server.writes.some((call) => call.path.endsWith("/presets")), !refused, `${version}`);
