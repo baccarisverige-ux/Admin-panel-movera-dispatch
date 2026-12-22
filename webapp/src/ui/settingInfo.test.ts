@@ -47,6 +47,7 @@ export const SETTING_FILES: Readonly<Record<string, readonly string[]>> = {
   "Settings › Promotions in this country": ["riders/promotionForm/PromotionsEnabledSetting.tsx", "config/PromotionsCountryPanel.tsx"],
   // v0.18.226 P1b: Settings › Invoices.
   "Settings › Invoices": ["config/InvoiceSettingsPanel.tsx"],
+  "Settings › Virtual session (identity check)": ["config/IdentityCheckPanel.tsx"],
 };
 
 /** Areas whose "i" is not attached yet (the record lists them). The inventory test prints them; it does not fail on them. */

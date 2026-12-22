@@ -8,6 +8,8 @@ import { ADMIN, API, DRIVER, fakeSettings, fakeTripServer, signIn } from "./live
  * IDENTITY_SHOTS=<dir> saves the two pictures (made-up data).
  */
 const SHOTS = process.env.IDENTITY_SHOTS;
+/** A picture for a person: twice the pixels. */
+if (SHOTS) test.use({ deviceScaleFactor: 2 });
 const PERMS = [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "documents.approve", "drivers.activate"];
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,OPTIONS", "access-control-expose-headers": "*" };
 const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -57,7 +59,7 @@ async function identityServer(page: Page, init: { provider?: boolean; enabled?: 
   });
   return state;
 }
-const people = (page: Page, permissions = PERMS) => fakeTripServer(page, { admin: { permissions }, drivers: [withSession(DRIVER), withSession(CARLA), withSession(DAN)] } as never);
+const people = (page: Page, permissions = PERMS, role = ADMIN.role) => fakeTripServer(page, { admin: { permissions, role }, drivers: [withSession(DRIVER), withSession(CARLA), withSession(DAN)] } as never);
 
 test("the switch is OFF; without a provider it cannot be turned on and says why", async ({ page }) => {
   await people(page);
@@ -116,7 +118,7 @@ test("the provider went away while the page was open: the server's no is said in
 });
 
 test("an admin who may only read settings sees the switch and cannot use it", async ({ page }) => {
-  await people(page, [...ADMIN.permissions, "settings.read"]);
+  await people(page, ["overview.read", "settings.read", "settings.edit"], "content");
   await fakeSettings(page);
   await identityServer(page);
   await signIn(page);
@@ -155,6 +157,7 @@ test("the list: driver, country, reason and time; a click opens the driver's doc
   await expect(rows.nth(0)).toContainText("Anna Berg");
   await expect(rows.nth(0)).toContainText("Sweden");
   await expect(rows.nth(0)).toContainText("Scan ready");
+  await expect(rows.nth(0).locator("time")).toHaveText(/20 Dec 2026.*\d{2}:\d{2}/);
   await expect(rows.nth(1)).toContainText("Three failed tries");
   await expect(rows.nth(2)).toContainText("The phone could not prove the app is real");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-list.png` });
@@ -229,8 +232,8 @@ test("Swedish and French: the setting and the list have their own words", async 
     [/Svenska/, "Virtuellt möte (identitetskontroll) · Sverige", "Identitetskontroller att titta på", "Skanningen är klar"],
     [/Français/, "Session virtuelle (contrôle d’identité) · Suède", "Contrôles d’identité à examiner", "Scan prêt"],
   ] as const) {
-    await page.getByTestId("language-quick-switch").getByRole("button", { name: button }).click();
     await page.goto("/settings");
+    await page.getByTestId("language-quick-switch").getByRole("button", { name: button }).click();
     await expect(page.getByTestId("identity-check").getByRole("heading")).toHaveText(setting);
     await page.goto("/identity-checks");
     await expect(page.getByRole("heading", { level: 2, name: list })).toBeVisible();
