@@ -62,7 +62,7 @@ export const frC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "The server refused a value. Check what you typed and try again.": "Le serveur a refusé une valeur. Vérifiez votre saisie et réessayez.",
   "This was not found. Reload the page and try again.": "Élément introuvable. Rechargez la page et réessayez.",
   "This link or code has expired. Ask for a new one.": "Ce lien ou ce code a expiré. Demandez-en un nouveau.",
-  "This is not possible right now. Reload the page and try again.": "Ce n'est pas possible pour le moment. Rechargez la page et réessayez.",
+  "This is not possible right now. Reload the page to see what is true now.": "Ce n'est pas possible pour le moment. Rechargez la page pour voir la situation actuelle.",
   "The server could not do this right now. Try again in a moment.": "Le serveur n'a pas pu le faire pour le moment. Réessayez dans un instant.",
   "This page is too old. Reload it.": "Cette page est trop ancienne. Rechargez-la.",
   "The settings changed since you opened them. Reload the page and make your change again.": "Les réglages ont changé depuis leur ouverture. Rechargez la page et refaites votre modification.",

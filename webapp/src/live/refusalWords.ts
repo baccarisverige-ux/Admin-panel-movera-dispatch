@@ -73,10 +73,10 @@ export const CODE_WORDS: Partial<Record<ErrorCode, MessageKey>> = {
   invalid_request: "The server refused a value. Check what you typed and try again.",
   not_found: "This was not found. Reload the page and try again.",
   otp_expired: "This link or code has expired. Ask for a new one.",
-  conflict: "This is not possible right now. Reload the page and try again.",
+  conflict: "This is not possible right now. Reload the page to see what is true now.",
   unavailable: "The server could not do this right now. Try again in a moment.",
   upgrade_required: "This page is too old. Reload it.",
-  invalid_transition: "This is not possible right now. Reload the page and try again.",
-  documents_not_approved: "This is not possible right now. Reload the page and try again.",
+  invalid_transition: "This is not possible right now. Reload the page to see what is true now.",
+  documents_not_approved: "This is not possible right now. Reload the page to see what is true now.",
   internal: "The server could not do this right now. Try again in a moment.",
 };

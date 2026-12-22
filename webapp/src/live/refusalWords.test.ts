@@ -34,7 +34,7 @@ test("a closed chat and a closed safety case say so", async () => {
   assert.match(errorText(await refusal(409, "invalid_transition", "incident_closed")), /^Säkerhetsärendet är stängt\./);
 });
 
-test("a refusal nobody has words for: a sentence in the panel's language with the request id; English keeps the server's", async () => {
+test("a refusal nobody has words for: a sentence in the panel's language, then the server's own, with the request id; English keeps the server's", async () => {
   for (const [status, code] of [[400, "invalid_request"], [404, "not_found"], [409, "conflict"], [409, "invalid_transition"], [500, "internal"], [503, "unavailable"], [426, "upgrade_required"]] as const) {
     const error = await refusal(status, code, "brand_new_reason");
     const seen: string[] = [];
@@ -42,7 +42,8 @@ test("a refusal nobody has words for: a sentence in the panel's language with th
       setLanguage(language);
       const text = errorText(error);
       seen.push(text);
-      assert.ok(!text.includes(ENGLISH), `${language} ${code}: ${text}`);
+      assert.ok(!text.startsWith(ENGLISH), `${language} ${code}: the panel's own sentence first: ${text}`);
+      assert.ok(text.includes(`"${ENGLISH}"`), `${language} ${code}: the server's fact stays readable: ${text}`);
       assert.ok(!text.includes("brand_new_reason"), "a code is never shown");
       assert.match(text, /req_7/);
     }

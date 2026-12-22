@@ -60,7 +60,7 @@ export const enC106Refusals = {
   "The server refused a value. Check what you typed and try again.": "The server refused a value. Check what you typed and try again.",
   "This was not found. Reload the page and try again.": "This was not found. Reload the page and try again.",
   "This link or code has expired. Ask for a new one.": "This link or code has expired. Ask for a new one.",
-  "This is not possible right now. Reload the page and try again.": "This is not possible right now. Reload the page and try again.",
+  "This is not possible right now. Reload the page to see what is true now.": "This is not possible right now. Reload the page to see what is true now.",
   "The server could not do this right now. Try again in a moment.": "The server could not do this right now. Try again in a moment.",
   "This page is too old. Reload it.": "This page is too old. Reload it.",
   "The settings changed since you opened them. Reload the page and make your change again.": "The settings changed since you opened them. Reload the page and make your change again.",

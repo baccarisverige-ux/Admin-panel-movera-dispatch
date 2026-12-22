@@ -10884,7 +10884,7 @@
 ["The server refused a value. Check what you typed and try again.","Servern godtog inte ett värde. Kontrollera det du skrev och försök igen."],
 ["This was not found. Reload the page and try again.","Det här hittades inte. Ladda om sidan och försök igen."],
 ["This link or code has expired. Ask for a new one.","Länken eller koden har gått ut. Be om en ny."],
-["This is not possible right now. Reload the page and try again.","Det går inte just nu. Ladda om sidan och försök igen."],
+["This is not possible right now. Reload the page to see what is true now.","Det går inte just nu. Ladda om sidan för att se vad som gäller nu."],
 ["The server could not do this right now. Try again in a moment.","Servern kunde inte göra det här just nu. Försök igen om en stund."],
 ["This page is too old. Reload it.","Sidan är för gammal. Ladda om den."],
 ["The settings changed since you opened them. Reload the page and make your change again.","Inställningarna har ändrats sedan du öppnade dem. Ladda om sidan och gör din ändring igen."],

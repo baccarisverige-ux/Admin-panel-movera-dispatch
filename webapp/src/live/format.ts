@@ -298,10 +298,12 @@ export function errorText(error: unknown): string {
   if (error.status === 404 && error.reason === "invitation_not_found") return tr("This invitation is no longer on the fleet.");
   if (error.status === 429) return error.retryAfterSeconds ? tr("Too many attempts. Wait {0} s.", [error.retryAfterSeconds]) : tr("Too many attempts. Wait.");
   if (error.status === 0) return trx(error.message);
-  // A refusal nobody wrote words for: never the server's English in a Swedish or French panel; the request id finds it.
+  // A refusal nobody wrote words for, in a Swedish or French panel: one sentence of the panel first, then the server's own
+  // English one, as sent: it often holds the amount or the rule (Fable 1, Fable 3 and the auditor, 2026-12-22).
   if (error.serverMessage && currentLanguage() !== "en") {
     const sentence = tr(CODE_WORDS[error.code] ?? "Something failed.");
-    return error.requestId ? `${sentence} (${tr("request {0}", [error.requestId])})` : sentence;
+    const said = error.message.trim() ? `${sentence} "${error.message.trim()}"` : sentence;
+    return error.requestId ? `${said} (${tr("request {0}", [error.requestId])})` : said;
   }
   const unexpected = error.status >= 500 || error.code === "internal" || error.code === "unavailable";
   if (unexpected && error.requestId) return `${trx(error.message)} (${tr("request {0}", [error.requestId])})`;

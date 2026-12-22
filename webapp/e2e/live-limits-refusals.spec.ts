@@ -38,7 +38,7 @@ for (const [language, width] of [["en", 1280], ["sv", 390], ["fr", 1280]] as con
     await field.fill("30");
     await save.click();
     const status = panel.locator("p[role=status]");
-    await expect(status).toContainText({ en: "Some new English sentence.", sv: "Servern godtog inte ett värde. Kontrollera det du skrev och försök igen. (begäran req_42)", fr: "Le serveur a refusé une valeur. Vérifiez votre saisie et réessayez. (requête req_42)" }[language]);
+    await expect(status).toContainText({ en: "Some new English sentence.", sv: "Servern godtog inte ett värde. Kontrollera det du skrev och försök igen. \"Some new English sentence.\" (begäran req_42)", fr: "Le serveur a refusé une valeur. Vérifiez votre saisie et réessayez. \"Some new English sentence.\" (requête req_42)" }[language]);
     if (process.env["LIMITS_SHOTS"] === "1") await panel.screenshot({ path: `e2e/limits-refusals/screenshots/refusal-${language}.png` });
     // Someone else saved in between: the panel's own sentence, also translated.
     refuse = 409;
