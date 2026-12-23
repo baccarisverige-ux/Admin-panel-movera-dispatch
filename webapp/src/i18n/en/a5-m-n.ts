@@ -428,4 +428,5 @@ export const enA5MN = {
   "Number of riders": "Number of riders",
   "Numbers": "Numbers",
   "More alerts than shown. The oldest are left out; every safety alert is shown.": "More alerts than shown. The oldest are left out; every safety alert is shown.",
+  "Rider blocked": "Rider blocked",
 } as const;

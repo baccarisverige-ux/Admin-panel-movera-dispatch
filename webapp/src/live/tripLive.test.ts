@@ -294,3 +294,16 @@ test("e2e trip scenario (dashboard card): the server number aged after every ETA
     assert.equal(agedEtaSeconds(eta, Date.parse(eta.at) + 600_000), eta.etaSeconds - 120, "no jump back");
   }
 });
+
+// ANSWERS.md 2026-12-23 01:14 (server #475 a7569264): a booked ride of a blocked rider is cancelled by the system with
+// the reason system_rider_blocked. The admin reads it in its own language, never the raw code; the book (Dispatch ›
+// Cancel reasons) does not list it until the contract copy has it, so with and without the book.
+test("system_rider_blocked: the trip page reason reads in en / sv / fr, without the code", () => {
+  registerDictionary("fr", fr);
+  registerDictionary("sv", sv);
+  for (const book of [null, cancelReasonsDefault()]) {
+    assert.equal(reasonLine("system_rider_blocked", book, "en"), "Rider blocked");
+    assert.equal(reasonLine("system_rider_blocked", book, "sv"), "Resenären är spärrad");
+    assert.equal(reasonLine("system_rider_blocked", book, "fr"), "Passager bloqué");
+  }
+});
