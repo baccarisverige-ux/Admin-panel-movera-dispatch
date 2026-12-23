@@ -17,4 +17,5 @@ export const frC103SmallRows = {
   "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Course longue : une des catégories jamais interrogées n'existe pas. Rien n'a été enregistré.",
   "Publish or discard the driver settings draft of {0} first.": "Publiez ou supprimez d'abord le brouillon des réglages chauffeurs de {0}.",
   "The drivers' settings of every zone become the zone's own": "Les réglages chauffeurs de chaque zone deviennent ceux de la zone",
+  "Only the first {0} drivers are listed.": "Seuls les {0} premiers chauffeurs sont affichés.",
 } as const;

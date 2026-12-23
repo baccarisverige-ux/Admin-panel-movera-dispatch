@@ -17,4 +17,5 @@ export const svC103SmallRows = {
   "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Lång resa: en av kategorierna som aldrig får frågan finns inte. Inget sparades.",
   "Publish or discard the driver settings draft of {0} first.": "Publicera eller ta bort utkastet till förarinställningarna för {0} först.",
   "The drivers' settings of every zone become the zone's own": "Förarinställningarna i varje zon blir zonens egna",
+  "Only the first {0} drivers are listed.": "Bara de första {0} förarna visas.",
 } as const;
