@@ -114,7 +114,7 @@ test("Payments: Card refunds that failed, Let the rider choose sends the reason;
   await signIn(page, "Dashboard");
   await page.goto("/payments");
   await page.getByRole("tab", { name: "Failed and retries" }).click();
-  await expect(page.getByTestId("card-alert")).toContainText("A refund was paid twice: the card got it after all");
+  await expect(page.getByTestId("card-alert")).toContainText("A refund was paid twice: the card took it after all");
   const rows = page.getByTestId("card-refund-failed");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("T2008");
@@ -152,7 +152,7 @@ test.describe("sv", () => {
     await page.goto("/payments");
     await page.getByRole("tab", { name: "Misslyckade och nya försök" }).click();
     await expect(page.getByTestId("card-refund-failed")).toHaveCount(2);
-    await expect(page.getByTestId("card-alert")).toContainText("En återbetalning betalades två gånger");
+    await expect(page.getByTestId("card-alert")).toContainText("En återbetalning gjordes två gånger");
     await page.locator("main").screenshot({ path: `${SHOTS}/sv-failed-card-refunds.png` });
   });
 });
