@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertOctagon, AlertTriangle, BellOff, Clock, Hand, Info, MapPin, UserRound, X } from "lucide-react";
+import { can } from "../auth/permissions";
 import { useSession } from "../auth/SessionContext";
 import { CommandButton } from "../ui/CommandButton";
 import { useAlertsData } from "./AlertsContext";
@@ -24,6 +25,8 @@ type Quick = "all" | Level | "mine" | "new";
 export function OpenView({ old = false }: { old?: boolean } = {}) {
   const data = useAlertsData();
   const { agent } = useSession();
+  // Row L-MUTE-BUTTON-REFUSED: the server unmutes only for alerts.manage (contract.json#alertDesk.commands.mute).
+  const canMute = Boolean(agent?.role && can(agent.role, "alerts.manage"));
   const [quick, setQuick] = useState<Quick>("all");
   const [group, setGroup] = useState<GroupId | "all">("all");
   const [zone, setZone] = useState("all");
@@ -75,7 +78,7 @@ export function OpenView({ old = false }: { old?: boolean } = {}) {
 
       {mutedKinds.length ? (
         <p className="al-muted-line">{trn("{0} Muted: {1}", <BellOff size={13} aria-hidden="true" />, mutedKinds.map(([kind, mute]) => (
-          <span key={kind}>{trn("{0} until {1} by {2}{3}", trx(kindDef(kind as OpenAlert["kind"])?.label) ?? tr("Your rule"), new Date(mute.until).toTimeString().slice(0, 5), agentName(mute.by), <CommandButton command="admin.alerts.mute" className="link-action" targetId={kind} confirmTarget={false} scope="all" before="muted" after="on" expectedSliceRev={data.book.draftRev} sliceKey={ALERTS_KEY} value={unmuteKind(data.book, kind as OpenAlert["kind"])} onDone={() => setNotice(tr("Alerts of that kind show again."))}>{tr("Unmute")}</CommandButton>)}</span>
+          <span key={kind}>{trn("{0} until {1} by {2}{3}", trx(kindDef(kind as OpenAlert["kind"])?.label) ?? tr("Your rule"), new Date(mute.until).toTimeString().slice(0, 5), agentName(mute.by), canMute ? <CommandButton command="admin.alerts.mute" className="link-action" targetId={kind} confirmTarget={false} scope="all" before="muted" after="on" expectedSliceRev={data.book.draftRev} sliceKey={ALERTS_KEY} value={unmuteKind(data.book, kind as OpenAlert["kind"])} onDone={() => setNotice(tr("Alerts of that kind show again."))}>{tr("Unmute")}</CommandButton> : "")}</span>
         )))}</p>
       ) : null}
       {notice ? <p className="pricing-notice" role="status">{trSentences(notice)}</p> : null}

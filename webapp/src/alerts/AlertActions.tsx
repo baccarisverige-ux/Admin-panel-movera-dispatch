@@ -46,6 +46,8 @@ export function AlertActions({ alert, compact = false, onDone }: { alert: OpenAl
   const me = agent?.id ?? "";
   const at = new Date().toISOString();
   const extras = book.settings.extras;
+  // Row L-MUTE-BUTTON-REFUSED: the server mutes only for alerts.manage (contract.json#alertDesk.commands.mute).
+  const canMute = Boolean(agent?.role && can(agent.role, "alerts.manage"));
   const say = (text: string) => onDone?.(text);
   // Q132: the case behind an SOS / ride-check alert is read here, on demand, not by the alert bar on every page.
   // SF-B: only for a role that may read cases (incidents.read); a dispatcher's ride-check row sends no refused read.
@@ -118,7 +120,7 @@ export function AlertActions({ alert, compact = false, onDone }: { alert: OpenAl
           <CommandButton command="admin.alerts.pass" className="dash-btn small ghost" targetId={alert.id} before={alert.owner ?? "new"} after={`passed to ${passTo}`} value={passed.book} disabled={!passTo || Boolean(passed.error)} title={passed.error} {...common} onDone={() => { say(tr("Passed to {0}.", [agentName(passTo)])); setPassTo(""); }}>{trn("{0} Pass", <Send size={13} aria-hidden="true" />)}</CommandButton>
         </span>
       ) : null}
-      {!compact && extras.mute ? (
+      {!compact && extras.mute && canMute ? (
         <CommandButton command="admin.alerts.mute" className="dash-btn small ghost" targetId={alert.kind} confirmTarget={false} scope="all" before="on" after="muted 60 min" expectedSliceRev={book.draftRev} sliceKey={ALERTS_KEY} value={muteKind(book, alert.kind, me, 60, at)} onDone={() => say(tr("This kind of alert is muted for 60 min."))}>{trn("{0} Mute 1 h", <BellOff size={13} aria-hidden="true" />)}</CommandButton>
       ) : null}
       {extras.fixLink ? <Link className="dash-btn small ghost" to={alert.path}>{trn("{0} Open", <ExternalLink size={13} aria-hidden="true" />)}</Link> : null}
