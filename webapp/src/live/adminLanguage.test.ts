@@ -115,3 +115,24 @@ test("with x, only the marked place is a missing name; a saved name \"Rider\" st
     assert.equal(doc([0, 1]).startsWith(language === "sv" ? "Föraren" : language === "fr" ? "Le chauffeur" : "Driver"), true, `marked (${language})`);
   });
 });
+
+/**
+ * L-ADMIN-LANGUAGE refusals (open list in Rules REPORT-H2, leading 05:43): an admin set-up link that is used or expired
+ * (server src/admin/auth.ts:197-198) and a busy server (src/http/shed.ts:122) read in the panel's own existing words,
+ * never the server's English.
+ */
+test("a used or expired set-up link and a busy server read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const LINK = "This link is not valid any more. Ask for a new one.";
+  const BUSY = "The server could not do this right now. Try again in a moment.";
+  const refusals = [
+    [new ApiError(410, "This link was already used. Ask for a new one.", { code: "otp_expired", reason: "setup_link_used", requestId: "r1", serverMessage: true }), LINK],
+    [new ApiError(410, "This link expired. Ask for a new one.", { code: "otp_expired", reason: "setup_link_expired", requestId: "r2", serverMessage: true }), LINK],
+    [new ApiError(503, "The server is busy. Try again in a moment.", { code: "unavailable", reason: "server_busy", requestId: "r3", serverMessage: true, retryable: true }), BUSY],
+  ] as const;
+  const words = { en: (key: string) => key, sv: (key: string) => (sv as Record<string, string>)[key], fr: (key: string) => (fr as Record<string, string>)[key] };
+  await inEach((language) => {
+    for (const [error, key] of refusals) assert.equal(errorText(error), words[language](key), `${error.reason} (${language})`);
+  });
+});
