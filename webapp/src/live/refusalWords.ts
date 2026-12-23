@@ -68,6 +68,8 @@ export const REFUSAL_WORDS = {
   refund_not_found: "This refund was not found.",
   rider_not_found: "This rider was not found.",
   run_not_approved: "The run of this payout is not approved yet.",
+  // Session A yes (06:14): the Taximeter line card's own words (server src/finance/taximeterSetting.ts:14; LiveTaximeterLine.tsx).
+  taximeter_needs_credit: "Turn the Movera discount credit on first.",
   // Question 45 (yes, 2026-12-23): the support desk (server src/support/desk.ts:352-419, src/support/tickets.ts).
   ticket_claimed: "Another admin works on this ticket.",
   ticket_closed: "This ticket is closed.",
