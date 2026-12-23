@@ -117,4 +117,5 @@ export const svC103ServerWords = {
   "Cleaning fee: refuse": "Städavgift: avslå",
   "Cleaning claim {0}": "Städärende {0}",
   "Locked off: paying in the app comes when the server's payout for it is ready.": "Låst av: betalning i appen kommer när serverns utbetalning för den är klar.",
+  "Cleaning fee": "Städavgift",
 };

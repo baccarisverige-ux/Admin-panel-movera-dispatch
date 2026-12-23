@@ -117,4 +117,5 @@ export const frC103ServerWords = {
   "Cleaning fee: refuse": "Frais de nettoyage : refuser",
   "Cleaning claim {0}": "Demande de nettoyage {0}",
   "Locked off: paying in the app comes when the server's payout for it is ready.": "Verrouillé désactivé : le paiement dans l’app arrivera quand le versement du serveur sera prêt.",
+  "Cleaning fee": "Frais de nettoyage",
 };

@@ -117,4 +117,5 @@ export const enC103ServerWords = {
   "Cleaning fee: refuse": "Cleaning fee: refuse",
   "Cleaning claim {0}": "Cleaning claim {0}",
   "Locked off: paying in the app comes when the server's payout for it is ready.": "Locked off: paying in the app comes when the server's payout for it is ready.",
+  "Cleaning fee": "Cleaning fee",
 };
