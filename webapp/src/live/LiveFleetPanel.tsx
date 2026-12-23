@@ -153,15 +153,16 @@ function Panel({ fleetId }: { fleetId: string }) {
                             type="button"
                             className="link-action"
                             disabled={!invitation.driverId || Boolean(invitation.cannotAccept)}
-                            title={cannotAcceptText(invitation.cannotAccept) ?? (invitation.driverId || invitation.cannotAccept ? undefined : tr("Accept is possible once that number has signed up."))}
+                            title={invitation.driverId || closedForDriver(invitation) ? undefined : tr("Accept is possible once that number has signed up.")}
                             onClick={() => setDeciding({ action: "accept", invitation })}
                           >
                             {tr("Accept")}
                           </button>
-                          {invitation.driverId || invitation.cannotAccept ? null : <span className="live-muted">{tr("Accept is possible once that number has signed up.")}</span>}
                           <button data-command="admin.server.invitationCancel" type="button" className="link-action live-danger-link" onClick={() => setDeciding({ action: "cancel", invitation })}>
                             {tr("Cancel invitation")}
                           </button>
+                          {/* Question 20 (b): the hint keeps main's rule and breaks to its own line under the buttons. */}
+                          <div className="live-hint-line">{invitation.driverId || closedForDriver(invitation) ? null : <span className="live-muted">{tr("Accept is possible once that number has signed up.")}</span>}</div>
                         </>
                       ) : null}
                     </td>

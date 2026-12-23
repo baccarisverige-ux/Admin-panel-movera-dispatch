@@ -302,6 +302,7 @@ for (const [language, owner, fleet, country] of [
     const box = await section.boundingBox();
     expect(cancel!.x + cancel!.width).toBeLessThanOrEqual(box!.x + box!.width);
     if (language === "en") await expect(section.locator('tr[data-invitation-id="W4"]')).toContainText("not signed up yet");
+    if (process.env.INVITE_SHOTS) await section.screenshot({ path: `${process.env.INVITE_SHOTS}/${language}-invitation-hint-line.png` });
   });
 }
 
