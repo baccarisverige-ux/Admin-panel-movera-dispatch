@@ -119,4 +119,5 @@ export const svC103ServerWords = {
   "Locked off: paying in the app comes when the server's payout for it is ready.": "Låst av: betalning i appen kommer när serverns utbetalning för den är klar.",
   "Cleaning fee": "Städavgift",
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Godkända städavgifter som betalats till mottagaren (till företaget för en företagsmedlem). Det ingår redan i Intäkter: räknas en gång, visas här så att det syns.",
+  "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Betala inte en städavgift för hand till en företagsmedlem: steget för det finns inte än.",
 };

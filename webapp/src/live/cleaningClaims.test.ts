@@ -113,3 +113,10 @@ test("decision 312: no cleaning fee text says the driver gets the money; it says
   assert.match(texts[0]!, /or to the company for a company member/);
   assert.match(texts[1]!, /or to the company for a company member/);
 });
+
+// ---- Q94 (Rules ANSWERS:578): until the cleaning_fee step is there, support does not pay a cleaning fee by hand to a company member.
+test("Q94: the cleaning fee page's help says not to pay a company member's cleaning fee by hand yet", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/CleaningClaimsPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /tr\("Do not pay a cleaning fee by hand to a company member: the step for it is not there yet\."\)/);
+});

@@ -119,4 +119,5 @@ export const enC103ServerWords = {
   "Locked off: paying in the app comes when the server's payout for it is ready.": "Locked off: paying in the app comes when the server's payout for it is ready.",
   "Cleaning fee": "Cleaning fee",
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.",
+  "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.",
 };
