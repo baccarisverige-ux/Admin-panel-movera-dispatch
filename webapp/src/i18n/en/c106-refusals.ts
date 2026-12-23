@@ -102,4 +102,6 @@ export const enC106Refusals = {
   "There are no invoices in this country.": "There are no invoices in this country.",
   "There is no card refund of this amount left to change.": "There is no card refund of this amount left to change.",
   "This fee was not paid by card, so there is no card payment to refund.": "This fee was not paid by card, so there is no card payment to refund.",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "This refund is already settled.": "This refund is already settled.",
 } as const;

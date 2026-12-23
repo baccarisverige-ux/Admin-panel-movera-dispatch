@@ -50,4 +50,8 @@ export const svC103ServerWords = {
   "{0} lowered the open card debt": "{0} minskade den öppna kortskulden",
   "Back to {0}": "Tillbaka till {0}",
   "Back to how the ride was paid": "Tillbaka till det sätt resan betalades med",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "It is given back": "Den är återbetald",
+  "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Bara för hela återbetalningen på {0}: pengarna har redan nått resenären utanför Movera. Det finns inget delbelopp.",
+  "Marked as given back.": "Markerad som återbetald.",
 };

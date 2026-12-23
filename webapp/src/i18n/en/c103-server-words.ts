@@ -50,4 +50,8 @@ export const enC103ServerWords = {
   "{0} lowered the open card debt": "{0} lowered the open card debt",
   "Back to {0}": "Back to {0}",
   "Back to how the ride was paid": "Back to how the ride was paid",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "It is given back": "It is given back",
+  "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.",
+  "Marked as given back.": "Marked as given back.",
 };

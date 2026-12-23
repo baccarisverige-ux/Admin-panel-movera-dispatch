@@ -50,4 +50,8 @@ export const frC103ServerWords = {
   "{0} lowered the open card debt": "{0} a réduit la dette de carte en cours",
   "Back to {0}": "Retour sur {0}",
   "Back to how the ride was paid": "Retour au moyen de paiement de la course",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "It is given back": "Il est remboursé",
+  "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Seulement pour le remboursement entier de {0} : l’argent est déjà parvenu au passager hors de Movera. Il n’y a pas de montant partiel.",
+  "Marked as given back.": "Marqué comme remboursé.",
 };
