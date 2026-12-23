@@ -26,6 +26,7 @@ const KEYS = [
   "transfer_refused:payout_pause:acct_1:H1", "transfer_refused:payout_restore:acct_1:H1",
   "card_debt_stuck:debt:DB1:pay:1", "company_payout_stop:D1:F1", "hold_outside:pi_1",
   "card_held_late:t1", "card_part_never_charged:t1",
+  "small_card_parts:R1:SEK:2026-12-23", "refund_paid_twice:RF1",
 ];
 const UNKNOWN = ["", "new_kind:1", "dispute", "disputes:1", "connect_webhook_secret_missing_2", "refund_failed_twice:re_1", "payout_schedule:other:1", "payout_schedule:payout_paused:1", "transfer_refused:other:1", "constructor", "__proto__:1"];
 

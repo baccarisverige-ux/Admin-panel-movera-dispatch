@@ -24,4 +24,10 @@ export const enC103SmallRows = {
   "Checking the other zones for changes that are saved but not published…": "Checking the other zones for changes that are saved but not published…",
   "The other zones could not be checked. Changes there that are saved but not published would be thrown away.": "The other zones could not be checked. Changes there that are saved but not published would be thrown away.",
   "Only the first {0} drivers are listed.": "Only the first {0} drivers are listed.",
+  // L-ADMIN-LANGUAGE (2026-12-23): alerts that showed the server's English; "Rider" / "Driver" = no first name.
+  "A rider often leaves a card part too small to charge": "A rider often leaves a card part too small to charge",
+  "A refund was paid twice: the card took it after all": "A refund was paid twice: the card took it after all",
+  "Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time": "Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time",
+  "Rider, no first name": "Rider",
+  "Driver, no first name": "Driver",
 } as const;

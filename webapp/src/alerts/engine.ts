@@ -324,6 +324,8 @@ export type Alert = {
 export function foundText(text: FoundText | undefined, fallback: string): string {
   if (!text?.t) return fallback;
   const args = text.a.map((value, index) => {
+    // L-ADMIN-LANGUAGE: with no first name the server sends its own English "Rider" / "Driver" (detector.ts name()).
+    if (value === "Rider" || value === "Driver") return tr(value === "Rider" ? "Rider, no first name" : "Driver, no first name");
     if (!text.x?.includes(index) || typeof value !== "string") return value;
     return trx(METRICS.find((item) => item.id === value)?.label ?? value);
   });
