@@ -269,6 +269,14 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "A driver writes in Swedish; the rider reads it in English.",
     "Off: messages arrive as written; On: already translated, with See original.",
   ),
+  "tips.chat.awayPush": t(
+    "A push for a new chat message while that reader's app is closed: one switch for drivers, one for riders.",
+    CHAT,
+    "On or off, for drivers and for riders.",
+    "Off for both.",
+    "Off: a new message waits in the chat until the app is opened.",
+    "Off: no push; On: the reader gets a push for a new message while the app is closed.",
+  ),
   "tips.chat.quickRepliesOn": t(
     "Shows ready-made quick replies in the chat. A tap sends the reply in the reader's language.",
     CHAT,
