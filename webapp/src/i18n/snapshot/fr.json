@@ -11334,6 +11334,7 @@
 ["Payout {0}","Versement {0}"],
 ["Card refund {0}","Remboursement carte {0}"],
 ["Card refund given back by hand","Remboursement carte rendu à la main"],
+["Only the first {0} are shown. There are more on the server.","Seuls les {0} premiers sont affichés. Il y en a d’autres sur le serveur."],
 ["Open cases","Ouverts"],
 ["Solved cases","Résolus"],
 ["Open error","Ouverte"],

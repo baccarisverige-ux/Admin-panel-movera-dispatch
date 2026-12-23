@@ -74,4 +74,5 @@ export const svC103ServerWords = {
   "Payout {0}": "Utbetalning {0}",
   "Card refund {0}": "Kortåterbetalning {0}",
   "Card refund given back by hand": "Kortåterbetalning given för hand",
+  "Only the first {0} are shown. There are more on the server.": "Bara de första {0} visas. Det finns fler på servern.",
 };
