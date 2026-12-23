@@ -440,7 +440,7 @@ export function DriverDetailPage() {
                     expectedSliceRev={store.value.draftRev}
                     sliceKey="driverOps"
                     value={liveData ? { categoryId: category, on: !enabled } : setDriverCategory(store.value, driverSeed, category, !enabled, agent?.id ?? "")}
-                    aria-label={`${info?.label ?? category}: ${enabled ? "on, turn off" : "off, turn on"}`}
+                    aria-label={tr("{0}: {1}", [info?.label ?? category, enabled ? `${tr("on")}, ${tr("Turn off")}` : `${tr("off")}, ${tr("Turn on")}`])}
                     onDone={() => setNotice(tr("{0} {1} for {2}.", [info?.label ?? category, enabled ? tr("turned off") : tr("turned on"), driver.name]))}
                     // The toggle is small: a refusal (e.g. the last category, no car) is said in the page's notice line.
                     onError={(error) => setNotice(error instanceof Error ? error.message : "")}
