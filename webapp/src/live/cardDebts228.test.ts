@@ -42,7 +42,7 @@ const NEW_SERVER = {
 };
 
 test("the contract copy is 0.18.229 and has what this page reads", () => {
-  assert.equal(CONTRACT.version, "0.18.253");
+  assert.equal(CONTRACT.version, "0.18.257");
   for (const needle of ["/admin/payments/card-debts/{tripId}/dispute:", "    CardDebtTry:", "    CardDebtDisputeCommand:", "    CardDebtRetrySettings:", "negativeBalances:"]) assert.ok(OPENAPI.includes(needle), needle);
   assert.match(String(CONTRACT.debtWallet["disputed"]), /finance\.edit/);
 });
