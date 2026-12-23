@@ -150,3 +150,38 @@ test("a gone failed card refund and card payments down read in the panel's own w
     for (const [error, key] of refusals) assert.equal(errorText(error), words[language](key), `${error.reason} (${language})`);
   });
 });
+
+/** Question 45 (yes, 2026-12-23): the support desk's refusals (server src/support/desk.ts:352-419) in the panel's words. */
+test("the support desk's refusals read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const want = {
+    ticket_not_open: ["This ticket is not open.", "Ärendet är inte öppet.", "Cette demande n’est pas ouverte."],
+    ticket_claimed: ["Another admin works on this ticket.", "En annan administratör arbetar med det här ärendet.", "Un autre administrateur s’occupe de cette demande."],
+    // Every desk action, reply and Finish (server src/support/tickets.ts:393); Leave says more (below).
+    ticket_not_yours: ["Another admin works on this ticket.", "En annan administratör arbetar med det här ärendet.", "Un autre administrateur s’occupe de cette demande."],
+    ticket_not_solved: ["This ticket is not solved.", "Ärendet är inte löst.", "Cette demande n’est pas résolue."],
+    ticket_without_trip: ["This ticket has no trip.", "Ärendet har ingen resa.", "Cette demande n’a pas de course."],
+    ticket_closed: ["This ticket is closed.", "Ärendet är stängt.", "Cette demande est fermée."],
+  } as const;
+  await inEach((language) => {
+    const at = { en: 0, sv: 1, fr: 2 }[language];
+    for (const [reason, words] of Object.entries(want)) {
+      const error = new ApiError(409, "English from the server.", { code: reason === "ticket_claimed" || reason === "ticket_not_yours" ? "conflict" : "invalid_transition", reason, requestId: "r6", serverMessage: true });
+      assert.equal(errorText(error), words[at], `${reason} (${language})`);
+    }
+  });
+});
+
+test("Leave refused with ticket_not_yours says only the admin who works on it can leave it (server desk.ts:363)", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const { deskRefusal } = await import("./supportDesk.ts");
+  const refused = new ApiError(409, "Only the admin who works on this ticket can leave it.", { code: "conflict", reason: "ticket_not_yours", requestId: "r7", serverMessage: true });
+  const want = { en: "Only the admin who works on this ticket can leave it.", sv: "Bara administratören som arbetar med ärendet kan lämna det.", fr: "Seul l’administrateur qui s’occupe de cette demande peut la quitter." };
+  await inEach((language) => {
+    assert.equal(errorText(deskRefusal("leave", refused)), want[language], language);
+    assert.equal(errorText(deskRefusal("solve", refused)), errorText(refused), `other actions keep the common words (${language})`);
+  });
+  for (const file of ["./LiveSupport.tsx", "../support/chatDock/ChatDock.tsx"]) assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /deskRefusal\(/, file);
+});
