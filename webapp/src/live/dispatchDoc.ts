@@ -1,6 +1,7 @@
 import { SEARCH_STOP, isSearchStop } from "../dispatch/rules/searchStop.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
+import { topRatedRowOf, walkToPickupOf } from "../dispatch/walkTopRated.ts";
 import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
 import { cardDebtRetryOf } from "../dispatch/cardDebtRetry.ts";
 import { longRideOf } from "../dispatch/longRide.ts";
@@ -172,6 +173,9 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     zone.searchingSheet = searchingSheetOf(rider["searchingSheet"]);
     // v0.18.200 (contract.json#busyCategory.setting): never saved or a bad value = the default, as the server.
     zone.busyLabel = busyLabelOf(rider["busyLabel"]);
+    // Decision 180 (contract 0.18.257): absent (an older server) or a bad value = the default, as the server.
+    zone.walkToPickup = walkToPickupOf(rider["walkToPickup"]);
+    zone.topRatedRow = topRatedRowOf(rider["topRatedRow"]);
     // v0.18.223 (contract.json#cardPayments.zoneSwitch): never saved or a bad value = the default (off, 20 %), as the server.
     zone.cardPayments = cardPaymentsOf(rider["cardPayments"]);
     // v0.18.228 (contract.json#debtWallet.settings): never saved = not set (the server's defaults); a bad value = the defaults (on, 1 a day, 8), as the server.

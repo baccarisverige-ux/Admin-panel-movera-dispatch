@@ -572,6 +572,10 @@ export type ZoneDispatch = {
    * Optional so rules saved before it still load (the defaults then).
    */
   busyLabel?: import("../busyLabel.ts").BusyLabel;
+  /** Decision 180 (contract 0.18.257): the way to walk to a saved pickup; sent as the rider document's walkToPickup. */
+  walkToPickup?: import("../walkTopRated.ts").WalkToPickup;
+  /** Decision 180 (contract 0.18.257): the top-rated drivers row; sent as the rider document's topRatedRow. */
+  topRatedRow?: import("../walkTopRated.ts").TopRatedRow;
   /**
    * v0.18.223 (owner 2026-12-14; contract.json#cardPayments): card + Apple Pay for ride fares in the zone (default OFF) and
    * the extra % held at booking (default 20). Dispatch › Rides & stops. Sent as the rider and driver documents' cardPayments.

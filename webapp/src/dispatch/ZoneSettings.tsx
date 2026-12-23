@@ -3,6 +3,7 @@ import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, 
 import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
+import { WALK_MAX_METERS, WALK_MIN_METERS, topRatedRowOf, walkToPickupOf } from "./walkTopRated";
 import { CardPaymentsCard } from "./CardPaymentsCard";
 import { CardDebtRetryCard } from "./CardDebtRetryCard";
 import { LongRideCard } from "./LongRideCard";
@@ -546,6 +547,8 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
 
 function Safety({ zone, onChange, disabled, country, countryName }: Props) {
   const safety = zone.safety;
+  // Decision 180: the stored value as typed (a number out of 100–5000 stays shown and is flagged), absent = the default.
+  const walk = { on: walkToPickupOf(zone.walkToPickup).on, maxMeters: typeof zone.walkToPickup?.maxMeters === "number" ? zone.walkToPickup.maxMeters : walkToPickupOf(undefined).maxMeters };
   const set = (patch: Partial<ZoneDispatch["safety"]>) => onChange({ ...zone, safety: { ...safety, ...patch } });
   return (
     <div className="dx-cards">
@@ -590,6 +593,15 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
       <SearchingSheetCard zone={zone} onChange={onChange} disabled={disabled} />
       {/* v0.18.200 (owner 2026-12-03 "Busy but still can book"; contract.json#busyCategory.admin): the rider document's busyLabel. */}
       <BusyLabelCard zone={zone} onChange={onChange} disabled={disabled} />
+      {/* Owner decision 180, Rule 0 (leading 11:30; contract 0.18.257): the rider document's walkToPickup { on, maxMeters }. */}
+      <Card title={tr("Way to walk to the pickup")} tone="blue" icon={<MapPin size={18} />} help={tr("When the rider stands away from a saved pickup, the map shows the way to walk there and the minutes. Each way is asked from Google, which costs money; no position is stored.")}>
+        <Row info="dispatch.walkToPickup.on" label={tr("Show the way to walk to the pickup")} help={tr("Off: no line and no minutes on the pickup screen. Usual value: on.")} on={walk.on} disabled={disabled} onToggle={(on) => onChange({ ...zone, walkToPickup: { ...walk, on } })} />
+        <Row info="dispatch.walkToPickup.maxMeters" label={tr("Longest walk to the pickup")} help={tr("100 to 5000 m. Farther than this, no way is shown. Usual value: 2000 m.")}><Num label={tr("Longest walk to the pickup")} value={walk.maxMeters} unit="m" min={WALK_MIN_METERS} max={WALK_MAX_METERS} step={100} disabled={disabled || !walk.on} onChange={(maxMeters) => onChange({ ...zone, walkToPickup: { ...walk, maxMeters } })} /></Row>
+      </Card>
+      {/* Owner decision 180, Rule 0 (point 22, decision 152: no rating rule; contract 0.18.257): the rider document's topRatedRow { on }. */}
+      <Card title={tr("Top-rated drivers row")} tone="blue" icon={<Shield size={18} />} help={tr("The rider app's row of top-rated drivers and its page.")}>
+        <Row info="dispatch.topRatedRow.on" label={tr("Show the top-rated drivers row")} help={tr("Off: the rider app hides the row and its page. Usual value: on.")} on={topRatedRowOf(zone.topRatedRow).on} disabled={disabled} onToggle={(on) => onChange({ ...zone, topRatedRow: { on } })} />
+      </Card>
     </div>
   );
 }

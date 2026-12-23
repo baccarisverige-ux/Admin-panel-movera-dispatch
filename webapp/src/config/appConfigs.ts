@@ -1,5 +1,6 @@
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
+import { topRatedRowOf, walkToPickupOf } from "../dispatch/walkTopRated.ts";
 import { cardPaymentsOf } from "../dispatch/cardPayments.ts";
 import { cardDebtRetryOf } from "../dispatch/cardDebtRetry.ts";
 import { marketOfZone, type MarketId } from "../markets/markets.ts";
@@ -370,6 +371,9 @@ export function riderAppConfig(zoneId: string, state: AppConfigState) {
     searchingSheet: searchingSheetOf(base.zone.searchingSheet),
     // v0.18.200 (contract.json#busyCategory.setting): the busy pill on Choose your ride.
     busyLabel: busyLabelOf(base.zone.busyLabel),
+    // Decision 180 (contract 0.18.257): the way to walk to the pickup and the top-rated drivers row of the zone.
+    walkToPickup: walkToPickupOf(base.zone.walkToPickup),
+    topRatedRow: topRatedRowOf(base.zone.topRatedRow),
     // v0.18.223 (contract.json#cardPayments.zoneSwitch): card + Apple Pay switch and hold extra % (cash-only country: off).
     cardPayments: cardPaymentsOf(base.zone.cardPayments, base.info.id),
     // v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone (rider document only); never set

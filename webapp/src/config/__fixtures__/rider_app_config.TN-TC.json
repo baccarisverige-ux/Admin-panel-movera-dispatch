@@ -217,6 +217,13 @@
       "en": "Busy"
     }
   },
+  "walkToPickup": {
+    "on": true,
+    "maxMeters": 2000
+  },
+  "topRatedRow": {
+    "on": true
+  },
   "cardPayments": {
     "on": false,
     "holdPercent": 20

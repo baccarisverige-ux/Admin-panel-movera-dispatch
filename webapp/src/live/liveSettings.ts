@@ -1,6 +1,7 @@
 import { LIVE_ETA_LABEL, livePickupEtaServerError } from "../dispatch/rules/livePickupEta.ts";
 import { searchingSheetOf } from "../dispatch/searchingSheet.ts";
 import { busyLabelOf } from "../dispatch/busyLabel.ts";
+import { topRatedRowOf, walkToPickupOf } from "../dispatch/walkTopRated.ts";
 import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges, confirmCardOn } from "../dispatch/cardPayments.ts";
 /**
  * The demo's Pricing, Dispatch, Settings and Tips & limits against the Movera server (contract v0.8.0 settings flow).
@@ -754,6 +755,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (JSON.stringify(searchingSheetOf(next.searchingSheet)) !== JSON.stringify(searchingSheetOf(was.searchingSheet))) throw new Error("Searching sheet cards could not be read from the server for this zone. Reload the page and try again.");
       // v0.18.200: the same for the busy pill setting (rider document).
       if (JSON.stringify(busyLabelOf(next.busyLabel)) !== JSON.stringify(busyLabelOf(was.busyLabel))) throw new Error("Busy on Choose your ride could not be read from the server for this zone. Reload the page and try again.");
+      // Decision 180 (contract 0.18.257): the same for the way to walk and the top-rated row (the same rider document).
+      if (JSON.stringify(walkToPickupOf(next.walkToPickup)) !== JSON.stringify(walkToPickupOf(was.walkToPickup))) throw new Error("Way to walk to the pickup could not be read from the server for this zone. Reload the page and try again.");
+      if (topRatedRowOf(next.topRatedRow).on !== topRatedRowOf(was.topRatedRow).on) throw new Error("Top-rated drivers row could not be read from the server for this zone. Reload the page and try again.");
       // v0.18.223: the same for Card & Apple Pay (rider document): a zone switched off can never come back on by itself.
       if (JSON.stringify(cardPaymentsOf(next.cardPayments)) !== JSON.stringify(cardPaymentsOf(was.cardPayments))) throw new Error("Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.");
     }
