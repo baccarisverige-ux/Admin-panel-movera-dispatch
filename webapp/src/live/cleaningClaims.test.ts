@@ -103,3 +103,13 @@ test("'Customers may pay an approved claim in the app' is locked (read-only, off
   assert.doesNotMatch(line, /onChange=/);
   assert.match(ui, /data-testid="cleaning-charge-locked"/);
 });
+
+// ---- Owner decision 312: a company member's paid cleaning fee goes to the COMPANY. No admin text promises the driver gets it himself.
+test("decision 312: no cleaning fee text says the driver gets the money; it says the company for a company member", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const texts = [read("../pricing/FeesPanel.tsx"), read("../pages/CleaningClaimsPage.tsx"), read("../ui/settingInfo/pricing.ts").split("pricing.cleaningClaims")[1] ?? ""];
+  for (const text of texts) assert.doesNotMatch(text, /the driver gets (all of it|500 kr)/);
+  assert.match(texts[0]!, /or to the company for a company member/);
+  assert.match(texts[1]!, /or to the company for a company member/);
+});

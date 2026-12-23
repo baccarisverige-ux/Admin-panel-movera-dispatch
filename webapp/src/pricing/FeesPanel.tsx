@@ -141,7 +141,7 @@ function CleaningClaimsCard({ value, published, currency, canEdit, invalid, onCh
     <div className={`fee-card${changed ? " changed" : ""}`} data-testid="fees-cleaning-claims">
       <div>
         <strong>{tr("Cleaning fee claims")}</strong>
-        <small>{tr("After a ride the driver may ask for a cleaning fee with photos. Support approves an amount or refuses. Nothing is charged by itself. The driver gets all of it.")}</small>
+        <small>{tr("After a ride the driver may ask for a cleaning fee with photos. Support approves an amount or refuses. Nothing is charged by itself. All of it is paid out like the driver's other earnings: to the driver, or to the company for a company member.")}</small>
       </div>
       <label className="switch-row">
         <input type="checkbox" aria-label={tr("Drivers may ask for a cleaning fee")} checked={value.on} disabled={!canEdit || (noMax && !value.on)} onChange={(event) => onChange({ ...value, on: event.target.checked })} />

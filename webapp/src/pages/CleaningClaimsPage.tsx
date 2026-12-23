@@ -16,7 +16,7 @@ export function CleaningClaimsPage() {
         <button data-command="admin.server.cleaningClaims" type="button" className="dash-btn ghost dx-back" onClick={() => (globalThis.history.length > 1 ? navigate(-1) : navigate("/"))}><ArrowLeft size={16} aria-hidden="true" /> {tr("Back")}</button>
         <div className="dx-head-text">
           <h2>{tr("Cleaning fees")}</h2>
-          <p>{tr("Drivers ask for a cleaning fee with photos. Approve an amount or refuse. The driver gets all of it.")}</p>
+          <p>{tr("Drivers ask for a cleaning fee with photos. Approve an amount or refuse. All of it is paid out like the driver's other earnings: to the driver, or to the company for a company member.")}</p>
         </div>
       </header>
       {isLiveData() ? <LiveCleaningClaims /> : <p className="dx-calm" role="note" data-testid="cleaning-claims-demo">{tr("Live data only: sign in to the Movera server to see the claims.")}</p>}

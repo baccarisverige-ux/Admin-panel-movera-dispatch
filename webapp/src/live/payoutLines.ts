@@ -18,7 +18,7 @@ export const PAYOUT_LINE_LABEL: Record<string, string> = {
   // v0.18.209 (contract.json#moveraCredit.texts.line): Movera's credit for its discount on a pay-in-car trip.
   // Tax labels (contract.json#moveraCredit.labels, 2026-12-11): the short form texts.line; the earlier "Credit from Movera (discount)" is replaced.
   movera_credit: "Movera promotion",
-  // v0.18.260 (owner Q77, contract.json#cleaningClaims): the paid cleaning fee claims, all to the driver; the words are the apps'.
+  // v0.18.260 (owner Q77, contract.json#cleaningClaims): the paid cleaning fee claims (to the company for a company member, decision 312); the words are the apps'.
   cleaning_fee: "Cleaning fee",
 };
 

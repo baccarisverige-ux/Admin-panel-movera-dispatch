@@ -207,7 +207,7 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
   ),
   // v0.18.259 (contract.json#cleaningClaims.setting; owner decisions 185-188).
   "pricing.cleaningClaims.on": t(
-    "After a finished ride the driver may ask for a cleaning fee with 1 to 4 photos, words and an amount. Support approves an amount or refuses it in Finance › Cleaning fees. Nothing is charged by itself; the driver gets all of it.",
+    "After a finished ride the driver may ask for a cleaning fee with 1 to 4 photos, words and an amount. Support approves an amount or refuses it in Finance › Cleaning fees; nothing is charged by itself. All of it is paid out like the driver's other earnings: to the driver, or to the company for a company member.",
     ZONE,
     "On or off. Can only be on in a currency with a maximum (not TND).",
     "Off.",
@@ -219,7 +219,7 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
     ZONE,
     "On or off.",
     "Off.",
-    "On: the customer pays an approved 500 kr claim with the saved card; the driver gets 500 kr with the next payout.",
+    "On: the customer pays an approved 500 kr claim with the saved card; the 500 kr is paid out with the next payout, like the driver's other earnings.",
     "Off: no claim is ever paid in the app; on: an approved claim can be paid at once.",
   ),
   "pricing.cleaningClaims.askWithinHours": t(
