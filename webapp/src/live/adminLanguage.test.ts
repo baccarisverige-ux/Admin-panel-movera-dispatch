@@ -185,3 +185,12 @@ test("Leave refused with ticket_not_yours says only the admin who works on it ca
   });
   for (const file of ["./LiveSupport.tsx", "../support/chatDock/ChatDock.tsx"]) assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /deskRefusal\(/, file);
 });
+
+/** Session A yes (06:14): taximeter_needs_credit (server src/finance/taximeterSetting.ts:14) reads the card's existing words. */
+test("the taximeter line refused for want of the Movera credit reads the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const refused = new ApiError(400, "Switch the Movera credit on before the taximeter line.", { code: "invalid_request", reason: "taximeter_needs_credit", requestId: "r8", serverMessage: true });
+  const want = { en: "Turn the Movera discount credit on first.", sv: "Slå på Moveras rabattkredit först.", fr: "Activez d'abord le crédit de remise Movera." };
+  await inEach((language) => assert.equal(errorText(refused), want[language], language));
+});
