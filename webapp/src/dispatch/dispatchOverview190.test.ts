@@ -110,11 +110,16 @@ for (const minutes of [5, 15]) {
 
 test("the end line and the start-can-differ sentence have en, sv and fr", () => {
   const want = {
-    [END]: ["En resa nu utan förare avslutas av sig själv efter {0} min, utan avgift. En bokad resa avslutas {1} min efter upphämtningstiden.", "Une course immédiate sans chauffeur se termine d'elle-même après {0} min, sans frais. Une course programmée s'arrête {1} min après l'heure de prise en charge."],
+    [END]: ["En resa nu utan förare avslutas av sig själv efter {0} min, utan avgift. En bokad resa avslutas {1} min efter upphämtningstiden.", "Une course immédiate sans chauffeur se termine d’elle-même après {0} min, sans frais. Une course programmée s’arrête {1} min après l’heure de prise en charge."],
   } as Record<string, [string, string]>;
   assert.ok(END in en && START_CAN_DIFFER in en);
   assert.deepEqual([(sv as Record<string, string>)[END], (fr as Record<string, string>)[END]], want[END]);
   assert.notEqual((sv as Record<string, string>)[START_CAN_DIFFER], START_CAN_DIFFER);
   assert.notEqual((fr as Record<string, string>)[START_CAN_DIFFER], START_CAN_DIFFER);
   assert.match(src("./OverviewCards.tsx"), /When it is busy, at a set hour, or with a choice made in Live, the search can start differently\./);
+});
+
+test("Overview: no \"No driver nearby\" chip at or after the search end (rules/searchStop.ts nearbyNeverShown)", () => {
+  const chip = (searchStopAfterMin: number, afterSec: number) => overviewOf(zone({ searchStopAfterMin, noDriverNearby: { ...base.noDriverNearby, on: true, afterSec } })).some((c) => c.key === "No driver nearby after {0} min");
+  assert.deepEqual([chip(5, 300), chip(5, 360), chip(15, 300), chip(5, 240)], [false, false, true, true]);
 });
