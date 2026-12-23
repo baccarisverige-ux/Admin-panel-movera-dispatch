@@ -371,7 +371,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
       {/* v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone. */}
       <CardDebtRetryCard zone={zone} onChange={onChange} disabled={disabled} />
       {/* Job 21 (contract.json#longRide): off / measure only / on, its limits, and the rides measured in the last 7 days. */}
-      <LongRideCard zone={zone} onChange={onChange} disabled={disabled} isSuper={isSuper} country={countryId} />
+      <LongRideCard zone={zone} onChange={onChange} disabled={disabled} isSuper={isSuper} country={countryId} categories={feeCategories} />
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />
 

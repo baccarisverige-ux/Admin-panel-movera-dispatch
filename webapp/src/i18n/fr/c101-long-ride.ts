@@ -65,4 +65,12 @@ export const frC101LongRide = {
   "Long ride: highest raise (%)": "Course longue : hausse maximale (%)",
   "Long ride: reminder after (min)": "Course longue : rappel après (min)",
   "Measure only and On are locked: this server does not keep long rides yet.": "Mesurer seulement et Activé sont verrouillés : ce serveur ne gère pas encore les courses longues.",
+  "Long ride: never asked for": "Course longue : jamais demandé pour",
+  "Never asked for": "Jamais demandé pour",
+  "Rides in these categories are never asked. In France: choose the taxi categories here, or No category.": "Les courses de ces catégories ne sont jamais interrogées. En France : choisissez ici les catégories taxi, ou Aucune catégorie.",
+  "On is locked: choose the categories that are never asked, or No category.": "Activé est verrouillé : choisissez les catégories jamais interrogées, ou Aucune catégorie.",
+  "{0} (not offered in this zone)": "{0} (non proposée dans cette zone)",
+  "not chosen": "non choisi",
+  "No category": "Aucune catégorie",
+  "Rider asked": "Question posée au passager",
 } as const;
