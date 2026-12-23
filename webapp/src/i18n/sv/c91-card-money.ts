@@ -80,4 +80,6 @@ export const svC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "Card refused, the rider can choose another until {0}": "Kortet nekades, resenären kan välja ett annat till {0}",
   "Now pay in the car": "Betalas nu i bilen",
   "The bank wants the rider to confirm the card by {0}": "Banken vill att resenären bekräftar kortet före {0}",
+  "No hold on the card": "Inget reserverat på kortet",
+  "The card was never charged": "Kortet debiterades aldrig",
 };

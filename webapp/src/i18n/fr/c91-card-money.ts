@@ -80,4 +80,6 @@ export const frC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "Card refused, the rider can choose another until {0}": "Carte refusée, le passager peut en choisir une autre jusqu’à {0}",
   "Now pay in the car": "Désormais payé à bord",
   "The bank wants the rider to confirm the card by {0}": "La banque demande au passager de confirmer la carte avant {0}",
+  "No hold on the card": "Aucun montant bloqué sur la carte",
+  "The card was never charged": "La carte n'a jamais été débitée",
 };

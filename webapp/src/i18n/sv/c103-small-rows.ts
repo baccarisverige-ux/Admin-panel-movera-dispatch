@@ -24,4 +24,10 @@ export const svC103SmallRows = {
   "Checking the other zones for changes that are saved but not published…": "Kontrollerar om de andra zonerna har ändringar som är sparade men inte publicerade…",
   "The other zones could not be checked. Changes there that are saved but not published would be thrown away.": "De andra zonerna kunde inte kontrolleras. Ändringar där som är sparade men inte publicerade skulle kastas bort.",
   "Only the first {0} drivers are listed.": "Bara de första {0} förarna visas.",
+  // L-ADMIN-LANGUAGE (2026-12-23): alerts that showed the server's English; "Rider" / "Driver" = no first name.
+  "A rider often leaves a card part too small to charge": "En resenär lämnar ofta en kortdel som är för liten att dra",
+  "A refund was paid twice: the card took it after all": "En återbetalning gjordes två gånger: kortåterbetalningen gick igenom ändå",
+  "Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time": "Googles prisanrop har använt sin dagliga andel ({0} anrop): priser uppskattas till midnatt Stillahavstid",
+  "Rider, no first name": "Resenären",
+  "Driver, no first name": "Föraren",
 } as const;
