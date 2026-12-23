@@ -522,6 +522,14 @@ const COUNTRY_RULES_READ_MARKS = ["usesStandard", "zoneId"] as const;
  * CountryRules (CONTRACT.md §6.5) from the Tips & limits panel's values (major units). `standard`: the document is the
  * country Standard's (false for a zone's own rules).
  */
+/** Decision 122 repair: the chat block without awayPush (never sent until the server builds the push). */
+function withoutAwayPush<T>(chat: T): T {
+  if (!chat || typeof chat !== "object") return chat;
+  const rest = { ...(chat as Record<string, unknown>) };
+  delete rest["awayPush"];
+  return rest as T;
+}
+
 export function countryRulesOf(country: string, currency: CurrencyCode, input: CountryRulesInput, base: Doc | null, { standard = true }: { standard?: boolean } = {}): Doc {
   const option = (amount: number) => ({ amount: toMinor(amount, currency), enabled: true });
   const drop = new Set<string>([...COUNTRY_RULES_PANEL_KEYS, ...COUNTRY_RULES_PANEL_KEYS_AHEAD_OF_COPY, ...COUNTRY_RULES_READ_MARKS, ...(standard ? [] : [...COUNTRY_RULES_STANDARD_ONLY_KEPT, ...COUNTRY_RULES_DRAFT_STANDARD_ONLY])]);
@@ -567,7 +575,8 @@ export function countryRulesOf(country: string, currency: CurrencyCode, input: C
     // v0.18.38 §62 (fix job 8): Tips & limits › Calls; a save without it keeps the stored block.
     ...(input.calls ? { calls: { ...stored("calls"), ...input.calls } } : base?.["calls"] ? { calls: base["calls"] } : {}),
     // v0.18.56 §78 (G9 part 2): Tips & limits › Chat; a save without it keeps the stored block.
-    ...(input.chat ? { chat: storedDeep("chat", JSON.parse(JSON.stringify(input.chat)) as ChatSettings) } : base?.["chat"] ? { chat: base["chat"] } : {}),
+    // Decision 122 repair: chat.awayPush is never sent: the server has no push yet and refuses On (awayPushNotBuilt.ts).
+    ...(input.chat ? { chat: withoutAwayPush(storedDeep("chat", JSON.parse(JSON.stringify(input.chat)) as ChatSettings)) } : base?.["chat"] ? { chat: withoutAwayPush(base["chat"]) } : {}),
     // v0.18.43 §64 (fix job 10): Tips & limits › Don't match again; a save without it keeps the stored block.
     ...(input.dontMatchAgain ? { dontMatchAgain: { ...stored("dontMatchAgain"), ...input.dontMatchAgain } } : base?.["dontMatchAgain"] ? { dontMatchAgain: base["dontMatchAgain"] } : {}),
     // v0.18.57 §79: Tips & limits › Emergency numbers, on the country standard only (a zone's own rules never carry it).

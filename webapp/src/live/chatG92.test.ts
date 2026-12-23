@@ -58,7 +58,9 @@ test("§78 (fail-before: never sent): Save writes CountryRules.chat and keeps a 
   const input = { tips: [10], raiseSteps: [50], driverBonus: { defaultLimit: 200, hardMax: 1000 } };
   assert.equal(countryRulesOf("SE", "SEK", input, null)["chat"], undefined);
   const chat = { ...CHAT_DEFAULTS, keepDays: 60 };
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, chat }, null)["chat"], chat);
+  const sent: Record<string, unknown> = { ...chat }; // decision 122 repair: awayPush is never sent (the server has no push yet)
+  delete sent["awayPush"];
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, chat }, null)["chat"], sent);
   const base = { chat: { keepDays: 10 } };
   assert.deepEqual(countryRulesOf("SE", "SEK", input, base)["chat"], base.chat);
 });
@@ -176,4 +178,17 @@ test("chat.awayPush: two switches on the chat card, each with its i, and History
   for (const id of ["chat-away-push-driver", "chat-away-push-rider", 'info="tips.chat.awayPush"']) assert.ok(card.includes(id), id);
   const after = { ...CHAT_DEFAULTS, awayPush: { driver: true, rider: false } };
   assert.deepEqual(chatSettingsLines(CHAT_DEFAULTS, after), ["Push for a new message when the app is closed: drivers: Off → On"]);
+});
+
+// Decision 122 repair (leading 06:27): the server refuses chat.awayPush on (400, awayPushNotBuilt.ts) and the whole chat
+// save failed. The switches are locked and the save never sends awayPush, not from the panel and not from a stored block.
+test("chat.awayPush is never in the saved CountryRules, even when on in the panel or in the stored block", () => {
+  const input = { tips: [10], raiseSteps: [50], driverBonus: { defaultLimit: 200, hardMax: 1000 } };
+  const chat = { ...CHAT_DEFAULTS, awayPush: { driver: true, rider: true } };
+  assert.equal((countryRulesOf("SE", "SEK", { ...input, chat }, null)["chat"] as Record<string, unknown>)["awayPush"], undefined);
+  const base = { chat: { keepDays: 10, awayPush: { driver: true, rider: false } } };
+  assert.equal((countryRulesOf("SE", "SEK", input, base as never)["chat"] as Record<string, unknown>)["awayPush"], undefined);
+  const card = src("../pricing/ChatSettingsCard.tsx");
+  assert.match(card, /testId="chat-away-push-driver"[^>]*disabled=\{true\}/);
+  assert.match(card, /testId="chat-away-push-rider"[^>]*disabled=\{true\}/);
 });
