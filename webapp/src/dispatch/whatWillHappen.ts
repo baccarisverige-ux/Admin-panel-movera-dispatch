@@ -1,4 +1,5 @@
 import type { OfferMode, ZoneDispatch } from "./rules";
+import { nearbyNeverShown } from "./rules/searchStop.ts";
 
 /**
  * v0.18.190 (owner 2026-11-29 "Add only to current admin screen what would happen ... Also add overview of each
@@ -53,7 +54,8 @@ export function overviewOf(zone: ZoneDispatch): Text[] {
   if (!zone.exclusive.on) chips.push({ key: "Exclusive off" });
   chips.push(comebackText(zone));
   chips.push({ key: "Max {0} times per driver", args: [zone.reaskLimit] });
-  if (zone.noDriverNearby.on) chips.push({ key: "No driver nearby after {0} min", args: [Math.round(zone.noDriverNearby.afterSec / 60)] });
+  // Not at or after the search end: the search has ended first (rules/searchStop.ts).
+  if (zone.noDriverNearby.on && !nearbyNeverShown(zone)) chips.push({ key: "No driver nearby after {0} min", args: [Math.round(zone.noDriverNearby.afterSec / 60)] });
   return chips;
 }
 
