@@ -73,4 +73,5 @@ export const frC103ServerWords = {
   "Approval {0}": "Approbation {0}",
   "Payout {0}": "Versement {0}",
   "Card refund {0}": "Remboursement carte {0}",
+  "Card refund given back by hand": "Remboursement carte rendu à la main",
 };

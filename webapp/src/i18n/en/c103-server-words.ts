@@ -73,4 +73,5 @@ export const enC103ServerWords = {
   "Approval {0}": "Approval {0}",
   "Payout {0}": "Payout {0}",
   "Card refund {0}": "Card refund {0}",
+  "Card refund given back by hand": "Card refund given back by hand",
 };

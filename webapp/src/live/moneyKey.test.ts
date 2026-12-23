@@ -131,7 +131,7 @@ test("L proof 1b: the admin picks 'drop it': the 50,00 press then goes with a NE
   const { client, sent } = fakeClient([timeout, ok({})]);
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 10000, currency: "SEK" } }));
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } }));
-  dropHeld("refund:T1");
+  dropHeld(heldMoneyRequests()[0]!.intent);
   await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
   assert.notEqual(sent[1]!.key, sent[0]!.key);
   assert.match(sent[1]!.body, /"amountMinor":5000/);
@@ -216,4 +216,28 @@ test("6 MEDIUM: the box names WHAT: the action and the ride / rider / driver", (
   assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/approvals/A1/reject")), { action: "Reject", target: "Approval A1" });
   const held = (forgetMoneyKeys(), heldMoneyRequests());
   assert.equal(held.length, 0);
+});
+
+// ---- L's NO on a3e07315: one command + target = one kept request, whatever screen sends it.
+test("same path from two callers (DriverBonusBox and a reservation raise): the same key, one send; a changed amount asks", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  const body = { expectedVersion: 3, amount: { amountMinor: 5000, currency: "SEK" } };
+  await assert.rejects(moneyPost(client, "driver-bonus:T1", "/admin/trips/T1/driver-bonus", body));
+  await moneyPost(client, "reservation:/admin/trips/T1/driver-bonus", "/admin/trips/T1/driver-bonus", { ...body, expectedVersion: 4 });
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.equal(sent[1]!.body, sent[0]!.body);
+});
+
+test("Approve and Reject of one approval stay ONE kept request (never two sends)", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "any-name", "/admin/approvals/A1/approve", {}));
+  await assert.rejects(moneyPost(client, "other-name", "/admin/approvals/A1/reject", {}), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+});
+
+test("the guard knows the card refund 'it is given back' path", () => {
+  assert.equal(isMoneyCall("POST", "/admin/refunds/card-failed/F1/given-back", { note: "x" }), true);
 });

@@ -73,4 +73,5 @@ export const svC103ServerWords = {
   "Approval {0}": "Godkännande {0}",
   "Payout {0}": "Utbetalning {0}",
   "Card refund {0}": "Kortåterbetalning {0}",
+  "Card refund given back by hand": "Kortåterbetalning given för hand",
 };

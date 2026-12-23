@@ -28,7 +28,7 @@ export const isMoneyKey = (key: string | undefined): boolean => typeof key === "
  * Supervisor's NO on 2e842038: a money command is found by its method and path (and, for an offer, a money part in its
  * body), wherever the path is built. The session refuses such a POST without a key from here (session.ts).
  */
-const MONEY_PATH = /^\/admin\/(?:trips\/[^/]+\/(?:refund|driver-pay|driver-bonus|adjust|reverse-no-show)|riders\/[^/]+\/(?:wallet-credit|fees\/[^/]+\/(?:stripe-refund|mark-paid))|drivers\/[^/]+\/(?:paid-movera|payout-adjustments)|payouts(?:\/runs\/approve|\/[^/]+\/paid)?|refunds\/(?:card-failed\/[^/]+\/let-rider-choose|[^/]+\/paid)|approvals\/[^/]+\/(?:approve|reject))\/?(?:\?.*)?$/;
+const MONEY_PATH = /^\/admin\/(?:trips\/[^/]+\/(?:refund|driver-pay|driver-bonus|adjust|reverse-no-show)|riders\/[^/]+\/(?:wallet-credit|fees\/[^/]+\/(?:stripe-refund|mark-paid))|drivers\/[^/]+\/(?:paid-movera|payout-adjustments)|payouts(?:\/runs\/approve|\/[^/]+\/paid)?|refunds\/(?:card-failed\/[^/]+\/(?:let-rider-choose|given-back)|[^/]+\/paid)|approvals\/[^/]+\/(?:approve|reject))\/?(?:\?.*)?$/;
 const OFFER_PATH = /^\/admin\/trips\/[^/]+\/(?:assign|radar-group)\/?$/;
 export function isMoneyCall(method: string, path: string, body: unknown): boolean {
   if (method.toUpperCase() !== "POST") return false;
@@ -41,7 +41,7 @@ const ACTIONS: Array<[RegExp, string]> = [
   [/\/refund$/, "Refund"], [/\/driver-pay$/, "Driver pay change"], [/\/driver-bonus$/, "Money added for the driver"], [/\/adjust$/, "Fare change"],
   [/\/reverse-no-show$/, "Reverse no-show"], [/\/wallet-credit$/, "Wallet credit"], [/\/stripe-refund$/, "Fee refund to the card"], [/\/mark-paid$/, "Fee marked as paid"],
   [/\/paid-movera$/, "Driver paid Movera"], [/\/payout-adjustments$/, "Payout adjustment"], [/\/payouts\/runs\/approve$/, "Payout run approval"],
-  [/\/payouts\/[^/]+\/paid$/, "Payout marked as paid"], [/\/refunds\/[^/]+\/paid$/, "Refund marked as paid"], [/\/let-rider-choose$/, "Card refund: let the rider choose"],
+  [/\/payouts\/[^/]+\/paid$/, "Payout marked as paid"], [/\/refunds\/[^/]+\/paid$/, "Refund marked as paid"], [/\/let-rider-choose$/, "Card refund: let the rider choose"], [/\/given-back$/, "Card refund given back by hand"],
   [/\/approve$/, "Approve"], [/\/reject$/, "Reject"], [/\/(assign|radar-group)$/, "Offer with money added"], [/\/payouts$/, "Payout"],
 ];
 const TARGETS: Array<[RegExp, string]> = [
@@ -137,7 +137,20 @@ async function send<T>(intent: string, o: Open): Promise<T> {
 /**
  * POST a money command. `intent` names the command and its target (e.g. "refund:T2001"), never the amount.
  */
-export async function moneyPost<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {
+/**
+ * L's NO on a3e07315: the kept request's NAME is the command and its target, made from the path here, never by the
+ * caller. The same driver-bonus sent from the bonus box and from a reservation raise is one kept request. An approval's
+ * Approve and Reject are one name (approvals/{id}); the path compare then holds the other decision and asks.
+ */
+export function nameOf(path: string): string {
+  const clean = path.split("?")[0]!.replace(/\/+$/, "");
+  const approval = clean.match(/^(\/admin\/approvals\/[^/]+)\/(?:approve|reject)$/);
+  return `POST ${approval ? approval[1] : clean}`;
+}
+
+/** `_caller` is kept for reading only (who sent it); the name comes from the path (nameOf). */
+export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
+  const intent = nameOf(path);
   const now = clock();
   const earlier = open.get(intent);
   if (earlier) {
