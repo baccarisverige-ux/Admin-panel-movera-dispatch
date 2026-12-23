@@ -14,6 +14,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { SelfApproveCode } from "../live/LiveSecondApproval"; // v0.18.226 Part B
 import { BONUS_SCOPES, bonusBoxSplit, bonusInScope, bonusIssue, bonusOf, canAssign, scopeCovers, waitingMoney, type AdminOffer, type BonusIssue, type BonusScope } from "./assign";
 import { tr, trn, trSentences, trx } from "../i18n";
+import { moneyPost } from "../live/moneyKey.ts";
 
 
 /** The admin offers of a trip, read every second while the panel is open (countdowns, answers, the lock). */
@@ -185,7 +186,7 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
         {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves a bonus over the maximum with their own code. */}
         <SelfApproveCode withReason disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)} doneText={tr("{0} added for the driver.", [money(addMinor)])} send={async (secondFactor, reason) => {
           const now = await liveSession!.client.json<{ tripId: string; version: number; fare: { currency: string } }>(`/admin/trips/${encodeURIComponent(trip.id)}`);
-          const answer = await liveSession!.client.post(`/admin/trips/${encodeURIComponent(now.tripId)}/driver-bonus`, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
+          const answer = await moneyPost(liveSession!.client, `driver-bonus:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/driver-bonus`, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
           set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
           return answer;
         }} />

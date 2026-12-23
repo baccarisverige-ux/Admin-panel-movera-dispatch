@@ -98,6 +98,19 @@ export const DEFAULT_MUTATION_TIMEOUT_MS = 30_000;
 export const DEFAULT_READ_TIMEOUT_MS = 20_000;
 export const TIMEOUT_MESSAGE = "The server did not confirm it in time.";
 
+/** The response with json() and blob() that end after `limit` ms with the retryable time-out error. */
+function withBodyLimit(response: FetchResponse, limit: number, controller: AbortController, requestId: string): FetchResponse {
+  const limited = <T,>(read: () => Promise<T>) => () => new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      controller.abort();
+      reject(new ApiError(0, TIMEOUT_MESSAGE, { requestId, retryable: true }));
+    }, limit);
+    read().then((value) => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+  });
+  const blob = response.blob;
+  return { ok: response.ok, status: response.status, headers: response.headers, json: limited(() => response.json()), ...(blob ? { blob: limited(() => blob.call(response)) } : {}) };
+}
+
 /** Reads a Retry-After header (seconds or an HTTP date) as whole seconds, or null. */
 export function retryAfterSeconds(headers: { get(name: string): string | null } | undefined, nowMs = Date.now()): number | null {
   const raw = headers?.get("Retry-After");
@@ -166,6 +179,8 @@ export async function apiFetch(base: string, path: string, init: ApiRequestInit 
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+  // L-ADMIN-MONEY-SENT-TWICE: an answer whose body never ends times out too (the same limit, counted again from here).
+  if (limit !== null) response = withBodyLimit(response, limit, controller, requestId);
   if (!response.ok) {
     const body = parseErrorBody(await response.json().catch(() => null));
     const echoed = response.headers?.get("X-Request-Id") ?? null;

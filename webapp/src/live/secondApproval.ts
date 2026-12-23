@@ -2,6 +2,7 @@ import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
 import { isRefundReason, type RefundReasonCode } from "./refundReasons.ts";
+import { moneyPost } from "./moneyKey.ts";
 
 /**
  * v0.18.226 (contract.json#adminApproval; fix plan 13b, owner Q5 + P1 4a "START ON"): admin refunds over the maximum
@@ -119,7 +120,7 @@ export async function loadApprovals(client: LiveClient, status: ApprovalItem["st
 }
 export async function decide(client: LiveClient, approvalId: string, decision: "approve" | "reject", note: string): Promise<void> {
   const text = note.trim();
-  await client.post(`/admin/approvals/${encodeURIComponent(approvalId)}/${decision}`, text ? { note: text.slice(0, 500) } : {});
+  await moneyPost(client, `approval:${approvalId}`, `/admin/approvals/${encodeURIComponent(approvalId)}/${decision}`, text ? { note: text.slice(0, 500) } : {});
 }
 
 /** Minor-unit digits per currency (SEK / EUR 2, TND 3). */

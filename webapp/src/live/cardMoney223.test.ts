@@ -66,8 +66,10 @@ test("M8: GET /admin/payments/card; Close POSTs the alert key (encoded) with the
     { method: "POST", path: "/admin/payments/card-alerts/refund_failed%3Atrp_1%2Fre%201/close", body: { note: "Called the bank" } },
     { method: "POST", path: "/admin/payments/card-alerts/k2/close", body: {} },
   ]);
-  // client.post is the session's mutation call: it always sends a fresh Idempotency-Key (live/session.ts).
-  assert.match(src("live/session.ts"), /post<T>\(path: string, body\?: unknown\)[^\n]*\n[^\n]*idempotencyKey: newKey\(\)/);
+  // client.post is the session's mutation call: a fresh Idempotency-Key unless a money command gives its kept one
+  // (live/session.ts, live/moneyKey.ts; L-ADMIN-MONEY-SENT-TWICE). closeCardAlert gives none: always fresh.
+  assert.match(src("live/session.ts"), /post<T>\(path: string, body\?: unknown, idempotencyKey\?: string\)[^\n]*\n[^\n]*idempotencyKey: idempotencyKey \?\? newKey\(\)/);
+  assert.doesNotMatch(src("live/cardMoney.ts"), /closeAlertPath\(alertKey\), [^)]*\), [a-zA-Z]/);
 });
 
 test("M8: the card state of a trip / receipt: lines in order, zero refunds left out, a queued refund never shown as sent", () => {

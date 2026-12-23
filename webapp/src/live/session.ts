@@ -271,9 +271,9 @@ export function createLiveClient(options: Options) {
     accessToken: freshToken,
     refresh: refreshOnce,
 
-    /** A mutation body as JSON with a fresh Idempotency-Key (uuid). */
-    post<T>(path: string, body?: unknown): Promise<T> {
-      return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: newKey() });
+    /** A mutation body as JSON with a fresh Idempotency-Key (uuid), or the given one (money commands: moneyKey.ts). */
+    post<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+      return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() });
     },
 
     /** PUT with a JSON body and a fresh Idempotency-Key (the config drafts, contract §6). */

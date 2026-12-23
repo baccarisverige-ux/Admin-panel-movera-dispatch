@@ -12,6 +12,7 @@ import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
 import { cardAlertWords } from "./cardAlertWords.ts";
 import { errorText } from "./format.ts";
+import { moneyPost } from "./moneyKey.ts";
 
 export const PAID_REASON_MIN = 5;
 export const PAID_REASON_MAX = 500;
@@ -60,10 +61,10 @@ export function needsPaidReason(error: unknown): boolean {
 }
 
 /** POST /admin/payouts/{payoutId}/paid: {} as always; { reason } only to close a refused transfer or fleet money paid outside Movera. */
-export function postPayoutPaid(client: { post: (path: string, body: unknown) => Promise<unknown> }, payoutId: string, reason?: string | null, confirmBankHold = false): Promise<unknown> {
+export function postPayoutPaid(client: { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> }, payoutId: string, reason?: string | null, confirmBankHold = false): Promise<unknown> {
   const text = reason?.trim() ?? "";
   // v0.18.226 (contract.json#payoutHold.bankChange.markPaidByHand): sent only after the admin confirmed the warning.
-  return client.post(`/admin/payouts/${encodeURIComponent(payoutId)}/paid`, { ...(text ? { reason: text } : {}), ...(confirmBankHold ? { confirmBankHold: true } : {}) });
+  return moneyPost(client, `payout-paid:${payoutId}`, `/admin/payouts/${encodeURIComponent(payoutId)}/paid`, { ...(text ? { reason: text } : {}), ...(confirmBankHold ? { confirmBankHold: true } : {}) });
 }
 
 /** The Mark as paid refusals in the admin's language (reason_required here says what to write). */
