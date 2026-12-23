@@ -24,6 +24,8 @@ export const REFUSAL_WORDS = {
   bonus_over_limit: "That is more bonus than one trip may carry. Change the limit in Pricing.",
   card_payments_cash_only: "Card and Apple Pay cannot be turned on in this country (cash only).",
   // Server train n3 (F23): marking a failed card refund paid when the card got it after all.
+  // "Still to trace" (Rules REPORT-H2): a failed card refund that is gone (server cardRefundOutcome.ts:183).
+  card_refund_failure_not_found: "This refund was not found.",
   card_refund_sent: "The card has this refund or is still getting it. Do not pay it now. Check again later.",
   category_archived: "This car type is already deleted.",
   category_exists: "A car type with this name already exists.",
@@ -66,6 +68,36 @@ export const REFUSAL_WORDS = {
   refund_not_found: "This refund was not found.",
   rider_not_found: "This rider was not found.",
   run_not_approved: "The run of this payout is not approved yet.",
+  // Session A yes (06:14): the Taximeter line card's own words (server src/finance/taximeterSetting.ts:14; LiveTaximeterLine.tsx).
+  taximeter_needs_credit: "Turn the Movera discount credit on first.",
+  // Question 47 (yes, 2026-12-23): Rules REPORT-H2 table; no_card_refund and no_stripe_payment are money.
+  country_unknown: "There are no invoices in this country.",
+  fleet_account: "A fleet account cannot join another fleet.",
+  fleet_not_approved: "The fleet is not approved yet.",
+  fleet_owner: "The owner cannot leave their own fleet.",
+  invite_push_off: "The Face ID push is off for this country.",
+  make_not_found: "This car make was not found.",
+  model_not_found: "This car model was not found.",
+  no_card_refund: "There is no card refund of this amount left to change.",
+  no_stripe_payment: "This fee was not paid by card, so there is no card payment to refund.",
+  not_movera_ticket: "Only a Movera ticket can be closed without an answer.",
+  queue_area_not_found: "This airport has no queue area yet.",
+  restore_expired: "It was deleted more than 30 days ago and can no longer be restored.",
+  zone_not_found: "This zone was not found.",
+  // Question 45 (yes, 2026-12-23): the support desk (server src/support/desk.ts:352-419, src/support/tickets.ts).
+  ticket_claimed: "Another admin works on this ticket.",
+  ticket_closed: "This ticket is closed.",
+  ticket_not_open: "This ticket is not open.",
+  ticket_not_solved: "This ticket is not solved.",
+  // Every desk action, reply and Finish (tickets.ts:393); Leave has its own words (supportDesk.ts deskRefusal).
+  ticket_not_yours: "Another admin works on this ticket.",
+  ticket_without_trip: "This ticket has no trip.",
+  // "Still to trace": card payments down (server trips/service.ts:163, riders/feeStripe.ts:86, payments/stripe.ts needStripe).
+  payments_unavailable: "The server could not do this right now. Try again in a moment.",
+  // L-ADMIN-LANGUAGE (Rules REPORT-H2 open list, leading 05:43): the panel's existing words, not the server's English.
+  server_busy: "The server could not do this right now. Try again in a moment.",
+  setup_link_expired: "This link is not valid any more. Ask for a new one.",
+  setup_link_used: "This link is not valid any more. Ask for a new one.",
   trip_not_found: "This trip was not found.",
   trip_over: "This trip is over. Pay a lost driver with the cancel or reassign bonus.",
   use_refund: "This trip is paid. Use a refund.",

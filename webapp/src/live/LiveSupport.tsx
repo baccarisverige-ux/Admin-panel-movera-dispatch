@@ -9,7 +9,7 @@ import { ErrorLine, LoadMore } from "./ui";
 import type { Page, ReadyReply, SupportSettings, SupportTicket } from "./types";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
-import { deskCall, settingsIssue } from "./supportDesk";
+import { deskCall, deskRefusal, settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText } from "./supportInbox";
@@ -211,7 +211,7 @@ export function LiveSupport() {
   for (const agent of supportSettings.data?.agents ?? []) if (!people.has(agent.adminId)) people.set(agent.adminId, adminLabel(agent.name));
   for (const item of items) if (item.assignedTo) people.set(item.assignedTo.adminId, adminLabel(item.assignedTo.name));
 
-  async function run(ticketId: string, call: () => Promise<unknown>, done: string) {
+  async function run(ticketId: string, call: () => Promise<unknown>, done: string, verb?: Parameters<typeof deskCall>[1]) {
     if (!ticketId || busy) return;
     setOpened((now) => (now?.id === ticketId ? { id: ticketId, chosen: true } : now));
     setBusy(true);
@@ -222,7 +222,7 @@ export function LiveSupport() {
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
       void queryClient.invalidateQueries({ queryKey: ["live", "ticket", ticketId] });
     } catch (failure) {
-      setResult(ticketId, { error: failure });
+      setResult(ticketId, { error: verb ? deskRefusal(verb, failure) : failure });
     } finally {
       setBusy(false);
     }
@@ -230,7 +230,7 @@ export function LiveSupport() {
   const desk = (verb: Parameters<typeof deskCall>[1], body: Record<string, unknown>, done: string) => {
     if (!openId) return;
     const callIt = deskCall(openId, verb, body);
-    void run(openId, () => client.post(callIt.path, callIt.body), done);
+    void run(openId, () => client.post(callIt.path, callIt.body), done, verb);
   };
   // The ticket id and the text come from the same draft, so an answer can only reach the ticket it was written on.
   const reply = (id: string, draft: AnswerDraft) => void run(id, async () => { await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: draft.text.trim(), status: draft.after }); answerSent(id, draft.text); }, tr("Answer sent. It shows in their app."));
