@@ -79,9 +79,11 @@ export function ChatSettingsCard({ shown, saved, canEdit, onChange }: Props) {
         <small className="dx-note">{tr("The link translates into the reader's own app language, with \"See original\" under a translated message. Until a translation service is set on the server the apps show \"Translation coming soon\".")}</small>
         <Toggle info="tips.chat.autoTranslate" label={tr("Translate messages automatically")} testId="chat-auto-translate" on={shown.translation && shown.autoTranslate} disabled={!canEdit || !shown.translation} onChange={(autoTranslate) => set({ autoTranslate })} />
         <small className="dx-note">{tr("Messages arrive translated into the receiver's language. \"See original\" shows the text as it was written.")}</small>
-        {/* Q41 (contract 0.18.246 chat.awayPush): off for both by default. */}
-        <Toggle info="tips.chat.awayPush" label={tr(AWAY_PUSH_LABEL.driver)} testId="chat-away-push-driver" on={shown.awayPush.driver} disabled={!canEdit} onChange={(driver) => set({ awayPush: { ...shown.awayPush, driver } })} />
-        <Toggle info="tips.chat.awayPush" label={tr(AWAY_PUSH_LABEL.rider)} testId="chat-away-push-rider" on={shown.awayPush.rider} disabled={!canEdit} onChange={(rider) => set({ awayPush: { ...shown.awayPush, rider } })} />
+        {/* Q41 (contract 0.18.246 chat.awayPush): off for both. Decision 122 repair: the server has no push yet and refuses On
+            (awayPushNotBuilt.ts), so both are locked, say so, and the save never sends them (configDocs.ts countryRulesOf). */}
+        <Toggle info="tips.chat.awayPush" label={tr(AWAY_PUSH_LABEL.driver)} testId="chat-away-push-driver" on={false} disabled={true} onChange={() => undefined} />
+        <Toggle info="tips.chat.awayPush" label={tr(AWAY_PUSH_LABEL.rider)} testId="chat-away-push-rider" on={false} disabled={true} onChange={() => undefined} />
+        <small className="dx-note" data-testid="chat-away-push-soon">{tr("Coming soon")}</small>
         <Toggle info="tips.chat.quickRepliesOn" label={tr("Quick replies")} testId="chat-quick-replies-on" on={shown.quickRepliesOn} disabled={!canEdit} onChange={(quickRepliesOn) => set({ quickRepliesOn })} />
         {(["driver", "rider"] as const).map((side) => {
           const list = shown.quickReplies[side];

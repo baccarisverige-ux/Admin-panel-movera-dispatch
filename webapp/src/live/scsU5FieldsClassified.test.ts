@@ -122,6 +122,8 @@ type Entry = {
   writers?: Record<string, readonly string[]>;
   /** Owned too, but only written when set (a default leaves them out of the built document). */
   ownedWhenSet?: readonly string[];
+  /** Contract fields the admin deliberately never sends (each with its reason); checked absent from every save. */
+  notSent?: readonly string[];
   /** Not written by the admin: a save keeps the stored value. */
   kept: readonly string[];
   /** The real save merge: the stored document and the built one in, the document sent out. */
@@ -157,6 +159,8 @@ const ENTRIES: Entry[] = [
     // v0.18.184 (contract.json#smsProviders): providerOrder is written only when the admin picks a non-default order.
     // v0.18.189 (contract.json#biometricSignIn): written only when not the default (on, no limit) or already stored.
     // v0.18.218 (contract.json#staleFix.setting): staleFixMaxMinutes is written when not the default 20 or already stored.
+    // Decision 122 repair (leading 06:27): chat.awayPush is never sent: the server has no push yet and refuses On (awayPushNotBuilt.ts).
+    notSent: ["chat.awayPush"],
     ownedWhenSet: ["staleFixMaxMinutes", "smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush", "biometricSignIn.askAgainDays", "biometricSignIn.autoScan", "biometricSignIn.keepAfterSignOut"],
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
     kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes",
@@ -249,13 +253,19 @@ for (const entry of ENTRIES) {
     const stamps = new Set<string>(STAMPS);
     const problems: string[] = [];
     for (const path of contract) {
-      const lists = [owned.has(path) && "owned", kept.has(path) && "kept", stamps.has(path) && "server stamp"].filter(Boolean);
+      const lists = [owned.has(path) && "owned", kept.has(path) && "kept", stamps.has(path) && "server stamp", (entry.notSent ?? []).includes(path) && "not sent"].filter(Boolean);
       if (lists.length === 0) problems.push(`${path}: in no list (classify it: owned by the builder, kept, or a server stamp)`);
       if (lists.length > 1) problems.push(`${path}: in ${lists.join(" and ")}`);
     }
     const known = new Set(contract);
     for (const path of [...entry.kept, ...(entry.ownedWhenSet ?? [])]) if (!known.has(path)) problems.push(`${path}: listed but not a contract field of ${entry.schema}`);
     assert.deepEqual(problems, []);
+  });
+
+  test(`SCS U5 ${entry.schema}: a field the admin never sends is absent from every save`, () => {
+    const sent: string[] = [];
+    for (const path of entry.notSent ?? []) if (at(entry.built, path) !== undefined || at(entry.save(withSentinels(entry.built, [path]), entry.built, undefined), path) !== undefined) sent.push(path);
+    assert.deepEqual(sent, []);
   });
 
   test(`SCS U5 ${entry.schema}: every kept field survives the admin's save of the stored document`, () => {
