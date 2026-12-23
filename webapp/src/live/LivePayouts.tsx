@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
-import { readAllPages } from "./allPages";
+import { LIST_CUT_WORDS, readAllPages } from "./allPages";
 import { readUncounted } from "./listTotalParam";
 import { PAYOUT_LINE_LABEL, payoutLineLabel } from "./payoutLines";
 import { liveMoney, shortDateTime } from "./format";
@@ -297,6 +297,7 @@ export function LivePayouts() {
           <label>{tr("Note")}<input aria-label={tr("Payout note")} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         </div>
         {drivers.error ? <ErrorLine error={drivers.error} onRetry={() => void drivers.refetch()} /> : null}
+        {drivers.data?.cut ? <p className="op-help" data-testid="drivers-list-cut">{tr(LIST_CUT_WORDS, [String(drivers.data.items.length)])}</p> : null}
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
         <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), tr("Payout created."))}>{tr("Create payout")}</button>
         <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={tr("Payout created.")} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}

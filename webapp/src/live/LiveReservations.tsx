@@ -7,7 +7,7 @@ import { tr, trx } from "../i18n";
 import { marketOfZone, market } from "../markets/markets";
 import { useLiveRefetch, zonedLabel } from "../api/hooks";
 import { useLiveSession } from "./LiveSessionContext";
-import { readAllPages } from "./allPages";
+import { LIST_CUT_WORDS, readAllPages } from "./allPages";
 import { readUncounted } from "./listTotalParam";
 import { ErrorLine } from "./ui";
 import { useMarketScope } from "../markets/useMarketScope";
@@ -130,6 +130,7 @@ export function LiveReservations() {
                           ))}
                         </select>
                       ) : null}
+                      {(open.action === "assign" || open.action === "offer") && drivers.data?.cut ? <span className="op-help" data-testid="drivers-list-cut">{tr(LIST_CUT_WORDS, [String(drivers.data.items.length)])}</span> : null}
                       {open.action === "raise" ? <input aria-label={tr("Amount to add")} inputMode="decimal" value={amount} maxLength={10} onChange={(event) => setAmount(event.target.value)} /> : null}
                       <input aria-label={tr("Reason")} value={reason} maxLength={500} placeholder={open.action === "assign" || open.action === "offer" || open.action === "raise" ? tr("Note (optional)") : tr("Reason")} onChange={(event) => setReason(event.target.value)} />
                       <ConfirmInfo what={trx(BUTTON[open.action])} where={tr("Trip {0} only.", [trip.tripId])} command={`admin.reservation.${open.action}`} />
