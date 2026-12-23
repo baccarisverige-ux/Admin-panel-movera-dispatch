@@ -70,6 +70,20 @@ export const REFUSAL_WORDS = {
   run_not_approved: "The run of this payout is not approved yet.",
   // Session A yes (06:14): the Taximeter line card's own words (server src/finance/taximeterSetting.ts:14; LiveTaximeterLine.tsx).
   taximeter_needs_credit: "Turn the Movera discount credit on first.",
+  // Question 47 (yes, 2026-12-23): Rules REPORT-H2 table; no_card_refund and no_stripe_payment are money.
+  country_unknown: "There are no invoices in this country.",
+  fleet_account: "A fleet account cannot join another fleet.",
+  fleet_not_approved: "The fleet is not approved yet.",
+  fleet_owner: "The owner cannot leave their own fleet.",
+  invite_push_off: "The Face ID push is off for this country.",
+  make_not_found: "This car make was not found.",
+  model_not_found: "This car model was not found.",
+  no_card_refund: "There is no card refund of this amount left to change.",
+  no_stripe_payment: "This fee was not paid by card, so there is no card payment to refund.",
+  not_movera_ticket: "Only a Movera ticket can be closed without an answer.",
+  queue_area_not_found: "This airport has no queue area yet.",
+  restore_expired: "It was deleted more than 30 days ago and can no longer be restored.",
+  zone_not_found: "This zone was not found.",
   // Question 45 (yes, 2026-12-23): the support desk (server src/support/desk.ts:352-419, src/support/tickets.ts).
   ticket_claimed: "Another admin works on this ticket.",
   ticket_closed: "This ticket is closed.",

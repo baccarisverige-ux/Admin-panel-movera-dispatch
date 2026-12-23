@@ -90,4 +90,18 @@ export const frC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "Only the admin who works on this ticket can leave it.": "Seul l’administrateur qui s’occupe de cette demande peut la quitter.",
   "This ticket is not solved.": "Cette demande n’est pas résolue.",
   "This ticket has no trip.": "Cette demande n’a pas de course.",
+  // Question 47 (yes, 2026-12-23): refusals an admin meets (Rules REPORT-H2 table).
+  "This zone was not found.": "Cette zone est introuvable.",
+  "This car make was not found.": "Cette marque de voiture est introuvable.",
+  "This car model was not found.": "Ce modèle de voiture est introuvable.",
+  "A fleet account cannot join another fleet.": "Un compte flotte ne peut pas rejoindre une autre flotte.",
+  "The fleet is not approved yet.": "La flotte n’est pas encore approuvée.",
+  "The owner cannot leave their own fleet.": "Le propriétaire ne peut pas quitter sa propre flotte.",
+  "Only a Movera ticket can be closed without an answer.": "Seule une demande Movera peut être fermée sans réponse.",
+  "It was deleted more than 30 days ago and can no longer be restored.": "Supprimé il y a plus de 30 jours, il ne peut plus être restauré.",
+  "This airport has no queue area yet.": "Cet aéroport n’a pas encore de zone de file d’attente.",
+  "The Face ID push is off for this country.": "Le push Face ID est désactivé pour ce pays.",
+  "There are no invoices in this country.": "Il n’y a pas de factures dans ce pays.",
+  "There is no card refund of this amount left to change.": "Il ne reste aucun remboursement carte de ce montant à modifier.",
+  "This fee was not paid by card, so there is no card payment to refund.": "Ces frais n’ont pas été payés par carte : il n’y a pas de paiement carte à rembourser.",
 };

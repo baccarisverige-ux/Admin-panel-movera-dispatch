@@ -90,4 +90,18 @@ export const svC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "Only the admin who works on this ticket can leave it.": "Bara administratören som arbetar med ärendet kan lämna det.",
   "This ticket is not solved.": "Ärendet är inte löst.",
   "This ticket has no trip.": "Ärendet har ingen resa.",
+  // Question 47 (yes, 2026-12-23): refusals an admin meets (Rules REPORT-H2 table).
+  "This zone was not found.": "Zonen hittades inte.",
+  "This car make was not found.": "Bilmärket hittades inte.",
+  "This car model was not found.": "Bilmodellen hittades inte.",
+  "A fleet account cannot join another fleet.": "Ett flottkonto kan inte gå med i en annan flotta.",
+  "The fleet is not approved yet.": "Flottan är inte godkänd än.",
+  "The owner cannot leave their own fleet.": "Ägaren kan inte lämna sin egen flotta.",
+  "Only a Movera ticket can be closed without an answer.": "Bara ett Movera-ärende kan stängas utan svar.",
+  "It was deleted more than 30 days ago and can no longer be restored.": "Den togs bort för mer än 30 dagar sedan och kan inte längre återställas.",
+  "This airport has no queue area yet.": "Flygplatsen har inget köområde än.",
+  "The Face ID push is off for this country.": "Face ID-push är av för det här landet.",
+  "There are no invoices in this country.": "Det finns inga fakturor i det här landet.",
+  "There is no card refund of this amount left to change.": "Det finns ingen kortåterbetalning på det här beloppet kvar att ändra.",
+  "This fee was not paid by card, so there is no card payment to refund.": "Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala.",
 };

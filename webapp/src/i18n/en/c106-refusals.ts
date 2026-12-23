@@ -88,4 +88,18 @@ export const enC106Refusals = {
   "Only the admin who works on this ticket can leave it.": "Only the admin who works on this ticket can leave it.",
   "This ticket is not solved.": "This ticket is not solved.",
   "This ticket has no trip.": "This ticket has no trip.",
+  // Question 47 (yes, 2026-12-23): refusals an admin meets (Rules REPORT-H2 table).
+  "This zone was not found.": "This zone was not found.",
+  "This car make was not found.": "This car make was not found.",
+  "This car model was not found.": "This car model was not found.",
+  "A fleet account cannot join another fleet.": "A fleet account cannot join another fleet.",
+  "The fleet is not approved yet.": "The fleet is not approved yet.",
+  "The owner cannot leave their own fleet.": "The owner cannot leave their own fleet.",
+  "Only a Movera ticket can be closed without an answer.": "Only a Movera ticket can be closed without an answer.",
+  "It was deleted more than 30 days ago and can no longer be restored.": "It was deleted more than 30 days ago and can no longer be restored.",
+  "This airport has no queue area yet.": "This airport has no queue area yet.",
+  "The Face ID push is off for this country.": "The Face ID push is off for this country.",
+  "There are no invoices in this country.": "There are no invoices in this country.",
+  "There is no card refund of this amount left to change.": "There is no card refund of this amount left to change.",
+  "This fee was not paid by card, so there is no card payment to refund.": "This fee was not paid by card, so there is no card payment to refund.",
 } as const;
