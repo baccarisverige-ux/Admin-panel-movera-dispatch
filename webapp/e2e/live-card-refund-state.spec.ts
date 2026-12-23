@@ -21,6 +21,9 @@ const TRIP_REFUNDS = [
   refund("rf_c", 3000, { cardRefund: { state: "failed" } }),
   refund("rf_d", 2000, { cardRefund: { state: "not_charged" } }),
   refund("rf_e", 3000, { destination: null }),
+  refund("rf_f", 1500, { destination: "wallet" }),
+  refund("rf_g", 1000, { destination: "swish" }),
+  refund("rf_h", 800, { destination: "bank" }),
 ];
 const FAILED = [
   { failureId: "refund:T2008:1", tripId: "T2008", riderId: "R1", riderName: "Sara", amount: SEK(3000), createdAt: "2026-12-22T20:05:00Z", canLetChoose: true },
@@ -28,9 +31,9 @@ const FAILED = [
 ];
 const ALERT = { alertKey: "refund_paid_twice:rf_b", title: "A refund was paid twice: the card took it after all", detail: "rf_b · 40,00 kr · also to the wallet", tripId: "T2008", zoneId: "Z001", driverId: null, createdAt: "2026-12-22T21:12:00Z", closedAt: null };
 
-async function open(page: Page, opts: { language?: string; failedList?: boolean } = {}) {
+async function open(page: Page, opts: { language?: string; failedList?: boolean; paidWith?: string } = {}) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const state = await fakeTripServer(page, { admin: { role: "super", permissions: PERMS, ...(opts.language ? { language: opts.language } : {}) }, trips: [structuredClone(FINISHED)] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
+  const state = await fakeTripServer(page, { admin: { role: "super", permissions: PERMS, ...(opts.language ? { language: opts.language } : {}) }, trips: [{ ...structuredClone(FINISHED), ...(opts.paidWith ? { paymentMethod: opts.paidWith } : {}) }] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
   await fakeSettings(page);
   const chose: unknown[] = [];
   await page.route(`${API}/api/v1/admin/**`, async (route) => {
@@ -56,19 +59,35 @@ async function signInSv(page: Page) {
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 }
 
-test("trip page: one line per refund with its true card state; sent only when confirmed", async ({ page }) => {
+test("trip page: one line per refund, where it really goes, and the card part's true state; sent only when confirmed", async ({ page }) => {
   await open(page);
   await signIn(page, "Dashboard");
   await page.goto("/trips/T2008");
   const lines = page.getByTestId("refund-box").getByTestId("trip-refund");
-  await expect(lines).toHaveCount(5);
-  await expect(lines.nth(0)).toHaveText(/50,00.*Back to the card · On its way to the card$/);
-  await expect(lines.nth(1)).toHaveText(/40,00.*Back to the card · Sent to the card .+/);
-  await expect(lines.nth(2)).toHaveText(/30,00.*Back to the card · Failed: the rider chooses again$/);
-  await expect(lines.nth(3)).toHaveText(/20,00.*Back to the card · Not charged: nothing goes back to the card$/);
-  await expect(lines.nth(4)).toHaveText(/30,00.*The rider chooses where it goes$/);
-  for (const i of [0, 2, 3, 4]) await expect(lines.nth(i)).not.toContainText("Sent");
+  await expect(lines).toHaveCount(8);
+  await expect(lines.nth(0)).toHaveText(/50,00.* · Back to the card · On its way$/);
+  await expect(lines.nth(1)).toHaveText(/40,00.* · Back to the card · Sent .+/);
+  await expect(lines.nth(2)).toHaveText(/30,00.* · Back to the card · Failed: the rider chooses again$/);
+  await expect(lines.nth(3)).toHaveText(/20,00.* · Back to the card · Not charged: nothing goes back$/);
+  await expect(lines.nth(4)).toHaveText(/30,00.* · The rider chooses where it goes$/);
+  // H's probe: a wallet refund (the Movera credit used on the ride) is not the rider's choice; nor Swish or the bank.
+  await expect(lines.nth(5)).toHaveText(/15,00.* · Back to the Movera credit$/);
+  await expect(lines.nth(6)).toHaveText(/10,00.* · To Swish$/);
+  await expect(lines.nth(7)).toHaveText(/8,00.* · To the bank account$/);
+  for (const i of [0, 2, 3, 4, 5, 6, 7]) await expect(lines.nth(i)).not.toContainText("Sent");
   await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/en-trip-refunds.png` });
+});
+
+test("trip page: a ride paid with Apple Pay gets its card refund back to Apple Pay", async ({ page }) => {
+  await open(page, { paidWith: "apple_pay" });
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  const lines = page.getByTestId("refund-box").getByTestId("trip-refund");
+  await expect(lines.nth(0)).toHaveText(/50,00.* · Back to Apple Pay · On its way$/);
+  await expect(lines.nth(4)).toHaveText(/30,00.* · The rider chooses where it goes$/);
+  await expect(lines.nth(5)).toHaveText(/15,00.* · Back to the Movera credit$/);
+  await expect(page.getByTestId("refund-box")).not.toContainText("Back to the card");
+  await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/en-trip-refunds-apple-pay.png` });
 });
 
 test("Payments: Card refunds that failed, Let the rider choose sends the reason; paid twice in our words", async ({ page }) => {
@@ -107,7 +126,7 @@ test.describe("sv", () => {
     await open(page, { language: "sv" });
     await signInSv(page);
     await page.goto("/trips/T2008");
-    await expect(page.getByTestId("trip-refund")).toHaveCount(5);
+    await expect(page.getByTestId("trip-refund")).toHaveCount(8);
     await expect(page.getByTestId("trip-refund").nth(2)).toContainText("Misslyckades: resenären väljer igen");
     await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/sv-trip-refunds.png` });
     await page.goto("/payments");

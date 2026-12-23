@@ -16,10 +16,15 @@ export type FailedCardRefund = { failureId: string; tripId: string; riderId: str
 export const CARD_REFUND_WORDS = {
   heading: "Refunds of this trip",
   toCard: "Back to the card",
-  onItsWay: "On its way to the card",
-  sent: "Sent to the card {0}",
+  toApplePay: "Back to Apple Pay",
+  toGooglePay: "Back to Google Pay",
+  toCredit: "Back to the Movera credit",
+  toSwish: "To Swish",
+  toBank: "To the bank account",
+  onItsWay: "On its way",
+  sent: "Sent {0}",
   failed: "Failed: the rider chooses again",
-  notCharged: "Not charged: nothing goes back to the card",
+  notCharged: "Not charged: nothing goes back",
   notKnown: "Not known yet",
   riderChooses: "The rider chooses where it goes",
   failedHeading: "Card refunds that failed",
@@ -63,13 +68,25 @@ export function failedCardRefundsOf(raw: unknown): FailedCardRefund[] {
 }
 
 type T = (key: string, args?: string[]) => string;
-/** One line of Refunds of this trip: amount (the card part when it is smaller), where it goes, its state. */
-export function tripRefundLine(r: TripRefund, t: T, day: (iso: string) => string): { amount: Money; where: string | null; state: string; warn: boolean } {
+/**
+ * Where a refund goes (H's NO on 52a698cb; owner decision 111, ANSWERS-B 23:49): the card part goes back to what the
+ * ride was paid with (the card, Apple Pay or Google Pay); wallet = the Movera credit used on the ride; swish / bank = the
+ * place the rider chose; only null is still the rider's choice.
+ */
+export function refundPlace(destination: string | null, paidWith: string | null | undefined): string {
+  if (destination === "card") return paidWith === "apple_pay" ? CARD_REFUND_WORDS.toApplePay : paidWith === "google_pay" ? CARD_REFUND_WORDS.toGooglePay : CARD_REFUND_WORDS.toCard;
+  if (destination === "wallet") return CARD_REFUND_WORDS.toCredit;
+  if (destination === "swish") return CARD_REFUND_WORDS.toSwish;
+  if (destination === "bank") return CARD_REFUND_WORDS.toBank;
+  return CARD_REFUND_WORDS.riderChooses;
+}
+/** One line of Refunds of this trip: amount (the card part when it is smaller), where it goes, and for the card part its state. */
+export function tripRefundLine(r: TripRefund, t: T, day: (iso: string) => string, paidWith?: string | null): { amount: Money; where: string; state: string | null; warn: boolean } {
   const amount = r.cardRefund?.amount ?? r.amount;
-  if (r.status === "pending_approval") return { amount, where: null, state: t("Waiting for a second admin"), warn: false };
-  if (r.status === "rejected") return { amount, where: null, state: t("Rejected"), warn: false };
-  if (r.destination !== "card") return { amount, where: null, state: t(CARD_REFUND_WORDS.riderChooses), warn: false };
-  const where = t(CARD_REFUND_WORDS.toCard);
+  const where = t(refundPlace(r.destination, paidWith));
+  if (r.status === "pending_approval") return { amount, where, state: t("Waiting for a second admin"), warn: false };
+  if (r.status === "rejected") return { amount, where, state: t("Rejected"), warn: false };
+  if (r.destination !== "card") return { amount, where, state: null, warn: false };
   const c = r.cardRefund;
   if (!c) return { amount, where, state: t(CARD_REFUND_WORDS.notKnown), warn: false };
   if (c.state === "sent") return { amount, where, state: t(CARD_REFUND_WORDS.sent, [day(c.sentAt)]), warn: false };

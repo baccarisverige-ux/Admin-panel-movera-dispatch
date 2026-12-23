@@ -39,17 +39,17 @@ test("Refunds of this trip: one line each, amount, back to the card and its stat
   const fill = (k: string, args: string[] = []) => k.replace(/\{(\d)\}/g, (_, n: string) => args[Number(n)] ?? "");
   const lines = rows.map((r) => tripRefundLine(r, fill, day));
   assert.deepEqual(lines.map((l) => l.state), [
-    "On its way to the card",
-    "Sent to the card <2026-12-22T21:00:00Z>",
+    "On its way",
+    "Sent <2026-12-22T21:00:00Z>",
     "Failed: the rider chooses again",
-    "Not charged: nothing goes back to the card",
+    "Not charged: nothing goes back",
     "Not known yet",
-    "The rider chooses where it goes",
+    null,
     "Waiting for a second admin",
   ]);
-  assert.deepEqual(lines.map((l) => l.where), ["Back to the card", "Back to the card", "Back to the card", "Back to the card", "Back to the card", null, null]);
+  assert.deepEqual(lines.map((l) => l.where), ["Back to the card", "Back to the card", "Back to the card", "Back to the card", "Back to the card", "The rider chooses where it goes", "The rider chooses where it goes"]);
   assert.deepEqual(lines.map((l) => l.warn), [false, false, true, false, false, false, false]);
-  for (const l of lines.slice(0, 1).concat(lines.slice(2))) assert.ok(!/sent/i.test(l.state), l.state);
+  for (const l of [lines[0]!, ...lines.slice(2)]) assert.ok(!/sent/i.test(l.state ?? ""), String(l.state));
   // A card part smaller than the row: the line names what really goes to the card.
   const part = tripRefundsOf({ items: [row({ cardRefund: { state: "on_its_way", amount: SEK(3000) } })] })[0]!;
   assert.deepEqual(tripRefundLine(part, fill, day).amount, SEK(3000));
@@ -72,4 +72,22 @@ test("every word has sv and fr", () => {
       if (language !== "en") assert.notEqual(dict[words], words, `${language}: ${words}`);
     }
   }
+});
+
+// H's NO (REPORT-H, cardRefunds.ts:71) and the owner's decision 111 (ANSWERS-B 23:49): a card refund goes back to what
+// the ride was paid with; wallet, swish and bank are the real place; only destination null is the rider's choice.
+test("where each refund goes: the card or Apple Pay / Google Pay as paid, credit, Swish, bank; null is the only choice", () => {
+  const where = (destination: string | null, paidWith: string | null) =>
+    tripRefundLine(tripRefundsOf({ items: [row({ destination, cardRefund: destination === "card" ? { state: "on_its_way" } : undefined })] })[0]!, (k) => k, (iso) => iso, paidWith);
+  assert.equal(where("wallet", "card").where, "Back to the Movera credit", "H's probe: a wallet refund is not the rider's choice");
+  assert.equal(where("wallet", "card").state, null);
+  assert.equal(where("swish", "cash").where, "To Swish");
+  assert.equal(where("bank", "cash").where, "To the bank account");
+  assert.equal(where(null, "cash").where, "The rider chooses where it goes");
+  assert.equal(where("card", "card").where, "Back to the card");
+  assert.equal(where("card", "apple_pay").where, "Back to Apple Pay");
+  assert.equal(where("card", "google_pay").where, "Back to Google Pay");
+  assert.equal(where("card", null).where, "Back to the card", "the way it was paid not known: the card");
+  for (const destination of ["wallet", "swish", "bank", "card"]) assert.notEqual(where(destination, "card").where, "The rider chooses where it goes", destination);
+  assert.equal(where("card", "apple_pay").state, "On its way");
 });

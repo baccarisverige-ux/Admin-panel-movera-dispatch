@@ -32,6 +32,8 @@ type MoneyTrip = {
   version: number;
   status: string;
   paymentStatus?: string;
+  /** What the ride was paid with (PaymentMethod; the admin gets the real id): where a card refund goes back to. */
+  paymentMethod?: string;
   fare: M;
   /** The Movera credit used on the ride. */
   walletApplied?: M;
@@ -182,7 +184,7 @@ function Money({ tripId }: { tripId: string }) {
           <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
         </div>
         {refundTooMuch ? <p className="live-error" role="alert" data-testid="refund-too-much">{tr("At most {0} can be refunded.", [liveMoney({ amountMinor: refundLeft!, currency })])}</p> : null}
-        <TripRefunds tripId={tripId} />
+        <TripRefunds tripId={tripId} paidWith={t.paymentMethod ?? null} />
       </div>
 
       {/* BQ-A28 (owner "screens must be simple"): only after the end, when the +/− change works; during the trip the page
