@@ -10633,8 +10633,6 @@
 ["Open payout","Open payout"],
 ["Card payouts are being sent right now. Try again in a minute.","Card payouts are being sent right now. Try again in a minute."],
 ["Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.","Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would."],
-["No hold on the card","No hold on the card"],
-["The card was never charged","The card was never charged"],
 ["Set pickup circle: price kept, no new lookup within","Set pickup circle: price kept, no new lookup within"],
 ["The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.","The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off."],
 ["Follows the country standard after Publish","Follows the country standard after Publish"],

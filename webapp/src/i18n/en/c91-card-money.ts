@@ -74,6 +74,4 @@ export const enC91CardMoney = {
   // Fable H1 re-check (contract.json#cardPayments.errorTexts.card_job_running, transferRefused): busy card job; full amount.
   "Card payouts are being sent right now. Try again in a minute.": "Card payouts are being sent right now. Try again in a minute.",
   "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.",
-  "No hold on the card": "No hold on the card",
-  "The card was never charged": "The card was never charged",
 } as const;
