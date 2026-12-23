@@ -95,3 +95,23 @@ test("app_crash: the app and the crash kind read in the admin's language; the ap
     assert.match(title("web", "new_kind"), /\(new_kind\)/, `an unknown kind stays as sent (${language})`);
   });
 });
+
+/**
+ * L-NONAME-MARK (server claude/acct2-f-noname-mark ee84b311): the server lists the place of a missing first name in
+ * Text.x. With x, only a marked "Rider" / "Driver" is translated: a saved first name "Rider" stays as it is. Without x
+ * (an older server) the exact word is still read as a missing name.
+ */
+test("with x, only the marked place is a missing name; a saved name \"Rider\" stays; without x the exact word still counts", async () => {
+  const t = "{0} has waited {1} min";
+  const want = { en: ["Rider has waited 16 min", "Rider has waited 16 min", "Rider has waited 16 min"], sv: ["Resenären har väntat 16 min", "Rider har väntat 16 min", "Resenären har väntat 16 min"], fr: ["Le passager attend depuis 16 min", "Rider attend depuis 16 min", "Le passager attend depuis 16 min"] };
+  await inEach((language) => {
+    const title = (x?: number[]) => shown(alert({ kind: "long_wait", titleT: { t, a: ["Rider", 16], ...(x ? { x } : {}) } })).title;
+    assert.deepEqual([title([0]), title([1]), title()], want[language], language);
+  });
+  await inEach((language) => {
+    // A doc_expiring title marks its document name (x [1]); a saved name "Driver" at 0 stays, a missing one is marked too.
+    const doc = (x: number[]) => shown(alert({ kind: "doc_expiring", titleT: { t: "{0}: {1} has expired", a: ["Driver", "Insurance"], x } })).title;
+    assert.equal(doc([1]).startsWith("Driver"), true, `saved name stays (${language})`);
+    assert.equal(doc([0, 1]).startsWith(language === "sv" ? "Föraren" : language === "fr" ? "Le chauffeur" : "Driver"), true, `marked (${language})`);
+  });
+});
