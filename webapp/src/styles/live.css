@@ -11,6 +11,10 @@
 .live-rows tbody tr.live-row:hover { background: #f6f7fb; }
 .live-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .live-actions .link-action { padding: 0; }
+/* Question 20 (b): a hint under the Accept / Cancel buttons, on a line of its own that may wrap. */
+.live-actions .live-hint-line { flex-basis: 100%; }
+.live-actions .live-hint-line .live-muted { display: block; max-width: 16em; white-space: normal; }
+.live-actions .live-hint-line:empty { display: none; }
 .live-danger-link { color: var(--danger, #b42318); }
 .primary-btn.live-danger { background: var(--danger, #b42318); border-color: var(--danger, #b42318); }
 .live-error { color: var(--danger, #b42318); }

@@ -218,7 +218,8 @@ export type FleetInvitation = {
   createdAt: string;
   expiresAt: string;
   decidedAt?: string;
-  /** Admins only (L-INVITE-GONE-HINT): why it can no longer be accepted, e.g. joined_other_fleet_since. Not sent by the live server yet. */
+  /** Admins only: why it cannot be accepted as things are now (joined_other_fleet_since, L-INVITE-GONE-HINT; fleet_account,
+   * other_fleet, other_country). The fleet owner is never told (fleetInvitations.privacy). Not every server sends it yet. */
   cannotAccept?: string;
   version: number;
 };

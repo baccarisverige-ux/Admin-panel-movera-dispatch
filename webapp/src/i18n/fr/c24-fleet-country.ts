@@ -4,4 +4,7 @@ export const frC24FleetCountry = {
   // L-INVITE-GONE-HINT (server 2109321a): Accept refused, 409 joined_other_fleet_since.
   "This invitation can no longer be accepted: the driver joined another fleet after it was sent. Cancel the old invitation first, then the fleet's owner must invite the driver again.": "Cette invitation ne peut plus être acceptée : le chauffeur a rejoint une autre flotte après son envoi. Annulez d'abord l'ancienne invitation, puis le propriétaire de la flotte doit inviter de nouveau le chauffeur.",
   "This invitation can no longer be accepted: it was sent when the driver could not join this fleet. Cancel the old invitation first, then the fleet's owner must invite the driver again.": "Cette invitation ne peut plus être acceptée : elle a été envoyée quand le chauffeur ne pouvait pas rejoindre cette flotte. Annulez d'abord l'ancienne invitation, puis le propriétaire de la flotte doit inviter de nouveau le chauffeur.",
+  "Cannot be accepted: fleet owner's account": "Ne peut pas être acceptée : compte d'un propriétaire de flotte",
+  "Cannot be accepted: driver is in another fleet": "Ne peut pas être acceptée : le chauffeur est dans une autre flotte",
+  "Cannot be accepted: driver of another country": "Ne peut pas être acceptée : le chauffeur est d'un autre pays",
 } as const;
