@@ -65,7 +65,7 @@ test("which answers are definite: 2xx and a plain 4xx are; no answer, 5xx, 429 a
     forgetMoneyKeys();
     const { client, sent } = fakeClient([first, ok({})]);
     await assert.rejects(moneyPost(client, "x:1", "/p", { a: 1 }), name);
-    await moneyPost(client, "x:1", "/p", { a: 2 });
+    await moneyPost(client, "x:1", "/p", { a: 1 });
     assert.equal(sent[1]!.key === sent[0]!.key, !definite, `${name}: same key = ${!definite}`);
   }
 });
@@ -101,4 +101,68 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
     });
   }
   assert.deepEqual(found, []);
+});
+
+// ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
+// open request stops and asks the admin; never a silent send of another amount.
+import { MoneyHeldError, dropHeld, heldMoneyRequests, resendHeld, setMoneyClock } from "./moneyKey.ts";
+
+test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({ refundId: "RF1", amount: { amountMinor: 10000, currency: "SEK" } })]);
+  const body = (minor: number, v: number) => ({ expectedVersion: v, amount: { amountMinor: minor, currency: "SEK" }, reason: "late" });
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", body(10000, 4)));
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", body(5000, 5)), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1, "the 50,00 press sends nothing");
+  const held = heldMoneyRequests();
+  assert.equal(held.length, 1);
+  assert.deepEqual(held[0]!.amount, { amountMinor: 10000, currency: "SEK" });
+  // The admin picks "send the earlier one again": the first body, the first key; the answer's amount is what was sent.
+  const done = await resendHeld(held[0]!.intent);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.equal(sent[1]!.body, sent[0]!.body);
+  assert.deepEqual(done.amount, { amountMinor: 10000, currency: "SEK" });
+  assert.equal(heldMoneyRequests().length, 0);
+});
+
+test("L proof 1b: the admin picks 'drop it': the 50,00 press then goes with a NEW key and its own body", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 10000, currency: "SEK" } }));
+  await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } }));
+  dropHeld("refund:T1");
+  await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  assert.match(sent[1]!.body, /"amountMinor":5000/);
+});
+
+test("L proof 2: wallet credit 100,00 at 10:00 no answer; 200,00 at 15:00: nothing is sent, the admin is asked (no false 'Added 200,00')", async () => {
+  forgetMoneyKeys();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  setMoneyClock(() => now);
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "wallet-credit:R1", "/w", { expectedVersion: 3, amount: { amountMinor: 10000, currency: "SEK" } }));
+  now = Date.parse("2026-12-23T15:00:00Z");
+  await assert.rejects(moneyPost(client, "wallet-credit:R1", "/w", { expectedVersion: 3, amount: { amountMinor: 20000, currency: "SEK" } }), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+  setMoneyClock(Date.now);
+});
+
+test("an END: an open request older than 15 minutes is never sent again silently, even with the same form", async () => {
+  forgetMoneyKeys();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  setMoneyClock(() => now);
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "pay:T1", "/p", { amount: 1 }));
+  now += 14 * 60_000;
+  await moneyPost(client, "pay:T1", "/p", { amount: 1 }); // within 15 min, the same form: the same request goes again
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  forgetMoneyKeys();
+  const second = fakeClient([timeout]);
+  await assert.rejects(moneyPost(second.client, "pay:T1", "/p", { amount: 1 }));
+  now += 16 * 60_000;
+  await assert.rejects(moneyPost(second.client, "pay:T1", "/p", { amount: 1 }), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(second.sent.length, 1);
+  setMoneyClock(Date.now);
 });

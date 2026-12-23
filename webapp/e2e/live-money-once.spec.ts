@@ -88,3 +88,80 @@ test("driver pay: answer lost, second press: the same request, the pay changes o
   expect(presses[1]!.body).toBe(presses[0]!.body);
   expect(moved.count).toBe(1);
 });
+
+/* L's NO on 7aa14640 ("WRONG AMOUNT"): a held press never sends another amount, and the page never says a false done. */
+test("L proof 1: refund 10 kr gets no answer, the form now says 5 kr: nothing is sent; the box asks; 'send the earlier one again' sends 10 kr and says so", async ({ page }) => {
+  const { presses, moved } = await open(page, "refund", { refundId: "rfd_1", tripId: "T2008", status: "done", reason: "Wrong route", amount: SEK(1000), destination: "wallet" });
+  const money = page.getByTestId("live-trip-money");
+  const fill = async (sum: string) => {
+    await money.getByLabel("Refund amount").fill(sum);
+    await money.getByLabel("Why", { exact: true }).fill("Wrong route");
+    await money.getByLabel("Goodwill").check();
+  };
+  await fill("10");
+  await money.getByRole("button", { name: "Give money back" }).click();
+  await expect.poll(() => presses.length).toBe(1);
+  await fill("5");
+  await money.getByRole("button", { name: "Give money back" }).click();
+  const box = page.getByTestId("held-money");
+  await expect(box).toContainText("A money request got no answer");
+  await expect(box).toContainText("10,00 kr");
+  if (process.env.HELD_SHOT) await page.screenshot({ path: process.env.HELD_SHOT });
+  await expect(money.getByRole("alert").first()).toContainText("An earlier request got no answer");
+  expect(presses).toHaveLength(1);
+  await expect(money.getByText(/Refund made/)).toHaveCount(0);
+  await box.getByRole("button", { name: "Send the earlier one again" }).click();
+  await expect(box.getByRole("status")).toContainText("Sent: 10,00 kr.");
+  expect(presses).toHaveLength(2);
+  expect(presses[1]!.key).toBe(presses[0]!.key);
+  expect(presses[1]!.body).toBe(presses[0]!.body);
+  expect(moved.count).toBe(1);
+  await expect(box.getByTestId("held-money-item")).toHaveCount(0);
+});
+
+test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is NOT sent and never says 'Added 200'; 'drop it' then lets 200 kr go as a new request", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "finance.edit"] } });
+  const presses: { key: string; body: string }[] = [];
+  let lose = true;
+  await page.route(`${API}/api/v1/admin/riders/*/wallet-credit`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    presses.push({ key: (await req.headerValue("idempotency-key")) ?? "", body: req.postData() ?? "" });
+    if (lose) { lose = false; return route.abort("connectionreset"); }
+    return json(route, 200, { ...RIDERS[0], riderId: "R501", version: 9 });
+  });
+  await signIn(page, "Dashboard");
+  await page.goto("/riders/R501?tab=wallet");
+  const credit = page.getByTestId("live-wallet-credit");
+  const give = async (sum: string) => {
+    await credit.getByLabel("Wallet amount").fill(sum);
+    await credit.getByRole("button", { name: "Add money to wallet" }).click();
+    const modal = page.locator(".modal.open").last();
+    const reason = modal.getByLabel(/^Reason$/);
+    if (await reason.count()) {
+      if ((await reason.evaluate((el) => el.tagName)) === "SELECT") await reason.selectOption({ index: 1 });
+      else await reason.fill("Driver was late");
+    }
+    const typed = modal.getByLabel(/^Type .+ to confirm$/);
+    if (await typed.count()) await typed.fill("R501");
+    await modal.getByRole("button", { name: "Confirm" }).click();
+  };
+  await give("100");
+  await expect.poll(() => presses.length).toBe(1);
+  await page.keyboard.press("Escape").catch(() => undefined);
+  await give("200");
+  const box = page.getByTestId("held-money");
+  await expect(box).toContainText("100,00 kr");
+  expect(presses).toHaveLength(1);
+  await expect(page.getByText("Added 200")).toHaveCount(0);
+  await expect(page.getByText("An earlier request got no answer").first()).toBeVisible();
+  if (await page.locator(".modal.open").count()) await page.keyboard.press("Escape");
+  await box.getByRole("button", { name: "Drop it" }).click();
+  await expect(box.getByRole("status")).toContainText("Dropped. Check the record before you press again.");
+  await page.keyboard.press("Escape").catch(() => undefined);
+  await give("200");
+  await expect.poll(() => presses.length).toBe(2);
+  expect(presses[1]!.key).not.toBe(presses[0]!.key);
+  expect(presses[1]!.body).toContain('"amountMinor":20000');
+});

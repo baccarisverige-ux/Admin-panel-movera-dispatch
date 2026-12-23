@@ -50,4 +50,13 @@ export const frC103ServerWords = {
   "{0} lowered the open card debt": "{0} a réduit la dette de carte en cours",
   "Back to {0}": "Retour sur {0}",
   "Back to how the ride was paid": "Retour au moyen de paiement de la course",
+  "An earlier request got no answer. Choose what to do with it in the box at the top first.": "Une demande précédente n’a pas eu de réponse. Choisissez d’abord quoi en faire dans l’encadré en haut.",
+  "A money request got no answer": "Une demande d’argent n’a pas eu de réponse",
+  "Earlier request: {0}, at {1}. It may have gone through. Check the record before you choose.": "Demande précédente : {0}, à {1}. Elle est peut-être passée. Vérifiez la fiche avant de choisir.",
+  "Send the earlier one again": "Renvoyer la précédente",
+  "Drop it": "L’abandonner",
+  "Sent: {0}.": "Envoyé : {0}.",
+  "Sent.": "Envoyé.",
+  "Dropped. Check the record before you press again.": "Abandonnée. Vérifiez la fiche avant d’appuyer à nouveau.",
+  "no amount": "sans montant",
 };

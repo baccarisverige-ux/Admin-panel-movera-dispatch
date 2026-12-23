@@ -50,4 +50,13 @@ export const svC103ServerWords = {
   "{0} lowered the open card debt": "{0} minskade den öppna kortskulden",
   "Back to {0}": "Tillbaka till {0}",
   "Back to how the ride was paid": "Tillbaka till det sätt resan betalades med",
+  "An earlier request got no answer. Choose what to do with it in the box at the top first.": "En tidigare begäran fick inget svar. Välj först vad som ska hända med den i rutan högst upp.",
+  "A money request got no answer": "En pengabegäran fick inget svar",
+  "Earlier request: {0}, at {1}. It may have gone through. Check the record before you choose.": "Tidigare begäran: {0}, kl. {1}. Den kan ha gått igenom. Kontrollera posten innan du väljer.",
+  "Send the earlier one again": "Skicka den tidigare igen",
+  "Drop it": "Släpp den",
+  "Sent: {0}.": "Skickat: {0}.",
+  "Sent.": "Skickat.",
+  "Dropped. Check the record before you press again.": "Släppt. Kontrollera posten innan du trycker igen.",
+  "no amount": "inget belopp",
 };
