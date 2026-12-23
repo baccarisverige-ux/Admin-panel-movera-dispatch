@@ -82,4 +82,10 @@ export const enC106Refusals = {
   "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.": "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.",
   "Unexpected long stop must be 1 to 30 minutes.": "Unexpected long stop must be 1 to 30 minutes.",
   "The card has this refund or is still getting it. Do not pay it now. Check again later.": "The card has this refund or is still getting it. Do not pay it now. Check again later.",
+  // Question 45 (yes, 2026-12-23): the support desk's refusals (server src/support/desk.ts).
+  "This ticket is not open.": "This ticket is not open.",
+  "Another admin works on this ticket.": "Another admin works on this ticket.",
+  "Only the admin who works on this ticket can leave it.": "Only the admin who works on this ticket can leave it.",
+  "This ticket is not solved.": "This ticket is not solved.",
+  "This ticket has no trip.": "This ticket has no trip.",
 } as const;

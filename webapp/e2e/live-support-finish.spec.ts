@@ -53,7 +53,7 @@ test("window: Finish without words sends no text; when the server refuses, the c
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
   await pop(page).getByRole("button", { name: "Send and finish" }).click();
-  await expect(pop(page)).toContainText("Another admin works on it.");
+  await expect(pop(page)).toContainText("Another admin works on this ticket."); // question 45: the panel's words, not the server's English
   await expect(box(page)).toHaveValue("Keep me");
   await expect(tab(page, "TKA")).toBeVisible();
 });

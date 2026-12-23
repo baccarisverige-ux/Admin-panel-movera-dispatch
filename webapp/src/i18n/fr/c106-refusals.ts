@@ -84,4 +84,10 @@ export const frC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.": "Un message automatique n'est pas valide : il faut un texte de 1 à 1000 caractères en suédois, en français et en anglais, et des minutes (1 à 10080) seulement là où elles sont demandées.",
   "Unexpected long stop must be 1 to 30 minutes.": "L'arrêt long inattendu doit être de 1 à 30 minutes.",
   "The card has this refund or is still getting it. Do not pay it now. Check again later.": "La carte a reçu ce remboursement ou est en train de le recevoir. Ne payez pas maintenant. Vérifiez plus tard.",
+  // Question 45 (yes, 2026-12-23): the support desk's refusals (server src/support/desk.ts).
+  "This ticket is not open.": "Cette demande n’est pas ouverte.",
+  "Another admin works on this ticket.": "Un autre administrateur s’occupe de cette demande.",
+  "Only the admin who works on this ticket can leave it.": "Seul l’administrateur qui s’occupe de cette demande peut la quitter.",
+  "This ticket is not solved.": "Cette demande n’est pas résolue.",
+  "This ticket has no trip.": "Cette demande n’a pas de course.",
 };

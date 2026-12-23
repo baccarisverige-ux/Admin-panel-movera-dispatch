@@ -68,6 +68,14 @@ export const REFUSAL_WORDS = {
   refund_not_found: "This refund was not found.",
   rider_not_found: "This rider was not found.",
   run_not_approved: "The run of this payout is not approved yet.",
+  // Question 45 (yes, 2026-12-23): the support desk (server src/support/desk.ts:352-419, src/support/tickets.ts).
+  ticket_claimed: "Another admin works on this ticket.",
+  ticket_closed: "This ticket is closed.",
+  ticket_not_open: "This ticket is not open.",
+  ticket_not_solved: "This ticket is not solved.",
+  // Every desk action, reply and Finish (tickets.ts:393); Leave has its own words (supportDesk.ts deskRefusal).
+  ticket_not_yours: "Another admin works on this ticket.",
+  ticket_without_trip: "This ticket has no trip.",
   // "Still to trace": card payments down (server trips/service.ts:163, riders/feeStripe.ts:86, payments/stripe.ts needStripe).
   payments_unavailable: "The server could not do this right now. Try again in a moment.",
   // L-ADMIN-LANGUAGE (Rules REPORT-H2 open list, leading 05:43): the panel's existing words, not the server's English.
