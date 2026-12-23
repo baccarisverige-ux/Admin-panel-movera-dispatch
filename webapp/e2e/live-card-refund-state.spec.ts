@@ -24,6 +24,8 @@ const TRIP_REFUNDS = [
   refund("rf_f", 1500, { destination: "wallet" }),
   refund("rf_g", 1000, { destination: "swish" }),
   refund("rf_h", 800, { destination: "bank" }),
+  refund("rf_i", 24000, { cardRefund: { state: "on_its_way", amount: SEK(19000) } }),
+  refund("rf_j", 6000, { status: "rejected", destination: null }),
 ];
 const FAILED = [
   { failureId: "refund:T2008:1", tripId: "T2008", riderId: "R1", riderName: "Sara", amount: SEK(3000), createdAt: "2026-12-22T20:05:00Z", canLetChoose: true },
@@ -64,7 +66,7 @@ test("trip page: one line per refund, where it really goes, and the card part's 
   await signIn(page, "Dashboard");
   await page.goto("/trips/T2008");
   const lines = page.getByTestId("refund-box").getByTestId("trip-refund");
-  await expect(lines).toHaveCount(8);
+  await expect(lines).toHaveCount(10);
   await expect(lines.nth(0)).toHaveText(/50,00.* · Back to the card · On its way$/);
   await expect(lines.nth(1)).toHaveText(/40,00.* · Back to the card · Sent .+/);
   await expect(lines.nth(2)).toHaveText(/30,00.* · Back to the card · Failed: the rider chooses again$/);
@@ -74,6 +76,9 @@ test("trip page: one line per refund, where it really goes, and the card part's 
   await expect(lines.nth(5)).toHaveText(/15,00.* · Back to the Movera credit$/);
   await expect(lines.nth(6)).toHaveText(/10,00.* · To Swish$/);
   await expect(lines.nth(7)).toHaveText(/8,00.* · To the bank account$/);
+  // L (c): the whole 240, the 190 back to the card and the 50 that lowered the open card debt; L (b): rejected goes nowhere.
+  await expect(lines.nth(8)).toHaveText(/^240,00\s*kr · Back to the card 190,00\s*kr · On its way · 50,00\s*kr lowered the open card debt$/);
+  await expect(lines.nth(9)).toHaveText(/^60,00\s*kr · Rejected$/);
   for (const i of [0, 2, 3, 4, 5, 6, 7]) await expect(lines.nth(i)).not.toContainText("Sent");
   await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/en-trip-refunds.png` });
 });
@@ -126,13 +131,30 @@ test.describe("sv", () => {
     await open(page, { language: "sv" });
     await signInSv(page);
     await page.goto("/trips/T2008");
-    await expect(page.getByTestId("trip-refund")).toHaveCount(8);
+    await expect(page.getByTestId("trip-refund")).toHaveCount(10);
     await expect(page.getByTestId("trip-refund").nth(2)).toContainText("Misslyckades: resenären väljer igen");
+    await expect(page.getByTestId("trip-refund").nth(5)).toContainText("Tillbaka till krediten från Movera");
     await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/sv-trip-refunds.png` });
     await page.goto("/payments");
     await page.getByRole("tab", { name: "Misslyckade och nya försök" }).click();
     await expect(page.getByTestId("card-refund-failed")).toHaveCount(2);
     await expect(page.getByTestId("card-alert")).toContainText("En återbetalning betalades två gånger");
     await page.locator("main").screenshot({ path: `${SHOTS}/sv-failed-card-refunds.png` });
+  });
+});
+
+test.describe("fr", () => {
+  test.use({ locale: "fr-FR" });
+  test("fr: the trip picture", async ({ page }) => {
+    await open(page, { language: "fr" });
+    await page.goto("/");
+    await page.locator('input[type="email"]').fill("owner@movera.se");
+    await page.locator('input[type="password"]').fill("correct-horse");
+    await page.locator('button[type="submit"]').click();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await page.goto("/trips/T2008");
+    await expect(page.getByTestId("trip-refund")).toHaveCount(10);
+    await expect(page.getByTestId("trip-refund").nth(5)).toContainText("Retour sur le crédit Movera");
+    await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/fr-trip-refunds.png` });
   });
 });

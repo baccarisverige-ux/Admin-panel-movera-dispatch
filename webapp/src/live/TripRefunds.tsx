@@ -28,7 +28,7 @@ export function TripRefunds({ tripId, paidWith }: { tripId: string; paidWith?: s
           const line = tripRefundLine(r, (key, args) => trx(key, args), day, paidWith);
           return (
             <li key={r.refundId} data-testid="trip-refund" className={line.warn ? "warn" : undefined}>
-              <b>{liveMoney(line.amount)}</b> · {line.where}{line.state ? ` · ${line.state}` : ""}
+              <b>{liveMoney(line.amount)}</b>{line.where ? ` · ${line.where}` : ""}{line.split ? ` ${liveMoney(line.split.toPlace)}` : ""}{line.state ? ` · ${line.state}` : ""}{line.split ? ` · ${trx(CARD_REFUND_WORDS.toDebt, [liveMoney(line.split.toDebt)])}` : ""}
             </li>
           );
         })}

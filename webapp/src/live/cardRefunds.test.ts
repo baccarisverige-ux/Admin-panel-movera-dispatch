@@ -47,12 +47,13 @@ test("Refunds of this trip: one line each, amount, back to the card and its stat
     null,
     "Waiting for a second admin",
   ]);
-  assert.deepEqual(lines.map((l) => l.where), ["Back to the card", "Back to the card", "Back to the card", "Back to the card", "Back to the card", "The rider chooses where it goes", "The rider chooses where it goes"]);
+  assert.deepEqual(lines.map((l) => l.where), ["Back to the card", "Back to the card", "Back to the card", "Back to the card", "Back to the card", "The rider chooses where it goes", null]);
   assert.deepEqual(lines.map((l) => l.warn), [false, false, true, false, false, false, false]);
   for (const l of [lines[0]!, ...lines.slice(2)]) assert.ok(!/sent/i.test(l.state ?? ""), String(l.state));
-  // A card part smaller than the row: the line names what really goes to the card.
+  // A card part smaller than the row: the line keeps the whole amount and names both parts (L (c) below).
   const part = tripRefundsOf({ items: [row({ cardRefund: { state: "on_its_way", amount: SEK(3000) } })] })[0]!;
-  assert.deepEqual(tripRefundLine(part, fill, day).amount, SEK(3000));
+  assert.deepEqual(tripRefundLine(part, fill, day).amount, SEK(5000));
+  assert.deepEqual(tripRefundLine(part, fill, day).split, { toPlace: SEK(3000), toDebt: SEK(2000) });
 });
 
 test("Card refunds that failed: the server's list, a bad line left out", () => {
@@ -90,4 +91,28 @@ test("where each refund goes: the card or Apple Pay / Google Pay as paid, credit
   assert.equal(where("card", null).where, "Back to the card", "the way it was paid not known: the card");
   for (const destination of ["wallet", "swish", "bank", "card"]) assert.notEqual(where(destination, "card").where, "The rider chooses where it goes", destination);
   assert.equal(where("card", "apple_pay").state, "On its way");
+});
+
+// L's three points on 22b78d7c (ANSWERS via session A, 00:10).
+test("L (c): a 240 refund whose card part is 190 shows 240, the 190 back to the card and the 50 that lowered the open card debt", () => {
+  const r = tripRefundsOf({ items: [row({ amount: SEK(24000), cardRefund: { state: "on_its_way", amount: SEK(19000) } })] })[0]!;
+  const line = tripRefundLine(r, (k) => k, (iso) => iso, "card");
+  assert.deepEqual(line.amount, SEK(24000));
+  assert.deepEqual(line.split, { toPlace: SEK(19000), toDebt: SEK(5000) });
+  const whole = tripRefundLine(tripRefundsOf({ items: [row({ cardRefund: { state: "on_its_way", amount: SEK(5000) } })] })[0]!, (k) => k, (iso) => iso, "card");
+  assert.equal(whole.split, null, "the same amount: nothing went to a debt");
+});
+test("L (a): a destination the panel does not know is not the rider's choice", () => {
+  const line = tripRefundLine(tripRefundsOf({ items: [row({ destination: "paypal" })] })[0]!, (k) => k, (iso) => iso, "card");
+  assert.equal(line.where, "Where it goes is not known");
+});
+test("L (b): a rejected refund goes nowhere: no place, only Rejected; waiting with nothing chosen says only that it waits", () => {
+  const rejected = tripRefundLine(tripRefundsOf({ items: [row({ status: "rejected", destination: null })] })[0]!, (k) => k, (iso) => iso, "card");
+  assert.equal(rejected.where, null);
+  assert.equal(rejected.state, "Rejected");
+  const rejectedCard = tripRefundLine(tripRefundsOf({ items: [row({ status: "rejected", destination: "card" })] })[0]!, (k) => k, (iso) => iso, "card");
+  assert.equal(rejectedCard.where, null);
+  const waiting = tripRefundLine(tripRefundsOf({ items: [row({ status: "pending_approval", destination: null })] })[0]!, (k) => k, (iso) => iso, "card");
+  assert.equal(waiting.where, null);
+  assert.equal(waiting.state, "Waiting for a second admin");
 });

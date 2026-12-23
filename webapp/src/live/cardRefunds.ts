@@ -27,6 +27,8 @@ export const CARD_REFUND_WORDS = {
   notCharged: "Not charged: nothing goes back",
   notKnown: "Not known yet",
   riderChooses: "The rider chooses where it goes",
+  placeNotKnown: "Where it goes is not known",
+  toDebt: "{0} lowered the open card debt",
   failedHeading: "Card refunds that failed",
   failedNote: "The card did not take these refunds, and they are never sent to the card again. Let the rider choose where the money goes: the rider is told in the app.",
   letChoose: "Let the rider choose",
@@ -78,19 +80,28 @@ export function refundPlace(destination: string | null, paidWith: string | null 
   if (destination === "wallet") return CARD_REFUND_WORDS.toCredit;
   if (destination === "swish") return CARD_REFUND_WORDS.toSwish;
   if (destination === "bank") return CARD_REFUND_WORDS.toBank;
-  return CARD_REFUND_WORDS.riderChooses;
+  // L (a): a destination the panel does not know is never "the rider chooses"; only null is.
+  return destination === null ? CARD_REFUND_WORDS.riderChooses : CARD_REFUND_WORDS.placeNotKnown;
 }
-/** One line of Refunds of this trip: amount (the card part when it is smaller), where it goes, and for the card part its state. */
-export function tripRefundLine(r: TripRefund, t: T, day: (iso: string) => string, paidWith?: string | null): { amount: Money; where: string; state: string | null; warn: boolean } {
-  const amount = r.cardRefund?.amount ?? r.amount;
-  const where = t(refundPlace(r.destination, paidWith));
-  if (r.status === "pending_approval") return { amount, where, state: t("Waiting for a second admin"), warn: false };
-  if (r.status === "rejected") return { amount, where, state: t("Rejected"), warn: false };
-  if (r.destination !== "card") return { amount, where, state: null, warn: false };
+/**
+ * One line of Refunds of this trip: the refund's whole amount, where it goes, and for the card part its state.
+ * L (c): when the card part is smaller than the refund, the rest first lowered the rider's open card debt (server
+ * cardRefundStates): split names both, so no money is missing from the line. L (b): a rejected refund goes nowhere,
+ * and one waiting for a second admin with nothing chosen yet only waits: no place for either.
+ */
+export function tripRefundLine(r: TripRefund, t: T, day: (iso: string) => string, paidWith?: string | null): { amount: Money; where: string | null; state: string | null; warn: boolean; split: { toPlace: Money; toDebt: Money } | null } {
+  const amount = r.amount;
+  const part = r.cardRefund?.amount;
+  const split = part && part.currency === amount.currency && part.amountMinor < amount.amountMinor ? { toPlace: part, toDebt: { amountMinor: amount.amountMinor - part.amountMinor, currency: amount.currency } } : null;
+  if (r.status === "rejected") return { amount, where: null, state: t("Rejected"), warn: false, split: null };
+  const where = r.status === "pending_approval" && r.destination === null ? null : t(refundPlace(r.destination, paidWith));
+  if (r.status === "pending_approval") return { amount, where, state: t("Waiting for a second admin"), warn: false, split: null };
+  if (r.destination !== "card") return { amount, where, state: null, warn: false, split: null };
   const c = r.cardRefund;
-  if (!c) return { amount, where, state: t(CARD_REFUND_WORDS.notKnown), warn: false };
-  if (c.state === "sent") return { amount, where, state: t(CARD_REFUND_WORDS.sent, [day(c.sentAt)]), warn: false };
-  if (c.state === "failed") return { amount, where, state: t(CARD_REFUND_WORDS.failed), warn: true };
-  if (c.state === "not_charged") return { amount, where, state: t(CARD_REFUND_WORDS.notCharged), warn: false };
-  return { amount, where, state: t(CARD_REFUND_WORDS.onItsWay), warn: false };
+  const card = (state: string, warn = false) => ({ amount, where, state, warn, split });
+  if (!c) return card(t(CARD_REFUND_WORDS.notKnown));
+  if (c.state === "sent") return card(t(CARD_REFUND_WORDS.sent, [day(c.sentAt)]));
+  if (c.state === "failed") return card(t(CARD_REFUND_WORDS.failed), true);
+  if (c.state === "not_charged") return card(t(CARD_REFUND_WORDS.notCharged));
+  return card(t(CARD_REFUND_WORDS.onItsWay));
 }

@@ -11257,4 +11257,6 @@
 ["To the bank account","Vers le compte bancaire"],
 ["On its way","En route"],
 ["Sent {0}","Envoyé le {0}"],
-["Not charged: nothing goes back","Non débité : rien n'est remboursé"]]
+["Not charged: nothing goes back","Non débité : rien n'est remboursé"],
+["Where it goes is not known","On ne sait pas où va l'argent"],
+["{0} lowered the open card debt","{0} a réduit la dette de carte en cours"]]

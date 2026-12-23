@@ -47,4 +47,6 @@ export const svC103ServerWords = {
   "On its way": "På väg",
   "Sent {0}": "Skickad {0}",
   "Not charged: nothing goes back": "Inte debiterat: inget går tillbaka",
+  "Where it goes is not known": "Det är inte känt vart pengarna går",
+  "{0} lowered the open card debt": "{0} minskade den öppna kortskulden",
 };

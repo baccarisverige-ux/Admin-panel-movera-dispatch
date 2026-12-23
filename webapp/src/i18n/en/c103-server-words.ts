@@ -47,4 +47,6 @@ export const enC103ServerWords = {
   "On its way": "On its way",
   "Sent {0}": "Sent {0}",
   "Not charged: nothing goes back": "Not charged: nothing goes back",
+  "Where it goes is not known": "Where it goes is not known",
+  "{0} lowered the open card debt": "{0} lowered the open card debt",
 };
