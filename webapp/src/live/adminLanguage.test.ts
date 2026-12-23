@@ -194,3 +194,32 @@ test("the taximeter line refused for want of the Movera credit reads the panel's
   const want = { en: "Turn the Movera discount credit on first.", sv: "Slå på Moveras rabattkredit först.", fr: "Activez d'abord le crédit de remise Movera." };
   await inEach((language) => assert.equal(errorText(refused), want[language], language));
 });
+
+/** Question 47 (yes, 2026-12-23): 13 refusals an admin meets (Rules REPORT-H2 table), in the panel's own words. Rows 12-13 are money. */
+test("the 13 refusals of question 47 read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const rows = [
+    ["zone_not_found", "not_found", 404, "This zone was not found.", "Zonen hittades inte.", "Cette zone est introuvable."],
+    ["make_not_found", "not_found", 404, "This car make was not found.", "Bilmärket hittades inte.", "Cette marque de voiture est introuvable."],
+    ["model_not_found", "not_found", 404, "This car model was not found.", "Bilmodellen hittades inte.", "Ce modèle de voiture est introuvable."],
+    ["fleet_account", "conflict", 409, "A fleet account cannot join another fleet.", "Ett flottkonto kan inte gå med i en annan flotta.", "Un compte flotte ne peut pas rejoindre une autre flotte."],
+    ["fleet_not_approved", "invalid_transition", 409, "The fleet is not approved yet.", "Flottan är inte godkänd än.", "La flotte n’est pas encore approuvée."],
+    ["fleet_owner", "invalid_transition", 409, "The owner cannot leave their own fleet.", "Ägaren kan inte lämna sin egen flotta.", "Le propriétaire ne peut pas quitter sa propre flotte."],
+    ["not_movera_ticket", "invalid_transition", 409, "Only a Movera ticket can be closed without an answer.", "Bara ett Movera-ärende kan stängas utan svar.", "Seule une demande Movera peut être fermée sans réponse."],
+    ["restore_expired", "invalid_transition", 409, "It was deleted more than 30 days ago and can no longer be restored.", "Den togs bort för mer än 30 dagar sedan och kan inte längre återställas.", "Supprimé il y a plus de 30 jours, il ne peut plus être restauré."],
+    ["queue_area_not_found", "not_found", 404, "This airport has no queue area yet.", "Flygplatsen har inget köområde än.", "Cet aéroport n’a pas encore de zone de file d’attente."],
+    ["invite_push_off", "conflict", 409, "The Face ID push is off for this country.", "Face ID-push är av för det här landet.", "Le push Face ID est désactivé pour ce pays."],
+    ["country_unknown", "not_found", 404, "There are no invoices in this country.", "Det finns inga fakturor i det här landet.", "Il n’y a pas de factures dans ce pays."],
+    ["no_card_refund", "conflict", 409, "There is no card refund of this amount left to change.", "Det finns ingen kortåterbetalning på det här beloppet kvar att ändra.", "Il ne reste aucun remboursement carte de ce montant à modifier."],
+    ["no_stripe_payment", "invalid_transition", 409, "This fee was not paid by card, so there is no card payment to refund.", "Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala.", "Ces frais n’ont pas été payés par carte : il n’y a pas de paiement carte à rembourser."],
+  ] as const;
+  await inEach((language) => {
+    const at = { en: 3, sv: 4, fr: 5 }[language];
+    for (const row of rows) {
+      const error = new ApiError(row[2], "English from the server.", { code: row[1], reason: row[0], requestId: "r9", serverMessage: true });
+      // French: the panel writes a no-break space before ":" (i18n/core.ts), as everywhere.
+      assert.equal(errorText(error), language === "fr" ? String(row[at]).replace(" :", "\u00a0:") : row[at], `${row[0]} (${language})`);
+    }
+  });
+});
