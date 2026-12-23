@@ -158,7 +158,7 @@ export function LiveApprovalsQueue() {
  * his own fresh code; `send(secondFactor)` repeats the same refund once with it. Shown only while the switch is ON and
  * the admin has two-step sign-in (the server still decides: with another approver the request waits).
  */
-export function SelfApproveCode({ send, doneText, disabled = false, withReason = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }, reason: string) => Promise<unknown>; doneText: string; disabled?: boolean; /** Part B: screens whose reason is asked in a dialog get their own reason field here. */ withReason?: boolean }) {
+export function SelfApproveCode({ send, doneText, disabled = false, withReason = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }, reason: string) => Promise<unknown>; doneText: string | ((answer: unknown) => string); disabled?: boolean; /** Part B: screens whose reason is asked in a dialog get their own reason field here. */ withReason?: boolean }) {
   const session = useLiveSessionMaybe();
   const queries = useQueryClient();
   const setting = useQuery({ queryKey: ["live", "second-approval"], enabled: Boolean(session), queryFn: () => loadApprovalSetting(session!.client) });
@@ -178,7 +178,7 @@ export function SelfApproveCode({ send, doneText, disabled = false, withReason =
     setBusy(true);
     try {
       const answer = await send(proof, why.trim());
-      setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : doneText);
+      setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : typeof doneText === "function" ? doneText(answer) : doneText);
       void queries.invalidateQueries({ queryKey: ["live"] }); // the trip / list shows the new money (and version)
       void queries.invalidateQueries({ queryKey: ["records"] });
       setCode("");
