@@ -27,4 +27,5 @@ export const frC103ServerWords = {
   "A ride's card payment is not finished": "Le paiement par carte d'une course n'est pas terminé",
   "The card part of a ride was never charged": "La part carte d'une course n'a jamais été débitée",
   "The price stayed as booked: the car's last position was {age} old, {distance} from the drop-off.": "Le prix est resté celui de la réservation : la dernière position de la voiture datait de {age}, à {distance} de l'arrivée.",
+  "A card hold was taken outside Movera": "Une empreinte de carte a été prise hors de Movera",
 };
