@@ -10777,7 +10777,7 @@
 ["Stripe payouts: manual (paused) while the pause runs.","Stripe-utbetalningar: manuella (pausade) medan pausen pågår."],
 ["Stripe payouts: still manual; the usual schedule is being set back.","Stripe-utbetalningar: fortfarande manuella; det vanliga schemat återställs."],
 ["No longer in fleet {0}, with money earned there","Inte längre i flottan {0}, med pengar intjänade där"],
-["Releasing sends the driver's own money. Money earned in the fleet stays the fleet's: a payout that holds both waits as a whole.","Om du släpper utbetalningarna får föraren sina egna pengar. Pengar som tjänades i flottan tillhör flottan: en utbetalning med båda väntar i sin helhet."],
+["A release sends only the driver's own money; the company's keeps waiting. A payout with both waits as a whole.","En frisläppning skickar bara förarens egna pengar; företagets fortsätter att vänta. En utbetalning med båda väntar i sin helhet."],
 ["This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.","Föraren är inte längre i flottan {0} och har pengar intjänade där. Om du betalade flottan utanför Movera, skriv hur."],
 ["Write how the fleet was paid to mark it paid.","Skriv hur flottan betalades för att markera utbetalningen som betald."],
 ["To pay the fleet instead:","För att betala flottan i stället:"],
