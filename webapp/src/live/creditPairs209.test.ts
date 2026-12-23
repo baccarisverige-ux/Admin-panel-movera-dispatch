@@ -73,7 +73,7 @@ test("v0.18.209 pairs: the page — under Finance with finance.read, country pic
   const item = MENU.find((entry) => entry.id === "credit-pairs");
   assert.deepEqual(item && [item.path, item.group, item.permission], ["/credit-pairs", "Finance", "finance.read"]);
   const finance = MENU.filter((entry) => entry.group === "Finance").map((entry) => entry.id);
-  assert.deepEqual(finance, ["payments", "payouts", "driver-income", "credit-pairs"]);
+  assert.deepEqual(finance, ["payments", "payouts", "driver-income", "cleaning-claims", "credit-pairs"]);
   assert.equal(COMMANDS.find((command) => command.id === "admin.server.creditPairs")?.permission, "finance.read");
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
   assert.match(app, /<Route path="credit-pairs" element=\{<Screen id="credit-pairs" \/>\} \/>/);

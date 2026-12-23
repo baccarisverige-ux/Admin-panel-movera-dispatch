@@ -56,6 +56,7 @@ const PaymentsPage = lazyPage(() => import("./pages/PaymentsPage"), "PaymentsPag
 const PaymentPage = lazyPage(() => import("./pages/PaymentPage"), "PaymentPage");
 const PayoutsPage = lazyPage(() => import("./pages/PayoutsPage"), "PayoutsPage");
 const DriverIncomePage = lazyPage(() => import("./pages/DriverIncomePage"), "DriverIncomePage");
+const CleaningClaimsPage = lazyPage(() => import("./pages/CleaningClaimsPage"), "CleaningClaimsPage");
 const CreditPairsPage = lazyPage(() => import("./pages/CreditPairsPage"), "CreditPairsPage");
 const IdentityReviewsPage = lazyPage(() => import("./pages/IdentityReviewsPage"), "IdentityReviewsPage");
 const DeletedAccountsPage = lazyPage(() => import("./pages/DeletedAccountsPage"), "DeletedAccountsPage");
@@ -97,6 +98,7 @@ function Screen({ id }: { id: string }) {
   if (id === "payments") return <PaymentsPage />;
   if (id === "payouts") return <PayoutsPage />;
   if (id === "driver-income") return <DriverIncomePage />;
+  if (id === "cleaning-claims") return <CleaningClaimsPage />;
   if (id === "credit-pairs") return <CreditPairsPage />;
   if (id === "identity-checks") return <IdentityReviewsPage />;
   if (id === "deleted-accounts") return <DeletedAccountsPage />;
@@ -246,6 +248,7 @@ function Authed() {
         <Route path="payments/:id" element={<PaymentPage />} />
         <Route path="payouts" element={<Screen id="payouts" />} />
         <Route path="driver-income" element={<Screen id="driver-income" />} />
+        <Route path="cleaning-claims" element={<Screen id="cleaning-claims" />} />
         <Route path="credit-pairs" element={<Screen id="credit-pairs" />} />
         <Route path="identity-checks" element={<Screen id="identity-checks" />} />
         <Route path="deleted-accounts" element={<Screen id="deleted-accounts" />} />

@@ -205,6 +205,31 @@ export const PRICING_INFO: Readonly<Record<string, SettingInfoText>> = {
     "300 m: a drop-off 200 m from the pickup cannot be booked.",
     "0: any drop-off is accepted, even the pickup itself; 5 000 m refuses every ride shorter than 5 km in a straight line.",
   ),
+  // v0.18.259 (contract.json#cleaningClaims.setting; owner decisions 185-188).
+  "pricing.cleaningClaims.on": t(
+    "After a finished ride the driver may ask for a cleaning fee with 1 to 4 photos, words and an amount. Support approves an amount or refuses it in Finance › Cleaning fees. Nothing is charged by itself; the driver gets all of it.",
+    ZONE,
+    "On or off. Can only be on in a currency with a maximum (not TND).",
+    "Off.",
+    "On in Stockholm: a driver who finds vomit on the seat asks 800 kr with photos; support approves 500 kr.",
+    "Off: drivers see no way to ask; on in a currency without a maximum: the save is refused.",
+  ),
+  "pricing.cleaningClaims.chargeOn": t(
+    "The customer sees an approved claim and may pay it in the app or say \"I don't agree\". Off: the customer sees the claim but cannot pay it in the app.",
+    ZONE,
+    "On or off.",
+    "Off.",
+    "On: the customer pays an approved 500 kr claim with the saved card; the driver gets 500 kr with the next payout.",
+    "Off: no claim is ever paid in the app; on: an approved claim can be paid at once.",
+  ),
+  "pricing.cleaningClaims.askWithinHours": t(
+    "How long after the ride's end the driver may still ask for a cleaning fee.",
+    ZONE,
+    "Whole hours, 1 to 72.",
+    "24.",
+    "24: a ride that ended at 22:00 can get a claim until 22:00 the next day.",
+    "1: only right after the ride; 72: up to three days later.",
+  ),
   "pricing.fee.pickupLock": t(
     "The rider app draws a circle of this radius around the pickup of the price shown. Inside it a pin move asks no new price and no new address (no Google call); the ride is booked at the price shown with the final pin as pickup (same zone and airport fee). Outside it: a new address and price.",
     "Pricing › Fees, for the country Standard or a zone with its own value (a zone without one follows its country); riders get it after Publish.",
