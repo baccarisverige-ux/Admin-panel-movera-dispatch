@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import type { LiveClient } from "./session.ts";
+import { moneyPost } from "./moneyKey.ts";
 
 /**
  * Contract v0.18.136 stripeFees (DRAFT, Stripe test or live keys; owner 2026-11-20 "So we use stripe"), admin area c50: a
@@ -64,7 +65,7 @@ export async function loadFeePayments(client: LiveClient, riderId: string): Prom
 export async function refundFeePayment(client: LiveClient, riderId: string, tripId: string, reason: string, secondFactor?: { totpCode: string } | { recoveryCode: string }): Promise<unknown> {
   const why = reason.trim();
   if (!why) throw new Error(tr("Write a reason."));
-  return client.post(`/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300), approvalAware: true, ...(secondFactor ? { secondFactor } : {}) });
+  return moneyPost(client, `fee-stripe-refund:${riderId}:${tripId}`, `/admin/riders/${encodeURIComponent(riderId)}/fees/${encodeURIComponent(tripId)}/stripe-refund`, { reason: why.slice(0, 300), approvalAware: true, ...(secondFactor ? { secondFactor } : {}) });
 }
 
 /**

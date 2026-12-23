@@ -1,4 +1,4 @@
-import { API_VERSION, ApiError, ERROR_CODES, apiRequest, classifyStatus, parseErrorBody } from "./httpClient.ts";
+import { API_VERSION, ApiError, DEFAULT_MUTATION_TIMEOUT_MS, DEFAULT_READ_TIMEOUT_MS, ERROR_CODES, apiRequest, classifyStatus, parseErrorBody } from "./httpClient.ts";
 import { contractJson } from "../contract/load.ts";
 
 const assert = (ok: unknown, message: string) => {
@@ -68,5 +68,57 @@ assert(short instanceof ApiError && short.code === "invalid_request", "a too-sho
 const html = await apiRequest("https://staging.example", "/x", {}, async () => ({ ok: false, status: 503, json: async () => { throw new Error("not json"); } })).then(() => null, (error: unknown) => error);
 assert(html instanceof ApiError && html.code === "unavailable" && html.retryable && html.requestId, "a body that is not JSON falls back to the status");
 assert(parseErrorBody({ code: "made_up", message: "x" }) === null && parseErrorBody({ code: "conflict", message: "x" })?.retryable === false, "only contract codes parse");
+
+// Payout-mode hang (audits/payout-mode-hang-2026-12-19): a call the server never answers ends in a retryable error.
+assert(DEFAULT_MUTATION_TIMEOUT_MS === 30_000 && DEFAULT_READ_TIMEOUT_MS === 20_000, "default timeouts: 30 s mutations, 20 s reads");
+let hungSignal: AbortSignal | undefined;
+const hung = await apiRequest("https://staging.example", "/admin/config/country_rules", { method: "PUT", body: "{}", timeoutMs: 20 }, (_url, init) => {
+  hungSignal = init?.signal ?? undefined;
+  return new Promise(() => {}); // ignores the signal and never answers
+}).then(() => null, (error: unknown) => error);
+assert(hung instanceof ApiError && hung.status === 0 && hung.retryable && /did not confirm/.test(hung.message) && hung.requestId, "a hung call times out as a retryable status-0 error");
+assert(hungSignal?.aborted === true, "the timed-out fetch is aborted");
+
+let fastInit: (RequestInit & { timeoutMs?: number }) | undefined;
+const pending = new Set<unknown>();
+const realSet = globalThis.setTimeout;
+const realClear = globalThis.clearTimeout;
+globalThis.setTimeout = ((fn: () => void, ms?: number) => { const id = realSet(fn, ms); pending.add(id); return id; }) as typeof setTimeout;
+globalThis.clearTimeout = ((id: ReturnType<typeof setTimeout>) => { pending.delete(id); realClear(id); }) as typeof clearTimeout;
+try {
+  await apiRequest("https://staging.example", "/admin/trips/T1", { timeoutMs: 5_000 }, async (_url, init) => {
+    fastInit = init as typeof fastInit;
+    return { ok: true, status: 200, json: async () => ({}) };
+  });
+} finally {
+  globalThis.setTimeout = realSet;
+  globalThis.clearTimeout = realClear;
+}
+assert(pending.size === 0, "a fast answer leaves no pending timer");
+assert(fastInit !== undefined && !("timeoutMs" in fastInit), "timeoutMs is not passed to fetch");
+
+const callerAbort = new AbortController();
+const aborted = apiRequest("https://staging.example", "/x", { signal: callerAbort.signal, timeoutMs: 5_000 }, (_url, init) => new Promise((_resolve, reject) => {
+  init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+})).then(() => null, (error: unknown) => error);
+callerAbort.abort();
+const abortedError = await aborted;
+assert(abortedError instanceof ApiError && abortedError.status === 0 && abortedError.message === classifyStatus(0), "a caller abort keeps the offline error");
+const preAborted = new AbortController();
+preAborted.abort();
+let preSignal: AbortSignal | undefined;
+await apiRequest("https://staging.example", "/x", { signal: preAborted.signal }, async (_url, init) => {
+  preSignal = init?.signal ?? undefined;
+  throw new Error("aborted");
+}).catch(() => null);
+assert(preSignal?.aborted === true, "an already-aborted caller signal aborts at once");
+
+let uploadSignal: AbortSignal | null | undefined;
+const upload = await apiRequest("https://staging.example", "/upload", { method: "POST", body: new FormData(), timeoutMs: 20 }, async (_url, init) => {
+  uploadSignal = init?.signal;
+  await new Promise((resolve) => realSet(resolve, 60));
+  return { ok: true, status: 200, json: async () => ({ uploaded: true }) };
+});
+assert((upload as { uploaded: boolean }).uploaded === true && !uploadSignal?.aborted, "FormData uploads have no timeout");
 
 console.log("http client ok");

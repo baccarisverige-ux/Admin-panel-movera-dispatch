@@ -78,9 +78,9 @@ test("C1: the admin refund answer with destination card says Back to card on the
   assert.equal(refundMadeNote(made, undefined, null), made, "no body (202 / older server)");
   assert.equal(refundMadeNote(made, "odd", null), made);
   assert.equal(refundMadeNote(made, { destination: "teleport" }, null), made, "unknown value: no crash, no label");
-  assert.match(TRIP_MONEY_UI, /const answer = await client\.post<unknown>\(`\$\{path\}\/refund`/);
+  assert.match(TRIP_MONEY_UI, /const answer = await moneyPost<unknown>\(client, `refund:\$\{t\.tripId\}`, `\$\{path\}\/refund`/);
   assert.match(TRIP_MONEY_UI, /return refundMadeNote\(made, answer, card \? tr\("The card gets it back when the server sends it: see Card payment\."\) : null, \{ amount: /);
-  assert.match(REFUND_UI, /const answer = await client\.post<Partial<Refund>>\(/);
+  assert.match(REFUND_UI, /const answer = await moneyPost<Partial<Refund>>\(client, `refund:\$\{current\.tripId\}`, /);
   assert.match(REFUND_UI, /setNotice\(refundMadeNote\(tr\("Refund made: \{0\}\.", \[liveMoney\(\{ amountMinor, currency: current\.fare\.currency \}\)\]\), answer, null, \{ amount: /);
 });
 

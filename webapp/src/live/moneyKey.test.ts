@@ -1,0 +1,258 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { ApiError, apiRequest } from "../api/httpClient.ts";
+import { forgetMoneyKeys, moneyPost } from "./moneyKey.ts";
+
+/**
+ * L-ADMIN-MONEY-SENT-TWICE (CRITICAL, leading 11:59; supervisor's NO on #519): a money press that got no definite answer
+ * (timeout, lost connection, 5xx, 429) must repeat THE SAME request: the same Idempotency-Key and the same body bytes
+ * (the server replays its first answer only for an identical body, src/http/idempotency.ts). A re-read of the ride that
+ * changes expectedVersion must not make a new request. A new key only after a definite answer.
+ */
+type Sent = { path: string; key: string; body: string };
+function fakeClient(answers: Array<() => unknown>) {
+  const sent: Sent[] = [];
+  return {
+    sent,
+    client: {
+      post: async <T,>(path: string, body?: unknown, idempotencyKey?: string) => {
+        sent.push({ path, key: idempotencyKey ?? "", body: JSON.stringify(body) });
+        const next = answers.shift();
+        if (!next) throw new Error("no answer");
+        return next() as T;
+      },
+    },
+  };
+}
+const timeout = () => { throw new ApiError(0, "The server did not confirm it in time.", { retryable: true }); };
+const ok = (body: unknown) => () => body;
+
+test("timeout, the page reads the ride again (new expectedVersion), second press: the same key AND the first body", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({ refundId: "RF1" })]);
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", { expectedVersion: 4, amount: { amountMinor: 5000, currency: "SEK" }, reason: "late" }));
+  const answer = await moneyPost(client, "refund:T1", "/admin/trips/T1/refund", { expectedVersion: 5, amount: { amountMinor: 5000, currency: "SEK" }, reason: "late" });
+  assert.deepEqual(answer, { refundId: "RF1" });
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.equal(sent[1]!.body, sent[0]!.body, "the first body is sent again, byte for byte");
+  assert.ok(sent[0]!.key.length >= 16);
+});
+
+test("after a definite answer the next press is a new request (new key, the new body)", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([ok({}), ok({})]);
+  await moneyPost(client, "pay:T1", "/admin/trips/T1/driver-pay", { amount: 1 });
+  await moneyPost(client, "pay:T1", "/admin/trips/T1/driver-pay", { amount: 2 });
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  assert.match(sent[1]!.body, /"amount":2/);
+});
+
+test("which answers are definite: 2xx and a plain 4xx are; no answer, 5xx, 429 and a reused-key 409 are not", async () => {
+  const cases: Array<[string, () => unknown, boolean]> = [
+    ["400", () => { throw new ApiError(400, "bad", { code: "invalid_request" }); }, true],
+    ["409 version", () => { throw new ApiError(409, "stale", { code: "conflict", reason: "version_conflict" }); }, true],
+    ["403", () => { throw new ApiError(403, "no", { code: "forbidden" }); }, true],
+    ["0 lost", () => { throw new ApiError(0, "lost", { retryable: true }); }, false],
+    ["503", () => { throw new ApiError(503, "down", { code: "unavailable", retryable: true }); }, false],
+    ["500", () => { throw new ApiError(500, "boom", { code: "internal" }); }, false],
+    ["429", () => { throw new ApiError(429, "slow", { code: "rate_limited", retryable: true }); }, false],
+    ["409 reused key", () => { throw new ApiError(409, "reused", { code: "conflict", reason: "idempotency_key_reused" }); }, false],
+  ];
+  for (const [name, first, definite] of cases) {
+    forgetMoneyKeys();
+    const { client, sent } = fakeClient([first, ok({})]);
+    await assert.rejects(moneyPost(client, "x:1", "/p", { a: 1 }), name);
+    await moneyPost(client, "x:1", "/p", { a: 1 });
+    assert.equal(sent[1]!.key === sent[0]!.key, !definite, `${name}: same key = ${!definite}`);
+  }
+});
+
+test("each money command and target has its own key", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, timeout]);
+  await assert.rejects(moneyPost(client, "refund:T1", "/a", {}));
+  await assert.rejects(moneyPost(client, "refund:T2", "/b", {}));
+  assert.notEqual(sent[0]!.key, sent[1]!.key);
+});
+
+test("an answer whose body never ends times out (it does not hang the button)", async () => {
+  const started = Date.now();
+  await assert.rejects(
+    apiRequest("https://staging.example", "/admin/trips/T1/refund", { method: "POST", body: "{}", timeoutMs: 30 }, async () => ({ ok: true, status: 200, json: () => new Promise<unknown>(() => undefined) })),
+    (error: unknown) => error instanceof ApiError && error.status === 0 && error.retryable === true && /did not confirm it in time/.test(error.message),
+  );
+  assert.ok(Date.now() - started < 2000);
+});
+
+// "Look for others yourself": no screen sends a money command with a fresh key per press any more.
+const MONEY = /\/(refund|driver-pay|wallet-credit|driver-bonus|reverse-no-show|stripe-refund|payouts\/runs\/approve|approvals\/|refunds\/[^`"]*\/paid|payouts\/[^`"]*\/paid)|"\/admin\/payouts"/;
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(name) && !/\.test\./.test(name) && !/demo|Demo/.test(name) ? [p] : []; });
+}
+test("every money command goes through moneyPost (none uses client.post)", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const found: string[] = [];
+  for (const file of files(root)) {
+    readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+      if (/\.post\b[^(]*\(/.test(line) && MONEY.test(line)) found.push(`${file.slice(root.length)}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(found, []);
+});
+
+// ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
+// open request stops and asks the admin; never a silent send of another amount.
+import { MoneyHeldError, dropHeld, heldMoneyRequests, resendHeld, setMoneyClock } from "./moneyKey.ts";
+
+test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({ refundId: "RF1", amount: { amountMinor: 10000, currency: "SEK" } })]);
+  const body = (minor: number, v: number) => ({ expectedVersion: v, amount: { amountMinor: minor, currency: "SEK" }, reason: "late" });
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", body(10000, 4)));
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", body(5000, 5)), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1, "the 50,00 press sends nothing");
+  const held = heldMoneyRequests();
+  assert.equal(held.length, 1);
+  assert.deepEqual(held[0]!.amount, { amountMinor: 10000, currency: "SEK" });
+  // The admin picks "send the earlier one again": the first body, the first key; the answer's amount is what was sent.
+  const done = await resendHeld(held[0]!.intent);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.equal(sent[1]!.body, sent[0]!.body);
+  assert.deepEqual(done.amount, { amountMinor: 10000, currency: "SEK" });
+  assert.equal(heldMoneyRequests().length, 0);
+});
+
+test("L proof 1b: the admin picks 'drop it': the 50,00 press then goes with a NEW key and its own body", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 10000, currency: "SEK" } }));
+  await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } }));
+  dropHeld(heldMoneyRequests()[0]!.intent);
+  await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  assert.match(sent[1]!.body, /"amountMinor":5000/);
+});
+
+test("L proof 2: wallet credit 100,00 at 10:00 no answer; 200,00 at 15:00: nothing is sent, the admin is asked (no false 'Added 200,00')", async () => {
+  forgetMoneyKeys();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  setMoneyClock(() => now);
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "wallet-credit:R1", "/w", { expectedVersion: 3, amount: { amountMinor: 10000, currency: "SEK" } }));
+  now = Date.parse("2026-12-23T15:00:00Z");
+  await assert.rejects(moneyPost(client, "wallet-credit:R1", "/w", { expectedVersion: 3, amount: { amountMinor: 20000, currency: "SEK" } }), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+  setMoneyClock(Date.now);
+});
+
+test("an END: an open request older than 15 minutes is never sent again silently, even with the same form", async () => {
+  forgetMoneyKeys();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  setMoneyClock(() => now);
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "pay:T1", "/p", { amount: 1 }));
+  now += 14 * 60_000;
+  await moneyPost(client, "pay:T1", "/p", { amount: 1 }); // within 15 min, the same form: the same request goes again
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  forgetMoneyKeys();
+  const second = fakeClient([timeout]);
+  await assert.rejects(moneyPost(second.client, "pay:T1", "/p", { amount: 1 }));
+  now += 16 * 60_000;
+  await assert.rejects(moneyPost(second.client, "pay:T1", "/p", { amount: 1 }), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(second.sent.length, 1);
+  setMoneyClock(Date.now);
+});
+
+// ---- Supervisor's NO on 2e842038 (leading 14:41). Red first for each.
+import { isMoneyCall, isMoneyKey, nameOf, whatOf } from "./moneyKey.ts";
+
+test("1 CRITICAL: Approve gets no answer, then Reject with the same empty note: NOTHING is sent (the path differs), the box asks", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "approval:A1", "/admin/approvals/A1/approve", {}));
+  await assert.rejects(moneyPost(client, "approval:A1", "/admin/approvals/A1/reject", {}), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0]!.path, "/admin/approvals/A1/approve");
+});
+
+test("2/3/5 CRITICAL: every money path is a money call, wherever the path is built (reservations, assign or radar with money, owed, adjustments)", () => {
+  for (const path of [
+    "/admin/trips/T1/driver-bonus", "/admin/trips/T1/refund", "/admin/trips/T1/driver-pay", "/admin/trips/T1/adjust", "/admin/trips/T1/reverse-no-show",
+    "/admin/riders/R1/wallet-credit", "/admin/riders/R1/fees/T1/stripe-refund", "/admin/riders/R1/fees/T1/mark-paid",
+    "/admin/drivers/D1/paid-movera", "/admin/drivers/D1/payout-adjustments", "/admin/payouts", "/admin/payouts/runs/approve", "/admin/payouts/P1/paid",
+    "/admin/refunds/RF1/paid", "/admin/refunds/card-failed/F1/let-rider-choose", "/admin/approvals/A1/approve", "/admin/approvals/A1/reject",
+  ]) assert.equal(isMoneyCall("POST", path, {}), true, path);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/assign", { driverId: "D1", driverBonus: { amountMinor: 1000, currency: "SEK" } }), true);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/radar-group", { groupId: "g", driverBonus: { amountMinor: 1000, currency: "SEK" } }), true);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/assign", { driverId: "D1" }), false, "an offer without money is not money");
+  assert.equal(isMoneyCall("GET", "/admin/payouts", undefined), false);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/pin/unlock", {}), false);
+});
+
+test("keys made here are known as kept money keys; any other is not", async () => {
+  assert.equal(isMoneyKey("not-ours"), false);
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([ok({})]);
+  await moneyPost(client, "refund:T9", "/admin/trips/T9/refund", {});
+  assert.equal(isMoneyKey(sent[0]!.key), true);
+});
+
+test("4 MEDIUM: a 401 is not a definite answer: the request stays open (same key next time)", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([() => { throw new ApiError(401, "Sign in again.", { code: "unauthenticated" }); }, ok({})]);
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", { a: 1 }));
+  await moneyPost(client, "refund:T1", "/admin/trips/T1/refund", { a: 1 });
+  assert.equal(sent[1]!.key, sent[0]!.key);
+});
+
+test("6 MEDIUM: the box names WHAT: the action and the ride / rider / driver", () => {
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/trips/T1/refund")), { action: "Refund", target: "Ride T1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/riders/R1/wallet-credit")), { action: "Wallet credit", target: "Rider R1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/drivers/D1/paid-movera")), { action: "Driver paid Movera", target: "Driver D1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/approvals/A1/reject")), { action: "Reject", target: "Approval A1" });
+  const held = (forgetMoneyKeys(), heldMoneyRequests());
+  assert.equal(held.length, 0);
+});
+
+// ---- L's NO on a3e07315: one command + target = one kept request, whatever screen sends it.
+test("same path from two callers (DriverBonusBox and a reservation raise): the same key, one send; a changed amount asks", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  const body = { expectedVersion: 3, amount: { amountMinor: 5000, currency: "SEK" } };
+  await assert.rejects(moneyPost(client, "driver-bonus:T1", "/admin/trips/T1/driver-bonus", body));
+  await moneyPost(client, "reservation:/admin/trips/T1/driver-bonus", "/admin/trips/T1/driver-bonus", { ...body, expectedVersion: 4 });
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.equal(sent[1]!.body, sent[0]!.body);
+});
+
+test("Approve and Reject of one approval stay ONE kept request (never two sends)", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "any-name", "/admin/approvals/A1/approve", {}));
+  await assert.rejects(moneyPost(client, "other-name", "/admin/approvals/A1/reject", {}), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+});
+
+test("the guard knows the card refund 'it is given back' path", () => {
+  assert.equal(isMoneyCall("POST", "/admin/refunds/card-failed/F1/given-back", { note: "x" }), true);
+});
+
+// ---- L (small, safe side): payouts and payout runs name their target from the body.
+test("payout create for driver 2 is not held by driver 1's open payout; a run of another country or period neither", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({}), timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "x", "/admin/payouts", { driverId: "D1", from: "2026-12-01", to: "2026-12-07" }));
+  await moneyPost(client, "x", "/admin/payouts", { driverId: "D2", from: "2026-12-01", to: "2026-12-07" });
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  await assert.rejects(moneyPost(client, "x", "/admin/payouts/runs/approve", { country: "SE", periodEnd: "2026-12-07" }));
+  await moneyPost(client, "x", "/admin/payouts/runs/approve", { country: "FR", periodEnd: "2026-12-07" });
+  assert.equal(sent.length, 4);
+  assert.equal(nameOf("/admin/payouts", { driverId: "D1", from: "a", to: "b" }), "POST /admin/payouts driver=D1 from=a to=b");
+  assert.equal(nameOf("/admin/payouts/runs/approve", { country: "SE", periodEnd: "p" }), "POST /admin/payouts/runs/approve country=SE periodEnd=p");
+});
