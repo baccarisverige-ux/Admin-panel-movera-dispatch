@@ -36,6 +36,8 @@ span.pf-error { padding: 0; }
 .pf-cost td b { font-size: 17px; display: block; }
 .pf-setting { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); }
 .pf-badge { margin-left: auto; background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
+/* 3A item 3: the word in the darker amber the admin already uses (4.5:1 on the tint). */
+.pf-badge { color: #8A4A00; }
 .pf-phone { margin: 0; display: grid; gap: 6px; justify-items: center; }
 .pf-phone-screen { width: 240px; min-height: 420px; border: 10px solid #111; border-radius: 34px; padding: 18px 12px; background: #fff; color: #111; display: grid; gap: 10px; align-content: start; }
 .pf-phone-title { margin: 0; font-weight: 700; }

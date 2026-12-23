@@ -1,13 +1,13 @@
 /* Fleet & Drivers: lists, full-screen profiles, document health colours. */
 
 :root {
-  --doc-valid: #0b8a0b;
+  --doc-valid: #0b6b0b;
   --doc-valid-soft: #e6f6e6;
   --doc-expiring: #d9730d;
   --doc-expiring-soft: #fff1df;
-  --doc-invalid: #d03b3b;
+  --doc-invalid: #b32a2a;
   --doc-invalid-soft: #fdecec;
-  --doc-review: #2a78d6;
+  --doc-review: #1f62b5;
   --doc-review-soft: #e8f1fc;
 }
 

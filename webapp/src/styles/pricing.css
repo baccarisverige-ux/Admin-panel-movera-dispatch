@@ -120,7 +120,7 @@
 .price-table .cat-head.off strong { color: var(--muted); }
 .price-table td.off .num-field input { opacity: .5; }
 .price-table td.na { text-align: center; }
-.price-table td.na .na-dash { color: var(--muted, #8a94a3); opacity: .6; font-weight: 600; }
+.price-table td.na .na-dash { color: var(--muted, #8a94a3); font-weight: 600; }
 .price-table .group-row th {
   position: sticky; left: 0; background: linear-gradient(90deg, #f3f6fb, #fff); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #4c5a75; padding: 8px 12px;
 }
@@ -350,7 +350,7 @@
 .demand-legend .srg { background: linear-gradient(90deg, #f2994a, #7b3fe4); height: 8px; }
 .demand-legend b { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text); }
 .demand-chart .grid { stroke: #eef0f2; }
-.demand-chart .axis { font-size: 10px; fill: #8a9390; }
+.demand-chart .axis { font-size: 10px; fill: #5E6B66; }
 .demand-chart .line { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .demand-chart .line.req { stroke: #d55181; }
 .demand-chart .line.free { stroke: #2a78d6; }

@@ -242,7 +242,7 @@
 .op-case-actions textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13px; resize: vertical; background: #fff; color: var(--text); }
 .op-level-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .op-level-pick .op-help { flex-basis: 100%; margin: 0; }
-.op-calls-bar .dash-btn small { font-weight: 600; opacity: .75; margin-left: 2px; }
+.op-calls-bar .dash-btn small { font-weight: 600; margin-left: 2px; }
 .op-case-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .op-case-split > * { min-width: 0; }
 .op-case-split .op-map { height: 300px; }

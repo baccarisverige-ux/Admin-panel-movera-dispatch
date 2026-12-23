@@ -58,7 +58,7 @@
 .zn-toolbar { position: absolute; z-index: 3; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 16px; background: rgba(255, 255, 255, .96); box-shadow: 0 10px 28px rgba(13, 22, 38, .18); backdrop-filter: blur(6px); }
 .zn-tool { position: relative; width: 40px; height: 40px; border-radius: 11px; border: 0; background: transparent; color: #26313b; display: grid; place-items: center; cursor: pointer; }
 .zn-tool span { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 5px 9px; border-radius: 8px; background: #111614; color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .12s; }
-.zn-tool kbd { position: absolute; right: 2px; bottom: 1px; font: 700 8px/1 inherit; color: #9aa3ab; }
+.zn-tool kbd { position: absolute; right: 2px; bottom: 1px; font: 700 8px/1 inherit; color: var(--muted); }
 .zn-tool:hover:not(:disabled) { background: #eef3f8; }
 .zn-tool:hover span, .zn-tool:focus-visible span { opacity: 1; }
 .zn-tool.on { background: linear-gradient(135deg, #2a78d6, #6250d6); color: #fff; box-shadow: 0 6px 14px rgba(98, 80, 214, .35); }
@@ -216,7 +216,7 @@
 .zn-card-health span { display: inline-flex; gap: 4px; align-items: center; }
 .zn-card-health em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #fdecec; color: #9b2020; }
 .zn-card footer { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line); background: #fbfbfc; }
-.zn-card footer a { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--dash-blue); text-decoration: none; }
+.zn-card footer a { margin-left: auto; font-size: 12px; font-weight: 700; color: #1f62b5; text-decoration: none; }
 .zn-flag { display: inline-flex; align-items: center; gap: 3px; max-width: 110px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zn-flag.bad { background: #fdecec; color: #9b2020; }
 .zn-flag.busy { background: #fff6dd; color: #7a5300; }
