@@ -84,6 +84,8 @@ export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; 
         info={{ where: tr("Every other zone of {0}: {1}. The Standard does not change.", [trx(countryNameOf(zoneId)), zones.join(", ")]), who: tr("The riders and drivers of those zones: new rides follow these settings.") }}
         summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}<WaitingDrafts zoneId={zoneId} /></span>}
         blockedReason={pending?.length ? tr(DRIVER_DRAFT_FIRST, [zoneName]) : drafts?.state === "checking" ? tr(CHECKING_DRAFTS) : null}
+        // L-COPY-ZONES-UNCHECKED: the other zones could not be checked: Confirm waits for a second clear yes; Cancel copies nothing.
+        sure={drafts?.state === "failed"}
         details={COPIED_LIST.map((line) => tr(line))}
       >
         {tr("Copy to all zones")}

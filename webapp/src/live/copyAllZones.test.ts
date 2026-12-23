@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { ConfigHttp } from "./configDocs.ts";
 import { createLiveSettings } from "./liveSettings.ts";
-import { copiedNoteText, copyDrafts, waitingDraftsLine } from "./copyAllZones.ts";
+import { copiedNoteText, copyDrafts, waitingDrafts, waitingDraftsLine, type CopyDeps } from "./copyAllZones.ts";
 
 /**
  * Ledger L-COPY-ALL-ZONES (boss 2026-12-22): "Copy to all zones" copies ALL zone dispatch settings, also the search
@@ -244,4 +244,20 @@ test("K order 1: a waiting draft is really thrown away, also when the zone's liv
   const sent = putFor(server.calls, "driver_app_config", "Z002");
   assert.ok(sent, "the zone's draft is written over, as the question said");
   assert.equal((sent.document["offers"] as Doc | undefined)?.["draft"], undefined, "the draft's change is gone");
+});
+
+// L-COPY-ZONES-UNCHECKED (Fable L and the supervisor, 2026-12-23 01:53): a zone whose read fails was skipped without a
+// word, so the question said nothing and the copy could then throw away a draft the admin never saw. Now the check fails.
+test("L-COPY-ZONES-UNCHECKED: a zone that cannot be read makes the check fail; a zone with nothing served is still no error", async () => {
+  const fake = (draft: CopyDeps["draft"]): CopyDeps => ({
+    http: {} as CopyDeps["http"],
+    targets: () => ["Z001"],
+    draft,
+    isUnknown: () => false,
+    published: async () => null,
+    requireServerFor: async () => undefined,
+    written: () => undefined,
+  });
+  await assert.rejects(waitingDrafts(fake(async () => { throw Object.assign(new Error("Server error"), { status: 500 }); }), "Z002"));
+  assert.deepEqual(await waitingDrafts(fake(async () => null), "Z002"), [], "nothing served: skipped as before, no alarm");
 });
