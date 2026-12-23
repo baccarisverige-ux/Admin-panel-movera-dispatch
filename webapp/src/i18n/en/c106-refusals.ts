@@ -81,5 +81,5 @@ export const enC106Refusals = {
   "Write why the ride is cancelled.": "Write why the ride is cancelled.",
   "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.": "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.",
   "Unexpected long stop must be 1 to 30 minutes.": "Unexpected long stop must be 1 to 30 minutes.",
-  "The card got this refund after all. Do not pay it again.": "The card got this refund after all. Do not pay it again.",
+  "The card has this refund or is still getting it. Do not pay it now. Check again later.": "The card has this refund or is still getting it. Do not pay it now. Check again later.",
 } as const;
