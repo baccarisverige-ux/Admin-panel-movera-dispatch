@@ -104,7 +104,8 @@ test("L proof 1: refund 10 kr gets no answer, the form now says 5 kr: nothing is
   await fill("5");
   await money.getByRole("button", { name: "Give money back" }).click();
   const box = page.getByTestId("held-money");
-  await expect(box).toContainText("A money request got no answer");
+  await expect(box).toContainText("A payment got no answer");
+  await expect(box.getByTestId("held-money-what")).toHaveText("Refund · Ride T2008");
   await expect(box).toContainText("10,00 kr");
   if (process.env.HELD_SHOT) await page.screenshot({ path: process.env.HELD_SHOT });
   await expect(money.getByRole("alert").first()).toContainText("An earlier request got no answer");
@@ -153,12 +154,13 @@ test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is 
   await give("200");
   const box = page.getByTestId("held-money");
   await expect(box).toContainText("100,00 kr");
+  await expect(box.getByTestId("held-money-what")).toHaveText("Wallet credit · Rider R501");
   expect(presses).toHaveLength(1);
   await expect(page.getByText("Added 200")).toHaveCount(0);
   await expect(page.getByText("An earlier request got no answer").first()).toBeVisible();
   if (await page.locator(".modal.open").count()) await page.keyboard.press("Escape");
   await box.getByRole("button", { name: "Drop it" }).click();
-  await expect(box.getByRole("status")).toContainText("Dropped. Check the record before you press again.");
+  await expect(box.getByRole("status")).toContainText("this does not take back money that may already have moved");
   await page.keyboard.press("Escape").catch(() => undefined);
   await give("200");
   await expect.poll(() => presses.length).toBe(2);
