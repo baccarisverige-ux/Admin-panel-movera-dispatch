@@ -70,7 +70,7 @@ export function LongRideCard({ zone, onChange, disabled, isSuper, country, categ
           {types.map((item) => /* info-skip: the line around it has the i */ <Check key={item.id} label={item.label} on={Boolean(never?.includes(item.id))} disabled={locked} onChange={(on) => set({ neverCategories: on ? [...(never ?? []), item.id] : (never ?? []).filter((id) => id !== item.id) })} />)}
         </span>
       </Row>
-      {noCategories ? <p className="pl-warn" data-testid="long-ride-categories">{tr("On is locked: choose the categories that are never asked, or No category.")}</p> : null}
+      {noCategories && !noServer ? <p className="pl-warn" data-testid="long-ride-categories">{tr("On is locked: choose the categories that are never asked, or No category.")}</p> : null}
       <Row info="dispatch.longRide.extraMinutes" label={tr("Minutes longer")} help={tr("Counts when the ride is more than this many minutes longer than booked.")} {...limit("extraMinutes", LONG_RIDE_DEFAULTS.extraMinutes!)}>{num("extraMinutes", tr("Minutes longer"), "min")}</Row>
       <Row info="dispatch.longRide.extraKm" label={tr("Kilometres longer")} help={tr("Counts when the ride is more than this many km longer than booked.")} {...limit("extraKm", LONG_RIDE_DEFAULTS.extraKm!)}>{num("extraKm", tr("Kilometres longer"), "km")}</Row>
       <Row info="dispatch.longRide.extraPercent" label={tr("Percent longer")} help={tr("Counts when the ride takes more than this percent longer, and more than the minutes beside it.")} {...limit("extraPercent", PERCENT_WHEN_ON)}>
