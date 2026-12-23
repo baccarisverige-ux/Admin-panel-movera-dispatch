@@ -11236,6 +11236,7 @@
 ["A disputed card debt of an erased account waits for an admin","Une dette carte contestée d’un compte effacé attend un administrateur"],
 ["A ride's card payment is not finished","Le paiement par carte d'une course n'est pas terminé"],
 ["The card part of a ride was never charged","La part carte d'une course n'a jamais été débitée"],
+["The price stayed as booked: the car's last position was {age} old, {distance} from the drop-off.","Le prix est resté celui de la réservation : la dernière position de la voiture datait de {age}, à {distance} de l'arrivée."],
 ["Open cases","Ouverts"],
 ["Solved cases","Résolus"],
 ["Open error","Ouverte"],

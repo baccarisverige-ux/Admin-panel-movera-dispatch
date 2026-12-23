@@ -40,6 +40,8 @@ async function open(page: Page, query = "") {
   return box;
 }
 type Adapter = { saves: AutoMessagesSave[]; saveAsSomebodyElse: (country: "SE") => void };
+/** Whether the page stops a closing tab now: a cancelable beforeunload dispatched in it, then defaultPrevented. */
+const beforeUnloadStopped = (page: Page) => page.evaluate(() => { const event = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; });
 const saves = (page: Page) => page.evaluate(() => (window as unknown as { adapter: Adapter }).adapter.saves);
 
 test("the page is the approved picture: sections, texts, switches, times and the hour", async ({ page }) => {
@@ -192,9 +194,31 @@ test("unsaved changes survive Tickets and another country, and closing the tab a
   await nav.getByRole("button", { name: "Settings" }).click();
   await box.getByRole("button", { name: "Undo changes" }).click();
   await expect(text).toHaveValue(/^Thank you/);
-  await page.close({ runBeforeUnload: true });
-  await expect.poll(() => page.isClosed()).toBe(true);
+  // After Undo the page no longer stops the tab from closing (drafts.ts removes its listener): read in the page itself,
+  // in every engine.
+  expect(await beforeUnloadStopped(page)).toBe(false);
   expect(asked).toHaveLength(1);
+  // WebKit in Playwright does not close a page whose earlier close question was dismissed (ANSWERS-B 20:44 / 21:04):
+  // the real close after Undo is shown on a fresh page, the same steps, with no question before it.
+  const fresh = await page.context().newPage();
+  const freshBox = await open(fresh);
+  const freshText = freshBox.getByLabel("When the person writes (English)");
+  await freshText.fill("Half written");
+  expect(await beforeUnloadStopped(fresh)).toBe(true);
+  await freshBox.getByRole("button", { name: "Undo changes" }).click();
+  await expect(freshText).toHaveValue(/^Thank you/);
+  expect(await beforeUnloadStopped(fresh)).toBe(false);
+  const freshAsked: string[] = [];
+  fresh.on("dialog", (dialog) => { freshAsked.push(dialog.type()); void dialog.dismiss(); });
+  // L-SAFARI-SECOND-CLOSE (ANSWERS-B 23:47): WebKit in Playwright closed NO page with runBeforeUnload when the page had
+  // no beforeunload listener at all, not even an untouched about:blank (probe run 51204694070,
+  // claude/acct2-b-safari-probe); with a listener that stops nothing it closes, as Chromium and Firefox always do (runs
+  // 51206043058, 51206495924, 51206931880). This listener only records what the close saw; it stops nothing. If the
+  // page still stopped the close, the dialog below would be asked and the page would stay open.
+  await fresh.evaluate(() => window.addEventListener("beforeunload", (event) => { (window as unknown as { realClose?: unknown }).realClose = { stopped: event.defaultPrevented }; }));
+  await fresh.close({ runBeforeUnload: true });
+  await expect.poll(() => fresh.isClosed()).toBe(true);
+  expect(freshAsked).toEqual([]);
 });
 
 test("somebody else saved first: nothing is overwritten and the typed text stays", async ({ page }) => {
