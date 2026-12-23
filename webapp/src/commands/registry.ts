@@ -508,7 +508,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.alerts.done", label: "Mark an alert solved", reason: false, permission: "overview.read" },
   { id: "admin.alerts.snooze", label: "Snooze an alert", reason: false, permission: "overview.read" },
   { id: "admin.alerts.pass", label: "Pass an alert to another admin", reason: false, permission: "overview.read" },
-  { id: "admin.alerts.mute", label: "Mute a kind of alert", reason: true, permission: "overview.read" },
+  { id: "admin.alerts.mute", label: "Mute a kind of alert", reason: true, permission: "alerts.manage" },
   { id: "admin.alerts.settings", label: "Save alert settings", reason: true, permission: "alerts.manage" },
   { id: "admin.alerts.rule", label: "Save an alert rule", reason: true, permission: "alerts.manage" },
   { id: "admin.alerts.quiet", label: "Save my quiet hours", reason: false, permission: "overview.read" },
