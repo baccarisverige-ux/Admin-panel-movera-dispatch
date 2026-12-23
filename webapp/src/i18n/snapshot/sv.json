@@ -11236,6 +11236,7 @@
 ["A disputed card debt of an erased account waits for an admin","En bestriden kortskuld på ett raderat konto väntar på en admin"],
 ["A ride's card payment is not finished","En resas kortbetalning är inte klar"],
 ["The card part of a ride was never charged","En resas kortdel drogs aldrig"],
+["The price stayed as booked: the car's last position was {age} old, {distance} from the drop-off.","Priset blev som bokat: bilens senaste position var {age} gammal, {distance} från avlämningen."],
 ["Open cases","Öppna"],
 ["Solved cases","Lösta"],
 ["Open error","Öppet"],

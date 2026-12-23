@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Receipt, RotateCcw, Scale, Wallet } from "lucide-react";
-import { tr } from "../i18n";
+import { tr, uiLocale } from "../i18n";
 import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, parseMinor } from "./format";
 import { driverPayBody, singleFlight } from "./moneyGuard";
@@ -10,6 +10,7 @@ import { ErrorLine, isVersionMismatch } from "./ui";
 import { NotConnected } from "./NotConnected";
 import { lostDriverRow, moveraCommissionRow, moveraFeeRow, moveraFeeText } from "./moneyRows";
 import { cardPaymentStateOf } from "./cardMoney";
+import { positionOldLine, positionOldOf } from "./positionOld";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundLeftOf, refundMadeNote } from "./refundDestination";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
@@ -47,7 +48,8 @@ type MoneyTrip = {
   lostDriverPaid?: M;
   commission?: M;
   tip?: { amount: M; method: string; at: string };
-  finish?: { endedEarly: boolean; endedBy?: string; reasonCode?: string; repriced?: boolean };
+  /** v0.18.251 positionOld: admin view only, the driver's position was too old at the end (positionOld.ts). */
+  finish?: { endedEarly: boolean; endedBy?: string; reasonCode?: string; repriced?: boolean; positionOld?: unknown };
   /** v0.18.223 Fable 2 M8 (contract.json#cardPayments.adminViews): CardPaymentState on a ride ever held on a card. */
   cardPayment?: unknown;
 };
@@ -104,6 +106,7 @@ function Money({ tripId }: { tripId: string }) {
   // v0.18.226 P1c (owner 2026-12-17, option A): the real fee beside the net row on a paid ride; absent → today's single row.
   const feeRow = moveraFeeRow(t);
   const lostDriver = lostDriverRow(t);
+  const positionOld = positionOldOf(t.finish); // v0.18.251: why the booked price stayed
 
   const run = (work: () => Promise<string>) => once(async () => {
     setBusy(true);
@@ -153,6 +156,7 @@ function Money({ tripId }: { tripId: string }) {
             {t.finish.repriced === false ? ` ${tr("The booked price applies.")}` : t.finish.repriced ? ` ${tr("The price is for the distance driven.")}` : ""}
           </p>
         ) : null}
+        {positionOld ? <p className="dx-note" data-testid="trip-position-old">{positionOldLine(positionOld, uiLocale(), tr)}</p> : null}
       </div>
 
       {card ? <LiveCardPaymentState state={card} title={tr("Card payment")} testId="trip-card-payment" /> : null}
