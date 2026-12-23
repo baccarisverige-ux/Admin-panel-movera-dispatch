@@ -32,6 +32,17 @@ export const COPIED_LIST = [
   "The drivers' settings of every zone become the zone's own",
 ] as const;
 
+/** The three documents in the admin's words (existing dictionary keys). */
+const DOC_LABEL = { dispatch: "Dispatch rules", rider_app_config: "Rider app", driver_app_config: "Driver app" } as const;
+const COPY_DOCS = ["dispatch", "rider_app_config", "driver_app_config"] as const;
+
+/** K order 2 (L-COPY-ZONES-DRAFT): the publish note, kept in English on the server; History shows it in the admin's language. */
+export const COPIED_NOTE = "Copied from {0}" as const;
+/** K order 1: the question's line about drafts that the copy throws away. */
+export const DRAFTS_THROWN_AWAY = "Changes that are saved but not published will be thrown away in: {0}." as const;
+/** K order 3: the zone that was being written when the copy stopped. */
+export const HALF_DONE = "{0} is half done: new settings in {1}; not in {2}." as const;
+
 /** The source's driver settings hold changes that no driver has: nothing is copied. */
 export const DRIVER_DRAFT_FIRST = "Publish or discard the driver settings draft of {0} first.";
 
@@ -131,6 +142,80 @@ async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: T
   return { zones, skipped };
 }
 
+type Fill = (text: string, values?: readonly (string | number)[]) => string;
+/** A zone's own draft that holds changes its people do not get: the copy writes over it. */
+const waits = (served: Served) => Boolean(served.draft && !served.draft.usesStandard && unpublishedKeys(served.draft.document, served.live).length);
+const servedOfDoc = (zone: Target, doc: (typeof COPY_DOCS)[number]): Served => (doc === "dispatch" ? zone.dispatch : doc === "rider_app_config" ? zone.rider : zone.driver);
+
+export type WaitingDraft = { zoneId: string; zone: string; docs: (typeof COPY_DOCS)[number][] };
+
+/** K order 1: every target zone with a waiting draft, and in which of the three documents. Reads only. */
+export async function waitingDrafts(deps: CopyDeps, sourceId: string): Promise<WaitingDraft[]> {
+  const { zones } = await readTargets(deps, sourceId);
+  return zones.map((zone) => ({ zoneId: zone.id, zone: nameOf(zone.id), docs: COPY_DOCS.filter((doc) => waits(servedOfDoc(zone, doc))) })).filter((zone) => zone.docs.length > 0);
+}
+
+/** The question's line; null when no zone has a waiting draft. */
+export function waitingDraftsLine(found: readonly WaitingDraft[], t: Fill): string | null {
+  if (!found.length) return null;
+  return t(DRAFTS_THROWN_AWAY, [found.map((zone) => `${zone.zone} (${zone.docs.map((doc) => t(DOC_LABEL[doc])).join(", ")})`).join(", ")]);
+}
+
+/** History: the copy's note in the admin's language; any other note as it was written. */
+export function copiedNoteText(note: string, t: Fill): string {
+  const copied = /^Copied from (.+)$/.exec(note);
+  return copied ? t(COPIED_NOTE, [copied[1]!]) : note;
+}
+
+type DraftCheck = { state: "checking" } | { state: "done"; zones: WaitingDraft[] } | { state: "failed" };
+/** The question's check, per source zone: the live panel registers the reader (the demo has none: nothing is shown). */
+export const copyDrafts = (() => {
+  let reader: ((sourceId: string) => Promise<WaitingDraft[]>) | null = null;
+  const states = new Map<string, DraftCheck>();
+  const running = new Map<string, Promise<WaitingDraft[]>>();
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
+  return {
+    register(read: ((sourceId: string) => Promise<WaitingDraft[]>) | null) {
+      reader = read;
+      states.clear();
+      running.clear();
+      changed();
+    },
+    /** Reads again (the question asks each time it opens); two asks at once share one read. */
+    check(sourceId: string): Promise<WaitingDraft[]> {
+      const read = reader;
+      if (!read) return Promise.resolve([]);
+      const already = running.get(sourceId);
+      if (already) return already;
+      states.set(sourceId, { state: "checking" });
+      changed();
+      const out = read(sourceId).then(
+        (zones) => {
+          if (reader === read) states.set(sourceId, { state: "done", zones });
+          return zones;
+        },
+        (error: unknown) => {
+          if (reader === read) states.set(sourceId, { state: "failed" });
+          throw error;
+        },
+      ).finally(() => {
+        running.delete(sourceId);
+        changed();
+      });
+      running.set(sourceId, out);
+      return out;
+    },
+    get(sourceId: string): DraftCheck | undefined {
+      return states.get(sourceId);
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+})();
+
 export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<string> {
   const { http } = deps;
   if (!(countryOfStandard(sourceId) ?? marketOfZone(sourceId))) throw new Error("Choose a zone first.");
@@ -148,30 +233,43 @@ export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<
   // From the Standard: a zone that uses it has these already and stays on it (owner 2026-11-16 "Stay on Standard").
   const follows = (target: Served) => Boolean(countryOfStandard(sourceId)) && target.draft?.usesStandard === true;
   const done: string[] = [];
+  const country = countryOfStandard(sourceId);
+  const note = COPIED_NOTE.replace("{0}", country ? `${country} Standard` : nameOf(sourceId));
   for (const zone of zones) {
     const { id } = zone;
+    // K order 3: what of this zone has the new settings when it stops in the middle.
+    const has: (typeof COPY_DOCS)[number][] = [];
     try {
       const riderCopy = withOwned(zone.rider.live, rider.live, RIDER_KEYS);
       const riderDoc = { ...(typeof pin === "boolean" ? writePaths(riderCopy, { features: { pin } }, RIDER_ALWAYS) : riderCopy), zoneId: id };
-      if (!follows(zone.rider)) await put("rider_app_config", id, zone.rider.draft, riderDoc, []);
+      if (!follows(zone.rider)) await put("rider_app_config", id, zone.rider, riderDoc, []);
+      has.push("rider_app_config");
       const driverDoc = withRiderCard({ ...withOwned(zone.driver.live, driver.live, DRIVER_KEYS), zoneId: id }, zone.rider.live["cardPayments"]);
-      await put("driver_app_config", id, zone.driver.draft, driverDoc, keysToRemove("driver_app_config", zone.driver.draft?.document, driverDoc, DRIVER_KEYS.filter((key) => key !== "appUpdate")));
+      await put("driver_app_config", id, zone.driver, driverDoc, keysToRemove("driver_app_config", zone.driver.draft?.document, driverDoc, DRIVER_KEYS.filter((key) => key !== "appUpdate")));
+      has.push("driver_app_config");
       // Last: publishing the Dispatch rules also writes the zone's raise limit into its riders' document (server).
       const rulesDoc = dispatchFor(id, rules.live, zone.dispatch);
-      if (!follows(zone.dispatch)) await put("dispatch", id, zone.dispatch.draft, rulesDoc, keysToRemove("dispatch", zone.dispatch.draft?.document, rulesDoc));
+      if (!follows(zone.dispatch)) await put("dispatch", id, zone.dispatch, rulesDoc, keysToRemove("dispatch", zone.dispatch.draft?.document, rulesDoc));
     } catch (error) {
-      if (!done.length) throw error;
-      throw new Error(tr("Stopped at {0}: {1} These zones already have the settings: {2}.", [nameOf(id), refusalText(error), done.join(", ")]), { cause: error });
+      if (!done.length && !has.length) throw error;
+      const missing = (["rider_app_config", "driver_app_config", "dispatch"] as const).filter((doc) => !has.includes(doc));
+      const half = has.length ? ` ${tr(HALF_DONE, [nameOf(id), has.map((doc) => tr(DOC_LABEL[doc])).join(", "), missing.map((doc) => tr(DOC_LABEL[doc])).join(", ")])}` : "";
+      const why = `${refusalText(error)}${half}`;
+      if (!done.length) throw new Error(tr("Stopped at {0}: {1}", [nameOf(id), why]), { cause: error });
+      throw new Error(tr("Stopped at {0}: {1} These zones already have the settings: {2}.", [nameOf(id), why, done.join(", ")]), { cause: error });
     }
     done.push(nameOf(id));
   }
   const text = tr("Copied to every zone and published to their riders and drivers.");
   return skipped.length ? `${done.length ? text : ""} ${tr("Not copied to {0}: its settings could not be read. Try again.", [skipped.join(", ")])}`.trim() : text;
 
-  async function put(doc: ConfigDocName, id: string, current: Draft | null, document: Doc, removeKeys: string[]): Promise<void> {
+  async function put(doc: ConfigDocName, id: string, served: Served, document: Doc, removeKeys: string[]): Promise<void> {
+    const current = served.draft;
     const row = current ? { ...current, usesStandard: false } : null;
-    if (removeKeys.length) await savePublish(http, doc, id, row, document, undefined, removeKeys);
-    else await savePublishLive(http, doc, id, row, document, current ? await liveDocumentOf(http, doc, id) : null);
+    if (removeKeys.length) await savePublish(http, doc, id, row, document, note, removeKeys);
+    // K order 1: a waiting draft is thrown away, as the question said: written even when the live document already
+    // equals the copy (else the draft would stay).
+    else await savePublishLive(http, doc, id, row, document, current && !waits(served) ? await liveDocumentOf(http, doc, id) : null, note);
     deps.written(doc, id);
   }
 }

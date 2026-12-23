@@ -11253,4 +11253,10 @@
 ["Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.","Course longue : avant Activé en France, choisissez les catégories jamais interrogées, ou aucune. Rien n'a été enregistré."],
 ["Long ride: one of the categories that are never asked does not exist. Nothing was saved.","Course longue : une des catégories jamais interrogées n'existe pas. Rien n'a été enregistré."],
 ["Publish or discard the driver settings draft of {0} first.","Publiez ou supprimez d'abord le brouillon des réglages chauffeurs de {0}."],
-["The drivers' settings of every zone become the zone's own","Les réglages chauffeurs de chaque zone deviennent ceux de la zone"]]
+["The drivers' settings of every zone become the zone's own","Les réglages chauffeurs de chaque zone deviennent ceux de la zone"],
+["Copied from {0}","Copié depuis {0}"],
+["Changes that are saved but not published will be thrown away in: {0}.","Les modifications enregistrées mais non publiées seront supprimées dans : {0}."],
+["{0} is half done: new settings in {1}; not in {2}.","{0} est à moitié fait : nouveaux réglages dans {1} ; pas dans {2}."],
+["Stopped at {0}: {1}","Arrêté à {0} : {1}"],
+["Checking the other zones for changes that are saved but not published…","Vérification des modifications enregistrées mais non publiées dans les autres zones…"],
+["The other zones could not be checked. Changes there that are saved but not published would be thrown away.","Les autres zones n'ont pas pu être vérifiées. Les modifications enregistrées mais non publiées y seraient supprimées."]]

@@ -162,6 +162,8 @@ test("03c: live Dispatch shows no Not connected yet (header, zone panel); Are yo
     await open();
     const dialog = page.getByRole("dialog");
     const summary = dialog.getByTestId(id);
+    // L-COPY-ZONES-DRAFT: the copy's question first reads the other zones (a "Checking…" line); measured once it is done.
+    await expect(dialog.getByTestId("command-blocked")).toHaveCount(0);
     await expect(summary).toHaveCSS("display", "inline");
     const heading = await summary.locator("strong").first().boundingBox();
     const text = await summary.boundingBox();
@@ -203,3 +205,47 @@ test("G3-D9: Copy to all zones stops when the zone has changes not yet sent to d
   await shot(page, "sure-copy-pending");
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });
+
+// K's orders on Copy to all zones (ANSWERS-B 2026-12-23 00:17, ledger L-COPY-ZONES-DRAFT).
+const COPY_SHOTS = process.env.COPY_SHOTS;
+async function draftsWaitInZ001(page: Page) {
+  const settings = await fakeSettings(page);
+  for (const doc of ["dispatch", "driver_app_config"]) {
+    const entry = settings.docs.get(`${doc}:Z001`)!;
+    settings.docs.set(`${doc}:Z001`, { version: 3, liveVersion: 2, usesStandard: false, document: { ...entry.document, zoneId: "Z001", draftOnly: true }, live: { ...entry.document, zoneId: "Z001" } });
+  }
+  return settings;
+}
+
+test("K orders 1 and 2: the question names Stockholm County's waiting drafts before the press; every publish says Copied from Södermalm", async ({ page }) => {
+  await start(page);
+  const settings = await draftsWaitInZ001(page);
+  await page.goto("/dispatch/radar?zone=Z002");
+  await page.getByTestId("copy-all-zones").getByRole("button", { name: "Copy to all zones" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("copy-drafts").first()).toHaveText("Changes that are saved but not published will be thrown away in: Stockholm County (Dispatch rules, Driver app).");
+  if (COPY_SHOTS) await dialog.screenshot({ path: `${COPY_SHOTS}/en-copy-drafts.png` });
+  const reason = dialog.getByRole("textbox").first();
+  if (await reason.isVisible().catch(() => false)) await reason.fill("Same settings everywhere");
+  await dialog.getByRole("button", { name: /Confirm|Copy/ }).last().click();
+  for (const doc of ["dispatch", "driver_app_config", "rider_app_config"]) await expect.poll(() => settings.sent.find((call) => call.method === "POST" && call.path.endsWith(`/${doc}/publish`) && call.body?.["zoneId"] === "Z001")?.body?.["note"], doc).toBe("Copied from Södermalm");
+  const written = settings.sent.filter((call) => call.method === "PUT" && call.body?.["zoneId"] === "Z001");
+  expect(written.length).toBeGreaterThan(0);
+  for (const call of written) expect((call.body?.["document"] as Record<string, unknown>)["draftOnly"], call.path).toBeUndefined();
+});
+
+for (const language of ["sv", "fr"] as const) {
+  test(`K order 1, ${language} at 320 px: the question names the waiting drafts in the admin's language`, async ({ page }) => {
+    await start(page, { admin: { permissions: PERMS, language } as TripState["admin"] }, language === "sv" ? "Kontrollpanel" : "Tableau de bord");
+    await draftsWaitInZ001(page);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/dispatch/radar?zone=Z002");
+    await page.getByTestId("copy-all-zones").getByRole("button").first().click();
+    const line = page.getByRole("dialog").getByTestId("copy-drafts").first();
+    await expect(line).toContainText(language === "sv" ? "Ändringar som är sparade men inte publicerade kastas bort i: Stockholm län (Trafikregler, Förarappen)." : "Les modifications enregistrées mais non publiées seront supprimées dans\u00a0: Comté de Stockholm (Règles de répartition, application chauffeur).");
+    await line.scrollIntoViewIfNeeded();
+    const box = await line.boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= 320, "nothing outside the screen").toBe(true);
+    if (COPY_SHOTS) await page.screenshot({ path: `${COPY_SHOTS}/${language}-copy-drafts-320.png` });
+  });
+}
