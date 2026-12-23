@@ -301,6 +301,12 @@ for (const [language, owner, fleet, country] of [
     const cancel = await section.locator('tr[data-invitation-id="W1"] [data-command="admin.server.invitationCancel"]').boundingBox();
     const box = await section.boundingBox();
     expect(cancel!.x + cancel!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    // L-HINT-WIDTH-TEST-WEAK: the hint itself is fully inside the card too, not cut at its edge (W1 has no driver: it shows).
+    const hint = section.locator('tr[data-invitation-id="W1"] .live-hint-line .live-muted');
+    await expect(hint).toBeVisible();
+    const hintBox = await hint.boundingBox();
+    expect(hintBox!.x + hintBox!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    expect(await hint.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     if (language === "en") await expect(section.locator('tr[data-invitation-id="W4"]')).toContainText("not signed up yet");
     if (process.env.INVITE_SHOTS) await section.screenshot({ path: `${process.env.INVITE_SHOTS}/${language}-invitation-hint-line.png` });
   });
