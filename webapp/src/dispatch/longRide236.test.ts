@@ -362,14 +362,15 @@ test("B14: a late refusal of On because the VAT rule was taken away meanwhile: t
   const vat = { status: 400, code: "invalid_request", reason: "invalid_document" };
   assert.equal(await lateRefusal(vat, { mode: "on" }, "en", true), en["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
   assert.equal(await lateRefusal(vat, { mode: "on" }, "sv", true), sv["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
-  assert.equal(await lateRefusal(vat, { mode: "on" }, "fr", true), fr["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]);
+  assert.equal(await lateRefusal(vat, { mode: "on" }, "fr", true), fr["Long ride: On needs the country's VAT rule for the invoice line Long ride (Settings › Invoices). Nothing was saved."]!.replaceAll(" :", "\u00a0:"));
 });
 
 test("B14: a late super_admin_only (the role changed meanwhile): the existing words, in sv/fr/en", async () => {
   const role = { status: 403, code: "forbidden", reason: "super_admin_only" };
   for (const language of ["en", "sv", "fr"] as const) {
     const dictionary = { en, sv, fr }[language] as Record<string, string>;
-    assert.equal(await lateRefusal(role, { mode: "measure" }, language), dictionary["Long ride: only a Super admin can change these settings. Nothing was saved."]);
+    // French shows a no-break space before ":" (L-ADMIN-FRENCH-WORDS); the dictionary keeps the plain one.
+    assert.equal(await lateRefusal(role, { mode: "measure" }, language), dictionary["Long ride: only a Super admin can change these settings. Nothing was saved."]!.replaceAll(language === "fr" ? " :" : "\0", "\u00a0:"));
   }
 });
 

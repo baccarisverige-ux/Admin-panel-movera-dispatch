@@ -72,7 +72,7 @@ export const frC35WhereItLands = {
   "Each country whose payment methods or languages you changed: its Standard and every open zone of it.": "Chaque pays dont vous avez changé les moyens de paiement ou les langues : son Standard et chacune de ses zones ouvertes.",
   "Riders and drivers of those countries: their apps get them with the next app settings.": "Les passagers et chauffeurs de ces pays : leurs applis les reçoivent avec les prochains réglages de l’appli.",
   "Every other zone of {0}: {1}. The Standard does not change.": "Toutes les autres zones de {0} : {1}. Le Standard ne change pas.",
-  "The drivers of those zones: their app gets these settings.": "Les chauffeurs de ces zones : leur appli reçoit ces réglages.",
+  "The riders and drivers of those zones: new rides follow these settings.": "Les passagers et les chauffeurs de ces zones : les nouvelles courses suivent ces réglages.",
   "{0} only: it follows the {1} Standard from now on. The Standard and the other zones do not change.": "{0} uniquement : elle suit désormais le Standard {1}. Le Standard et les autres zones ne changent pas.",
   "Riders and drivers of {0}: their apps get the Standard's values with the next app settings.": "Les passagers et chauffeurs de {0} : leurs applis reçoivent les valeurs du Standard avec les prochains réglages de l’appli.",
   "Undo is blocked: the History of these documents is too long to read here, and one of them may belong to this save. {0}": "L’annulation est bloquée : l’historique de ces documents est trop long pour être lu ici, et l’un d’eux peut faire partie de cet enregistrement. {0}",

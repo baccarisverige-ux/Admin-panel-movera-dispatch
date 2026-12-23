@@ -296,6 +296,7 @@ export function LivePayouts() {
           <label>{tr("Up to (not included)")}<DateInput aria-label={tr("Up to (not included)")} value={form.to} onChange={(event) => setForm({ ...form, to: event.target.value })} /></label>
           <label>{tr("Note")}<input aria-label={tr("Payout note")} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         </div>
+        {drivers.error ? <ErrorLine error={drivers.error} onRetry={() => void drivers.refetch()} /> : null}
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
         <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), tr("Payout created."))}>{tr("Create payout")}</button>
         <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={tr("Payout created.")} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}

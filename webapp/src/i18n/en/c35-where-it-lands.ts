@@ -72,7 +72,7 @@ export const enC35WhereItLands = {
   "Each country whose payment methods or languages you changed: its Standard and every open zone of it.": "Each country whose payment methods or languages you changed: its Standard and every open zone of it.",
   "Riders and drivers of those countries: their apps get them with the next app settings.": "Riders and drivers of those countries: their apps get them with the next app settings.",
   "Every other zone of {0}: {1}. The Standard does not change.": "Every other zone of {0}: {1}. The Standard does not change.",
-  "The drivers of those zones: their app gets these settings.": "The drivers of those zones: their app gets these settings.",
+  "The riders and drivers of those zones: new rides follow these settings.": "The riders and drivers of those zones: new rides follow these settings.",
   "{0} only: it follows the {1} Standard from now on. The Standard and the other zones do not change.": "{0} only: it follows the {1} Standard from now on. The Standard and the other zones do not change.",
   "Riders and drivers of {0}: their apps get the Standard's values with the next app settings.": "Riders and drivers of {0}: their apps get the Standard's values with the next app settings.",
   "Undo is blocked: the History of these documents is too long to read here, and one of them may belong to this save. {0}": "Undo is blocked: the History of these documents is too long to read here, and one of them may belong to this save. {0}",

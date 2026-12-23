@@ -41,7 +41,7 @@ for (const language of ["sv", "fr"] as const) {
     setLanguage(language);
     const [line] = fromToLines({ kind: "audit", before: "saved", after: "changed" });
     assert.doesNotMatch(line, ENGLISH, line);
-    assert.equal(line, (language === "sv" ? sv : fr)["Values before → after: see the Audit log."]);
+    assert.equal(line, (language === "sv" ? sv : fr)["Values before → after: see the Audit log."].replace(" :", language === "fr" ? "\u00a0:" : " :"));
     setLanguage("en");
   });
 

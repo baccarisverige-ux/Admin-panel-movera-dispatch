@@ -18,5 +18,5 @@ export const enC90CardPayments = {
   "Not changed: the zone keeps its own settings.": "Not changed: the zone keeps its own settings.",
   // Fable 2 follow-up E: Go back to Standard reads the live documents; Copy to all zones names a skipped zone.
   "Not changed: the published settings could not be read. Try again.": "Not changed: the published settings could not be read. Try again.",
-  "Not copied to {0}: its rider settings could not be read. Try again.": "Not copied to {0}: its rider settings could not be read. Try again.",
+  "Not copied to {0}: its settings could not be read. Try again.": "Not copied to {0}: its settings could not be read. Try again.",
 } as const;

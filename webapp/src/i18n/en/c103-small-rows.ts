@@ -1,0 +1,20 @@
+/** English dictionary, area c103-small-rows: words of the Alerts, Safety and Errors filters, Copy to all zones, long ride refusals (ledger 2026-12-22). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+export const enC103SmallRows = {
+  "Open cases": "Open",
+  "Solved cases": "Solved",
+  "Open error": "Open",
+  "Fixed error": "Fixed",
+  "Open card": "Open",
+  "Dispatch rules: Modes, Best driver, Radar, Exclusive, Search limit, Coming back to a driver, Rider waiting, Raise price and Upgrade offer": "Dispatch rules: Modes, Best driver, Radar, Exclusive, Search limit, Coming back to a driver, Rider waiting, Raise price and Upgrade offer",
+  "For riders and drivers: Booking, Cancel rules and fees, Waiting and stops, PIN, Share trip, Live location, Reservations, Driving limits, Ride Check, Destination and next trips": "For riders and drivers: Booking, Cancel rules and fees, Waiting and stops, PIN, Share trip, Live location, Reservations, Driving limits, Ride Check, Destination and next trips",
+  "Driver app: switches, app version, texts and notices": "Driver app: switches, app version, texts and notices",
+  "Not copied, each zone keeps its own: Neighbour zones, Card & Apple Pay and its debt tries, Long ride and prices": "Not copied, each zone keeps its own: Neighbour zones, Card & Apple Pay and its debt tries, Long ride and prices",
+  "A Dispatch draft that is not published is not copied": "A Dispatch draft that is not published is not copied",
+  "A zone that uses the Standard gets settings of its own when you copy from another zone": "A zone that uses the Standard gets settings of its own when you copy from another zone",
+  "Nothing was copied: the live settings of {0} could not be read. Try again.": "Nothing was copied: the live settings of {0} could not be read. Try again.",
+  "Stopped at {0}: {1} These zones already have the settings: {2}.": "Stopped at {0}: {1} These zones already have the settings: {2}.",
+  "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.": "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.",
+  "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Long ride: one of the categories that are never asked does not exist. Nothing was saved.",
+  "Publish or discard the driver settings draft of {0} first.": "Publish or discard the driver settings draft of {0} first.",
+  "The drivers' settings of every zone become the zone's own": "The drivers' settings of every zone become the zone's own",
+} as const;

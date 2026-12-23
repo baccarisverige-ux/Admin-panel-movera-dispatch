@@ -122,7 +122,7 @@ test("G3-D8: Dispatch has Copy to all zones; the confirm lists the zones; each g
   const reason = dialog.getByRole("textbox").first();
   if (await reason.isVisible().catch(() => false)) await reason.fill("Same settings everywhere");
   await dialog.getByRole("button", { name: /Confirm|Copy/ }).last().click();
-  await expect.poll(() => settings.sent.some((call) => call.method === "POST" && call.path.endsWith("/driver_app_config/publish") && call.body?.["zoneId"] === "Z001")).toBe(true);
+  for (const doc of ["driver_app_config", "dispatch"]) await expect.poll(() => settings.sent.some((call) => call.method === "POST" && call.path.endsWith(`/${doc}/publish`) && call.body?.["zoneId"] === "Z001"), doc).toBe(true);
   expect(settings.sent.some((call) => call.path.includes("use-standard"))).toBe(false);
 });
 
@@ -138,7 +138,11 @@ test("G3-D9: Go back to Standard and Copy to all zones explain what happens and 
   await shot(page, "sure-go-back-to-standard");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await page.getByTestId("copy-all-zones").getByRole("button", { name: "Copy to all zones" }).click();
-  await expect(dialog.getByTestId("sure-copy")).toContainText("will be copied into every zone of Sweden and sent to their drivers. Each zone's current values are replaced. Zones affected: Stockholm County");
+  await expect(dialog.getByTestId("sure-copy")).toContainText("will be copied into every zone of Sweden and published to their riders and drivers. Each zone's current values are replaced. Zones affected: Stockholm County");
+  // L-COPY-ALL-ZONES: the box lists what is copied and what stays each zone's own.
+  const list = dialog.getByTestId("command-details");
+  await expect(list).toContainText("Search limit, Coming back to a driver");
+  await expect(list).toContainText("Not copied, each zone keeps its own: Neighbour zones, Card & Apple Pay and its debt tries, Long ride and prices");
   await shot(page, "sure-copy-all-zones");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
@@ -187,7 +191,7 @@ test("G3-D9: publishing the country Standard says who gets it and names the zone
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });
 
-test("G3-D9: Copy to all zones warns when the zone has changes not yet sent to drivers", async ({ page }) => {
+test("G3-D9: Copy to all zones stops when the zone has changes not yet sent to drivers", async ({ page }) => {
   await start(page);
   const settings = await fakeSettings(page);
   const entry = settings.docs.get("driver_app_config:Z002")!;
@@ -195,7 +199,7 @@ test("G3-D9: Copy to all zones warns when the zone has changes not yet sent to d
   await page.goto("/dispatch/radar?zone=Z002");
   await expect(page.getByTestId("unpublished-driver-app")).toContainText("not live yet");
   await page.getByTestId("copy-all-zones").getByRole("button", { name: "Copy to all zones" }).click();
-  await expect(page.getByRole("dialog").getByTestId("sure-copy-pending")).toHaveText("This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.");
+  await expect(page.getByRole("dialog").getByTestId("command-blocked")).toHaveText("Publish or discard the driver settings draft of Södermalm first.");
   await shot(page, "sure-copy-pending");
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });

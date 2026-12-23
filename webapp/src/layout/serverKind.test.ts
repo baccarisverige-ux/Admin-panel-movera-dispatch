@@ -64,3 +64,38 @@ test("Pages workflow: root, /app/ and /legacy/ open /prod/ when the real admin i
   assert.match(assemble, /for page in _site\/index\.html _site\/app\/index\.html _site\/legacy\/index\.html/);
   assert.ok(!assemble.includes('url=/Admin-panel-movera-dispatch/live/"'), "no hard-coded redirect to the test admin");
 });
+
+test("pages.yml: a failed deploy is tried once more by itself, and a second failure ends red (PUBLISH-RETRY 2026-12-22)", () => {
+  const yml = readFileSync(join(here, "../../../.github/workflows/pages.yml"), "utf8");
+  const name = "github-pages-${{ github.run_id }}-${{ github.run_attempt }}";
+  const check = (text: string) => {
+    const steps = text.split(/\n(?= {6}- )/);
+    const first = steps.find((s) => /^ +id: deployment$/m.test(s)) ?? "";
+    const again = steps.find((s) => /^ +id: deployment_again$/m.test(s)) ?? "";
+    for (const tried of [first, again]) {
+      assert.match(tried, /uses: actions\/deploy-pages@/);
+      assert.ok(tried.includes(`artifact_name: ${name}\n`), "both tries take the name of this run attempt");
+      assert.match(tried, /timeout: 240000/);
+    }
+    assert.match(first, /continue-on-error: true/);
+    assert.ok(again.includes("if: ${{ steps.deployment.outcome == 'failure' }}"), "only after a failed first try");
+    assert.equal(text.split("continue-on-error").length - 1, 1, "a failed second try must be red");
+    assert.match(text, /if: \$\{\{ steps\.deployment\.outcome == 'failure' \}\}\n {8}run: \|\n[^#]*?sleep 30/);
+    assert.ok(text.includes("failure() && steps.deployment_again.outcome == 'failure'") && text.includes("::error::NOT LIVE"));
+    assert.ok(text.includes("url: ${{ steps.deployment_again.outputs.page_url || steps.deployment.outputs.page_url }}"));
+    assert.ok(text.includes(`          name: ${name}\n`), "one artifact name per run attempt, or a re-run can never deploy");
+  };
+  check(yml);
+  const mutants = {
+    "no first pass-over": yml.replace("        continue-on-error: true\n", ""),
+    "second try hidden": yml.replace("        id: deployment_again\n", "        id: deployment_again\n        continue-on-error: true\n"),
+    "no second try": yml.replace("        id: deployment_again\n", ""),
+    "no pause": yml.replace("sleep 30", "true"),
+    "no error line": yml.replace("::error::NOT LIVE", "note"),
+    "one fixed name": yml.replace(`          name: ${name}\n`, ""),
+  };
+  for (const [label, text] of Object.entries(mutants)) {
+    assert.notEqual(text, yml, `${label}: mutation did not apply`);
+    assert.throws(() => check(text), assert.AssertionError, label);
+  }
+});

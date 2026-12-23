@@ -75,8 +75,8 @@ test("2: the details line: Held, sent later / Sent later, en/sv/fr", () => {
     assert.equal(said({ amount: SEK(15000), state: "held" }), "Hålls inne, skickas senare: 150,00 kr");
     assert.equal(said({ amount: SEK(15000), state: "sent" }), "Skickades senare: 150,00 kr");
     setLanguage("fr");
-    assert.equal(said({ amount: SEK(15000), state: "held" }), "Retenu, envoyé plus tard : 150,00 kr");
-    assert.equal(said({ amount: SEK(15000), state: "sent" }), "Envoyé plus tard : 150,00 kr");
+    assert.equal(said({ amount: SEK(15000), state: "held" }), "Retenu, envoyé plus tard\u00a0: 150,00 kr");
+    assert.equal(said({ amount: SEK(15000), state: "sent" }), "Envoyé plus tard\u00a0: 150,00 kr");
   } finally {
     setLanguage("en");
   }

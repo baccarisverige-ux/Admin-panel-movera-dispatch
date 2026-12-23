@@ -6,6 +6,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { tr, trx } from "../i18n";
 import { copyTargets, standardMarks, unpublishedMarks } from "./liveSettings.ts";
 import type { ConfigDocName } from "./configDocs.ts";
+import { COPIED_LIST, DRIVER_DRAFT_FIRST } from "./copyAllZones.ts";
 
 /** Re-renders when the server's "Uses standard" marks change. */
 export function useStandardMark(doc: ConfigDocName, zoneId: string): boolean | undefined {
@@ -41,15 +42,15 @@ export function UnpublishedLine({ zoneId, canEdit }: { zoneId: string; canEdit: 
   );
 }
 
-/** G3-D8: copies the driver app settings shown here to every other zone of the country (confirm lists them), then publishes. */
+/** G3-D8, L-COPY-ALL-ZONES: copies every Dispatch setting of the zone to every other zone of the country (the question lists them), then publishes. */
 export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; zoneName: string; canEdit: boolean }) {
   const zones = copyTargets(zoneId).map((id) => zoneById(id)?.name ?? id);
-  // The copy takes the zone's saved draft: say so when it holds changes the drivers do not have yet.
+  // Only what is live is copied: a driver settings draft that waits is published or discarded first.
   const pending = useUnpublished("driver_app_config", zoneId);
   if (!zones.length) return null;
   return (
     <div className="standard-bar" data-testid="copy-all-zones">
-      <span>{tr("Each zone keeps driver app settings of its own. Copy these to every zone of the country when they should all be the same.")}</span>
+      <span>{tr("Each zone keeps Dispatch settings of its own. Copy these to every zone of the country when they should all be the same.")}</span>
       <CommandButton
         command="admin.config.copyAppToZones"
         className="dash-btn small"
@@ -58,8 +59,10 @@ export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; 
         after={tr("Same as {0}", [zoneName])}
         confirmTarget={false}
         disabled={!canEdit}
-        info={{ where: tr("Every other zone of {0}: {1}. The Standard does not change.", [trx(countryNameOf(zoneId)), zones.join(", ")]), who: tr("The drivers of those zones: their app gets these settings.") }}
-        summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and sent to their drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}{pending?.length ? <> <strong data-testid="sure-copy-pending">{tr("This zone has changes not yet sent to drivers; they will be copied and sent to all zones too.")}</strong></> : null}</span>}
+        info={{ where: tr("Every other zone of {0}: {1}. The Standard does not change.", [trx(countryNameOf(zoneId)), zones.join(", ")]), who: tr("The riders and drivers of those zones: new rides follow these settings.") }}
+        summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}</span>}
+        blockedReason={pending?.length ? tr(DRIVER_DRAFT_FIRST, [zoneName]) : null}
+        details={COPIED_LIST.map((line) => tr(line))}
       >
         {tr("Copy to all zones")}
       </CommandButton>

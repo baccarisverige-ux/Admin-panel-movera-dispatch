@@ -104,13 +104,18 @@ test("E1: the zone's live document cannot be read: nothing goes back (no guess f
 
 function copyServer(z002Rider: Partial<Row>) {
   return fakeServer({
-    "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", ON, { offers: { source: true } }) },
-    "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", ON) },
-    "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", OFF) },
-    "rider_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z002", OFF), ...z002Rider },
-    "driver_app_config:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z003", OFF) },
-    "rider_app_config:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z003", OFF) },
-    "rider_app_config:standard-SE": { version: 2, liveVersion: 2, document: app("rider_app_config", "", ON) },
+    // L-COPY-ALL-ZONES: the copy also reads each zone's Dispatch rules.
+    "driver_app_config:standard-SE": { version: 1, liveVersion: 0, document: app("driver_app_config", "", OFF), live: app("driver_app_config", "", OFF) },
+    "dispatch:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z001", searchStopAfterMin: 25 }, live: { ...sample("dispatch_document"), zoneId: "Z001", searchStopAfterMin: 25 } },
+    "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" }, live: { ...sample("dispatch_document"), zoneId: "Z002" } },
+    "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" }, live: { ...sample("dispatch_document"), zoneId: "Z003" } },
+    "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", ON, { offers: { source: true } }), live: app("driver_app_config", "Z001", ON, { offers: { source: true } }) },
+    "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", ON, { busyLabel: { source: true } }), live: app("rider_app_config", "Z001", ON, { busyLabel: { source: true } }) },
+    "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", OFF), live: app("driver_app_config", "Z002", OFF) },
+    "rider_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z002", OFF), live: app("rider_app_config", "Z002", OFF), ...z002Rider },
+    "driver_app_config:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z003", OFF), live: app("driver_app_config", "Z003", OFF) },
+    "rider_app_config:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z003", OFF), live: app("rider_app_config", "Z003", OFF) },
+    "rider_app_config:standard-SE": { version: 2, liveVersion: 2, document: app("rider_app_config", "", ON), live: app("rider_app_config", "", ON) },
   });
 }
 const putsFor = (calls: Call[], zoneId: string) => calls.filter((call) => call.method === "PUT" && (call.body as { zoneId?: string }).zoneId === zoneId);
@@ -120,7 +125,7 @@ test("E2: Copy to all zones skips a zone whose rider document cannot be read and
   const { out } = await withConfirm(true, async () => createLiveSettings(server.http, () => "2026-12-15T10:00:00Z").command("admin.config.copyAppToZones", { targetId: "Z001" }));
   assert.equal(out.status, "fulfilled", "the other zones are still copied");
   assert.deepEqual(putsFor(server.calls, "Z002"), [], "Z002 is not written: its riders' card value is unknown");
-  assert.equal(putsFor(server.calls, "Z003").length, 1, "Z003 is copied as before");
+  assert.equal(putsFor(server.calls, "Z003").length, 3, "Z003 is copied: riders, drivers and Dispatch rules");
   const said = JSON.stringify((out as PromiseFulfilledResult<unknown>).value);
   assert.match(said, /Södermalm/, "the skipped zone is named to the admin");
   assert.match(said, /not copied/i);
@@ -129,10 +134,10 @@ test("E2: Copy to all zones skips a zone whose rider document cannot be read and
 test("E2: the skipped-zone report is translated (en/sv/fr)", () => {
   registerDictionary("sv", sv);
   registerDictionary("fr", fr);
-  const key = "Not copied to {0}: its rider settings could not be read. Try again.";
+  const key = "Not copied to {0}: its settings could not be read. Try again.";
   try {
     setLanguage("en");
-    assert.equal(tr(key, ["Södermalm"]), "Not copied to Södermalm: its rider settings could not be read. Try again.");
+    assert.equal(tr(key, ["Södermalm"]), "Not copied to Södermalm: its settings could not be read. Try again.");
     for (const language of ["sv", "fr"] as const) {
       setLanguage(language);
       const text = tr(key, ["Södermalm"]);
