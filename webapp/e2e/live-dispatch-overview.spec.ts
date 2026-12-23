@@ -11,10 +11,12 @@ const SHOTS = process.env["OVERVIEW_SHOTS"] === "1";
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
 const shot = (name: string) => `e2e/dispatch-overview/screenshots/${name}.png`;
 
-async function open(page: Page, tab: "exclusive" | "radar", language: { button: RegExp; code: string } | null = null) {
+async function open(page: Page, tab: "exclusive" | "radar", language: { button: RegExp; code: string } | null = null, patch: Record<string, unknown> = {}) {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await fakeTripServer(page, { admin: RIGHTS });
   const settings = await fakeSettings(page);
+  const entry = settings.docs.get("dispatch:Z002")!;
+  settings.docs.set("dispatch:Z002", { ...entry, document: { ...entry.document, ...patch } });
   await page.route(`${API}/healthz`, (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ status: "ok", contract: "0.18.245" }) }));
   await signIn(page, "Dashboard");
   if (language) {
@@ -65,5 +67,22 @@ for (const language of [{ button: /Svenska/, code: "sv", word: "Översikt" }, { 
       await page.getByRole("region", { name: language.word, exact: true }).screenshot({ path: shot(`overview-${language.code}`) });
       await page.getByTestId("dispatch-timeline").screenshot({ path: shot(`timeline-${language.code}`) });
     }
+  });
+}
+
+// Supervisor NO on 599906cb: a live ride with no driver ends by itself after searchStopAfterMin; nothing shows after it.
+for (const [minutes, language] of [[5, null], [15, null], [5, { button: /Svenska/, code: "sv" }]] as const) {
+  test(`the timeline ends at ${minutes}:00, the search limit${language ? ` (${language.code})` : ""}`, async ({ page }) => {
+    await open(page, "exclusive", language, { searchStopAfterMin: minutes, noDriverNearby: { on: true, afterSec: 300, message: "" } });
+    const timeline = page.getByTestId("dispatch-timeline");
+    await expect(timeline.locator("li").last()).toContainText(`${minutes}:00`);
+    if (!language) {
+      await expect(timeline.locator("li").last()).toContainText(`A live ride with no driver ends by itself after ${minutes} min, no fee.`);
+      await expect(timeline.getByText("No driver nearby", { exact: true })).toHaveCount(minutes === 5 ? 0 : 1);
+      await expect(page.getByRole("region", { name: "What will happen", exact: true })).toContainText("the search can start differently");
+    } else {
+      await expect(timeline.locator("li").last()).toContainText(`avslutas av sig själv efter ${minutes} min`);
+    }
+    if (SHOTS) await page.getByRole("region", { name: language ? "Vad som händer" : "What will happen", exact: true }).screenshot({ path: shot(`end-${minutes}-${language?.code ?? "en"}`) });
   });
 }

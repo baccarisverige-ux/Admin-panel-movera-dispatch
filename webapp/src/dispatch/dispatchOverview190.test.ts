@@ -87,3 +87,34 @@ test("Radar and Exclusive tabs show Overview and What will happen above the star
   assert.equal((sections.match(/<ComebackCard /g) ?? []).length, 1);
   assert.match(src("./OverviewCards.tsx"), /data-testid="dispatch-timeline"/);
 });
+
+/**
+ * Supervisor NO on 599906cb (leading 03:55): since 22 December a live ride with no driver ends by itself after
+ * searchStopAfterMin (contract.json#dispatch.searchStop, default 15, per zone); a booked ride stops
+ * noDriverStopAfterMin after its pickup time. The timeline shows no step at or after that end ("No driver nearby"
+ * included, rules/searchStop.ts nearbyNeverShown), ends with the real end, and says the start can differ.
+ */
+const END = "A live ride with no driver ends by itself after {0} min, no fee. A booked ride stops {1} min after its pickup time.";
+const START_CAN_DIFFER = "When it is busy, at a set hour, or with a choice made in Live, the search can start differently.";
+
+for (const minutes of [5, 15]) {
+  test(`the search ends after ${minutes} min: the last line says so and nothing is shown at or after it`, () => {
+    const z = zone({ searchStopAfterMin: minutes, noDriverNearby: { ...base.noDriverNearby, on: true, afterSec: 300 }, reservation: { ...base.reservation, booking: { ...base.reservation.booking, noDriverStopAfterMin: 20 } } });
+    const steps = whatWillHappen(z);
+    const end = steps.at(-1)!;
+    assert.deepEqual([end.kind, end.atSec, end.title.key, end.detail], ["end", minutes * 60, "End of the search", { key: END, args: [minutes, 20] }]);
+    for (const step of steps.slice(0, -1)) assert.ok(step.atSec !== null && step.atSec < minutes * 60, `${step.title.key} at ${step.atSec}`);
+    assert.equal(steps.some((s) => s.kind === "nearby"), minutes === 15, "No driver nearby at 5:00 shows only before the end");
+  });
+}
+
+test("the end line and the start-can-differ sentence have en, sv and fr", () => {
+  const want = {
+    [END]: ["En resa nu utan förare avslutas av sig själv efter {0} min, utan avgift. En bokad resa avslutas {1} min efter upphämtningstiden.", "Une course immédiate sans chauffeur se termine d'elle-même après {0} min, sans frais. Une course programmée s'arrête {1} min après l'heure de prise en charge."],
+  } as Record<string, [string, string]>;
+  assert.ok(END in en && START_CAN_DIFFER in en);
+  assert.deepEqual([(sv as Record<string, string>)[END], (fr as Record<string, string>)[END]], want[END]);
+  assert.notEqual((sv as Record<string, string>)[START_CAN_DIFFER], START_CAN_DIFFER);
+  assert.notEqual((fr as Record<string, string>)[START_CAN_DIFFER], START_CAN_DIFFER);
+  assert.match(src("./OverviewCards.tsx"), /When it is busy, at a set hour, or with a choice made in Live, the search can start differently\./);
+});
