@@ -66,6 +66,10 @@ export const REFUSAL_WORDS = {
   refund_not_found: "This refund was not found.",
   rider_not_found: "This rider was not found.",
   run_not_approved: "The run of this payout is not approved yet.",
+  // L-ADMIN-LANGUAGE (Rules REPORT-H2 open list, leading 05:43): the panel's existing words, not the server's English.
+  server_busy: "The server could not do this right now. Try again in a moment.",
+  setup_link_expired: "This link is not valid any more. Ask for a new one.",
+  setup_link_used: "This link is not valid any more. Ask for a new one.",
   trip_not_found: "This trip was not found.",
   trip_over: "This trip is over. Pay a lost driver with the cancel or reassign bonus.",
   use_refund: "This trip is paid. Use a refund.",
