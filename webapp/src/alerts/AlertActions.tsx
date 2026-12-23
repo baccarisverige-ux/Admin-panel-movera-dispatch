@@ -9,6 +9,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { useAlertsData } from "./AlertsContext";
 import { useAlertIncidents } from "./useOnDemand";
 import { alertRowReadsIncidents } from "./reads";
+import { mayActOnAlert, mayOnlyTake } from "./act";
 import { ALERTS_KEY, doneAlert, followsIncident, muteKind, passAlert, snoozeAlert, takeAlert, type OpenAlert } from "./engine";
 import { OpenRideCheck } from "./OpenRideCheck";
 import { tr, trn, trx } from "../i18n";
@@ -81,6 +82,19 @@ export function AlertActions({ alert, compact = false, onDone }: { alert: OpenAl
           <CommandButton command="admin.safety.resolve" className="dash-btn small" targetId={row.id} scope={row.zoneId} collection="incidents" patch={{ status: prepared.status }} entityState={row.status} sliceKey="safetyOps" value={prepared.book} expectedSliceRev={data.safety.value.draftRev} confirmTarget={false} disabled={Boolean(prepared.error)} title={prepared.error} onDone={() => { setNote(""); say(tr("{0} from {1} solved by {2}.", [ride ? "Ride check" : "SOS", incident.who, agentName(me)])); }}>{trn("{0} Solved", <CheckCircle2 size={13} aria-hidden="true" />)}</CommandButton>
         ) : <span className="al-locked">{trn("Only {0} can solve it", agentName(owner))}</span>}
         {open}
+      </div>
+    );
+  }
+
+  // The server refuses these buttons to a role without the kind's act permission: it gets the way to the place instead.
+  // Contract 0.18.246: support.reply may still take a waiting ticket alert (take only).
+  if (!agent || !mayActOnAlert(agent.role, alert.kind)) {
+    const takeOnly = Boolean(agent && mayOnlyTake(agent.role, alert.kind)) && !alert.owner;
+    const taken = takeOnly ? takeAlert(book, alert, me, at) : null;
+    return (
+      <div className={compact ? "al-actions compact" : "al-actions"}>
+        {taken ? <CommandButton command="admin.alerts.take" className="dash-btn small" targetId={alert.id} before="new" after={`taken by ${me}`} value={taken.book} disabled={Boolean(taken.error)} title={taken.error} confirmTarget={false} scope={alert.zoneId ?? "all"} expectedSliceRev={book.draftRev} sliceKey={ALERTS_KEY} onDone={() => say(tr("You are working on: {0}.", [trx(alert.title)]))}>{trn("{0} Take it", <Hand size={13} aria-hidden="true" />)}</CommandButton> : null}
+        <Link className="dash-btn small ghost" to={alert.path}>{trn("{0} Open", <ExternalLink size={13} aria-hidden="true" />)}</Link>
       </div>
     );
   }
