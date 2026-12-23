@@ -77,4 +77,5 @@ export const enC91CardMoney = {
   "Not paid yet (card)": "Not paid yet (card)",
   "Card refused, the rider can choose another until {0}": "Card refused, the rider can choose another until {0}",
   "Now pay in the car": "Now pay in the car",
+  "The bank wants the rider to confirm the card by {0}": "The bank wants the rider to confirm the card by {0}",
 } as const;

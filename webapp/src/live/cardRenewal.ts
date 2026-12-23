@@ -10,6 +10,7 @@ export type CardRenewal = { state: "refused" | "confirm_needed" | "moved_to_pay_
 const STATES = ["refused", "confirm_needed", "moved_to_pay_in_car"] as const;
 export const CARD_RENEWAL_REFUSED = "Card refused, the rider can choose another until {0}" as const;
 export const CARD_RENEWAL_IN_CAR = "Now pay in the car" as const;
+export const CARD_RENEWAL_CONFIRM = "The bank wants the rider to confirm the card by {0}" as const;
 
 /** The server's field when it is whole; anything else (absent, a new state, no time) is no line. */
 export function cardRenewalOf(raw: unknown): CardRenewal | null {
@@ -19,7 +20,8 @@ export function cardRenewalOf(raw: unknown): CardRenewal | null {
   return state && typeof r["payInCarAt"] === "string" && r["payInCarAt"] ? { state, payInCarAt: r["payInCarAt"] } : null;
 }
 
-/** confirm_needed reads as refused: the rider has the same time and the same choices (no words of its own yet). */
+/** One line per state (confirm_needed: Q36, leading 04:27). */
 export function cardRenewalLine(renewal: CardRenewal, time: string): string {
-  return renewal.state === "moved_to_pay_in_car" ? tr(CARD_RENEWAL_IN_CAR) : tr(CARD_RENEWAL_REFUSED, [time]);
+  if (renewal.state === "moved_to_pay_in_car") return tr(CARD_RENEWAL_IN_CAR);
+  return renewal.state === "confirm_needed" ? tr(CARD_RENEWAL_CONFIRM, [time]) : tr(CARD_RENEWAL_REFUSED, [time]);
 }
