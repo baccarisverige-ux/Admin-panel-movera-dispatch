@@ -20,7 +20,7 @@ export function leftFleetOf(reason: string | undefined): string | null {
 
 /** Said in the Release dialog when fleet money is waiting; null = nothing to say. */
 export function releaseWarning(reason: string): string | null {
-  return leftFleetOf(reason) === null ? null : tr("Releasing sends the driver's own money. Money earned in the fleet stays the fleet's: a payout that holds both waits as a whole.");
+  return leftFleetOf(reason) === null ? null : tr("A release sends only the driver's own money; the company's keeps waiting. A payout with both waits as a whole.");
 }
 
 /** The other way, step by step (server #444: Create payout ends at the moment the driver left); undefined = no fleet money. */
