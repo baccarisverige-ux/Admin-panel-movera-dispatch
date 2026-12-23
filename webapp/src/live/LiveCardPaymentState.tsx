@@ -1,5 +1,5 @@
 import { CreditCard } from "lucide-react";
-import { tr, trx, uiLocale } from "../i18n";
+import { tr, trn, trx, uiLocale } from "../i18n";
 import { liveMoney, shortDate } from "./format";
 import { cardStateLines, type CardPaymentState } from "./cardMoney";
 
@@ -14,7 +14,8 @@ export function LiveCardPaymentState({ state, title, testId }: { state: CardPaym
       <ul className="cx-lines">
         {cardStateLines(state).map((line) => (
           <li key={line.label} className={line.warn ? "dx-warn" : undefined} data-testid="card-state-line">
-            {trx(line.label)}: <b>{line.money ? liveMoney(line.money) : null}{line.money && line.text ? " · " : null}{line.text ? (line.rawText ? line.text : trx(line.text)) : null}{line.date ? shortDate(line.date, uiLocale()) : null}{line.count !== undefined ? line.count : null}</b>
+            {/* L-FR-CARD-STATE-COLON: label and colon through the dictionary (fr writes a space before ":"). */}
+            {trn("{0}: {1}", trx(line.label), <b>{line.money ? liveMoney(line.money) : null}{line.money && line.text ? " · " : null}{line.text ? (line.rawText ? line.text : trx(line.text)) : null}{line.date ? shortDate(line.date, uiLocale()) : null}{line.count !== undefined ? line.count : null}</b>)}
           </li>
         ))}
       </ul>

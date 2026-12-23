@@ -39,6 +39,9 @@ const OWN_ENGLISH: Readonly<Record<string, string>> = {
   "Open error": "Open",
   "Fixed error": "Fixed",
   "Open card": "Open",
+  // L-ADMIN-LANGUAGE: the server's word for a person with no first name, in an alert (sv Resenären / Föraren).
+  "Rider, no first name": "Rider",
+  "Driver, no first name": "Driver",
 };
 
 test("every dictionary has exactly the keys of English", () => {

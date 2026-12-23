@@ -11285,4 +11285,9 @@
 ["Stopped at {0}: {1}","Arrêté à {0} : {1}"],
 ["Checking the other zones for changes that are saved but not published…","Vérification des modifications enregistrées mais non publiées dans les autres zones…"],
 ["The other zones could not be checked. Changes there that are saved but not published would be thrown away.","Les autres zones n'ont pas pu être vérifiées. Les modifications enregistrées mais non publiées y seraient supprimées."],
-["Only the first {0} drivers are listed.","Seuls les {0} premiers chauffeurs sont affichés."]]
+["Only the first {0} drivers are listed.","Seuls les {0} premiers chauffeurs sont affichés."],
+["A rider often leaves a card part too small to charge","Un passager laisse souvent une part carte trop petite pour être débitée"],
+["A refund was paid twice: the card took it after all","Un remboursement a été versé deux fois : le remboursement sur la carte a finalement abouti"],
+["Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time","Les appels de prix Google ont utilisé leur part du jour ({0} appels) : les prix sont estimés jusqu'à minuit, heure du Pacifique"],
+["Rider, no first name","Le passager"],
+["Driver, no first name","Le chauffeur"]]
