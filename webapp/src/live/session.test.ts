@@ -191,7 +191,16 @@ test("a document file comes back as a Blob with its media type, fetched with the
   ]);
   const client = createLiveClient({ baseUrl: "http://api.test", fetchImpl: server.fetchImpl, storage: null });
   await client.signIn("owner@movera.se", "secret");
-  const file = await client.blob("/admin/documents/DOC1/file");
+  const delays: number[] = [];
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((fn: () => void, ms?: number) => (delays.push(ms ?? 0), realSetTimeout(fn, ms))) as typeof setTimeout;
+  let file: Awaited<ReturnType<typeof client.blob>>;
+  try {
+    file = await client.blob("/admin/documents/DOC1/file");
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+  assert.ok(delays.includes(120_000), "file downloads (CSV exports, invoices, documents) keep a 2-minute limit");
   assert.equal(file.mediaType, "application/pdf");
   assert.ok(file.blob.size > 0);
   assert.equal(server.calls[1]!.headers.get("Authorization"), "Bearer access-1");
