@@ -215,6 +215,17 @@ test("unsaved changes survive Tickets and another country, and closing the tab a
   expect(freshAsked).toEqual([]);
 });
 
+// PROBE (not for merge): what closes a page with runBeforeUnload in WebKit.
+const closes = async (page: Page) => { const asked: string[] = []; page.on("dialog", (d) => { asked.push(d.type()); void d.dismiss(); }); await page.close({ runBeforeUnload: true }); await expect.poll(() => page.isClosed(), { timeout: 8000 }).toBe(true); expect(asked).toEqual([]); };
+test("safari probe 1: about:blank closes", async ({ page }) => { await page.goto("about:blank"); await closes(page); });
+test("safari probe 2: the page untouched closes", async ({ page }) => { await open(page); await closes(page); });
+test("safari probe 3: typed then Undo, no helper, closes", async ({ page }) => {
+  const box = await open(page); const text = box.getByLabel("When the person writes (English)");
+  await text.fill("Half written"); await box.getByRole("button", { name: "Undo changes" }).click(); await expect(text).toHaveValue(/^Thank you/); await closes(page);
+});
+test("safari probe 4: only the synthetic beforeunload helper, then close", async ({ page }) => { await open(page); expect(await beforeUnloadStopped(page)).toBe(false); await closes(page); });
+test("safari probe 5: a second page in the context, untouched, closes", async ({ page }) => { await open(page); const fresh = await page.context().newPage(); await open(fresh); await closes(fresh); });
+
 test("somebody else saved first: nothing is overwritten and the typed text stays", async ({ page }) => {
   const box = await open(page);
   const text = box.getByLabel("When the person writes (English)");
