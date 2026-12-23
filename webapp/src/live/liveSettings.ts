@@ -55,7 +55,7 @@ import {
   type Doc,
   type Draft,
 } from "./configDocs.ts";
-import { copyToAllZones, publishedDocumentOf as publishedOf } from "./copyAllZones.ts";
+import { copiedNoteText, copyDrafts, copyToAllZones, publishedDocumentOf as publishedOf, waitingDrafts, type CopyDeps } from "./copyAllZones.ts";
 import { ONBOARDING_SETTINGS_KEY, OPEN, normalizeSettingsBook, wireDocument, type SettingsBook, type SettingsDoc } from "../drivers/onboardingSettings.ts";
 import { registerCountryTypes } from "./format.ts";
 import { tr, trx } from "../i18n/core.ts";
@@ -353,7 +353,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
         rev,
         at: row.publishedAt,
         actorId: row.publishedBy ?? "",
-        note: row.action === "restore" ? `Undo: version ${row.restoredFrom ?? "?"} again` : row.note ?? "",
+        note: row.action === "restore" ? `Undo: version ${row.restoredFrom ?? "?"} again` : copiedNoteText(row.note ?? "", (text, values) => tr(text as Parameters<typeof tr>[0], values as string[])),
         zoneIds: [row.zoneId],
         lines: [`${name} · version ${row.version}`],
         live: { ...live, [row.zoneId]: rulesOfDispatch(row.document, drivers.get(row.zoneId) ?? null, liveRules(book, row.zoneId), riders.get(row.zoneId) ?? null) },
@@ -1098,7 +1098,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   const publishedDocumentOf = (doc: ConfigDocName, id: string) => publishedOf(http, doc, id);
 
   /** "Copy to all zones" (live/copyAllZones.ts). */
-  const copyAppToZones = (sourceId: string) => copyToAllZones({
+  const copyDeps: CopyDeps = {
     http,
     targets: copyTargets,
     draft,
@@ -1110,7 +1110,10 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (doc !== "dispatch") unpublishedMarks.set(doc, id, []);
       standardMarks.set(doc, id, false);
     },
-  }, sourceId);
+  };
+  const copyAppToZones = (sourceId: string) => copyToAllZones(copyDeps, sourceId);
+  // K order 1: the question of "Copy to all zones" reads the other zones' waiting drafts (reads only).
+  copyDrafts.register((sourceId) => waitingDrafts(copyDeps, sourceId));
 
   async function backToStandard(zoneId: string, docs: readonly ConfigDocName[]): Promise<string> {
     // Fable 2 follow-up A: the zone's app documents take the Standard's Card & Apple Pay: when that turns card ON here,

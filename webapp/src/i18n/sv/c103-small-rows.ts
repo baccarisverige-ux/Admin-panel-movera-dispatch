@@ -17,4 +17,10 @@ export const svC103SmallRows = {
   "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Lång resa: en av kategorierna som aldrig får frågan finns inte. Inget sparades.",
   "Publish or discard the driver settings draft of {0} first.": "Publicera eller ta bort utkastet till förarinställningarna för {0} först.",
   "The drivers' settings of every zone become the zone's own": "Förarinställningarna i varje zon blir zonens egna",
+  "Copied from {0}": "Kopierat från {0}",
+  "Changes that are saved but not published will be thrown away in: {0}.": "Ändringar som är sparade men inte publicerade kastas bort i: {0}.",
+  "{0} is half done: new settings in {1}; not in {2}.": "{0} är halvklar: nya inställningar i {1}; inte i {2}.",
+  "Stopped at {0}: {1}": "Stoppade vid {0}: {1}",
+  "Checking the other zones for changes that are saved but not published…": "Kontrollerar om de andra zonerna har ändringar som är sparade men inte publicerade…",
+  "The other zones could not be checked. Changes there that are saved but not published would be thrown away.": "De andra zonerna kunde inte kontrolleras. Ändringar där som är sparade men inte publicerade skulle kastas bort.",
 } as const;

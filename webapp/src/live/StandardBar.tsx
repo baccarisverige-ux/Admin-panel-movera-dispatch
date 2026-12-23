@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Layers, RotateCcw } from "lucide-react";
 import { isStandardZone, market, marketOfZone, zoneById, type MarketId } from "../markets/markets";
 import { countryOfStandard } from "./configDocs.ts";
@@ -6,7 +6,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { tr, trx } from "../i18n";
 import { copyTargets, standardMarks, unpublishedMarks } from "./liveSettings.ts";
 import type { ConfigDocName } from "./configDocs.ts";
-import { COPIED_LIST, DRIVER_DRAFT_FIRST } from "./copyAllZones.ts";
+import { COPIED_LIST, copyDrafts, DRIVER_DRAFT_FIRST, waitingDraftsLine } from "./copyAllZones.ts";
 
 /** Re-renders when the server's "Uses standard" marks change. */
 export function useStandardMark(doc: ConfigDocName, zoneId: string): boolean | undefined {
@@ -42,11 +42,33 @@ export function UnpublishedLine({ zoneId, canEdit }: { zoneId: string; canEdit: 
   );
 }
 
+const CHECKING_DRAFTS = "Checking the other zones for changes that are saved but not published…" as const;
+
+/** K order 1 (L-COPY-ZONES-DRAFT): what the copy's check of the other zones found; undefined in the demo. */
+function useCopyDrafts(zoneId: string) {
+  return useSyncExternalStore(copyDrafts.subscribe, () => copyDrafts.get(zoneId), () => undefined);
+}
+
+/** In the question: the zones whose saved but unpublished changes the copy throws away. It reads each time it opens. */
+export function WaitingDrafts({ zoneId }: { zoneId: string }) {
+  const check = useCopyDrafts(zoneId);
+  useEffect(() => {
+    void copyDrafts.check(zoneId).catch(() => undefined);
+  }, [zoneId]);
+  if (!check) return null;
+  if (check.state === "checking") return <span className="copy-drafts" data-testid="copy-drafts"> {tr(CHECKING_DRAFTS)}</span>;
+  if (check.state === "failed") return <strong className="copy-drafts" data-testid="copy-drafts"> {tr("The other zones could not be checked. Changes there that are saved but not published would be thrown away.")}</strong>;
+  const line = waitingDraftsLine(check.zones, (text, values) => tr(text as Parameters<typeof tr>[0], values as string[]));
+  return line ? <strong className="copy-drafts" data-testid="copy-drafts"> {line}</strong> : null;
+}
+
 /** G3-D8, L-COPY-ALL-ZONES: copies every Dispatch setting of the zone to every other zone of the country (the question lists them), then publishes. */
 export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; zoneName: string; canEdit: boolean }) {
   const zones = copyTargets(zoneId).map((id) => zoneById(id)?.name ?? id);
   // Only what is live is copied: a driver settings draft that waits is published or discarded first.
   const pending = useUnpublished("driver_app_config", zoneId);
+  // K order 1: the press waits until the other zones' drafts are known, so the question can name them first.
+  const drafts = useCopyDrafts(zoneId);
   if (!zones.length) return null;
   return (
     <div className="standard-bar" data-testid="copy-all-zones">
@@ -60,8 +82,8 @@ export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; 
         confirmTarget={false}
         disabled={!canEdit}
         info={{ where: tr("Every other zone of {0}: {1}. The Standard does not change.", [trx(countryNameOf(zoneId)), zones.join(", ")]), who: tr("The riders and drivers of those zones: new rides follow these settings.") }}
-        summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}</span>}
-        blockedReason={pending?.length ? tr(DRIVER_DRAFT_FIRST, [zoneName]) : null}
+        summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}<WaitingDrafts zoneId={zoneId} /></span>}
+        blockedReason={pending?.length ? tr(DRIVER_DRAFT_FIRST, [zoneName]) : drafts?.state === "checking" ? tr(CHECKING_DRAFTS) : null}
         details={COPIED_LIST.map((line) => tr(line))}
       >
         {tr("Copy to all zones")}

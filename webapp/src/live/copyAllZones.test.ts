@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { ConfigHttp } from "./configDocs.ts";
 import { createLiveSettings } from "./liveSettings.ts";
+import { copiedNoteText, copyDrafts, waitingDraftsLine } from "./copyAllZones.ts";
 
 /**
  * Ledger L-COPY-ALL-ZONES (boss 2026-12-22): "Copy to all zones" copies ALL zone dispatch settings, also the search
@@ -171,4 +172,76 @@ test("L-COPY-ALL-ZONES: the question lists what is copied and what stays each zo
   assert.match(bar, /details=\{COPIED_LIST\.map\(\(line\) => tr\(line\)\)\}/);
   const list = readFileSync(new URL("./copyAllZones.ts", import.meta.url), "utf8");
   for (const word of ["Search limit", "Coming back to a driver", "Radar", "Exclusive", "Reservations", "Neighbour zones", "Card & Apple Pay", "Long ride", "The drivers' settings of every zone become the zone's own"]) assert.ok(list.includes(word), word);
+});
+
+// K's orders on #504 (ANSWERS-B 2026-12-23 00:17, ledger L-COPY-ZONES-DRAFT).
+const fill = (text: string, values: readonly (string | number)[] = []) => text.replace(/\{(\d+)\}/g, (_, i: string) => String(values[Number(i)]));
+test("K order 1: before the press, the question names every zone with a waiting draft, in all three documents, and says it is thrown away", async () => {
+  const waiting = fakeServer(rows({
+    "dispatch:Z002": own(dispatch("Z002", { neighbours: { on: true, zoneIds: ["Z003"] }, searchStopAfterMin: 9 }), { live: dispatch("Z002", { neighbours: { on: true, zoneIds: ["Z003"] }, searchStopAfterMin: 5 }) }),
+    "rider_app_config:Z002": own(rider("Z002", { busyLabel: { draft: true } }), { live: rider("Z002") }),
+    "driver_app_config:Z002": own(driver("Z002", { longRide: { mode: "off" }, offers: { draft: true } }), { live: driver("Z002", { longRide: { mode: "off" } }) }),
+  }));
+  createLiveSettings(waiting.http, () => "2026-12-23T00:30:00Z");
+  const found = await copyDrafts.check("Z001");
+  assert.deepEqual(found, [{ zoneId: "Z002", zone: "Södermalm", docs: ["dispatch", "rider_app_config", "driver_app_config"] }]);
+  assert.equal(waitingDraftsLine(found, fill), "Changes that are saved but not published will be thrown away in: Södermalm (Dispatch rules, Rider app, Driver app).");
+  assert.deepEqual(waiting.calls.filter((call) => call.method !== "GET"), [], "the check writes nothing");
+  // Only the driver draft waits: only that document is named.
+  const one = fakeServer(rows({ "driver_app_config:Z002": own(driver("Z002", { longRide: { mode: "off" }, offers: { draft: true } }), { live: driver("Z002", { longRide: { mode: "off" } }) }) }));
+  createLiveSettings(one.http, () => "2026-12-23T00:30:00Z");
+  assert.deepEqual(await copyDrafts.check("Z001"), [{ zoneId: "Z002", zone: "Södermalm", docs: ["driver_app_config"] }]);
+  // Nothing waits (a zone on the Standard has no draft of its own): nothing is named, no line.
+  const clean = fakeServer(rows());
+  createLiveSettings(clean.http, () => "2026-12-23T00:30:00Z");
+  assert.deepEqual(await copyDrafts.check("Z001"), []);
+  assert.equal(waitingDraftsLine([], fill), null);
+  // The question shows it and the press waits for the check.
+  const bar = readFileSync(new URL("./StandardBar.tsx", import.meta.url), "utf8");
+  assert.match(bar, /<WaitingDrafts zoneId=\{zoneId\} \/>/);
+});
+
+test("K order 2: every publish of the copy carries the note \"Copied from {zone}\", and History shows it in the admin's language", async () => {
+  const server = fakeServer(rows({ "dispatch:Z002": own(dispatch("Z002", { searchStopAfterMin: 5, reoffer: COMING_BACK })) }));
+  await copy(server);
+  const publishes = server.calls.filter((call) => call.method === "POST" && /^\/admin\/config\/[a-z_]+\/publish$/.test(call.path));
+  assert.ok(publishes.length >= 5, `every document of both zones is published (${publishes.length})`);
+  for (const call of publishes) assert.equal((call.body as { note?: string }).note, "Copied from Norrmalm", call.path);
+  assert.equal(copiedNoteText("Copied from Norrmalm", (text, values) => fill(text === "Copied from {0}" ? "Kopierat från {0}" : text, values)), "Kopierat från Norrmalm");
+  assert.equal(copiedNoteText("Night prices", (text) => `!${text}`), "Night prices", "another note is shown as written");
+});
+
+test("K order 3: when it stops in the middle of a zone, the message says which zone is half done and which documents it has", async () => {
+  const first = fakeServer(rows(), { path: "/admin/config/dispatch", zoneId: "Z002" });
+  await assert.rejects(copy(first), (error: Error) => {
+    assert.equal(error.message, "Stopped at Södermalm: Refused. Södermalm is half done: new settings in Rider app, Driver app; not in Dispatch rules.");
+    return true;
+  });
+  const later = fakeServer(rows(), { path: "/admin/config/dispatch", zoneId: "Z003" });
+  await assert.rejects(copy(later), (error: Error) => {
+    assert.equal(error.message, "Stopped at Östermalm: Refused. Östermalm is half done: new settings in Rider app, Driver app; not in Dispatch rules. These zones already have the settings: Södermalm.");
+    return true;
+  });
+  // Stopped before anything of the zone was written: nothing is half done.
+  const clean = fakeServer(rows(), { path: "/admin/config/rider_app_config", zoneId: "Z003" });
+  await assert.rejects(copy(clean), (error: Error) => {
+    assert.equal(error.message, "Stopped at Östermalm: Refused. These zones already have the settings: Södermalm.");
+    return true;
+  });
+});
+
+test("K order 1: a waiting draft is really thrown away, also when the zone's live settings already equal the copy", async () => {
+  const card = sample("rider_app_config")["cardPayments"];
+  const same = (zoneId: string, extra: Doc = {}) => driver(zoneId, { cardPayments: card, ...extra });
+  const server = fakeServer(rows({
+    "rider_app_config:Z002": own(rider("Z002")),
+    "driver_app_config:Z001": own(same("Z001")),
+    "driver_app_config:Z002": own(same("Z002", { offers: { draft: true } }), { live: same("Z002") }),
+  }));
+  createLiveSettings(server.http, () => "2026-12-23T00:30:00Z");
+  assert.deepEqual((await copyDrafts.check("Z001")).map((zone) => zone.docs), [["driver_app_config"]], "the question names it");
+  await copy(server);
+  const sent = putFor(server.calls, "driver_app_config", "Z002");
+  assert.ok(sent, "the zone's draft is written over, as the question said");
+  assert.equal((sent.document["offers"] as Doc | undefined)?.["draft"], undefined, "the draft's change is gone");
 });
