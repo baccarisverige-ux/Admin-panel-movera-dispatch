@@ -7,6 +7,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import { cardAlertTitle, transferRefusedOf } from "./transferRefused";
+import { FailedCardRefunds } from "./FailedCardRefunds";
 import { ACCOUNT_STATUS_LABEL, CARD_REFUND_RULE, HELD_OUTCOME_LABEL, HELD_REASON_LABEL, LOST_DISPUTE_RULE, closeCardAlert, debtStatusText, loadCardMoney, type CardAlert, type CardMoneyOverview } from "./cardMoney";
 
 // v0.18.228 (admin size budget, Release 3 line-up): the card debt view (CardDebts.tsx + cardDebts.ts) is its own lazy chunk.
@@ -45,7 +46,8 @@ function Empty({ children }: { children: string }) {
 }
 
 function Section({ section, data }: { section: CardSection; data: CardMoneyOverview }) {
-  if (section === "alerts") return <Alerts alerts={data.alerts} />;
+  // Server #467 (plan job 13): the card refunds that failed, under the card alerts.
+  if (section === "alerts") return <><Alerts alerts={data.alerts} /><FailedCardRefunds /></>;
   if (section === "debts") {
     // v0.18.228 (contract.json#debtWallet.admin): the debts with tries, negative balances and Pause; this older table stays for an older server.
     return <Suspense fallback={null}><CardDebts old={(
