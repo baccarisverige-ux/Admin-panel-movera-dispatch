@@ -118,4 +118,5 @@ export const enC103ServerWords = {
   "Cleaning claim {0}": "Cleaning claim {0}",
   "Locked off: paying in the app comes when the server's payout for it is ready.": "Locked off: paying in the app comes when the server's payout for it is ready.",
   "Cleaning fee": "Cleaning fee",
+  "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.",
 };
