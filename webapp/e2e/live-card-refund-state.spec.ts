@@ -95,6 +95,20 @@ test("trip page: a ride paid with Apple Pay gets its card refund back to Apple P
   await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/en-trip-refunds-apple-pay.png` });
 });
 
+// Decision 117: any method by its own name; one the panel does not know shows its own id, never the card.
+for (const [paidWith, words] of [["klarna", "Back to Klarna"], ["twint", "Back to twint"]] as const) {
+  test(`trip page: a ride paid with ${paidWith} gets its card refund back to ${paidWith}`, async ({ page }) => {
+    await open(page, { paidWith });
+    await signIn(page, "Dashboard");
+    await page.goto("/trips/T2008");
+    const lines = page.getByTestId("refund-box").getByTestId("trip-refund");
+    await expect(lines.nth(0)).toHaveText(new RegExp(`50,00.* · ${words} · On its way$`));
+    await expect(page.getByTestId("refund-box")).not.toContainText("Back to the card");
+    await expect(page.getByTestId("refund-box")).not.toContainText("The rider chooses where it goes · On its way");
+    await page.getByTestId("refund-box").screenshot({ path: `${SHOTS}/en-trip-refunds-${paidWith}.png` });
+  });
+}
+
 test("Payments: Card refunds that failed, Let the rider choose sends the reason; paid twice in our words", async ({ page }) => {
   const { chose } = await open(page);
   await signIn(page, "Dashboard");

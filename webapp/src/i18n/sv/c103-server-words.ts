@@ -39,8 +39,6 @@ export const svC103ServerWords = {
   "The rider can choose now.": "Resenären kan välja nu.",
   "A refund was paid twice: the card got it after all": "En återbetalning betalades två gånger: kortet fick den ändå",
   "What to do": "Att göra",
-  "Back to Apple Pay": "Tillbaka till Apple Pay",
-  "Back to Google Pay": "Tillbaka till Google Pay",
   "Back to the Movera credit": "Tillbaka till krediten från Movera",
   "To Swish": "Till Swish",
   "To the bank account": "Till bankkontot",
@@ -49,4 +47,6 @@ export const svC103ServerWords = {
   "Not charged: nothing goes back": "Inte debiterat: inget går tillbaka",
   "Where it goes is not known": "Det är inte känt vart pengarna går",
   "{0} lowered the open card debt": "{0} minskade den öppna kortskulden",
+  "Back to {0}": "Tillbaka till {0}",
+  "Back to how the ride was paid": "Tillbaka till det sätt resan betalades med",
 };

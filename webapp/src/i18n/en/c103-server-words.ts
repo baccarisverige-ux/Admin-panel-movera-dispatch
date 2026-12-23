@@ -39,8 +39,6 @@ export const enC103ServerWords = {
   "The rider can choose now.": "The rider can choose now.",
   "A refund was paid twice: the card got it after all": "A refund was paid twice: the card got it after all",
   "What to do": "What to do",
-  "Back to Apple Pay": "Back to Apple Pay",
-  "Back to Google Pay": "Back to Google Pay",
   "Back to the Movera credit": "Back to the Movera credit",
   "To Swish": "To Swish",
   "To the bank account": "To the bank account",
@@ -49,4 +47,6 @@ export const enC103ServerWords = {
   "Not charged: nothing goes back": "Not charged: nothing goes back",
   "Where it goes is not known": "Where it goes is not known",
   "{0} lowered the open card debt": "{0} lowered the open card debt",
+  "Back to {0}": "Back to {0}",
+  "Back to how the ride was paid": "Back to how the ride was paid",
 };

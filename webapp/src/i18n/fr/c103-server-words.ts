@@ -39,8 +39,6 @@ export const frC103ServerWords = {
   "The rider can choose now.": "Le passager peut choisir maintenant.",
   "A refund was paid twice: the card got it after all": "Un remboursement a été payé deux fois : la carte l'a finalement reçu",
   "What to do": "À faire",
-  "Back to Apple Pay": "Retour sur Apple Pay",
-  "Back to Google Pay": "Retour sur Google Pay",
   "Back to the Movera credit": "Retour sur le crédit Movera",
   "To Swish": "Vers Swish",
   "To the bank account": "Vers le compte bancaire",
@@ -49,4 +47,6 @@ export const frC103ServerWords = {
   "Not charged: nothing goes back": "Non débité : rien n'est remboursé",
   "Where it goes is not known": "On ne sait pas où va l'argent",
   "{0} lowered the open card debt": "{0} a réduit la dette de carte en cours",
+  "Back to {0}": "Retour sur {0}",
+  "Back to how the ride was paid": "Retour au moyen de paiement de la course",
 };

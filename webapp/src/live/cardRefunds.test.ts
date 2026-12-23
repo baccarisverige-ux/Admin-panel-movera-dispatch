@@ -4,6 +4,7 @@ import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
 import { CARD_REFUND_WORDS, cardRefundOf, failedCardRefundsOf, tripRefundLine, tripRefundsOf } from "./cardRefunds.ts";
+const fill117 = (k: string, args: readonly (string | number)[] = []) => k.replace(/\{(\d)\}/g, (_, n: string) => String(args[Number(n)] ?? ""));
 
 /**
  * Server #467 (contract 0.18.245 cardPayments.refundDestinationCardRow.cardRefund; plan job 13): the true state of a card
@@ -37,7 +38,7 @@ test("Refunds of this trip: one line each, amount, back to the card and its stat
   assert.deepEqual(rows.map((r) => r.refundId), ["a", "b", "c", "d", "e", "f", "g"]);
   const day = (iso: string) => `<${iso}>`;
   const fill = (k: string, args: string[] = []) => k.replace(/\{(\d)\}/g, (_, n: string) => args[Number(n)] ?? "");
-  const lines = rows.map((r) => tripRefundLine(r, fill, day));
+  const lines = rows.map((r) => tripRefundLine(r, fill, day, "card"));
   assert.deepEqual(lines.map((l) => l.state), [
     "On its way",
     "Sent <2026-12-22T21:00:00Z>",
@@ -79,7 +80,7 @@ test("every word has sv and fr", () => {
 // the ride was paid with; wallet, swish and bank are the real place; only destination null is the rider's choice.
 test("where each refund goes: the card or Apple Pay / Google Pay as paid, credit, Swish, bank; null is the only choice", () => {
   const where = (destination: string | null, paidWith: string | null) =>
-    tripRefundLine(tripRefundsOf({ items: [row({ destination, cardRefund: destination === "card" ? { state: "on_its_way" } : undefined })] })[0]!, (k) => k, (iso) => iso, paidWith);
+    tripRefundLine(tripRefundsOf({ items: [row({ destination, cardRefund: destination === "card" ? { state: "on_its_way" } : undefined })] })[0]!, fill117, (iso) => iso, paidWith);
   assert.equal(where("wallet", "card").where, "Back to the Movera credit", "H's probe: a wallet refund is not the rider's choice");
   assert.equal(where("wallet", "card").state, null);
   assert.equal(where("swish", "cash").where, "To Swish");
@@ -88,7 +89,8 @@ test("where each refund goes: the card or Apple Pay / Google Pay as paid, credit
   assert.equal(where("card", "card").where, "Back to the card");
   assert.equal(where("card", "apple_pay").where, "Back to Apple Pay");
   assert.equal(where("card", "google_pay").where, "Back to Google Pay");
-  assert.equal(where("card", null).where, "Back to the card", "the way it was paid not known: the card");
+  // Decision 117 replaces decision 111's "not known: the card": a method that is not known is never called the card.
+  assert.equal(where("card", null).where, "Back to how the ride was paid", "the way it was paid not known");
   for (const destination of ["wallet", "swish", "bank", "card"]) assert.notEqual(where(destination, "card").where, "The rider chooses where it goes", destination);
   assert.equal(where("card", "apple_pay").state, "On its way");
 });
@@ -115,4 +117,26 @@ test("L (b): a rejected refund goes nowhere: no place, only Rejected; waiting wi
   const waiting = tripRefundLine(tripRefundsOf({ items: [row({ status: "pending_approval", destination: null })] })[0]!, (k) => k, (iso) => iso, "card");
   assert.equal(waiting.where, null);
   assert.equal(waiting.state, "Waiting for a second admin");
+});
+
+// Decision 117 (ANSWERS-B 2026-12-23 00:32): "With the same method he pay", ANY method, by the method's own name.
+test("decision 117: a card-type refund goes back to the method the ride was paid with, each by its own name", () => {
+  const place = (paidWith: string | null | undefined) => tripRefundLine(tripRefundsOf({ items: [row({ cardRefund: { state: "on_its_way" } })] })[0]!, fill117, (iso) => iso, paidWith).where;
+  const cases: Array<[string, string]> = [
+    ["card", "Back to the card"],
+    ["apple_pay", "Back to Apple Pay"],
+    ["google_pay", "Back to Google Pay"],
+    ["klarna", "Back to Klarna"],
+    ["revolut_pay", "Back to Revolut Pay"],
+    ["link", "Back to Link"],
+    ["swish", "Back to Swish"],
+    ["paypal", "Back to PayPal"],
+  ];
+  for (const [method, words] of cases) assert.equal(place(method), words, method);
+});
+test("decision 117: an unknown method shows its own name, never the card and never the rider's choice", () => {
+  const place = (paidWith: string | null | undefined) => tripRefundLine(tripRefundsOf({ items: [row({ cardRefund: { state: "on_its_way" } })] })[0]!, fill117, (iso) => iso, paidWith).where;
+  assert.equal(place("twint"), "Back to twint");
+  assert.equal(place("amazon_pay"), "Back to amazon pay");
+  for (const missing of [null, undefined, ""]) assert.equal(place(missing), "Back to how the ride was paid", String(missing));
 });
