@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tr, trn } from "../i18n";
+import { tr, trn, trx } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
 import {
@@ -21,6 +21,7 @@ import {
   type ErrorPlatform,
   type ErrorStatus,
 } from "../errors/errors";
+import { moreNote } from "../live/listMore";
 
 /** v0.18.158: a group's reports load only when its detail is opened (own chunk). */
 /** v0.18.193: the bug traces (own chunk). */
@@ -125,6 +126,7 @@ export function ErrorsPage() {
         {failed ? <p role="alert" className="dx-warn">{tr("Could not change the status. Try again.")}</p> : null}
         {list.isPending ? <p className="state-line">{tr("Loading.")}</p> : null}
         {list.isSuccess && items.length === 0 ? <p className="dx-calm errors-empty">{tr("No crashes or errors here.")}</p> : null}
+        {(() => { const more = moreNote(list.data); return more ? <p className="dx-calm" role="status" data-testid="list-more-note">{trx(more.text, more.args)}</p> : null; })()}
         {items.length ? (
           <DataTable
             head={[tr("App"), tr("Platform"), tr("Version"), tr("Message"), tr("Count"), tr("Devices"), tr("First seen"), tr("Last seen"), tr("Status"), tr("Action")]}
