@@ -170,7 +170,7 @@ test("an admin who cannot edit settings can only read, also the hour", async ({ 
   await expect(box.getByTestId("free-after").locator("select")).toHaveCount(0);
 });
 
-test("unsaved changes survive Tickets and another country, and closing the tab asks first", async ({ page, browserName }) => {
+test("unsaved changes survive Tickets and another country, and closing the tab asks first", async ({ page }) => {
   const box = await open(page);
   const text = box.getByLabel("When the person writes (English)");
   const nav = page.getByTestId("harness-nav");
@@ -210,18 +210,14 @@ test("unsaved changes survive Tickets and another country, and closing the tab a
   expect(await beforeUnloadStopped(fresh)).toBe(false);
   const freshAsked: string[] = [];
   fresh.on("dialog", (dialog) => { freshAsked.push(dialog.type()); void dialog.dismiss(); });
-  // The browser's own beforeunload of the close below, seen after every other listener: did anything stop it?
-  await fresh.evaluate(() => window.addEventListener("beforeunload", (event) => { (window as unknown as { realClose?: unknown }).realClose = { stopped: event.defaultPrevented, asks: Boolean(event.returnValue) && event.returnValue !== true }; }));
+  // L-SAFARI-SECOND-CLOSE (ANSWERS-B 23:47): WebKit in Playwright closed NO page with runBeforeUnload when the page had
+  // no beforeunload listener at all, not even an untouched about:blank (probe run 51204694070,
+  // claude/acct2-b-safari-probe); with a listener that stops nothing it closes, as Chromium and Firefox always do (runs
+  // 51206043058, 51206495924, 51206931880). This listener only records what the close saw; it stops nothing. If the
+  // page still stopped the close, the dialog below would be asked and the page would stay open.
+  await fresh.evaluate(() => window.addEventListener("beforeunload", (event) => { (window as unknown as { realClose?: unknown }).realClose = { stopped: event.defaultPrevented }; }));
   await fresh.close({ runBeforeUnload: true });
-  if (browserName === "webkit") {
-    // L-SAFARI-SECOND-CLOSE (ANSWERS-B 23:47): WebKit in Playwright closes NO page with runBeforeUnload, not even an
-    // untouched about:blank (probe run 51204694070, claude/acct2-b-safari-probe; Chromium and Firefox close all five).
-    // So in WebKit the proof is the real close event itself: it ran, nothing stopped it, nothing asked.
-    await expect.poll(() => fresh.evaluate(() => (window as unknown as { realClose?: unknown }).realClose ?? null)).toEqual({ stopped: false, asks: false });
-    await fresh.close();
-  } else {
-    await expect.poll(() => fresh.isClosed()).toBe(true);
-  }
+  await expect.poll(() => fresh.isClosed()).toBe(true);
   expect(freshAsked).toEqual([]);
 });
 
