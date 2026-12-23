@@ -23,4 +23,5 @@ export const svC103SmallRows = {
   "Stopped at {0}: {1}": "Stoppade vid {0}: {1}",
   "Checking the other zones for changes that are saved but not published…": "Kontrollerar om de andra zonerna har ändringar som är sparade men inte publicerade…",
   "The other zones could not be checked. Changes there that are saved but not published would be thrown away.": "De andra zonerna kunde inte kontrolleras. Ändringar där som är sparade men inte publicerade skulle kastas bort.",
+  "Only the first {0} drivers are listed.": "Bara de första {0} förarna visas.",
 } as const;

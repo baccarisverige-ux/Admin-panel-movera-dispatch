@@ -23,4 +23,5 @@ export const frC103SmallRows = {
   "Stopped at {0}: {1}": "Arrêté à {0} : {1}",
   "Checking the other zones for changes that are saved but not published…": "Vérification des modifications enregistrées mais non publiées dans les autres zones…",
   "The other zones could not be checked. Changes there that are saved but not published would be thrown away.": "Les autres zones n'ont pas pu être vérifiées. Les modifications enregistrées mais non publiées y seraient supprimées.",
+  "Only the first {0} drivers are listed.": "Seuls les {0} premiers chauffeurs sont affichés.",
 } as const;
