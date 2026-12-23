@@ -110,7 +110,7 @@ test("the server refuses an answer: the words stay and the reason shows", async 
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
   await pop(page).getByRole("button", { name: "Send", exact: true }).click();
-  await expect(pop(page)).toContainText("Another admin works on it.");
+  await expect(pop(page)).toContainText("Another admin works on this ticket."); // question 45: the panel's words
   await expect(box(page)).toHaveValue("Keep me");
 });
 
@@ -128,18 +128,18 @@ test("leaving fails: the reason shows inside the open window, above the answer b
   await box(page).fill("Keep me");
   await pop(page).getByRole("button", { name: "Leave ticket" }).click();
   const failed = pop(page).getByTestId("chat-leave-error");
-  await expect(failed).toContainText("This chat cannot be left now.");
+  await expect(failed).toContainText("Only the admin who works on this ticket can leave it."); // question 45: the panel's words
   const [reason, field] = [(await failed.boundingBox())!, (await box(page).boundingBox())!];
   expect(reason.y + reason.height).toBeLessThanOrEqual(field.y);
   await expect(box(page)).toHaveValue("Keep me");
   // Another chat's tab while this window is open: the same place, with that chat's name.
   await tab(page, "TKB").getByRole("button", { name: "Leave chat: Lost phone" }).click();
-  await expect(failed).toContainText("Lost phone: This chat cannot be left now.");
+  await expect(failed).toContainText("Lost phone: Only the admin who works on this ticket can leave it.");
   await expect(page.getByTestId("chat-dock-error")).toHaveCount(0);
   // With no window open it shows above the tabs.
   await pop(page).getByRole("button", { name: "Put the chat down" }).click();
   await tab(page, "TKB").getByRole("button", { name: "Leave chat: Lost phone" }).click();
-  await expect(page.getByTestId("chat-dock-error")).toContainText("Lost phone: This chat cannot be left now.");
+  await expect(page.getByTestId("chat-dock-error")).toContainText("Lost phone: Only the admin who works on this ticket can leave it.");
 });
 
 // The bars that ask to publish: Pricing's at the bottom, Dispatch's sticky one at the top (its right end holds the button).

@@ -21,3 +21,12 @@ export function settingsIssue(s: SupportSettings): string | null {
   }
   return null;
 }
+
+/**
+ * Question 45: Leave refused with ticket_not_yours (server src/support/desk.ts:363) means only the admin who works on the
+ * ticket can leave it; every other action refused so means another admin works on it (live/refusalWords.ts).
+ */
+export function deskRefusal(verb: Parameters<typeof deskCall>[1], failure: unknown): unknown {
+  const reason = failure && typeof failure === "object" ? (failure as { reason?: unknown }).reason : undefined;
+  return verb === "leave" && reason === "ticket_not_yours" ? new Error("Only the admin who works on this ticket can leave it.") : failure;
+}

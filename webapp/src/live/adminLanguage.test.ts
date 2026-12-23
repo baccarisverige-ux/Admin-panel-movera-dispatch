@@ -115,3 +115,111 @@ test("with x, only the marked place is a missing name; a saved name \"Rider\" st
     assert.equal(doc([0, 1]).startsWith(language === "sv" ? "Föraren" : language === "fr" ? "Le chauffeur" : "Driver"), true, `marked (${language})`);
   });
 });
+
+/**
+ * L-ADMIN-LANGUAGE refusals (open list in Rules REPORT-H2, leading 05:43): an admin set-up link that is used or expired
+ * (server src/admin/auth.ts:197-198) and a busy server (src/http/shed.ts:122) read in the panel's own existing words,
+ * never the server's English.
+ */
+test("a used or expired set-up link and a busy server read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const LINK = "This link is not valid any more. Ask for a new one.";
+  const BUSY = "The server could not do this right now. Try again in a moment.";
+  const refusals = [
+    [new ApiError(410, "This link was already used. Ask for a new one.", { code: "otp_expired", reason: "setup_link_used", requestId: "r1", serverMessage: true }), LINK],
+    [new ApiError(410, "This link expired. Ask for a new one.", { code: "otp_expired", reason: "setup_link_expired", requestId: "r2", serverMessage: true }), LINK],
+    [new ApiError(503, "The server is busy. Try again in a moment.", { code: "unavailable", reason: "server_busy", requestId: "r3", serverMessage: true, retryable: true }), BUSY],
+  ] as const;
+  const words = { en: (key: string) => key, sv: (key: string) => (sv as Record<string, string>)[key], fr: (key: string) => (fr as Record<string, string>)[key] };
+  await inEach((language) => {
+    for (const [error, key] of refusals) assert.equal(errorText(error), words[language](key), `${error.reason} (${language})`);
+  });
+});
+
+/** "Still to trace" (Rules REPORT-H2): two money refusals an admin meets have existing words. */
+test("a gone failed card refund and card payments down read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const refusals = [
+    [new ApiError(404, "No such failed card refund.", { code: "not_found", reason: "card_refund_failure_not_found", requestId: "r4", serverMessage: true }), "This refund was not found."],
+    [new ApiError(503, "Card payment is not available now.", { code: "unavailable", reason: "payments_unavailable", requestId: "r5", serverMessage: true, retryable: true }), "The server could not do this right now. Try again in a moment."],
+  ] as const;
+  const words = { en: (key: string) => key, sv: (key: string) => (sv as Record<string, string>)[key], fr: (key: string) => (fr as Record<string, string>)[key] };
+  await inEach((language) => {
+    for (const [error, key] of refusals) assert.equal(errorText(error), words[language](key), `${error.reason} (${language})`);
+  });
+});
+
+/** Question 45 (yes, 2026-12-23): the support desk's refusals (server src/support/desk.ts:352-419) in the panel's words. */
+test("the support desk's refusals read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const want = {
+    ticket_not_open: ["This ticket is not open.", "Ärendet är inte öppet.", "Cette demande n’est pas ouverte."],
+    ticket_claimed: ["Another admin works on this ticket.", "En annan administratör arbetar med det här ärendet.", "Un autre administrateur s’occupe de cette demande."],
+    // Every desk action, reply and Finish (server src/support/tickets.ts:393); Leave says more (below).
+    ticket_not_yours: ["Another admin works on this ticket.", "En annan administratör arbetar med det här ärendet.", "Un autre administrateur s’occupe de cette demande."],
+    ticket_not_solved: ["This ticket is not solved.", "Ärendet är inte löst.", "Cette demande n’est pas résolue."],
+    ticket_without_trip: ["This ticket has no trip.", "Ärendet har ingen resa.", "Cette demande n’a pas de course."],
+    ticket_closed: ["This ticket is closed.", "Ärendet är stängt.", "Cette demande est fermée."],
+  } as const;
+  await inEach((language) => {
+    const at = { en: 0, sv: 1, fr: 2 }[language];
+    for (const [reason, words] of Object.entries(want)) {
+      const error = new ApiError(409, "English from the server.", { code: reason === "ticket_claimed" || reason === "ticket_not_yours" ? "conflict" : "invalid_transition", reason, requestId: "r6", serverMessage: true });
+      assert.equal(errorText(error), words[at], `${reason} (${language})`);
+    }
+  });
+});
+
+test("Leave refused with ticket_not_yours says only the admin who works on it can leave it (server desk.ts:363)", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const { deskRefusal } = await import("./supportDesk.ts");
+  const refused = new ApiError(409, "Only the admin who works on this ticket can leave it.", { code: "conflict", reason: "ticket_not_yours", requestId: "r7", serverMessage: true });
+  const want = { en: "Only the admin who works on this ticket can leave it.", sv: "Bara administratören som arbetar med ärendet kan lämna det.", fr: "Seul l’administrateur qui s’occupe de cette demande peut la quitter." };
+  await inEach((language) => {
+    assert.equal(errorText(deskRefusal("leave", refused)), want[language], language);
+    assert.equal(errorText(deskRefusal("solve", refused)), errorText(refused), `other actions keep the common words (${language})`);
+  });
+  for (const file of ["./LiveSupport.tsx", "../support/chatDock/ChatDock.tsx"]) assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /deskRefusal\(/, file);
+});
+
+/** Session A yes (06:14): taximeter_needs_credit (server src/finance/taximeterSetting.ts:14) reads the card's existing words. */
+test("the taximeter line refused for want of the Movera credit reads the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const refused = new ApiError(400, "Switch the Movera credit on before the taximeter line.", { code: "invalid_request", reason: "taximeter_needs_credit", requestId: "r8", serverMessage: true });
+  const want = { en: "Turn the Movera discount credit on first.", sv: "Slå på Moveras rabattkredit först.", fr: "Activez d'abord le crédit de remise Movera." };
+  await inEach((language) => assert.equal(errorText(refused), want[language], language));
+});
+
+/** Question 47 (yes, 2026-12-23): 13 refusals an admin meets (Rules REPORT-H2 table), in the panel's own words. Rows 12-13 are money. */
+test("the 13 refusals of question 47 read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const rows = [
+    ["zone_not_found", "not_found", 404, "This zone was not found.", "Zonen hittades inte.", "Cette zone est introuvable."],
+    ["make_not_found", "not_found", 404, "This car make was not found.", "Bilmärket hittades inte.", "Cette marque de voiture est introuvable."],
+    ["model_not_found", "not_found", 404, "This car model was not found.", "Bilmodellen hittades inte.", "Ce modèle de voiture est introuvable."],
+    ["fleet_account", "conflict", 409, "A fleet account cannot join another fleet.", "Ett flottkonto kan inte gå med i en annan flotta.", "Un compte flotte ne peut pas rejoindre une autre flotte."],
+    ["fleet_not_approved", "invalid_transition", 409, "The fleet is not approved yet.", "Flottan är inte godkänd än.", "La flotte n’est pas encore approuvée."],
+    ["fleet_owner", "invalid_transition", 409, "The owner cannot leave their own fleet.", "Ägaren kan inte lämna sin egen flotta.", "Le propriétaire ne peut pas quitter sa propre flotte."],
+    ["not_movera_ticket", "invalid_transition", 409, "Only a Movera ticket can be closed without an answer.", "Bara ett Movera-ärende kan stängas utan svar.", "Seule une demande Movera peut être fermée sans réponse."],
+    ["restore_expired", "invalid_transition", 409, "It was deleted more than 30 days ago and can no longer be restored.", "Den togs bort för mer än 30 dagar sedan och kan inte längre återställas.", "Supprimé il y a plus de 30 jours, il ne peut plus être restauré."],
+    ["queue_area_not_found", "not_found", 404, "This airport has no queue area yet.", "Flygplatsen har inget köområde än.", "Cet aéroport n’a pas encore de zone de file d’attente."],
+    ["invite_push_off", "conflict", 409, "The Face ID push is off for this country.", "Face ID-push är av för det här landet.", "Le push Face ID est désactivé pour ce pays."],
+    ["country_unknown", "not_found", 404, "There are no invoices in this country.", "Det finns inga fakturor i det här landet.", "Il n’y a pas de factures dans ce pays."],
+    ["no_card_refund", "conflict", 409, "There is no card refund of this amount left to change.", "Det finns ingen kortåterbetalning på det här beloppet kvar att ändra.", "Il ne reste aucun remboursement carte de ce montant à modifier."],
+    ["no_stripe_payment", "invalid_transition", 409, "This fee was not paid by card, so there is no card payment to refund.", "Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala.", "Ces frais n’ont pas été payés par carte : il n’y a pas de paiement carte à rembourser."],
+  ] as const;
+  await inEach((language) => {
+    const at = { en: 3, sv: 4, fr: 5 }[language];
+    for (const row of rows) {
+      const error = new ApiError(row[2], "English from the server.", { code: row[1], reason: row[0], requestId: "r9", serverMessage: true });
+      // French: the panel writes a no-break space before ":" (i18n/core.ts), as everywhere.
+      assert.equal(errorText(error), language === "fr" ? String(row[at]).replace(" :", "\u00a0:") : row[at], `${row[0]} (${language})`);
+    }
+  });
+});

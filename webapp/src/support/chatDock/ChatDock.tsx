@@ -6,7 +6,7 @@ import { tr } from "../../i18n";
 import { useLiveSession } from "../../live/LiveSessionContext";
 import { ErrorLine } from "../../live/ui";
 import { readUncounted } from "../../live/listTotalParam";
-import { deskCall } from "../../live/supportDesk";
+import { deskCall, deskRefusal } from "../../live/supportDesk";
 import { isRiderTicket } from "../../live/supportInbox";
 import type { Page, SupportSettings, SupportTicket } from "../../live/types";
 import { MARKETS } from "../../markets/markets";
@@ -55,7 +55,7 @@ export function ChatDock() {
       await client.post(call.path, call.body);
       if (id === openId) show("");
     } catch (failure) {
-      setError({ id, failure });
+      setError({ id, failure: deskRefusal("leave", failure) });
     } finally {
       setLeaving("");
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
