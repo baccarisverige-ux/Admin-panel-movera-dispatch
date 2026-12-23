@@ -10631,6 +10631,8 @@
 ["Card payouts are being sent right now. Try again in a minute.","Kortutbetalningar skickas just nu. Försök igen om en minut."],
 ["Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.","Markerad som betald för hand räknas hela utbetalningen som betald: äldre kontantprovision som föraren är skyldig dras inte av som kortöverföringen skulle göra."],
 ["Not paid yet (card)","Inte betalt än (kort)"],
+["Card refused, the rider can choose another until {0}","Kortet nekades, resenären kan välja ett annat till {0}"],
+["Now pay in the car","Betalas nu i bilen"],
 ["Set pickup circle: price kept, no new lookup within","Upphämtningscirkel: priset behålls, ingen ny sökning inom"],
 ["The rider app draws a circle of this radius around the pickup of the price shown. While the pin stays inside it: no new price and no new address lookup (no Google call), the price shown is kept (same zone, same airport fee). Outside it, a new price. 0 = off.","Resenärsappen ritar en cirkel med denna radie runt upphämtningen för det visade priset. Så länge nålen är inom den: inget nytt pris och ingen ny adressökning (inget Google-anrop), det visade priset behålls (samma zon, samma flygplatsavgift). Utanför: ett nytt pris. 0 = av."],
 ["Follows the country standard after Publish","Följer landsstandarden efter Publicera"],
