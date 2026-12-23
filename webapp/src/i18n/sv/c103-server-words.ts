@@ -113,7 +113,8 @@ export const svC103ServerWords = {
   "Payout {0}": "Utbetalning {0}",
   "Card refund {0}": "Kortåterbetalning {0}",
   "Card refund given back by hand": "Kortåterbetalning given för hand",
-  "Cleaning fee: charge the rider": "Städavgift: debitera kunden",
+  "Cleaning fee: approve the claim": "Städavgift: godkänn ärendet",
   "Cleaning fee: refuse": "Städavgift: avslå",
   "Cleaning claim {0}": "Städärende {0}",
+  "Locked off: paying in the app comes when the server's payout for it is ready.": "Låst av: betalning i appen kommer när serverns utbetalning för den är klar.",
 };

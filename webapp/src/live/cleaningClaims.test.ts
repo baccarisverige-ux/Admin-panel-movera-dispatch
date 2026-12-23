@@ -92,3 +92,14 @@ test("publish: once any part of fees.cleaningClaims is written, the whole object
   wholeCleaningClaims(untouched, built);
   assert.equal("cleaningClaims" in untouched.fees, false);
 });
+
+// ---- L's CRITICAL note on dce454b5: the card charge waits for the server's payout. The switch stays locked and off.
+test("'Customers may pay an approved claim in the app' is locked (read-only, off) until the server's payout is OK", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../pricing/FeesPanel.tsx", import.meta.url), "utf8");
+  const line = ui.split("\n").find((l) => l.includes('aria-label={tr("Customers may pay an approved claim in the app")}'))!;
+  assert.match(line, /checked=\{false\}/);
+  assert.match(line, /disabled(?=[ />])(?!=)/);
+  assert.doesNotMatch(line, /onChange=/);
+  assert.match(ui, /data-testid="cleaning-charge-locked"/);
+});

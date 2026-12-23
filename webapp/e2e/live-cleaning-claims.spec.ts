@@ -42,6 +42,9 @@ test("Pricing › Fees: the card is off by default (24 h); on, 48 h, publish: th
   const on = card.getByLabel("Drivers may ask for a cleaning fee");
   await expect(on).not.toBeChecked();
   await expect(card.getByLabel("Customers may pay an approved claim in the app")).not.toBeChecked();
+  // L's critical note: locked off until the server's payout is OK.
+  await expect(card.getByLabel("Customers may pay an approved claim in the app")).toBeDisabled();
+  await expect(card.getByTestId("cleaning-charge-locked")).toHaveText("Locked off: paying in the app comes when the server's payout for it is ready.");
   await expect(card.getByLabel("Driver asks within")).toHaveValue("24");
   await expect(card).toContainText("At most 2");
   await on.locator("xpath=ancestor::label[1]").click();
@@ -138,3 +141,4 @@ test("read only (finance.read): the claim and its photo, no Approve or Refuse", 
   await expect(row.getByTestId("cleaning-claim-photo")).toBeVisible();
   await expect(row.getByTestId("cleaning-claim-decide")).toHaveCount(0);
 });
+

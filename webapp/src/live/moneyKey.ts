@@ -42,7 +42,7 @@ const ACTIONS: Array<[RegExp, string]> = [
   [/\/reverse-no-show$/, "Reverse no-show"], [/\/wallet-credit$/, "Wallet credit"], [/\/stripe-refund$/, "Fee refund to the card"], [/\/mark-paid$/, "Fee marked as paid"],
   [/\/paid-movera$/, "Driver paid Movera"], [/\/payout-adjustments$/, "Payout adjustment"], [/\/payouts\/runs\/approve$/, "Payout run approval"],
   [/\/payouts\/[^/]+\/paid$/, "Payout marked as paid"], [/\/refunds\/[^/]+\/paid$/, "Refund marked as paid"], [/\/let-rider-choose$/, "Card refund: let the rider choose"], [/\/given-back$/, "Card refund given back by hand"],
-  [/\/cleaning-claims\/[^/]+\/approve$/, "Cleaning fee: charge the rider"], [/\/cleaning-claims\/[^/]+\/refuse$/, "Cleaning fee: refuse"],
+  [/\/cleaning-claims\/[^/]+\/approve$/, "Cleaning fee: approve the claim"], [/\/cleaning-claims\/[^/]+\/refuse$/, "Cleaning fee: refuse"],
   [/\/approve$/, "Approve"], [/\/reject$/, "Reject"], [/\/(assign|radar-group)$/, "Offer with money added"], [/\/payouts$/, "Payout"],
 ];
 const TARGETS: Array<[RegExp, string]> = [

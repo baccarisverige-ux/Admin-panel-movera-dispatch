@@ -113,7 +113,8 @@ export const enC103ServerWords = {
   "Payout {0}": "Payout {0}",
   "Card refund {0}": "Card refund {0}",
   "Card refund given back by hand": "Card refund given back by hand",
-  "Cleaning fee: charge the rider": "Cleaning fee: charge the rider",
+  "Cleaning fee: approve the claim": "Cleaning fee: approve the claim",
   "Cleaning fee: refuse": "Cleaning fee: refuse",
   "Cleaning claim {0}": "Cleaning claim {0}",
+  "Locked off: paying in the app comes when the server's payout for it is ready.": "Locked off: paying in the app comes when the server's payout for it is ready.",
 };

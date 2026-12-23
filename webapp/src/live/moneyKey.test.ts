@@ -270,6 +270,6 @@ test("cleaning claim approve/refuse: money calls; one name per claim, so Refuse 
 });
 
 test("the box names a cleaning claim's action and target", () => {
-  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/approve")), { action: "Cleaning fee: charge the rider", target: "Cleaning claim C1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/approve")), { action: "Cleaning fee: approve the claim", target: "Cleaning claim C1" });
   assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/refuse")), { action: "Cleaning fee: refuse", target: "Cleaning claim C1" });
 });

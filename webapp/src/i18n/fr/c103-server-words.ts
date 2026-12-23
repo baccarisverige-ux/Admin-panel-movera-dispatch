@@ -113,7 +113,8 @@ export const frC103ServerWords = {
   "Payout {0}": "Versement {0}",
   "Card refund {0}": "Remboursement carte {0}",
   "Card refund given back by hand": "Remboursement carte rendu à la main",
-  "Cleaning fee: charge the rider": "Frais de nettoyage : facturer le client",
+  "Cleaning fee: approve the claim": "Frais de nettoyage : approuver la demande",
   "Cleaning fee: refuse": "Frais de nettoyage : refuser",
   "Cleaning claim {0}": "Demande de nettoyage {0}",
+  "Locked off: paying in the app comes when the server's payout for it is ready.": "Verrouillé désactivé : le paiement dans l’app arrivera quand le versement du serveur sera prêt.",
 };

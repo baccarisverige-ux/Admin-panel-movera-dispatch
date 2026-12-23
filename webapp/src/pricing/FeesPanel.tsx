@@ -148,9 +148,11 @@ function CleaningClaimsCard({ value, published, currency, canEdit, invalid, onCh
         <span>{tr("Drivers may ask for a cleaning fee")}</span>
       </label><SettingInfo id="pricing.cleaningClaims.on" label={tr("Drivers may ask for a cleaning fee")} />
       <label className="switch-row">
-        <input type="checkbox" aria-label={tr("Customers may pay an approved claim in the app")} checked={value.chargeOn} disabled={!canEdit} onChange={(event) => onChange({ ...value, chargeOn: event.target.checked })} />
+        {/* L's critical note: locked and off until the server's card payout for a cleaning fee is OK. */}
+        <input type="checkbox" aria-label={tr("Customers may pay an approved claim in the app")} checked={false} disabled readOnly />
         <span>{tr("Customers may pay an approved claim in the app")}</span>
       </label><SettingInfo id="pricing.cleaningClaims.chargeOn" label={tr("Customers may pay an approved claim in the app")} />
+      <small className="fee-note" data-testid="cleaning-charge-locked">{tr("Locked off: paying in the app comes when the server's payout for it is ready.")}</small>
       <small>{tr("Driver asks within")}</small>
       <NumberField info="pricing.cleaningClaims.askWithinHours" label={tr("Driver asks within")} value={value.askWithinHours} unit={tr("hours")} step={1} min={CLEANING_ASK_HOURS.min} max={CLEANING_ASK_HOURS.max} disabled={!canEdit}
         onChange={(askWithinHours) => onChange({ ...value, askWithinHours })} />
