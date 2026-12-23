@@ -102,10 +102,11 @@ const payoutCreatedText = (answer: unknown): string => {
   return typeof periodStart === "string" && typeof periodEnd === "string" ? tr("Payout created for {0} – {1}.", [shortDateTime(periodStart, uiLocale()), shortDateTime(periodEnd, uiLocale())]) : tr("Payout created.");
 };
 
-/** L-COMPANY-PAY (0.18.254 companyPay.admin): the payee, the driver's name or "Company: <name>" (existing words only). */
+/** L-COMPANY-PAY (0.18.254 companyPay.admin): the driver's name, and for a company payout also "Company: <name>" (existing words only). */
 function payeeText(payout: LivePayout): string {
   const payee = payeeOf(payout);
-  return payee.kind === "company" ? tr("{0}: {1}", [tr("Company"), payee.name]) : payee.name;
+  // L's NO on b3aa493a: release 1 has one company payout per member, so a company payout names the member AND the company.
+  return payee.kind === "company" ? `${payout.driverName ?? payout.driverId} · ${tr("{0}: {1}", [tr("Company"), payee.name])}` : payee.name;
 }
 
 export function LivePayouts() {

@@ -83,3 +83,20 @@ test("a company payout of a driver still in that company: Mark as paid as for a 
   await expect(detail.getByLabel("Why mark it paid? (how it was paid)")).toHaveCount(0);
   await expect(detail.getByRole("button", { name: "Mark as paid" })).toBeEnabled();
 });
+
+// L's NO on b3aa493a: release 1 makes one company payout per member, so the row must name BOTH the member and the company.
+// The server's real answer shape (contract 0.18.254 Payout: driverId = the member, payee { kind, fleetId, name }, one memberLines row).
+test("release 1, the server's real answer: two members of one company are two rows, each with the driver's name and the company", async ({ page }) => {
+  const state = await fakeTripServer(page, FINANCE);
+  const real = (payoutId: string, driverId: string, driverName: string, amountMinor: number) => ({ ...state.payouts[0]!, payoutId, driverId, driverName, amount: { amountMinor, currency: "SEK" }, payee: { kind: "company", fleetId: "F1", name: "Taxi Nord AB" }, memberLines: [{ driverId, driverName, amount: { amountMinor, currency: "SEK" }, tripCount: 2 }] });
+  state.payouts.splice(0, state.payouts.length, real("PY1", "D1001", "Anna Berg", 41600), real("PY2", "D1002", "Erik Lund", 20000));
+  await signIn(page);
+  await page.goto("/payouts");
+  for (const [id, name] of [["PY1", "Anna Berg"], ["PY2", "Erik Lund"]] as const) {
+    const row = page.getByTestId("live-payout-list").locator(`tr[data-payout=${id}]`);
+    await expect(row).toContainText(name);
+    await expect(row).toContainText("Company: Taxi Nord AB");
+  }
+  await expect(page.getByTestId("live-payout-detail").locator("h3")).toContainText("Anna Berg");
+  await expect(page.getByTestId("live-payout-detail").locator("h3")).toContainText("Company: Taxi Nord AB");
+});
