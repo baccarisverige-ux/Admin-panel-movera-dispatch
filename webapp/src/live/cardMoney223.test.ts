@@ -229,3 +229,22 @@ test("v0.18.234 Card money: a debt under the smallest card charge says so in the
   assert.equal(debtStatusText(small, dict(sv), day), "Avskriven · 2026-12-22 · Av systemet (under det minsta kortbeloppet)");
   assert.equal(debtStatusText(small, dict(fr), day), "Passée en pertes · 2026-12-22 · Par le système (sous le montant minimum par carte)");
 });
+
+/**
+ * L-ADMIN-CARD-BOX (server e7615bda, branch claude/acct2-h-card-box): a card ride without a hold gets its own state, no_hold or
+ * never_charged; before, the admin read neither and drew no box. A debt the card paid later comes as captured.
+ */
+test("L-ADMIN-CARD-BOX: a card ride without a hold has its own words (en / sv / fr); an unknown state still shows no box", () => {
+  const raw = (state: string) => ({ state, hold: null, captured: null, availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), debt: null, openDisputes: 0 });
+  assert.deepEqual(cardStateLines(cardPaymentStateOf(raw("no_hold"))!), [{ label: "Card state", text: "No hold on the card", warn: false }]);
+  assert.deepEqual(cardStateLines(cardPaymentStateOf(raw("never_charged"))!), [{ label: "Card state", text: "The card was never charged", warn: true }]);
+  assert.equal(cardPaymentStateOf(raw("something_new")), null);
+  for (const [dictionary, want] of [[sv, ["Inget reserverat på kortet", "Kortet debiterades aldrig"]], [fr, ["Aucun montant bloqué sur la carte", "La carte n'a jamais été débitée"]]] as const) {
+    assert.deepEqual([(dictionary as Record<string, string>)["No hold on the card"], (dictionary as Record<string, string>)["The card was never charged"]], want);
+  }
+});
+
+test("L-ADMIN-CARD-BOX: a debt the card paid later reads as paid, with no warning", () => {
+  const lines = cardStateLines(cardPaymentStateOf({ state: "captured", hold: SEK(30000), captured: SEK(31200), availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), debt: { amount: SEK(1200), status: "paid" }, openDisputes: 0 })!);
+  assert.deepEqual(lines.map((l) => [l.label, l.text ?? null, Boolean(l.warn)]), [["Card state", "Paid by card", false], ["Held on the card", null, false], ["Paid by card", null, false], ["Card debt", "Paid", false]]);
+});
