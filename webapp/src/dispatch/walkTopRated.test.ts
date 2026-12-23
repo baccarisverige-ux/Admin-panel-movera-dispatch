@@ -68,3 +68,10 @@ test("history lines name each change", () => {
   assert.ok(lines.some((l) => l.startsWith("Longest walk to the pickup: ")), lines.join(" | "));
   assert.ok(lines.some((l) => l.startsWith("Top-rated drivers row: ")), lines.join(" | "));
 });
+
+test("Q62 (leading 11:49): French says « ligne », never « rangée »", async () => {
+  const fr = (await import("../i18n/fr/c103-server-words.ts")).frC103ServerWords as Record<string, string>;
+  assert.equal(fr["Top-rated drivers row"], "Ligne des chauffeurs les mieux notés");
+  assert.equal(fr["Show the top-rated drivers row"], "Afficher la ligne des chauffeurs les mieux notés");
+  for (const [key, value] of Object.entries(fr)) assert.doesNotMatch(value, /rangée/i, key);
+});
