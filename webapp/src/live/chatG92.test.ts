@@ -58,7 +58,9 @@ test("§78 (fail-before: never sent): Save writes CountryRules.chat and keeps a 
   const input = { tips: [10], raiseSteps: [50], driverBonus: { defaultLimit: 200, hardMax: 1000 } };
   assert.equal(countryRulesOf("SE", "SEK", input, null)["chat"], undefined);
   const chat = { ...CHAT_DEFAULTS, keepDays: 60 };
-  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, chat }, null)["chat"], chat);
+  const sent: Record<string, unknown> = { ...chat }; // decision 122 repair: awayPush is never sent (the server has no push yet)
+  delete sent["awayPush"];
+  assert.deepEqual(countryRulesOf("SE", "SEK", { ...input, chat }, null)["chat"], sent);
   const base = { chat: { keepDays: 10 } };
   assert.deepEqual(countryRulesOf("SE", "SEK", input, base)["chat"], base.chat);
 });
@@ -160,4 +162,33 @@ test("§85 the switch's texts are in sv, fr and en and match the contract's admi
     assert.equal(d[help], T.adminHelp[lang], `${lang} help`);
     assert.ok(d["Translate messages automatically: {0} → {1}"], `${lang} save line`);
   }
+});
+
+// v0.18.252 claim (row L-ADMIN-0-18-252-GAPS): chat.awayPush (v0.18.246) is read and written back; the admin never
+// turns on a push the country has not, nor drops one it has.
+test("chat.awayPush: off for both by default; a stored value is kept as it is", () => {
+  assert.deepEqual(chatSettingsOf(undefined).awayPush, { driver: false, rider: false });
+  assert.deepEqual(chatSettingsOf({ awayPush: { driver: true } }).awayPush, { driver: true, rider: false });
+  assert.deepEqual(completeCountrySettings("SE", { chat: { awayPush: { rider: true, driver: false } } }).chat.awayPush, { driver: false, rider: true });
+});
+
+// Q41 (leading 05:02): two switches in Tips & limits > Chat, both off as the contract says, owner's words.
+test("chat.awayPush: two switches on the chat card, each with its i, and History says what changed", () => {
+  const card = src("../pricing/ChatSettingsCard.tsx");
+  for (const id of ["chat-away-push-driver", "chat-away-push-rider", 'info="tips.chat.awayPush"']) assert.ok(card.includes(id), id);
+  const after = { ...CHAT_DEFAULTS, awayPush: { driver: true, rider: false } };
+  assert.deepEqual(chatSettingsLines(CHAT_DEFAULTS, after), ["Push for a new message when the app is closed: drivers: Off → On"]);
+});
+
+// Decision 122 repair (leading 06:27): the server refuses chat.awayPush on (400, awayPushNotBuilt.ts) and the whole chat
+// save failed. The switches are locked and the save never sends awayPush, not from the panel and not from a stored block.
+test("chat.awayPush is never in the saved CountryRules, even when on in the panel or in the stored block", () => {
+  const input = { tips: [10], raiseSteps: [50], driverBonus: { defaultLimit: 200, hardMax: 1000 } };
+  const chat = { ...CHAT_DEFAULTS, awayPush: { driver: true, rider: true } };
+  assert.equal((countryRulesOf("SE", "SEK", { ...input, chat }, null)["chat"] as Record<string, unknown>)["awayPush"], undefined);
+  const base = { chat: { keepDays: 10, awayPush: { driver: true, rider: false } } };
+  assert.equal((countryRulesOf("SE", "SEK", input, base as never)["chat"] as Record<string, unknown>)["awayPush"], undefined);
+  const card = src("../pricing/ChatSettingsCard.tsx");
+  assert.match(card, /testId="chat-away-push-driver"[^>]*disabled=\{true\}/);
+  assert.match(card, /testId="chat-away-push-rider"[^>]*disabled=\{true\}/);
 });

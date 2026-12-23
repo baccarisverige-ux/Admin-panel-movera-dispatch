@@ -55,4 +55,6 @@ export const frC13ChatG92 = {
   "Messages arrive translated into the receiver's language. \"See original\" shows the text as it was written.": "Les messages arrivent traduits dans la langue du destinataire. « Voir l'original » affiche le texte tel qu'il a été écrit.",
   "Translate messages automatically: {0} → {1}": "Traduire les messages automatiquement : {0} → {1}",
   "Translation ({0})": "Traduction ({0})",
+  "Push for a new message when the app is closed: drivers": "Notification d’un nouveau message quand l’app est fermée : chauffeurs",
+  "Push for a new message when the app is closed: riders": "Notification d’un nouveau message quand l’app est fermée : passagers",
 };

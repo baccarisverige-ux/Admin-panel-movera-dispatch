@@ -4,7 +4,7 @@ import { formatMoney } from "./money.ts";
 export { CURRENCIES, formatMoney, isMoney, moneySchema, toMajorString, type CurrencyCode, type Money } from "./money.ts";
 
 /** Version of the shared Movera contract this admin follows (contracts/contract.json). */
-export const CONTRACT_VERSION = "0.18.245" as const;
+export const CONTRACT_VERSION = "0.18.252" as const;
 
 /** The 19 trip statuses of contract v0.3.0 (contract.json#tripStatus.values), in lifecycle order. */
 export const TRIP_STATUSES = [
@@ -179,7 +179,7 @@ export const CANCEL_REASON_CODES = {
   scheduled: ["scheduled_cannot_make_time", "scheduled_vehicle_issue", "scheduled_personal_emergency", "scheduled_pickup_too_far", "scheduled_trip_details", "scheduled_other"],
   noShow: ["rider_no_show"],
   admin: ["admin_safety", "admin_fraud", "admin_rider_request", "admin_driver_request", "admin_operational", "admin_other"],
-  system: ["system_no_driver", "system_payment_failed", "system_zone_closed", "system_error"],
+  system: ["system_no_driver", "system_payment_failed", "system_zone_closed", "system_error", "system_rider_blocked"],
 } as const;
 
 export type CancelReasonGroup = keyof typeof CANCEL_REASON_CODES;
