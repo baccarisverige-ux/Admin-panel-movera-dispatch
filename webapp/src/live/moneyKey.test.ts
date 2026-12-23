@@ -131,7 +131,7 @@ test("L proof 1b: the admin picks 'drop it': the 50,00 press then goes with a NE
   const { client, sent } = fakeClient([timeout, ok({})]);
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 10000, currency: "SEK" } }));
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } }));
-  dropHeld("refund:T1");
+  dropHeld(heldMoneyRequests()[0]!.intent);
   await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
   assert.notEqual(sent[1]!.key, sent[0]!.key);
   assert.match(sent[1]!.body, /"amountMinor":5000/);
@@ -165,4 +165,111 @@ test("an END: an open request older than 15 minutes is never sent again silently
   await assert.rejects(moneyPost(second.client, "pay:T1", "/p", { amount: 1 }), (e: unknown) => e instanceof MoneyHeldError);
   assert.equal(second.sent.length, 1);
   setMoneyClock(Date.now);
+});
+
+// ---- Supervisor's NO on 2e842038 (leading 14:41). Red first for each.
+import { isMoneyCall, isMoneyKey, nameOf, whatOf } from "./moneyKey.ts";
+
+test("1 CRITICAL: Approve gets no answer, then Reject with the same empty note: NOTHING is sent (the path differs), the box asks", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "approval:A1", "/admin/approvals/A1/approve", {}));
+  await assert.rejects(moneyPost(client, "approval:A1", "/admin/approvals/A1/reject", {}), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0]!.path, "/admin/approvals/A1/approve");
+});
+
+test("2/3/5 CRITICAL: every money path is a money call, wherever the path is built (reservations, assign or radar with money, owed, adjustments)", () => {
+  for (const path of [
+    "/admin/trips/T1/driver-bonus", "/admin/trips/T1/refund", "/admin/trips/T1/driver-pay", "/admin/trips/T1/adjust", "/admin/trips/T1/reverse-no-show",
+    "/admin/riders/R1/wallet-credit", "/admin/riders/R1/fees/T1/stripe-refund", "/admin/riders/R1/fees/T1/mark-paid",
+    "/admin/drivers/D1/paid-movera", "/admin/drivers/D1/payout-adjustments", "/admin/payouts", "/admin/payouts/runs/approve", "/admin/payouts/P1/paid",
+    "/admin/refunds/RF1/paid", "/admin/refunds/card-failed/F1/let-rider-choose", "/admin/approvals/A1/approve", "/admin/approvals/A1/reject",
+  ]) assert.equal(isMoneyCall("POST", path, {}), true, path);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/assign", { driverId: "D1", driverBonus: { amountMinor: 1000, currency: "SEK" } }), true);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/radar-group", { groupId: "g", driverBonus: { amountMinor: 1000, currency: "SEK" } }), true);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/assign", { driverId: "D1" }), false, "an offer without money is not money");
+  assert.equal(isMoneyCall("GET", "/admin/payouts", undefined), false);
+  assert.equal(isMoneyCall("POST", "/admin/trips/T1/pin/unlock", {}), false);
+});
+
+test("keys made here are known as kept money keys; any other is not", async () => {
+  assert.equal(isMoneyKey("not-ours"), false);
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([ok({})]);
+  await moneyPost(client, "refund:T9", "/admin/trips/T9/refund", {});
+  assert.equal(isMoneyKey(sent[0]!.key), true);
+});
+
+test("4 MEDIUM: a 401 is not a definite answer: the request stays open (same key next time)", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([() => { throw new ApiError(401, "Sign in again.", { code: "unauthenticated" }); }, ok({})]);
+  await assert.rejects(moneyPost(client, "refund:T1", "/admin/trips/T1/refund", { a: 1 }));
+  await moneyPost(client, "refund:T1", "/admin/trips/T1/refund", { a: 1 });
+  assert.equal(sent[1]!.key, sent[0]!.key);
+});
+
+test("6 MEDIUM: the box names WHAT: the action and the ride / rider / driver", () => {
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/trips/T1/refund")), { action: "Refund", target: "Ride T1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/riders/R1/wallet-credit")), { action: "Wallet credit", target: "Rider R1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/drivers/D1/paid-movera")), { action: "Driver paid Movera", target: "Driver D1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/approvals/A1/reject")), { action: "Reject", target: "Approval A1" });
+  const held = (forgetMoneyKeys(), heldMoneyRequests());
+  assert.equal(held.length, 0);
+});
+
+// ---- L's NO on a3e07315: one command + target = one kept request, whatever screen sends it.
+test("same path from two callers (DriverBonusBox and a reservation raise): the same key, one send; a changed amount asks", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  const body = { expectedVersion: 3, amount: { amountMinor: 5000, currency: "SEK" } };
+  await assert.rejects(moneyPost(client, "driver-bonus:T1", "/admin/trips/T1/driver-bonus", body));
+  await moneyPost(client, "reservation:/admin/trips/T1/driver-bonus", "/admin/trips/T1/driver-bonus", { ...body, expectedVersion: 4 });
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.equal(sent[1]!.body, sent[0]!.body);
+});
+
+test("Approve and Reject of one approval stay ONE kept request (never two sends)", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "any-name", "/admin/approvals/A1/approve", {}));
+  await assert.rejects(moneyPost(client, "other-name", "/admin/approvals/A1/reject", {}), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+});
+
+test("the guard knows the card refund 'it is given back' path", () => {
+  assert.equal(isMoneyCall("POST", "/admin/refunds/card-failed/F1/given-back", { note: "x" }), true);
+});
+
+// ---- L (small, safe side): payouts and payout runs name their target from the body.
+test("payout create for driver 2 is not held by driver 1's open payout; a run of another country or period neither", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({}), timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "x", "/admin/payouts", { driverId: "D1", from: "2026-12-01", to: "2026-12-07" }));
+  await moneyPost(client, "x", "/admin/payouts", { driverId: "D2", from: "2026-12-01", to: "2026-12-07" });
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  await assert.rejects(moneyPost(client, "x", "/admin/payouts/runs/approve", { country: "SE", periodEnd: "2026-12-07" }));
+  await moneyPost(client, "x", "/admin/payouts/runs/approve", { country: "FR", periodEnd: "2026-12-07" });
+  assert.equal(sent.length, 4);
+  assert.equal(nameOf("/admin/payouts", { driverId: "D1", from: "a", to: "b" }), "POST /admin/payouts driver=D1 from=a to=b");
+  assert.equal(nameOf("/admin/payouts/runs/approve", { country: "SE", periodEnd: "p" }), "POST /admin/payouts/runs/approve country=SE periodEnd=p");
+});
+
+// ---- Cleaning fee joined to the kept key: approve and refuse of one claim are one kept request, and the guard knows both.
+test("cleaning claim approve/refuse: money calls; one name per claim, so Refuse after an unanswered Approve asks", async () => {
+  assert.equal(isMoneyCall("POST", "/admin/cleaning-claims/C1/approve", { amountMinor: 30000 }), true);
+  assert.equal(isMoneyCall("POST", "/admin/cleaning-claims/C1/refuse", { note: "x" }), true);
+  assert.equal(nameOf("/admin/cleaning-claims/C1/approve"), nameOf("/admin/cleaning-claims/C1/refuse"));
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "a", "/admin/cleaning-claims/C1/approve", { amountMinor: 30000 }));
+  await assert.rejects(moneyPost(client, "b", "/admin/cleaning-claims/C1/refuse", { note: "x" }), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+});
+
+test("the box names a cleaning claim's action and target", () => {
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/approve")), { action: "Cleaning fee: charge the rider", target: "Cleaning claim C1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/refuse")), { action: "Cleaning fee: refuse", target: "Cleaning claim C1" });
 });

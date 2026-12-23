@@ -7,6 +7,7 @@
 import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
 import type { LiveClient } from "./session.ts";
+import { moneyPost } from "./moneyKey.ts";
 
 export type OwingMoney = { amountMinor: number; currency: string };
 /** contract OwingDriver: one driver who owes Movera, in one currency (limit null = the owes-limit is off). */
@@ -60,7 +61,7 @@ function freshOf(error: unknown): OwingDriver | null {
 export async function payMovera(client: LiveClient, row: OwingDriver, amountMinor: number, reason: string): Promise<{ ok: boolean; row: OwingDriver }> {
   const body = { expectedOwed: { amountMinor: row.owed.amountMinor, currency: row.owed.currency }, amount: { amountMinor, currency: row.owed.currency }, reason: reason.trim() };
   try {
-    return { ok: true, row: await client.post<OwingDriver>(`/admin/drivers/${encodeURIComponent(row.driverId)}/paid-movera`, body) };
+    return { ok: true, row: await moneyPost<OwingDriver>(client, `paid-movera:${row.driverId}`, `/admin/drivers/${encodeURIComponent(row.driverId)}/paid-movera`, body) };
   } catch (error) {
     const fresh = freshOf(error);
     if (fresh) return { ok: false, row: fresh };

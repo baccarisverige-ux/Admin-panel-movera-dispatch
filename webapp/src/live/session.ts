@@ -7,6 +7,7 @@
 import { adminTrace } from "../errors/adminTrace.ts";
 import { ApiError, apiFetch, type ApiRequestInit, type FetchLike, type FetchResponse } from "../api/httpClient.ts";
 import type { AdminMe, AdminSession } from "./types.ts";
+import { isMoneyCall, isMoneyKey } from "./moneyKey.ts";
 
 export const LIVE_SESSION_KEY = "movera-admin-live-session";
 const API_PREFIX = "/api/v1";
@@ -143,6 +144,11 @@ export function createLiveClient(options: Options) {
     const method = (init.method ?? "GET").toUpperCase();
     // The key is fixed before the first attempt, so a retry after a refresh is the same command to the server.
     const idempotencyKey = init.idempotencyKey ?? (method === "GET" || method === "HEAD" ? undefined : newKey());
+    // Supervisor's NO on 2e842038 (L-ADMIN-MONEY-SENT-TWICE): a money command goes only with a key kept by moneyKey.ts
+    // (one per command until the server answers). Any other key here would move money again on a second press.
+    if (isMoneyCall(method, path, bodyOf(init.body)) && !isMoneyKey(idempotencyKey)) {
+      throw new ApiError(0, "This money command was not sent: it has no kept key. Reload the page and try again.", { code: "internal", retryable: false });
+    }
     const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
     const sent = await freshToken();
     if (!sent) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
@@ -324,6 +330,11 @@ export function resolveBase(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/$/, "");
   if (trimmed) return trimmed;
   return typeof location !== "undefined" && location.origin && location.origin !== "null" ? location.origin : "";
+}
+
+function bodyOf(body: unknown): unknown {
+  if (typeof body !== "string") return undefined;
+  try { return JSON.parse(body) as unknown; } catch { return undefined; }
 }
 
 export function newKey(): string {

@@ -15,6 +15,7 @@ import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { atRisk, inView, raiseAmountMinor, isOverdue, needsAttention, notStarted, reservationActions, reservationCall, reservationStateLabel, reservationsPath, sortReservations, type ReservationAction, type ServerReservation, type View } from "./reservations";
 import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
+import { postMaybeMoney } from "./moneyKey";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "all", label: "All" },
@@ -70,7 +71,7 @@ export function LiveReservations() {
     setError(null);
     try {
       const call = reservationCall(action, trip, { reason, driverId, amountMinor: raiseAmountMinor(amount, trip) ?? 0 });
-      const answer = await client.post<unknown>(call.path, call.body);
+      const answer = await postMaybeMoney<unknown>(client, `reservation:${call.path}`, call.path, call.body);
       // v0.18.226 Part B (contract.json#adminApproval.partB): a raise over the maximum waits for a second admin.
       setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : tr("Done: {0}.", [trx(BUTTON[action])]));
       setOpen(null);

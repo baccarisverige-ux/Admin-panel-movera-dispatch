@@ -319,3 +319,24 @@ test("the token is refreshed shortly before it runs out, so the call never goes 
   assert.equal(server.calls[1]!.url, "http://api.test/api/v1/admin/auth/refresh");
   assert.equal(server.calls[2]!.headers.get("Authorization"), "Bearer access-2");
 });
+
+test("supervisor's NO on 2e842038: a money POST without a kept key never leaves the browser (reservations raise, offer with money, owed); with moneyPost it goes", async () => {
+  const { moneyPost, forgetMoneyKeys } = await import("./moneyKey.ts");
+  forgetMoneyKeys();
+  const storage = memoryStorage();
+  const server = fakeServer([() => respond(200, session("access-1", "refresh-1")), () => respond(200, { ok: true })]);
+  const client = createLiveClient({ baseUrl: "http://api.test", fetchImpl: server.fetchImpl, storage });
+  await client.signIn("owner@movera.se", "secret");
+  for (const [path, body] of [
+    ["/admin/trips/T1/driver-bonus", { amount: { amountMinor: 1000, currency: "SEK" } }],
+    ["/admin/trips/T1/assign", { driverId: "D1", driverBonus: { amountMinor: 1000, currency: "SEK" } }],
+    ["/admin/drivers/D1/paid-movera", { amount: { amountMinor: 1000, currency: "SEK" } }],
+  ] as const) {
+    await assert.rejects(client.post(path, body), /money/i, path);
+    await assert.rejects(client.json(path, { method: "POST", body: JSON.stringify(body), idempotencyKey: "fresh-per-press" }), /money/i, path);
+  }
+  assert.equal(server.calls.length, 1, "only the sign-in went out");
+  await client.post("/admin/trips/T1/assign", { driverId: "D1" }).catch(() => undefined);
+  await moneyPost(client, "driver-bonus:T1", "/admin/trips/T1/driver-bonus", { amount: { amountMinor: 1000, currency: "SEK" } }).catch(() => undefined);
+  assert.ok(server.calls.some((c) => c.url.endsWith("/admin/trips/T1/driver-bonus")), "moneyPost's kept key passes");
+});

@@ -20,6 +20,45 @@ type Money = { amountMinor: number; currency: string };
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
 type Open = { key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean };
 const open = new Map<string, Open>();
+/** Every key this module made: the session sends a money POST only with one of these (isMoneyKey). */
+const issued = new Set<string>();
+export const isMoneyKey = (key: string | undefined): boolean => typeof key === "string" && issued.has(key);
+
+/**
+ * Supervisor's NO on 2e842038: a money command is found by its method and path (and, for an offer, a money part in its
+ * body), wherever the path is built. The session refuses such a POST without a key from here (session.ts).
+ */
+const MONEY_PATH = /^\/admin\/(?:trips\/[^/]+\/(?:refund|driver-pay|driver-bonus|adjust|reverse-no-show)|riders\/[^/]+\/(?:wallet-credit|fees\/[^/]+\/(?:stripe-refund|mark-paid))|drivers\/[^/]+\/(?:paid-movera|payout-adjustments)|payouts(?:\/runs\/approve|\/[^/]+\/paid)?|refunds\/(?:card-failed\/[^/]+\/(?:let-rider-choose|given-back)|[^/]+\/paid)|approvals\/[^/]+\/(?:approve|reject)|cleaning-claims\/[^/]+\/(?:approve|refuse))\/?(?:\?.*)?$/;
+const OFFER_PATH = /^\/admin\/trips\/[^/]+\/(?:assign|radar-group)\/?$/;
+export function isMoneyCall(method: string, path: string, body: unknown): boolean {
+  if (method.toUpperCase() !== "POST") return false;
+  if (MONEY_PATH.test(path)) return true;
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  return OFFER_PATH.test(path) && b["driverBonus"] !== undefined && b["driverBonus"] !== null;
+}
+
+const ACTIONS: Array<[RegExp, string]> = [
+  [/\/refund$/, "Refund"], [/\/driver-pay$/, "Driver pay change"], [/\/driver-bonus$/, "Money added for the driver"], [/\/adjust$/, "Fare change"],
+  [/\/reverse-no-show$/, "Reverse no-show"], [/\/wallet-credit$/, "Wallet credit"], [/\/stripe-refund$/, "Fee refund to the card"], [/\/mark-paid$/, "Fee marked as paid"],
+  [/\/paid-movera$/, "Driver paid Movera"], [/\/payout-adjustments$/, "Payout adjustment"], [/\/payouts\/runs\/approve$/, "Payout run approval"],
+  [/\/payouts\/[^/]+\/paid$/, "Payout marked as paid"], [/\/refunds\/[^/]+\/paid$/, "Refund marked as paid"], [/\/let-rider-choose$/, "Card refund: let the rider choose"], [/\/given-back$/, "Card refund given back by hand"],
+  [/\/cleaning-claims\/[^/]+\/approve$/, "Cleaning fee: charge the rider"], [/\/cleaning-claims\/[^/]+\/refuse$/, "Cleaning fee: refuse"],
+  [/\/approve$/, "Approve"], [/\/reject$/, "Reject"], [/\/(assign|radar-group)$/, "Offer with money added"], [/\/payouts$/, "Payout"],
+];
+const TARGETS: Array<[RegExp, string]> = [
+  [/^\/admin\/trips\/([^/]+)/, "Ride {0}"], [/^\/admin\/riders\/([^/]+)/, "Rider {0}"], [/^\/admin\/drivers\/([^/]+)/, "Driver {0}"],
+  [/^\/admin\/approvals\/([^/]+)/, "Approval {0}"], [/^\/admin\/payouts\/(?!runs)([^/]+)\/paid/, "Payout {0}"], [/^\/admin\/refunds\/card-failed\/([^/]+)/, "Card refund {0}"],
+  [/^\/admin\/refunds\/([^/]+)/, "Refund {0}"], [/^\/admin\/cleaning-claims\/([^/]+)/, "Cleaning claim {0}"],
+];
+/** What a held request does, in English keys (the box translates): the action and its ride / rider / driver. */
+export function whatOf(path: string): { action: string; target: string | null; targetKey?: string; targetId?: string } {
+  const clean = path.split("?")[0]!;
+  const action = ACTIONS.find(([re]) => re.test(clean))?.[1] ?? "Payment";
+  const hit = TARGETS.map(([re, words]) => [clean.match(re), words] as const).find(([m]) => m);
+  if (!hit) return { action, target: null };
+  const id = decodeURIComponent(hit[0]![1]!);
+  return { action, target: hit[1].replace("{0}", id), targetKey: hit[1], targetId: id };
+}
 const listeners = new Set<() => void>();
 let clock: () => number = Date.now;
 
@@ -65,7 +104,7 @@ export function amountOf(body: unknown): Money | null {
 export function definiteAnswer(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
   if (error.status < 400 || error.status >= 500) return false;
-  if (error.status === 408 || error.status === 429) return false;
+  if (error.status === 401 || error.status === 408 || error.status === 429) return false;
   return error.reason !== "idempotency_key_reused";
 }
 
@@ -78,9 +117,9 @@ export class MoneyHeldError extends Error {
   }
 }
 
-export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number };
+export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number; action: string; target: string | null; targetKey?: string; targetId?: string };
 export function heldMoneyRequests(): HeldRequest[] {
-  return [...open.entries()].filter(([, o]) => o.held).map(([intent, o]) => ({ intent, path: o.path, amount: amountOf(o.body), at: o.at }));
+  return [...open.entries()].filter(([, o]) => o.held).map(([intent, o]) => ({ intent, path: o.path, amount: amountOf(o.body), at: o.at, ...whatOf(o.path) }));
 }
 
 async function send<T>(intent: string, o: Open): Promise<T> {
@@ -99,11 +138,31 @@ async function send<T>(intent: string, o: Open): Promise<T> {
 /**
  * POST a money command. `intent` names the command and its target (e.g. "refund:T2001"), never the amount.
  */
-export async function moneyPost<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {
+/**
+ * L's NO on a3e07315: the kept request's NAME is the command and its target, made from the path here, never by the
+ * caller. The same driver-bonus sent from the bonus box and from a reservation raise is one kept request. An approval's
+ * Approve and Reject are one name (approvals/{id}); the path compare then holds the other decision and asks.
+ */
+export function nameOf(path: string, body?: unknown): string {
+  const clean = path.split("?")[0]!.replace(/\/+$/, "");
+  const approval = clean.match(/^(\/admin\/approvals\/[^/]+)\/(?:approve|reject)$/) ?? clean.match(/^(\/admin\/cleaning-claims\/[^/]+)\/(?:approve|refuse)$/);
+  // L (safe side): the two paths whose target is in the body (a payout of one driver and period; a run of one country
+  // and period) name it, so one driver's open payout never holds another's.
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const field = (key: string) => String(b[key] ?? "");
+  if (clean === "/admin/payouts") return `POST ${clean} driver=${field("driverId")} from=${field("from")} to=${field("to")}`;
+  if (clean === "/admin/payouts/runs/approve") return `POST ${clean} country=${field("country")} periodEnd=${field("periodEnd")}`;
+  return `POST ${approval ? approval[1] : clean}`;
+}
+
+/** `_caller` is kept for reading only (who sent it); the name comes from the path (nameOf). */
+export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
+  const intent = nameOf(path, body);
   const now = clock();
   const earlier = open.get(intent);
   if (earlier) {
-    if (earlier.held || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
+    // Supervisor's NO: the method and path are part of the request (Approve and Reject share one name).
+    if (earlier.held || earlier.path !== path || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
       earlier.held = true;
       notify();
       throw new MoneyHeldError(intent);
@@ -111,7 +170,9 @@ export async function moneyPost<T>(client: MoneyClient, intent: string, path: st
     return send<T>(intent, earlier);
   }
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
-  const fresh: Open = { key: newKey(), body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false };
+  const key = newKey();
+  issued.add(key);
+  const fresh: Open = { key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false };
   open.set(intent, fresh);
   return send<T>(intent, fresh);
 }
@@ -128,4 +189,9 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
 export function dropHeld(intent: string): void {
   open.delete(intent);
   notify();
+}
+
+/** A POST that is a money command only sometimes (a reservation call, an offer with money added): moneyPost when it is. */
+export function postMaybeMoney<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {
+  return isMoneyCall("POST", path, body) ? moneyPost<T>(client, intent, path, body) : client.post<T>(path, body);
 }
