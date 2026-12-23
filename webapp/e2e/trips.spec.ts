@@ -37,7 +37,14 @@ test("trips list uses all 600 and a trip page is complete", async ({ page }) => 
   await expect(page.getByTestId("trip-payment")).toBeVisible();
   await expect(page.getByTestId("trip-rating")).toBeVisible();
   await expect(page.getByTestId("trip-pin")).not.toContainText(/\d{4}/);
+});
 
+// L-UNSTABLE-TESTS-2: this was the second half of the test above. Together they took 22 s alone and ran past the
+// 90 s budget when the machine was oversubscribed (3 of 15 red, 8 workers and 4 busy loops on 4 cores). Split, each
+// half keeps every check and its own budget; each test signs in on its own fresh page.
+test("every trip status: cancel allowed or refused, and an admin cancel is kept with its reason and note", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page);
   for (let index = 1; index <= 18; index += 1) {
     const id = `T${String(index).padStart(4, "0")}`;
     await page.goto(`/trips/${id}`);

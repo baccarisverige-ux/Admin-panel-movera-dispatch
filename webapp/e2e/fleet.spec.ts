@@ -114,7 +114,10 @@ test("a driver on a trip shows the trip, route, next pickup and waybill on the m
   await signInAs(page);
   await page.goto("/?country=SE&focus=D0050");
   const panel = page.getByRole("dialog", { name: "Driver Sara Wallin" });
-  await expect(panel).toBeVisible();
+  // L-UNSTABLE-TESTS-2: the panel opens only once the map has loaded and the live drivers are there
+  // (DriversMap.tsx: `ready` on the map's load, then the focus effect). On a busy machine that took longer than
+  // the 5 s default (6 of 15 red under load, live counts still 0). The same check, given the time the map needs.
+  await expect(panel).toBeVisible({ timeout: 20_000 });
   const trip = panel.getByRole("region", { name: "Current trip" });
   await expect(trip).toContainText("Going to drop-off with");
   await expect(trip).toContainText("Pickup");
