@@ -24,7 +24,8 @@ test("every sentence of validateZoneBook has Swedish and French words", () => {
     assert.ok(key in en, `en: ${key}`);
     for (const [name, words] of [["sv", sv], ["fr", fr]] as const) {
       const said = (words as Record<string, string>)[key];
-      assert.ok(said && said !== key, `${name}: ${key}`);
+      const hasWords = /[a-z]/i.test(key.replace(/\{\d\}/g, ""));
+      assert.ok(said && (said !== key || !hasWords), `${name}: ${key}`);
       for (const slot of key.match(/\{\d\}/g) ?? []) assert.ok(said.includes(slot), `${name} keeps ${slot}: ${key}`);
     }
   }
