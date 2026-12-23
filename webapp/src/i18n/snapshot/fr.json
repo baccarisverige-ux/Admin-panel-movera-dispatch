@@ -10769,7 +10769,7 @@
 ["Stripe payouts: manual (paused) while the pause runs.","Versements Stripe : manuels (suspendus) pendant la suspension."],
 ["Stripe payouts: still manual; the usual schedule is being set back.","Versements Stripe : encore manuels ; le calendrier habituel est en cours de rétablissement."],
 ["No longer in fleet {0}, with money earned there","N'est plus dans la flotte {0}, avec de l'argent gagné dans cette flotte"],
-["Releasing sends the driver's own money. Money earned in the fleet stays the fleet's: a payout that holds both waits as a whole.","La reprise des versements envoie au chauffeur son propre argent. L’argent gagné dans la flotte reste à la flotte : un versement qui contient les deux attend en entier."],
+["A release sends only the driver's own money; the company's keeps waiting. A payout with both waits as a whole.","Une reprise n’envoie que l’argent du chauffeur ; celui de la société reste en attente. Un versement qui contient les deux attend en entier."],
 ["This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.","Ce chauffeur n'est plus dans la flotte {0} et a de l'argent gagné dans cette flotte. Si vous avez payé la flotte hors de Movera, écrivez comment."],
 ["Write how the fleet was paid to mark it paid.","Écrivez comment la flotte a été payée pour marquer le versement comme payé."],
 ["To pay the fleet instead:","Pour payer la flotte à la place :"],
