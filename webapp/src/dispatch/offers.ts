@@ -373,6 +373,8 @@ export function cancelReasonsDefault(): CancelReasonBook {
         reason("system_payment_failed", "Payment failed"),
         reason("system_zone_closed", "Zone closed"),
         reason("system_error", "Technical error"),
+        // v0.18.252 (decision on blocked riders, riderModeration.limitedSession.bookedRide.cancelledByBlock): words as on the trip page (b193dfe2).
+        reason("system_rider_blocked", "Rider blocked"),
       ],
     },
   };

@@ -16,6 +16,9 @@ import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundLeftOf, refundMadeNote } from "./refundDestination";
 import { TripRefunds } from "./TripRefunds";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
+import { cardRenewalLine, cardRenewalOf } from "./cardRenewal";
+import { zonedLabel } from "../api/hooks";
+import { market, marketOfZone } from "../markets/markets";
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
 
 /**
@@ -30,6 +33,8 @@ type M = { amountMinor: number; currency: string };
 type MoneyTrip = {
   tripId: string;
   zoneId?: string;
+  /** Decision 122 (0.18.252): a booked card ride whose new hold was refused. */
+  cardRenewal?: unknown;
   /** Job 21 (contract.json#longRide.projection): only in mode on, only once asked. */
   longRide?: TripLongRideView;
   /** v0.18.205 (contract.json#guestBooking.receipt): the receipt shows the guest beside the rider. */
@@ -108,6 +113,7 @@ function Money({ tripId }: { tripId: string }) {
   const t = trip.data;
   if (!t) return <p className="state-line">{tr("Loading.")}</p>;
   const currency = t.fare.currency;
+  const renewal = cardRenewalOf(t.cardRenewal);
   const ended = TRIP_ENDED.includes(t.status);
   const paid = ended && (t.paymentStatus === "captured" || t.paymentStatus === "partially_refunded");
   const split = t.moneySplit;
@@ -169,6 +175,7 @@ function Money({ tripId }: { tripId: string }) {
             {t.finish.repriced === false ? ` ${tr("The booked price applies.")}` : t.finish.repriced ? ` ${tr("The price is for the distance driven.")}` : ""}
           </p>
         ) : null}
+        {renewal ? <p className={renewal.state === "moved_to_pay_in_car" ? "dx-note" : "dx-warn"} data-testid="trip-card-renewal">{cardRenewalLine(renewal, zonedLabel(renewal.payInCarAt, (marketOfZone(t.zoneId ?? "") ?? market("SE")).timeZone))}</p> : null}
         {positionOld ? <p className="dx-note" data-testid="trip-position-old">{positionOldLine(positionOld, uiLocale(), tr)}</p> : null}
       </div>
 

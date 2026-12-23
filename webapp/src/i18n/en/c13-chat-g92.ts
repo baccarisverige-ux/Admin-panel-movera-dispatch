@@ -55,4 +55,6 @@ export const enC13ChatG92 = {
   "Messages arrive translated into the receiver's language. \"See original\" shows the text as it was written.": "Messages arrive translated into the receiver's language. \"See original\" shows the text as it was written.",
   "Translate messages automatically: {0} → {1}": "Translate messages automatically: {0} → {1}",
   "Translation ({0})": "Translation ({0})",
+  "Push for a new message when the app is closed: drivers": "Push for a new message when the app is closed: drivers",
+  "Push for a new message when the app is closed: riders": "Push for a new message when the app is closed: riders",
 };

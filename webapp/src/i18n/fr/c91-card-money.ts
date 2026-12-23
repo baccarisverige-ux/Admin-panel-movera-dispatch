@@ -77,6 +77,9 @@ export const frC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "Card payouts are being sent right now. Try again in a minute.": "Les versements par carte sont en cours d'envoi. Réessayez dans une minute.",
   "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Marqué payé à la main, le montant entier du versement compte comme payé : l'ancienne commission en espèces due par le chauffeur n'en est pas déduite comme le ferait le virement par carte.",
   "Not paid yet (card)": "Pas encore payé (carte)",
+  "Card refused, the rider can choose another until {0}": "Carte refusée, le passager peut en choisir une autre jusqu’à {0}",
+  "Now pay in the car": "Désormais payé à bord",
+  "The bank wants the rider to confirm the card by {0}": "La banque demande au passager de confirmer la carte avant {0}",
   "No hold on the card": "Aucun montant bloqué sur la carte",
   "The card was never charged": "La carte n'a jamais été débitée",
 };

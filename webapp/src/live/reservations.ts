@@ -11,6 +11,8 @@ import { parseMinor } from "./format.ts";
 /** The parts of a server TripProjection (admin view) the Reservations list shows. */
 export type ServerReservation = {
   tripId: string;
+  /** Decision 122 (0.18.252): a booked card ride whose new hold was refused. */
+  cardRenewal?: unknown;
   status: string;
   version: number;
   kind: string;

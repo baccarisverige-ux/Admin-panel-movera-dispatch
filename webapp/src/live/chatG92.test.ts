@@ -161,3 +161,19 @@ test("§85 the switch's texts are in sv, fr and en and match the contract's admi
     assert.ok(d["Translate messages automatically: {0} → {1}"], `${lang} save line`);
   }
 });
+
+// v0.18.252 claim (row L-ADMIN-0-18-252-GAPS): chat.awayPush (v0.18.246) is read and written back; the admin never
+// turns on a push the country has not, nor drops one it has.
+test("chat.awayPush: off for both by default; a stored value is kept as it is", () => {
+  assert.deepEqual(chatSettingsOf(undefined).awayPush, { driver: false, rider: false });
+  assert.deepEqual(chatSettingsOf({ awayPush: { driver: true } }).awayPush, { driver: true, rider: false });
+  assert.deepEqual(completeCountrySettings("SE", { chat: { awayPush: { rider: true, driver: false } } }).chat.awayPush, { driver: false, rider: true });
+});
+
+// Q41 (leading 05:02): two switches in Tips & limits > Chat, both off as the contract says, owner's words.
+test("chat.awayPush: two switches on the chat card, each with its i, and History says what changed", () => {
+  const card = src("../pricing/ChatSettingsCard.tsx");
+  for (const id of ["chat-away-push-driver", "chat-away-push-rider", 'info="tips.chat.awayPush"']) assert.ok(card.includes(id), id);
+  const after = { ...CHAT_DEFAULTS, awayPush: { driver: true, rider: false } };
+  assert.deepEqual(chatSettingsLines(CHAT_DEFAULTS, after), ["Push for a new message when the app is closed: drivers: Off → On"]);
+});

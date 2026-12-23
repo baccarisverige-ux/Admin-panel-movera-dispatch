@@ -24,7 +24,15 @@ export type ChatSettings = {
   quickRepliesOn: boolean;
   quickReplies: Record<ChatSide, QuickReply[]>;
   autoArrived: { on: boolean; text: ChatText };
+  /** v0.18.246 (CountryRules.chat.awayPush): a push for a new chat message while that reader's app is closed; off for both. */
+  awayPush: Record<ChatSide, boolean>;
 };
+
+/** Q41 (leading 05:02): the owner's words for the two awayPush switches. */
+export const AWAY_PUSH_LABEL = {
+  driver: "Push for a new message when the app is closed: drivers",
+  rider: "Push for a new message when the app is closed: riders",
+} as const;
 
 export const CHAT_RANGES = { keepDays: [1, 365], maxLength: [100, 2000], spamPerMin: [1, 60] } as const;
 export const QUICK_REPLIES_MAX = 8;
@@ -60,6 +68,7 @@ export const CHAT_DEFAULTS: ChatSettings = {
     ],
   },
   autoArrived: { on: true, text: { sv: "Jag är framme vid upphämtningsplatsen.", fr: "Je suis au point de prise en charge.", en: "I've arrived at the pickup point." } },
+  awayPush: { driver: false, rider: false },
 };
 
 /** The 3 number boxes of the Chat card. */
@@ -95,6 +104,7 @@ export function chatSettingsOf(raw: unknown): ChatSettings {
   const pick = (key: RangeKey) => (inRange(key, v[key]) ? v[key] : CHAT_DEFAULTS[key]);
   const qr = obj(v["quickReplies"]);
   const arrived = obj(v["autoArrived"]);
+  const away = obj(v["awayPush"]);
   return {
     keepDays: pick("keepDays"),
     maxLength: pick("maxLength"),
@@ -107,6 +117,7 @@ export function chatSettingsOf(raw: unknown): ChatSettings {
     quickRepliesOn: bool(v["quickRepliesOn"], CHAT_DEFAULTS.quickRepliesOn),
     quickReplies: { driver: listOf(qr["driver"], CHAT_DEFAULTS.quickReplies.driver), rider: listOf(qr["rider"], CHAT_DEFAULTS.quickReplies.rider) },
     autoArrived: { on: bool(arrived["on"], CHAT_DEFAULTS.autoArrived.on), text: textOf(arrived["text"]) ?? copyText(CHAT_DEFAULTS.autoArrived.text) },
+    awayPush: { driver: bool(away["driver"], CHAT_DEFAULTS.awayPush.driver), rider: bool(away["rider"], CHAT_DEFAULTS.awayPush.rider) },
   };
 }
 
@@ -150,6 +161,9 @@ export function chatSettingsLines(before: ChatSettings, after: ChatSettings): st
   if (before.readAloudDefault !== after.readAloudDefault) lines.push(tr("Read messages aloud (start value): {0} → {1}", [onOff(before.readAloudDefault), onOff(after.readAloudDefault)]));
   if (before.translation !== after.translation) lines.push(tr("Translate link: {0} → {1}", [onOff(before.translation), onOff(after.translation)]));
   if (before.autoTranslate !== after.autoTranslate) lines.push(tr("Translate messages automatically: {0} → {1}", [onOff(before.autoTranslate), onOff(after.autoTranslate)]));
+  for (const side of ["driver", "rider"] as const) {
+    if (before.awayPush[side] !== after.awayPush[side]) lines.push(tr("{0}: {1} → {2}", [tr(AWAY_PUSH_LABEL[side]), onOff(before.awayPush[side]), onOff(after.awayPush[side])]));
+  }
   if (before.quickRepliesOn !== after.quickRepliesOn) lines.push(tr("Quick replies: {0} → {1}", [onOff(before.quickRepliesOn), onOff(after.quickRepliesOn)]));
   for (const side of ["driver", "rider"] as const) {
     if (JSON.stringify(before.quickReplies[side]) !== JSON.stringify(after.quickReplies[side])) lines.push(tr("Quick replies for the {0} changed ({1} → {2})", [sideText(side).toLowerCase(), before.quickReplies[side].length, after.quickReplies[side].length]));

@@ -2,10 +2,11 @@ import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock } from "lucide-react";
+import { AlertTriangle, CalendarClock, CreditCard } from "lucide-react";
 import { tr, trx } from "../i18n";
 import { marketOfZone, market } from "../markets/markets";
 import { useLiveRefetch, zonedLabel } from "../api/hooks";
+import { cardRenewalLine, cardRenewalOf } from "./cardRenewal";
 import { useLiveSession } from "./LiveSessionContext";
 import { LIST_CUT_WORDS, readAllPages } from "./allPages";
 import { readUncounted } from "./listTotalParam";
@@ -109,6 +110,10 @@ export function LiveReservations() {
                   {reservationStateLabel(trip)}
                   {atRisk(trip) && !notStarted(trip) ? <span className="dx-note warn"> <AlertTriangle size={12} aria-hidden="true" /> {tr("Driver may be late for this booked ride")}</span> : null}
                   {notStarted(trip) ? <span className="dx-note warn"> <AlertTriangle size={12} aria-hidden="true" /> {tr("Pickup time, driver has not started: handle it")}</span> : null}
+                  {(() => {
+                    const renewal = cardRenewalOf(trip.cardRenewal);
+                    return renewal ? <span className={renewal.state === "moved_to_pay_in_car" ? "dx-note" : "dx-note warn"} data-testid="resv-card-renewal"> <CreditCard size={12} aria-hidden="true" /> {cardRenewalLine(renewal, zonedLabel(renewal.payInCarAt, timeZoneOf(trip.zoneId)))}</span> : null;
+                  })()}
                   {isOverdue(trip) ? <span className="dx-note warn"> <AlertTriangle size={12} aria-hidden="true" /> {tr("Pickup time passed, no driver: handle it")}</span> : null}
                   {needsAttention(trip) && !isOverdue(trip) ? <span className="dx-note warn"> <AlertTriangle size={12} aria-hidden="true" /> {tr("Booked ride soon with no driver")}</span> : null}
                 </td>

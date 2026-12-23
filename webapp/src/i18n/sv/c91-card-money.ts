@@ -77,6 +77,9 @@ export const svC91CardMoney: Record<keyof typeof enC91CardMoney, string> = {
   "Card payouts are being sent right now. Try again in a minute.": "Kortutbetalningar skickas just nu. Försök igen om en minut.",
   "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Markerad som betald för hand räknas hela utbetalningen som betald: äldre kontantprovision som föraren är skyldig dras inte av som kortöverföringen skulle göra.",
   "Not paid yet (card)": "Inte betalt än (kort)",
+  "Card refused, the rider can choose another until {0}": "Kortet nekades, resenären kan välja ett annat till {0}",
+  "Now pay in the car": "Betalas nu i bilen",
+  "The bank wants the rider to confirm the card by {0}": "Banken vill att resenären bekräftar kortet före {0}",
   "No hold on the card": "Inget reserverat på kortet",
   "The card was never charged": "Kortet debiterades aldrig",
 };

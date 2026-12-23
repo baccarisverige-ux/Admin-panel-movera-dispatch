@@ -75,6 +75,9 @@ export const enC91CardMoney = {
   "Card payouts are being sent right now. Try again in a minute.": "Card payouts are being sent right now. Try again in a minute.",
   "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.": "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.",
   "Not paid yet (card)": "Not paid yet (card)",
+  "Card refused, the rider can choose another until {0}": "Card refused, the rider can choose another until {0}",
+  "Now pay in the car": "Now pay in the car",
+  "The bank wants the rider to confirm the card by {0}": "The bank wants the rider to confirm the card by {0}",
   "No hold on the card": "No hold on the card",
   "The card was never charged": "The card was never charged",
 } as const;
