@@ -62,4 +62,7 @@ export const enC79DispatchOverview = {
   "Exclusive off": "Exclusive off",
   "Radar and Exclusive are off: no offers go out": "Radar and Exclusive are off: no offers go out",
   "End of the search": "End of the search",
+  // L-DISPATCH-CARD-OVERRIDES (draft words for the owner).
+  "Live forces {0} in this zone: this timeline does not apply until it is set back.": "Live forces {0} in this zone: this timeline does not apply until it is set back.",
+  "Time rules are on: while one runs, its mode wins over this timeline.": "Time rules are on: while one runs, its mode wins over this timeline.",
 } as const;

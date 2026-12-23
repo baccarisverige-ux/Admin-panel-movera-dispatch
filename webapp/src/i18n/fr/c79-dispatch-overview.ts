@@ -62,4 +62,7 @@ export const frC79DispatchOverview = {
   "Exclusive off": "Exclusive désactivée",
   "Radar and Exclusive are off: no offers go out": "Radar et Exclusive sont désactivés : aucune offre ne part",
   "End of the search": "Fin de la recherche",
+  // L-DISPATCH-CARD-OVERRIDES (draft words for the owner).
+  "Live forces {0} in this zone: this timeline does not apply until it is set back.": "Le mode {0} est forcé dans Live pour cette zone : cette chronologie ne s’applique pas tant qu’il n'est pas rétabli.",
+  "Time rules are on: while one runs, its mode wins over this timeline.": "Des règles horaires sont actives : pendant qu’une règle s’applique, son mode passe avant cette chronologie.",
 } as const;

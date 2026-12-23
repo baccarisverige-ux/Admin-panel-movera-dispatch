@@ -62,4 +62,7 @@ export const svC79DispatchOverview = {
   "Exclusive off": "Exklusiv av",
   "Radar and Exclusive are off: no offers go out": "Radar och Exklusiv är av: inga erbjudanden skickas",
   "End of the search": "Sökningen slutar",
+  // L-DISPATCH-CARD-OVERRIDES (draft words for the owner).
+  "Live forces {0} in this zone: this timeline does not apply until it is set back.": "Live tvingar läget {0} i den här zonen: tidslinjen gäller inte förrän det återställs.",
+  "Time rules are on: while one runs, its mode wins over this timeline.": "Tidsregler är på: medan en pågår gäller dess läge före den här tidslinjen.",
 } as const;

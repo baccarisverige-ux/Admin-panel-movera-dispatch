@@ -1,3 +1,4 @@
+import { modeLabel } from "./rules/checks.ts";
 import type { OfferMode, ZoneDispatch } from "./rules";
 
 /**
@@ -124,4 +125,15 @@ export function whatWillHappen(zone: ZoneDispatch): Happen[] {
 /** 0:00 style clock for the timeline. */
 export function clock(sec: number): string {
   return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+}
+
+/**
+ * L-DISPATCH-CARD-OVERRIDES: what wins over this timeline on the server, before its steps (engine.ts startOf): a pause,
+ * then a mode forced in Live, then a time rule while it runs (one that is on, with its mode on). Null = nothing.
+ */
+export function overrideLine(zone: ZoneDispatch, control: { paused: boolean; mode: OfferMode | null } | null): Text | null {
+  if (control?.paused) return { key: "Dispatch is paused in this zone." };
+  if (control?.mode) return { key: "Live forces {0} in this zone: this timeline does not apply until it is set back.", args: [modeLabel(control.mode)] };
+  if (zone.choose.times.some((rule) => rule.on && zone[rule.mode].on)) return { key: "Time rules are on: while one runs, its mode wins over this timeline." };
+  return null;
 }

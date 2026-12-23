@@ -1,7 +1,9 @@
 import { Clock, ListChecks } from "lucide-react";
+import { useSlice } from "../api/hooks";
+import { useLiveDispatchControls } from "../live/useLiveDispatchControl";
 import { Card } from "./fields";
-import type { ZoneDispatch } from "./rules";
-import { clock, overviewOf, whatWillHappen, type Text } from "./whatWillHappen";
+import { DISPATCH_KEY, emptyDispatchBook, normalizeDispatchBook, type DispatchBook, type ZoneDispatch } from "./rules";
+import { clock, overrideLine, overviewOf, whatWillHappen, type Text } from "./whatWillHappen";
 import { tr, trx } from "../i18n";
 
 /**
@@ -22,8 +24,22 @@ export function OverviewCard({ zone }: { zone: ZoneDispatch }) {
   );
 }
 
+/** The zone's pause / forced mode: the server's on live (as Dispatch › Live), the demo book otherwise. Standard has none. */
+function useZoneControl(zoneId: string) {
+  const standard = zoneId.startsWith("standard-");
+  const live = useLiveDispatchControls(standard ? [] : [zoneId]);
+  const slice = useSlice<DispatchBook>(DISPATCH_KEY, emptyDispatchBook());
+  if (standard) return null;
+  if (live) {
+    const row = live.byZone.get(zoneId);
+    return row ? { paused: row.paused, mode: row.mode } : null;
+  }
+  return normalizeDispatchBook(slice.value).control[zoneId] ?? null;
+}
+
 /** What will happen: the timeline when nobody accepts, computed from the zone's values (changes show at once). */
 export function WhatWillHappenCard({ zone }: { zone: ZoneDispatch }) {
+  const override = overrideLine(zone, useZoneControl(zone.zoneId));
   return (
     <Card title={tr("What will happen")} tone="blue" icon={<Clock size={18} />} help={tr("Computed from this zone's values now, if every driver lets the offer pass. Changes here update it at once.")}>
       <ol className="dx-happen" data-testid="dispatch-timeline">
@@ -35,6 +51,7 @@ export function WhatWillHappenCard({ zone }: { zone: ZoneDispatch }) {
           </li>
         ))}
       </ol>
+      {override ? <p className="dx-note warn" role="status" data-testid="dispatch-override">{say(override)}</p> : null}
     </Card>
   );
 }
