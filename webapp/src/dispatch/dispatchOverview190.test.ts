@@ -87,3 +87,24 @@ test("Radar and Exclusive tabs show Overview and What will happen above the star
   assert.equal((sections.match(/<ComebackCard /g) ?? []).length, 1);
   assert.match(src("./OverviewCards.tsx"), /data-testid="dispatch-timeline"/);
 });
+
+/**
+ * L-DISPATCH-CARD-OVERRIDES (supervisor 2026-12-23): What will happen left out what wins on the server before its steps
+ * (engine.ts startOf: a pause, then a mode forced in Live, then a running time rule). One plain line says which.
+ */
+test("one plain line names what wins over the timeline: pause, then a forced mode, then time rules", async () => {
+  const { overrideLine } = await import("./whatWillHappen.ts");
+  const timed = zone({ choose: { ...base.choose, times: [{ id: "t1", on: true, from: "07:00", to: "09:00", mode: "radar" }] } });
+  assert.deepEqual(overrideLine(base, null), null);
+  assert.deepEqual(overrideLine(base, { paused: false, mode: null }), null);
+  assert.deepEqual(overrideLine(base, { paused: true, mode: "radar" }), { key: "Dispatch is paused in this zone." });
+  assert.deepEqual(overrideLine(timed, { paused: false, mode: "exclusive" }), { key: "Live forces {0} in this zone: this timeline does not apply until it is set back.", args: ["Exclusive"] });
+  assert.deepEqual(overrideLine(timed, null), { key: "Time rules are on: while one runs, its mode wins over this timeline." });
+  // A time rule that is off, or whose mode is off, never runs on the server.
+  assert.equal(overrideLine(zone({ choose: { ...base.choose, times: [{ id: "t1", on: false, from: "07:00", to: "09:00", mode: "radar" }] } }), null), null);
+  assert.equal(overrideLine(zone({ radar: { ...base.radar, on: false }, choose: { ...base.choose, times: [{ id: "t1", on: true, from: "07:00", to: "09:00", mode: "radar" }] } }), null), null);
+  for (const key of ["Live forces {0} in this zone: this timeline does not apply until it is set back.", "Time rules are on: while one runs, its mode wins over this timeline.", "Dispatch is paused in this zone."]) {
+    assert.ok(key in en && (sv as Record<string, string>)[key] !== key && (fr as Record<string, string>)[key] !== key, key);
+  }
+  assert.match(src("./OverviewCards.tsx"), /overrideLine\(/);
+});
