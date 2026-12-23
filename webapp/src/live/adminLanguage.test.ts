@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { alertsFromServer, type FoundAlert } from "../alerts/engine.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
+import { cardAlertTitle } from "./transferRefused.ts";
+
+/**
+ * L-ADMIN-LANGUAGE (list in Rules REPORT-H2, 2026-12-23; leading 03:35 "build them all"): alerts that still showed the
+ * server's English. Card alerts are known by their key, desk alerts by their template; a missing first name by the
+ * server's own fallback word "Rider" / "Driver" (detector.ts name()). Also L-FR-CARD-STATE-COLON.
+ */
+const alert = (patch: Partial<FoundAlert>): FoundAlert => ({ alertId: "a1", kind: "payment_failed", level: "important", title: "x", titleT: { t: "x", a: [] }, detail: "", since: "2026-12-22T10:00:00Z", state: "open", ...patch }) as FoundAlert;
+const shown = (a: FoundAlert) => alertsFromServer([a], [])[0]!;
+
+async function inEach(check: (language: "en" | "sv" | "fr") => void) {
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  try {
+    for (const language of ["en", "sv", "fr"] as const) {
+      setLanguage(language);
+      check(language);
+    }
+  } finally {
+    setLanguage("en");
+  }
+}
+
+const CARD = {
+  "small_card_parts:R1:SEK:2026-12-23": {
+    en: "A rider often leaves a card part too small to charge",
+    sv: "En resenär lämnar ofta en kortdel som är för liten att dra",
+    fr: "Un passager laisse souvent une part carte trop petite pour être débitée",
+  },
+  "refund_paid_twice:RF1": {
+    en: "A refund was paid twice: the card took it after all",
+    sv: "En återbetalning gjordes två gånger: kortåterbetalningen gick igenom ändå",
+    fr: "Un remboursement a été versé deux fois\u00a0: le remboursement sur la carte a finalement abouti",
+  },
+} as const;
+
+test("small_card_parts and refund_paid_twice read in the admin's language, on Payments and on Alerts", async () => {
+  await inEach((language) => {
+    for (const [key, words] of Object.entries(CARD)) {
+      assert.equal(cardAlertTitle({ alertKey: key, title: "The server's English" }), words[language], `Payments ${key} ${language}`);
+      assert.equal(shown(alert({ causeKey: `card:${key}`, title: "The server's English", titleT: { t: "The server's English", a: [] } })).title, words[language], `Alerts ${key} ${language}`);
+    }
+  });
+});
+
+test("google_routes_prices: the price-share alert reads in the admin's language", async () => {
+  const t = "Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time";
+  const want = {
+    en: "Google price calls used their daily share (900 calls): prices are estimated until midnight Pacific time",
+    sv: "Googles prisanrop har använt sin dagliga andel (900 anrop): priser uppskattas till midnatt Stillahavstid",
+    fr: "Les appels de prix Google ont utilisé leur part du jour (900 appels)\u00a0: les prix sont estimés jusqu'à minuit, heure du Pacifique",
+  };
+  await inEach((language) => {
+    assert.equal(shown(alert({ kind: "system_health", title: "x", titleT: { t, a: [900] } })).title, want[language], language);
+  });
+});
+
+test("a missing first name (the server's \"Rider\" / \"Driver\") reads in the admin's language; a real name stays", async () => {
+  const want = {
+    en: ["Rider has waited 16 min", "Driver has a 3.9 rating"],
+    sv: ["Resenären har väntat 16 min", "Föraren har betyget 3.9"],
+    fr: ["Le passager attend depuis 16 min", "Le chauffeur a une note de 3.9"],
+  };
+  await inEach((language) => {
+    const wait = shown(alert({ kind: "long_wait", titleT: { t: "{0} has waited {1} min", a: ["Rider", 16] } })).title;
+    const rating = shown(alert({ kind: "low_rating", titleT: { t: "{0} has a {1} rating", a: ["Driver", "3.9"] } })).title;
+    assert.deepEqual([wait, rating], want[language], language);
+    assert.ok(shown(alert({ kind: "long_wait", titleT: { t: "{0} has waited {1} min", a: ["Sara", 16] } })).title.startsWith("Sara"), language);
+  });
+});
+
+test("L-FR-CARD-STATE-COLON: the card box writes its label and colon through the dictionary (fr: a space before ':')", () => {
+  const box = readFileSync(new URL("./LiveCardPaymentState.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(box, /\{trx\(line\.label\)\}:/);
+  assert.match(box, /"\{0\}: \{1\}"/);
+});
