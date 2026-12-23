@@ -123,9 +123,11 @@ type Target = { id: string; rider: Served; dispatch: Served; driver: Served };
 const nameOf = (id: string) => zoneById(id)?.name ?? id;
 
 /** Reads everything first; a zone that cannot be read in full gets nothing and is named. */
-async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: Target[]; skipped: string[] }> {
+async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: Target[]; skipped: string[]; unread: string[] }> {
   const zones: Target[] = [];
   const skipped: string[] = [];
+  // L-COPY-ZONES-UNCHECKED: zones whose read failed (not those with nothing served): their drafts are not known.
+  const unread: string[] = [];
   for (const id of deps.targets(sourceId).filter((zone) => !deps.isUnknown(zone))) {
     try {
       const driver = await servedOf(deps, "driver_app_config", id);
@@ -137,9 +139,10 @@ async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: T
       else skipped.push(nameOf(id));
     } catch {
       skipped.push(nameOf(id));
+      unread.push(nameOf(id));
     }
   }
-  return { zones, skipped };
+  return { zones, skipped, unread };
 }
 
 type Fill = (text: string, values?: readonly (string | number)[]) => string;
@@ -151,7 +154,10 @@ export type WaitingDraft = { zoneId: string; zone: string; docs: (typeof COPY_DO
 
 /** K order 1: every target zone with a waiting draft, and in which of the three documents. Reads only. */
 export async function waitingDrafts(deps: CopyDeps, sourceId: string): Promise<WaitingDraft[]> {
-  const { zones } = await readTargets(deps, sourceId);
+  const { zones, unread } = await readTargets(deps, sourceId);
+  // L-COPY-ZONES-UNCHECKED: a zone that could not be read is not "no drafts": the check fails, and the question asks
+  // for a second clear yes before anything is copied.
+  if (unread.length) throw new Error(`Not checked: ${unread.join(", ")}`);
   return zones.map((zone) => ({ zoneId: zone.id, zone: nameOf(zone.id), docs: COPY_DOCS.filter((doc) => waits(servedOfDoc(zone, doc))) })).filter((zone) => zone.docs.length > 0);
 }
 
