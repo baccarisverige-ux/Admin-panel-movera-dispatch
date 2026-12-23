@@ -134,9 +134,9 @@ test("payout pause: the server's fleet reason is said in our words; every other 
   registerDictionary("fr", fr);
   try {
     for (const [language, reason, warning] of [
-      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends the driver's own money. Money earned in the fleet stays the fleet's: a payout that holds both waits as a whole."],
-      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren sina egna pengar. Pengar som tjänades i flottan tillhör flottan: en utbetalning med båda väntar i sin helhet."],
-      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie au chauffeur son propre argent. L’argent gagné dans la flotte reste à la flotte\u00a0: un versement qui contient les deux attend en entier."],
+      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "A release sends only the driver's own money; the company's keeps waiting. A payout with both waits as a whole."],
+      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "En frisläppning skickar bara förarens egna pengar; företagets fortsätter att vänta. En utbetalning med båda väntar i sin helhet."],
+      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "Une reprise n’envoie que l’argent du chauffeur ; celui de la société reste en attente. Un versement qui contient les deux attend en entier."],
     ] as const) {
       setLanguage(language);
       assert.equal(payoutHoldReason(fleet), reason);
