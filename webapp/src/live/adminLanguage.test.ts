@@ -81,3 +81,17 @@ test("L-FR-CARD-STATE-COLON: the card box writes its label and colon through the
   assert.doesNotMatch(box, /\{trx\(line\.label\)\}:/);
   assert.match(box, /"\{0\}: \{1\}"/);
 });
+
+test("app_crash: the app and the crash kind read in the admin's language; the app's own message stays", async () => {
+  const t = "New crash in the {0} app ({1}): {2}";
+  const want = {
+    en: ["New crash in the driver app (Freeze): Null check", "New crash in the rider app (Native crash): Null check"],
+    sv: ["Ny krasch i förare-appen (Frysning): Null check", "Ny krasch i resenär-appen (Systemkrasch): Null check"],
+    fr: ["Nouveau plantage dans l\u2019appli chauffeur (Blocage)\u00a0: Null check", "Nouveau plantage dans l\u2019appli passager (Plantage système)\u00a0: Null check"],
+  };
+  await inEach((language) => {
+    const title = (app: string, kind: string) => shown(alert({ kind: "app_crash", titleT: { t, a: [app, kind, "Null check"] } })).title;
+    assert.deepEqual([title("driver", "freeze"), title("rider", "native_crash")], want[language], language);
+    assert.match(title("web", "new_kind"), /\(new_kind\)/, `an unknown kind stays as sent (${language})`);
+  });
+});
