@@ -2801,6 +2801,7 @@
 ["Number of riders","Number of riders"],
 ["Numbers","Numbers"],
 ["More alerts than shown. The oldest are left out; every safety alert is shown.","More alerts than shown. The oldest are left out; every safety alert is shown."],
+["Rider blocked","Rider blocked"],
 ["of {0}","of {0}"],
 ["of riders who joined lately","of riders who joined lately"],
 ["of which app fee","of which app fee"],
@@ -11284,4 +11285,9 @@
 ["Stopped at {0}: {1}","Stopped at {0}: {1}"],
 ["Checking the other zones for changes that are saved but not published…","Checking the other zones for changes that are saved but not published…"],
 ["The other zones could not be checked. Changes there that are saved but not published would be thrown away.","The other zones could not be checked. Changes there that are saved but not published would be thrown away."],
-["Only the first {0} drivers are listed.","Only the first {0} drivers are listed."]]
+["Only the first {0} drivers are listed.","Only the first {0} drivers are listed."],
+["A rider often leaves a card part too small to charge","A rider often leaves a card part too small to charge"],
+["A refund was paid twice: the card took it after all","A refund was paid twice: the card took it after all"],
+["Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time","Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time"],
+["Rider, no first name","Rider"],
+["Driver, no first name","Driver"]]

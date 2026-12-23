@@ -4,6 +4,7 @@ import { csvCell } from "../reports/csv.ts";
 import { tr, trx } from "../i18n/core.ts";
 import { cardAlertTitle } from "../live/transferRefused.ts";
 import { parkedJobDetail } from "./parkedJobs.ts";
+import { ERROR_KINDS, kindLabelKey, type ErrorKind } from "../errors/errors.ts";
 
 /** Alerts: one list of everything that needs an admin, with levels, who gets it, and who works on it. */
 
@@ -324,6 +325,8 @@ export type Alert = {
 export function foundText(text: FoundText | undefined, fallback: string): string {
   if (!text?.t) return fallback;
   const args = text.a.map((value, index) => {
+    // L-ADMIN-LANGUAGE: with no first name the server sends its own English "Rider" / "Driver" (detector.ts name()).
+    if (value === "Rider" || value === "Driver") return tr(value === "Rider" ? "Rider, no first name" : "Driver, no first name");
     if (!text.x?.includes(index) || typeof value !== "string") return value;
     return trx(METRICS.find((item) => item.id === value)?.label ?? value);
   });
@@ -352,6 +355,20 @@ function foundPath(alert: FoundAlert): string | undefined {
  * Live (v0.18.20, server-side alerts): the alerts are the server's, never worked out in the panel; only the zones the
  * top bar shows. rideCheckOf finds the panel's ride check of an incident (for the red banner).
  */
+/**
+ * L-ADMIN-LANGUAGE B5 (server detector.ts appCrashCauses): "New crash in the {0} app ({1}): {2}" sends the app (rider /
+ * driver) and the crash kind as raw words; they read like the Crashes & errors page. {2} is the app's own message.
+ */
+const CRASH_TITLE = "New crash in the {0} app ({1}): {2}";
+function crashText(item: FoundAlert): FoundText | undefined {
+  const t = item.titleT;
+  if (item.kind !== "app_crash" || t?.t !== CRASH_TITLE) return t;
+  const [app, kind, ...rest] = t.a;
+  const appWord = app === "rider" ? tr("rider") : app === "driver" ? tr("driver") : app;
+  const kindWord = typeof kind === "string" && (ERROR_KINDS as readonly string[]).includes(kind) ? tr(kindLabelKey(kind as ErrorKind)) : kind;
+  return { ...t, a: [appWord, kindWord, ...rest] };
+}
+
 /** A card alert (causeKey "card:" + its key on the Payments page) has the same title here as there. */
 function cardTitle(item: FoundAlert): string | null {
   if (item.kind !== "payment_failed" || !item.causeKey?.startsWith("card:")) return null;
@@ -373,7 +390,7 @@ export function alertsFromServer(found: readonly FoundAlert[], zones: readonly {
         kind: item.kind,
         group: def?.group ?? "system",
         level: item.level,
-        title: cardTitle(item) ?? foundText(item.titleT, item.title),
+        title: cardTitle(item) ?? foundText(crashText(item), item.title),
         // S4 B1.1 SF-1 (contract v0.18.121): a parked pickup_geofence job is named in plain words.
         detail: parkedJobDetail(item.kind, item.detailT) ?? foundText(item.detailT, item.detail ?? ""),
         zoneId: item.zoneId ?? null,
