@@ -7,6 +7,7 @@
 import { adminTrace } from "../errors/adminTrace.ts";
 import { ApiError, apiFetch, type ApiRequestInit, type FetchLike, type FetchResponse } from "../api/httpClient.ts";
 import type { AdminMe, AdminSession } from "./types.ts";
+import { isMoneyCall, isMoneyKey } from "./moneyKey.ts";
 
 export const LIVE_SESSION_KEY = "movera-admin-live-session";
 const API_PREFIX = "/api/v1";
@@ -143,6 +144,11 @@ export function createLiveClient(options: Options) {
     const method = (init.method ?? "GET").toUpperCase();
     // The key is fixed before the first attempt, so a retry after a refresh is the same command to the server.
     const idempotencyKey = init.idempotencyKey ?? (method === "GET" || method === "HEAD" ? undefined : newKey());
+    // Supervisor's NO on 2e842038 (L-ADMIN-MONEY-SENT-TWICE): a money command goes only with a key kept by moneyKey.ts
+    // (one per command until the server answers). Any other key here would move money again on a second press.
+    if (isMoneyCall(method, path, bodyOf(init.body)) && !isMoneyKey(idempotencyKey)) {
+      throw new ApiError(0, "This money command was not sent: it has no kept key. Reload the page and try again.", { code: "internal", retryable: false });
+    }
     const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
     const sent = await freshToken();
     if (!sent) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
@@ -271,9 +277,9 @@ export function createLiveClient(options: Options) {
     accessToken: freshToken,
     refresh: refreshOnce,
 
-    /** A mutation body as JSON with a fresh Idempotency-Key (uuid). */
-    post<T>(path: string, body?: unknown): Promise<T> {
-      return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: newKey() });
+    /** A mutation body as JSON with a fresh Idempotency-Key (uuid), or the given one (money commands: moneyKey.ts). */
+    post<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+      return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() });
     },
 
     /** PUT with a JSON body and a fresh Idempotency-Key (the config drafts, contract §6). */
@@ -311,7 +317,7 @@ export function createLiveClient(options: Options) {
 
     /** A document file as a Blob with its media type, fetched with the bearer token (never a token in a URL). */
     async blob(path: string): Promise<{ blob: Blob; mediaType: string }> {
-      const response = await fetchAuthed(path);
+      const response = await fetchAuthed(path, { timeoutMs: 120_000 }); // CSV exports, invoices, documents: 2-minute limit
       if (!response.blob) throw new ApiError(0, "The response has no body.", { code: "internal", retryable: false });
       const blob = await response.blob();
       return { blob, mediaType: response.headers?.get("Content-Type") ?? blob.type ?? "" };
@@ -324,6 +330,11 @@ export function resolveBase(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/$/, "");
   if (trimmed) return trimmed;
   return typeof location !== "undefined" && location.origin && location.origin !== "null" ? location.origin : "";
+}
+
+function bodyOf(body: unknown): unknown {
+  if (typeof body !== "string") return undefined;
+  try { return JSON.parse(body) as unknown; } catch { return undefined; }
 }
 
 export function newKey(): string {

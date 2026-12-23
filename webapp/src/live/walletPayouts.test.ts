@@ -43,7 +43,9 @@ test("paths and types match the contract draft", () => {
 
 test("the save goes through the confirm dialog, idempotent, finance.edit", () => {
   assert.match(UI, /<DecisionDialog[\s\S]*command="admin\.server\.payoutAdjustment"[\s\S]*onConfirm=\{send\}/);
-  assert.match(UI, /idempotencyKey: key/);
+  // Supervisor's NO on 2e842038: one kept key per driver's adjustment until the server answers (moneyKey.ts), also for the own-code path.
+  assert.equal((UI.match(/moneyPost<unknown>\(live!\.client, `payout-adjustment:\$\{driverId\}`, adjustmentPath\(driverId\)/g) ?? []).length, 2);
+  assert.doesNotMatch(UI, /client\.json<unknown>\(adjustmentPath/);
   assert.match(UI, /onClick=\{ask\}/);
   assert.doesNotMatch(UI, /onClick=\{send\}/);
   const command = COMMANDS.find((c) => c.id === "admin.server.payoutAdjustment");

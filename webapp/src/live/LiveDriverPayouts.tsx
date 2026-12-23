@@ -8,6 +8,7 @@ import { DecisionDialog, ErrorLine } from "./ui";
 import { ApiError } from "../api/httpClient";
 import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
 import { SelfApproveCode } from "./LiveSecondApproval";
+import { moneyPost } from "./moneyKey";
 import {
   ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
   heldLine, payoutShown, readWaitingAdjustments, savedAdjustment, waitingAdjustments, waitingAdjustmentsKey, withJustSaved,
@@ -33,7 +34,7 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
   async function send() {
     let answer: unknown;
     try {
-      answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify({ ...asking, approvalAware: true }), idempotencyKey: key }); // v0.18.226 Part B
+      answer = await moneyPost<unknown>(live!.client, `payout-adjustment:${driverId}`, adjustmentPath(driverId), { ...asking, approvalAware: true }); // v0.18.226 Part B
     } catch (error) {
       // D: 409 duplicate_adjustment = the same one is already waiting: the dialog says so; the list is read again.
       if (error instanceof ApiError && error.reason === "duplicate_adjustment") void queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) });
@@ -75,7 +76,7 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
       <SelfApproveCode disabled={!canEdit || "problem" in adjustmentBody(draft)} doneText={tr("Saved. It is in the driver's next payout.")} send={async (secondFactor) => {
         const body = adjustmentBody(draft);
         if ("problem" in body) throw new Error(trx(body.problem));
-        const answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify({ ...body, approvalAware: true, secondFactor }), idempotencyKey: crypto.randomUUID() });
+        const answer = await moneyPost<unknown>(live!.client, `payout-adjustment:${driverId}`, adjustmentPath(driverId), { ...body, approvalAware: true, secondFactor });
         setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
         await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
         return answer;

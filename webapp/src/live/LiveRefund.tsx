@@ -11,6 +11,7 @@ import { refundLeftOf, refundMadeNote } from "./refundDestination";
 import type { Refund, Trip } from "./types";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5
+import { moneyPost } from "./moneyKey.ts";
 
 const TERMINAL = ["completed", "cancelled_by_rider", "cancelled_by_driver", "cancelled_by_admin", "cancelled_by_system", "no_show", "expired", "failed"];
 
@@ -43,7 +44,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   return (
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
-      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => client.post(`/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor })} /> : null}
+      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => moneyPost(client, `refund:${trip.data!.tripId}`, `/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor })} /> : null}
       {trip.data ? (
         <RefundForm
           open={open}
@@ -52,7 +53,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
           onSend={async (amountMinor, reason, reasonCode) => {
             const current = trip.data!;
             try {
-              const answer = await client.post<Partial<Refund>>(`/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason, reasonCode, approvalAware: true });
+              const answer = await moneyPost<Partial<Refund>>(client, `refund:${current.tripId}`, `/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason, reasonCode, approvalAware: true });
               // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum it waits for a second admin (202).
               // Fable security C1: an answer with destination card says Back to card.
               setHeld(pendingOf(answer) ? { amountMinor, reason, reasonCode } : null);

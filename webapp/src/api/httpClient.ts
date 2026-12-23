@@ -89,7 +89,27 @@ function newId(): string {
 
 export type FetchResponse = { ok: boolean; status: number; json: () => Promise<unknown>; headers?: { get(name: string): string | null }; blob?: () => Promise<Blob> };
 export type FetchLike = (input: string, init?: RequestInit) => Promise<FetchResponse>;
-export type ApiRequestInit = RequestInit & { idempotencyKey?: string; requestId?: string };
+/** Milliseconds before an unanswered call ends; omitted = the default for its method. Not sent to fetch. */
+export type ApiRequestInit = RequestInit & { idempotencyKey?: string; requestId?: string; timeoutMs?: number };
+
+/** A mutation the server has not confirmed after 30 s ends with a retryable error (payout-mode hang, 2026-12-19). */
+export const DEFAULT_MUTATION_TIMEOUT_MS = 30_000;
+/** A read (GET/HEAD) the server has not answered after 20 s ends with a retryable error. */
+export const DEFAULT_READ_TIMEOUT_MS = 20_000;
+export const TIMEOUT_MESSAGE = "The server did not confirm it in time.";
+
+/** The response with json() and blob() that end after `limit` ms with the retryable time-out error. */
+function withBodyLimit(response: FetchResponse, limit: number, controller: AbortController, requestId: string): FetchResponse {
+  const limited = <T,>(read: () => Promise<T>) => () => new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      controller.abort();
+      reject(new ApiError(0, TIMEOUT_MESSAGE, { requestId, retryable: true }));
+    }, limit);
+    read().then((value) => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+  });
+  const blob = response.blob;
+  return { ok: response.ok, status: response.status, headers: response.headers, json: limited(() => response.json()), ...(blob ? { blob: limited(() => blob.call(response)) } : {}) };
+}
 
 /** Reads a Retry-After header (seconds or an HTTP date) as whole seconds, or null. */
 export function retryAfterSeconds(headers: { get(name: string): string | null } | undefined, nowMs = Date.now()): number | null {
@@ -115,7 +135,7 @@ export async function apiRequest(base: string, path: string, init: ApiRequestIni
 /** The same call as apiRequest, giving back the OK response itself (for a 204 or a file body). */
 export async function apiFetch(base: string, path: string, init: ApiRequestInit = {}, fetchImpl: FetchLike = fetch): Promise<FetchResponse> {
   if (!base.trim()) throw new ApiError(0, "Admin API is not connected.");
-  const { idempotencyKey, requestId: givenRequestId, ...rest } = init;
+  const { idempotencyKey, requestId: givenRequestId, timeoutMs, ...rest } = init;
   const method = (rest.method ?? "GET").toUpperCase();
   const headers = new Headers(rest.headers);
   const requestId = givenRequestId ?? headers.get("X-Request-Id") ?? newId();
@@ -127,12 +147,40 @@ export async function apiFetch(base: string, path: string, init: ApiRequestInit 
     if (key.length < 16 || key.length > 128) throw new ApiError(0, "Idempotency-Key must be 16 to 128 characters.", { code: "invalid_request", requestId, retryable: false });
     headers.set("Idempotency-Key", key);
   }
+  // No timeout for uploads (FormData / Blob): a large file may honestly take longer.
+  const upload = (typeof FormData !== "undefined" && rest.body instanceof FormData) || (typeof Blob !== "undefined" && rest.body instanceof Blob);
+  const limit = upload ? null : (timeoutMs ?? (MUTATIONS.has(method) ? DEFAULT_MUTATION_TIMEOUT_MS : DEFAULT_READ_TIMEOUT_MS));
+  const controller = new AbortController();
+  const callerSignal = rest.signal;
+  if (callerSignal) {
+    if (callerSignal.aborted) controller.abort();
+    else callerSignal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
   let response: FetchResponse;
   try {
-    response = await fetchImpl(`${base.replace(/\/$/, "")}${path}`, { ...rest, method, headers });
+    const call = fetchImpl(`${base.replace(/\/$/, "")}${path}`, { ...rest, method, headers, signal: controller.signal });
+    if (limit === null) response = await call;
+    else {
+      const timeout = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+          reject(new Error("timeout"));
+        }, limit);
+      });
+      call.catch(() => undefined); // a late rejection after the timeout is not unhandled
+      response = await Promise.race([call, timeout]);
+    }
   } catch {
+    if (timedOut) throw new ApiError(0, TIMEOUT_MESSAGE, { requestId, retryable: true });
     throw new ApiError(0, classifyStatus(0), { requestId, retryable: true });
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
+  // L-ADMIN-MONEY-SENT-TWICE: an answer whose body never ends times out too (the same limit, counted again from here).
+  if (limit !== null) response = withBodyLimit(response, limit, controller, requestId);
   if (!response.ok) {
     const body = parseErrorBody(await response.json().catch(() => null));
     const echoed = response.headers?.get("X-Request-Id") ?? null;

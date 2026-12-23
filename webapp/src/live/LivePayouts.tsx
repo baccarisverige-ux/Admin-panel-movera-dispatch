@@ -29,6 +29,7 @@ import { bankHoldWarning } from "./bankHold";
 import { leftFleetOf } from "./payoutHoldReason";
 import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
+import { moneyPost } from "./moneyKey.ts";
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -228,7 +229,7 @@ export function LivePayouts() {
                   onError={(failure) => { const card = freshRunCard(failure); if (card) setFreshCards((cards) => ({ ...cards, [`${card.country}|${card.periodEnd}`]: card })); refresh(); }}
                   onDone={(result) => { setFreshCards((cards) => { const next = { ...cards }; delete next[`${scope.market.id}|${runRow.periodEnd}`]; return next; }); setNotice(result?.status === "pending_approval" ? tr("Over the limit: waiting for a second admin.") : tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
                 {/* v0.18.226 Part B (contract.json#adminApproval.partB): one approval for the whole run; the only admin uses their own code. */}
-                <SelfApproveCode withReason doneText={tr("Run approved: the payouts can be paid.")} send={(secondFactor, reason) => client.post("/admin/payouts/runs/approve", { ...approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null), reason: reason.trim().slice(0, 300), approvalAware: true, secondFactor }).finally(refresh)} />
+                <SelfApproveCode withReason doneText={tr("Run approved: the payouts can be paid.")} send={(secondFactor, reason) => moneyPost(client, `payout-run:${scope.market.id}:${runRow.periodEnd}`, "/admin/payouts/runs/approve", { ...approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null), reason: reason.trim().slice(0, 300), approvalAware: true, secondFactor }).finally(refresh)} />
               </li>
             ))}
           </ul>
@@ -330,8 +331,8 @@ export function LivePayouts() {
         {drivers.error ? <ErrorLine error={drivers.error} onRetry={() => void drivers.refetch()} /> : null}
         {drivers.data?.cut ? <p className="op-help" data-testid="drivers-list-cut">{tr(LIST_CUT_WORDS, [String(drivers.data.items.length)])}</p> : null}
         {formIssue ? <p className="op-help">{formIssue}</p> : null}
-        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), payoutCreatedText)}>{tr("Create payout")}</button>
-        <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={payoutCreatedText} send={(secondFactor) => client.post("/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
+        <button type="button" className="secondary-btn" data-command="admin.payout.schedule" disabled={busy || Boolean(formIssue)} onClick={() => void run(async () => heldMark(await moneyPost(client, `payout-create:${form.driverId}:${fromIso}:${toIso}`, "/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true })), payoutCreatedText)}>{tr("Create payout")}</button>
+        <SelfApproveCode disabled={busy || Boolean(formIssue)} doneText={payoutCreatedText} send={(secondFactor) => moneyPost(client, `payout-create:${form.driverId}:${fromIso}:${toIso}`, "/admin/payouts", { driverId: form.driverId, from: fromIso, to: toIso, ...(form.note ? { note: form.note } : {}), approvalAware: true, secondFactor }).finally(refresh)} />{/* v0.18.226 Part B */}
       </section>
 
       <section className="panel fn-panel" aria-label={tr("Refunds to send by hand")} data-testid="live-refunds-to-send">
@@ -340,7 +341,7 @@ export function LivePayouts() {
           <ul className="pm-list">
             {(refunds.data?.items ?? []).map((item) => (
               // Fable security C1: a card refund (destination card) says Back to card and has no Mark as paid.
-              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(async () => heldMark(await client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true })), tr("Refund marked as paid."))} selfApprove={<SelfApproveCode doneText={tr("Refund marked as paid.")} send={(secondFactor) => client.post(`/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true, secondFactor })} />} />
+              <RefundToSendItem key={item.refundId} item={item} to={payoutTo(item.payoutTo)} busy={busy} onMarkPaid={() => void run(async () => heldMark(await moneyPost(client, `refund-paid:${item.refundId}`, `/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true })), tr("Refund marked as paid."))} selfApprove={<SelfApproveCode doneText={tr("Refund marked as paid.")} send={(secondFactor) => moneyPost(client, `refund-paid:${item.refundId}`, `/admin/refunds/${encodeURIComponent(item.refundId)}/paid`, { approvalAware: true, secondFactor })} />} />
             ))}
           </ul>
         )}

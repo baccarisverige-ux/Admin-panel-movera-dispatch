@@ -20,6 +20,7 @@ import { LiveSessionProvider, useLiveSessionMaybe } from "./live/LiveSessionCont
 const LiveAdminApiProvider = lazy(() => import("./live/LiveAdminApiProvider").then((module) => ({ default: module.LiveAdminApiProvider })));
 import { TestServerBanner } from "./layout/TestServerBanner";
 import { connectionOf } from "./live/connection";
+import { HeldMoneyBox } from "./live/HeldMoneyBox";
 
 // Pages load on first visit, so the sign-in screen and the shell do not wait for every page and map library.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- same constraint as React.lazy itself
@@ -288,7 +289,7 @@ export function App() {
   return (
     <BrowserRouter basename={routerBasename()}>
       <TestServerBanner />
-      {api.kind === "http" ? <LiveSessionProvider><ChunkBoundary><Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><LiveAdminApiProvider>{body}</LiveAdminApiProvider></Suspense></ChunkBoundary></LiveSessionProvider> : <SessionProvider>{body}</SessionProvider>}
+      {api.kind === "http" ? <LiveSessionProvider><ChunkBoundary><Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><LiveAdminApiProvider><HeldMoneyBox />{body}</LiveAdminApiProvider></Suspense></ChunkBoundary></LiveSessionProvider> : <SessionProvider>{body}</SessionProvider>}
     </BrowserRouter>
   );
 }
