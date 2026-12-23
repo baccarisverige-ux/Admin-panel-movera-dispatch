@@ -70,6 +70,42 @@ test("trip page (v0.18.223 M8): a card ride shows its card state from the trip r
   expect(receipts).toContain("GET");
 });
 
+for (const [language, paidWords, openWords] of [
+  ["en", "Paid by card", "Not paid yet (card)"],
+  ["sv", "Betalt med kort", "Inte betalt än (kort)"],
+  ["fr", "Payé par carte", "Pas encore payé (carte)"],
+] as const) {
+  test(`trip page: what the card paid and what is still open, from the receipt (${language})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const card = { state: "debt", hold: SEK(20000), captured: SEK(20000), availableOn: null, refundQueued: SEK(0), refundSent: SEK(0), refundRefused: SEK(0), debt: { amount: SEK(11800), status: "open" }, openDisputes: 0 };
+    await fakeTripServer(page, { admin: { ...G8_ADMIN, language } as never, trips: [{ ...structuredClone(FINISHED), paymentMethod: "card", paymentStatus: "captured", cardPayment: card }] as never, riders: [{ ...RIDERS[0] }, { ...RIDERS[1] }] });
+    await fakeSettings(page);
+    let amounts: Record<string, unknown> = { cardPaid: SEK(20000), cardOpen: SEK(11800) };
+    await page.route("**/admin/trips/T2008/receipt", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" }, body: JSON.stringify({ tripId: "T2008", cardPayment: card, ...amounts }) }));
+    await page.goto("/");
+    await page.locator('input[type="email"]').fill("owner@movera.se");
+    await page.locator('input[type="password"]').fill("correct-horse");
+    await page.locator('button[type="submit"]').click();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await page.goto("/trips/T2008");
+    const box = page.getByTestId("trip-who-gets-what");
+    await expect(box.getByTestId("trip-card-paid")).toHaveText(new RegExp(`^${paidWords}\\s?: .*200`));
+    await expect(box.getByTestId("trip-card-open")).toContainText(openWords);
+    await expect(box.getByTestId("trip-card-open")).toContainText("118");
+    await expect(box.getByTestId("trip-card-open")).toHaveClass(/dx-warn/);
+    await expect(box.locator("li").first()).toContainText("318");
+    if (language !== "en") return;
+    // Nothing taken yet: only what is open. All paid: only what was paid. An older server sends neither: no line.
+    for (const [sent, paid, open] of [[{ cardPaid: SEK(0), cardOpen: SEK(31800) }, 0, 1], [{ cardPaid: SEK(31800) }, 1, 0], [{}, 0, 0]] as const) {
+      amounts = sent;
+      await page.reload();
+      await expect(page.getByTestId("receipt-card-payment")).toBeVisible();
+      await expect(box.getByTestId("trip-card-paid")).toHaveCount(paid);
+      await expect(box.getByTestId("trip-card-open")).toHaveCount(open);
+    }
+  });
+}
+
 test("trip page: give money back from the driver's share, change pay with a reason, resend the receipt — each a server call", async ({ page }) => {
   const state = await open(page, "/trips/T2008");
   const money = page.getByTestId("live-trip-money");
