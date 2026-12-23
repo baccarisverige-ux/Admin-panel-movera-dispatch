@@ -17,7 +17,7 @@ export const CARD_ALERT_WORDS = {
   "card_job_stuck": "A card payment step keeps failing",
   "hold_outside": "A card hold was changed outside Movera",
   // ANSWERS.md 2026-12-23 03:03: a card hold taken outside Movera (server H adds the amount to the alert).
-  "hold_taken_outside": "A card hold was taken outside Movera",
+  "hold_taken_outside": "A held card amount was taken outside Movera",
   "payout_failed": "A driver's bank payout failed",
   "dispute": "Card dispute (chargeback) on a ride",
   "refund_failed": "A card refund failed",

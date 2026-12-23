@@ -27,5 +27,5 @@ export const svC103ServerWords = {
   "A ride's card payment is not finished": "En resas kortbetalning är inte klar",
   "The card part of a ride was never charged": "En resas kortdel drogs aldrig",
   "The price stayed as booked: the car's last position was {age} old, {distance} from the drop-off.": "Priset blev som bokat: bilens senaste position var {age} gammal, {distance} från avlämningen.",
-  "A card hold was taken outside Movera": "En kortreservation gjordes utanför Movera",
+  "A held card amount was taken outside Movera": "Ett reserverat kortbelopp drogs utanför Movera",
 };

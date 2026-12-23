@@ -143,11 +143,11 @@ test("card alert hold_taken_outside: its own words in en / sv / fr", async () =>
   registerDictionary("sv", sv);
   registerDictionary("fr", fr);
   try {
-    assert.equal(cardAlertWords("hold_taken_outside:pi_1"), "A card hold was taken outside Movera");
+    assert.equal(cardAlertWords("hold_taken_outside:pi_1"), "A held card amount was taken outside Movera");
     setLanguage("sv");
-    assert.equal(cardAlertWords("hold_taken_outside:pi_1"), "En kortreservation gjordes utanför Movera");
+    assert.equal(cardAlertWords("hold_taken_outside:pi_1"), "Ett reserverat kortbelopp drogs utanför Movera");
     setLanguage("fr");
-    assert.equal(cardAlertWords("hold_taken_outside:pi_1"), "Une empreinte de carte a été prise hors de Movera");
+    assert.equal(cardAlertWords("hold_taken_outside:pi_1"), "Un montant réservé sur une carte a été prélevé hors de Movera");
   } finally {
     setLanguage("en");
   }
