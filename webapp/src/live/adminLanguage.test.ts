@@ -136,3 +136,17 @@ test("a used or expired set-up link and a busy server read in the panel's own wo
     for (const [error, key] of refusals) assert.equal(errorText(error), words[language](key), `${error.reason} (${language})`);
   });
 });
+
+/** "Still to trace" (Rules REPORT-H2): two money refusals an admin meets have existing words. */
+test("a gone failed card refund and card payments down read in the panel's own words", async () => {
+  const { errorText } = await import("./format.ts");
+  const { ApiError } = await import("../api/httpClient.ts");
+  const refusals = [
+    [new ApiError(404, "No such failed card refund.", { code: "not_found", reason: "card_refund_failure_not_found", requestId: "r4", serverMessage: true }), "This refund was not found."],
+    [new ApiError(503, "Card payment is not available now.", { code: "unavailable", reason: "payments_unavailable", requestId: "r5", serverMessage: true, retryable: true }), "The server could not do this right now. Try again in a moment."],
+  ] as const;
+  const words = { en: (key: string) => key, sv: (key: string) => (sv as Record<string, string>)[key], fr: (key: string) => (fr as Record<string, string>)[key] };
+  await inEach((language) => {
+    for (const [error, key] of refusals) assert.equal(errorText(error), words[language](key), `${error.reason} (${language})`);
+  });
+});
