@@ -8,15 +8,20 @@ const FOUND = [
 ];
 const SUPPORT = { name: "Maja Holm", firstName: "Maja", role: "support", permissions: ["overview.read", "trips.read", "trips.annotate", "riders.read", "riders.viewSensitive", "support.reply"] };
 
-test("the support role sees the alert without a button the server would refuse, and opens the ticket from it", async ({ page }) => {
-  await fakeTripServer(page, { admin: SUPPORT, serverAlerts: FOUND });
+// Contract 0.18.246 (alertDesk.permissions.ticketOpen): support.reply may take a ticket_open alert, take only.
+test("the support role may take the ticket alert, gets no button the server would refuse, and opens the ticket from it", async ({ page }) => {
+  const state = await fakeTripServer(page, { admin: SUPPORT, serverAlerts: FOUND });
   await signIn(page);
   await page.goto("/alerts");
   const row = page.locator(".al-row").filter({ hasText: "Support ticket from Sara" });
   await expect(row).toBeVisible();
-  await expect(page.getByRole("button", { name: "Take it" })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Take it" })).toHaveCount(1);
+  for (const name of ["Solved", "Snooze", "Pass", "Mute 1 h"]) await expect(row.getByRole("button", { name })).toHaveCount(0);
   if (process.env["SUPPORT_ALERT_SHOTS"] === "1") await page.screenshot({ path: "e2e/support-alert/screenshots/support-role.png" });
-  await row.getByRole("link", { name: "Open" }).click();
+  await row.getByRole("button", { name: "Take it" }).click();
+  await expect.poll(() => state.calls.some((call) => call.method === "POST" && /\/admin\/alerts\/ticket_open(%3A|:)TK1\.k1\/take$/.test(call.path))).toBe(true);
+  await page.goto("/alerts");
+  await page.locator(".al-row").filter({ hasText: "Support ticket from Sara" }).getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/\/tickets\/TK1/);
 });
 

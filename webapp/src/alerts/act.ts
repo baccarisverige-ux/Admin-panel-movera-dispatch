@@ -19,3 +19,11 @@ export const ACT_PERMISSION: Readonly<Record<GroupId | "rules", string>> = {
 export function mayActOnAlert(role: Role, kind: KindId): boolean {
   return can(role, "alerts.manage") || can(role, ACT_PERMISSION[kindDef(kind)?.group ?? "rules"]);
 }
+
+/**
+ * Contract 0.18.246 alertDesk.permissions.ticketOpen: an admin with support.reply may take a ticket_open alert (take
+ * only: an answer to the ticket solves it). Solve by hand, snooze and pass still need the act permission.
+ */
+export function mayOnlyTake(role: Role, kind: KindId): boolean {
+  return kind === "ticket_open" && can(role, "support.reply") && !mayActOnAlert(role, kind);
+}

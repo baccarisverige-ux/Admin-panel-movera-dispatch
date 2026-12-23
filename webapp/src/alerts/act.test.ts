@@ -39,3 +39,15 @@ test("the incident kinds keep their own buttons (Incidents), the others ask mayA
   assert.equal(followsIncident("sos"), true);
   assert.match(readFileSync(new URL("./AlertActions.tsx", import.meta.url), "utf8"), /mayActOnAlert\(agent\.role, alert\.kind\)/);
 });
+
+// Contract 0.18.246 alertDesk.permissions.ticketOpen (server M12, live): an admin with support.reply may TAKE a
+// ticket_open alert, nothing more; solve by hand, snooze and pass still need riders.block or alerts.manage.
+test("0.18.246: the support role may take a support ticket alert, only take, and only that kind", async () => {
+  const { mayOnlyTake } = await import("./act.ts");
+  assert.equal(mayOnlyTake("support", "ticket_open"), true);
+  assert.equal(mayActOnAlert("support", "ticket_open"), false, "solve, snooze and pass stay refused");
+  assert.equal(mayOnlyTake("super", "ticket_open"), false, "a role that may act gets every button, not take only");
+  for (const def of KINDS.filter((kind) => kind.id !== "ticket_open")) assert.equal(mayOnlyTake("support", def.id), false, def.id);
+  const source = readFileSync(new URL("./AlertActions.tsx", import.meta.url), "utf8");
+  assert.match(source, /const takeOnly = Boolean\(agent && mayOnlyTake\(agent\.role, alert\.kind\)\) && !alert\.owner;/);
+});
