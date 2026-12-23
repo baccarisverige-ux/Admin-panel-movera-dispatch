@@ -38,6 +38,9 @@ test("country first, then zones, then period drive the dashboard", async ({ page
   await page.keyboard.press("Escape");
   await page.getByRole("radio", { name: "Month" }).click();
   await expect(page).toHaveURL(/period=month/);
+  // L-DASHBOARD-DATE-TEST: the address changes first; the router draws the page a moment later (a transition), and
+  // the picker is drawn anew for the new period. Typed before that, the date went into the old box and was lost.
+  await expect(page.getByRole("radio", { name: "Month" })).toHaveAttribute("aria-checked", "true");
   await page.getByLabel("Pick a date").fill("2026-09-15");
   await expect(page).toHaveURL(/period=date&on=2026-09-15/);
 
