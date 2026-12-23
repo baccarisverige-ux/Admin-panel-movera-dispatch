@@ -168,7 +168,7 @@ test("an END: an open request older than 15 minutes is never sent again silently
 });
 
 // ---- Supervisor's NO on 2e842038 (leading 14:41). Red first for each.
-import { isMoneyCall, isMoneyKey, whatOf } from "./moneyKey.ts";
+import { isMoneyCall, isMoneyKey, nameOf, whatOf } from "./moneyKey.ts";
 
 test("1 CRITICAL: Approve gets no answer, then Reject with the same empty note: NOTHING is sent (the path differs), the box asks", async () => {
   forgetMoneyKeys();
@@ -240,4 +240,19 @@ test("Approve and Reject of one approval stay ONE kept request (never two sends)
 
 test("the guard knows the card refund 'it is given back' path", () => {
   assert.equal(isMoneyCall("POST", "/admin/refunds/card-failed/F1/given-back", { note: "x" }), true);
+});
+
+// ---- L (small, safe side): payouts and payout runs name their target from the body.
+test("payout create for driver 2 is not held by driver 1's open payout; a run of another country or period neither", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({}), timeout, ok({})]);
+  await assert.rejects(moneyPost(client, "x", "/admin/payouts", { driverId: "D1", from: "2026-12-01", to: "2026-12-07" }));
+  await moneyPost(client, "x", "/admin/payouts", { driverId: "D2", from: "2026-12-01", to: "2026-12-07" });
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  await assert.rejects(moneyPost(client, "x", "/admin/payouts/runs/approve", { country: "SE", periodEnd: "2026-12-07" }));
+  await moneyPost(client, "x", "/admin/payouts/runs/approve", { country: "FR", periodEnd: "2026-12-07" });
+  assert.equal(sent.length, 4);
+  assert.equal(nameOf("/admin/payouts", { driverId: "D1", from: "a", to: "b" }), "POST /admin/payouts driver=D1 from=a to=b");
+  assert.equal(nameOf("/admin/payouts/runs/approve", { country: "SE", periodEnd: "p" }), "POST /admin/payouts/runs/approve country=SE periodEnd=p");
 });

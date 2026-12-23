@@ -142,15 +142,21 @@ async function send<T>(intent: string, o: Open): Promise<T> {
  * caller. The same driver-bonus sent from the bonus box and from a reservation raise is one kept request. An approval's
  * Approve and Reject are one name (approvals/{id}); the path compare then holds the other decision and asks.
  */
-export function nameOf(path: string): string {
+export function nameOf(path: string, body?: unknown): string {
   const clean = path.split("?")[0]!.replace(/\/+$/, "");
   const approval = clean.match(/^(\/admin\/approvals\/[^/]+)\/(?:approve|reject)$/);
+  // L (safe side): the two paths whose target is in the body (a payout of one driver and period; a run of one country
+  // and period) name it, so one driver's open payout never holds another's.
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const field = (key: string) => String(b[key] ?? "");
+  if (clean === "/admin/payouts") return `POST ${clean} driver=${field("driverId")} from=${field("from")} to=${field("to")}`;
+  if (clean === "/admin/payouts/runs/approve") return `POST ${clean} country=${field("country")} periodEnd=${field("periodEnd")}`;
   return `POST ${approval ? approval[1] : clean}`;
 }
 
 /** `_caller` is kept for reading only (who sent it); the name comes from the path (nameOf). */
 export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
-  const intent = nameOf(path);
+  const intent = nameOf(path, body);
   const now = clock();
   const earlier = open.get(intent);
   if (earlier) {
