@@ -35,6 +35,7 @@ export function WhatWillHappenCard({ zone }: { zone: ZoneDispatch }) {
           </li>
         ))}
       </ol>
+      <p className="dx-note">{tr("When it is busy, at a set hour, or with a choice made in Live, the search can start differently.")}</p>
     </Card>
   );
 }

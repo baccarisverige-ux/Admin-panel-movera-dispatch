@@ -117,8 +117,12 @@ export function whatWillHappen(zone: ZoneDispatch): Happen[] {
     if (index < 0) out.push(nearby);
     else out.splice(index, 0, nearby);
   }
-  out.push({ atSec: null, kind: "end", title: { key: "End of the search" }, detail: { key: "A live ride searches until a driver accepts or the rider cancels; a booked ride stops after {0} min", args: [zone.radius.maxWaitMin] } });
-  return out;
+  // Since 2026-12-22 (contract.json#dispatch.searchStop) a live ride with no driver ends by itself after searchStopAfterMin;
+  // nothing happens at or after that end ("No driver nearby" included: rules/searchStop.ts nearbyNeverShown).
+  const endSec = zone.searchStopAfterMin * 60;
+  const shown = out.filter((h) => h.atSec !== null && h.atSec < endSec);
+  shown.push({ atSec: endSec, kind: "end", title: { key: "End of the search" }, detail: { key: "A live ride with no driver ends by itself after {0} min, no fee. A booked ride stops {1} min after its pickup time.", args: [zone.searchStopAfterMin, zone.reservation.booking.noDriverStopAfterMin] } });
+  return shown;
 }
 
 /** 0:00 style clock for the timeline. */
