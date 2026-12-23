@@ -35,6 +35,15 @@ export const COPIED_LIST = [
 /** The source's driver settings hold changes that no driver has: nothing is copied. */
 export const DRIVER_DRAFT_FIRST = "Publish or discard the driver settings draft of {0} first.";
 
+/** The slice the question reads: `copyDrafts:<source zone>` (liveSettings readSlice). */
+export const COPY_DRAFTS_KEY = "copyDrafts";
+/** Row L-COPY-ZONES-DRAFT (K's order 1): said in the question when other zones have a draft the copy throws away. */
+export const DRAFTS_THROWN_AWAY = "Changes not published yet in {0} are thrown away.";
+/** K's order 3: the copy stopped inside a zone after some of its documents were written. */
+export const HALF_DONE = "{0} is half done: some of its settings are copied, the others are not. Copy again.";
+/** K's order 2: the note of every publish of the copy, so History says where the settings came from (stored as written). */
+export const copiedNote = (sourceName: string) => `Copied from ${sourceName}`;
+
 const KEPT = (contractJson as unknown as { configDocs: { keptKeys: Record<string, unknown> } }).configDocs.keptKeys;
 const hasPath = (doc: Doc | null | undefined, path: string): boolean => {
   let at: unknown = doc;
@@ -131,6 +140,16 @@ async function readTargets(deps: CopyDeps, sourceId: string): Promise<{ zones: T
   return { zones, skipped };
 }
 
+/**
+ * K's order 1: the zones whose Dispatch rules, riders' or drivers' settings hold a draft that is not live (the copy
+ * writes the live values over it). Reads only; a zone that cannot be read is left out (the copy names it).
+ */
+export async function zonesWithDrafts(deps: CopyDeps, sourceId: string): Promise<string[]> {
+  const { zones } = await readTargets(deps, sourceId);
+  const waits = (served: Served) => Boolean(served.draft && !served.draft.usesStandard && unpublishedKeys(served.draft.document, served.live).length);
+  return zones.filter((zone) => waits(zone.dispatch) || waits(zone.rider) || waits(zone.driver)).map((zone) => nameOf(zone.id));
+}
+
 export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<string> {
   const { http } = deps;
   if (!(countryOfStandard(sourceId) ?? marketOfZone(sourceId))) throw new Error("Choose a zone first.");
@@ -148,8 +167,11 @@ export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<
   // From the Standard: a zone that uses it has these already and stays on it (owner 2026-11-16 "Stay on Standard").
   const follows = (target: Served) => Boolean(countryOfStandard(sourceId)) && target.draft?.usesStandard === true;
   const done: string[] = [];
+  const note = copiedNote(nameOf(sourceId));
+  let written = 0;
   for (const zone of zones) {
     const { id } = zone;
+    written = 0;
     try {
       const riderCopy = withOwned(zone.rider.live, rider.live, RIDER_KEYS);
       const riderDoc = { ...(typeof pin === "boolean" ? writePaths(riderCopy, { features: { pin } }, RIDER_ALWAYS) : riderCopy), zoneId: id };
@@ -160,8 +182,12 @@ export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<
       const rulesDoc = dispatchFor(id, rules.live, zone.dispatch);
       if (!follows(zone.dispatch)) await put("dispatch", id, zone.dispatch.draft, rulesDoc, keysToRemove("dispatch", zone.dispatch.draft?.document, rulesDoc));
     } catch (error) {
-      if (!done.length) throw error;
-      throw new Error(tr("Stopped at {0}: {1} These zones already have the settings: {2}.", [nameOf(id), refusalText(error), done.join(", ")]), { cause: error });
+      const half = written ? ` ${tr(HALF_DONE, [nameOf(id)])}` : "";
+      if (!done.length) {
+        if (!half) throw error;
+        throw new Error(`${refusalText(error)}${half}`, { cause: error });
+      }
+      throw new Error(`${tr("Stopped at {0}: {1} These zones already have the settings: {2}.", [nameOf(id), refusalText(error), done.join(", ")])}${half}`, { cause: error });
     }
     done.push(nameOf(id));
   }
@@ -170,8 +196,9 @@ export async function copyToAllZones(deps: CopyDeps, sourceId: string): Promise<
 
   async function put(doc: ConfigDocName, id: string, current: Draft | null, document: Doc, removeKeys: string[]): Promise<void> {
     const row = current ? { ...current, usesStandard: false } : null;
-    if (removeKeys.length) await savePublish(http, doc, id, row, document, undefined, removeKeys);
-    else await savePublishLive(http, doc, id, row, document, current ? await liveDocumentOf(http, doc, id) : null);
+    if (removeKeys.length) await savePublish(http, doc, id, row, document, note, removeKeys);
+    else await savePublishLive(http, doc, id, row, document, current ? await liveDocumentOf(http, doc, id) : null, note);
+    written += 1;
     deps.written(doc, id);
   }
 }

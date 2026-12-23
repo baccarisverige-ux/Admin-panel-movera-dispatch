@@ -17,4 +17,6 @@ export const enC103SmallRows = {
   "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Long ride: one of the categories that are never asked does not exist. Nothing was saved.",
   "Publish or discard the driver settings draft of {0} first.": "Publish or discard the driver settings draft of {0} first.",
   "The drivers' settings of every zone become the zone's own": "The drivers' settings of every zone become the zone's own",
+  "Changes not published yet in {0} are thrown away.": "Changes not published yet in {0} are thrown away.",
+  "{0} is half done: some of its settings are copied, the others are not. Copy again.": "{0} is half done: some of its settings are copied, the others are not. Copy again.",
 } as const;

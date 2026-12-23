@@ -55,7 +55,7 @@ import {
   type Doc,
   type Draft,
 } from "./configDocs.ts";
-import { copyToAllZones, publishedDocumentOf as publishedOf } from "./copyAllZones.ts";
+import { COPY_DRAFTS_KEY, copyToAllZones, publishedDocumentOf as publishedOf, zonesWithDrafts, type CopyDeps } from "./copyAllZones.ts";
 import { ONBOARDING_SETTINGS_KEY, OPEN, normalizeSettingsBook, wireDocument, type SettingsBook, type SettingsDoc } from "../drivers/onboardingSettings.ts";
 import { registerCountryTypes } from "./format.ts";
 import { tr, trx } from "../i18n/core.ts";
@@ -1098,7 +1098,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   const publishedDocumentOf = (doc: ConfigDocName, id: string) => publishedOf(http, doc, id);
 
   /** "Copy to all zones" (live/copyAllZones.ts). */
-  const copyAppToZones = (sourceId: string) => copyToAllZones({
+  const copyDeps: CopyDeps = {
     http,
     targets: copyTargets,
     draft,
@@ -1110,7 +1110,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (doc !== "dispatch") unpublishedMarks.set(doc, id, []);
       standardMarks.set(doc, id, false);
     },
-  }, sourceId);
+  };
+  const copyAppToZones = (sourceId: string) => copyToAllZones(copyDeps, sourceId);
 
   async function backToStandard(zoneId: string, docs: readonly ConfigDocName[]): Promise<string> {
     // Fable 2 follow-up A: the zone's app documents take the Standard's Card & Apple Pay: when that turns card ON here,
@@ -1156,6 +1157,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (sliceKey === ZONE_RULES_KEY) return readZoneRules();
       if (sliceKey.startsWith(`${TIPS_LAST_SAVE_KEY}:`)) return shownTipsSave(sliceKey.slice(TIPS_LAST_SAVE_KEY.length + 1));
       if (sliceKey === ONBOARDING_SETTINGS_KEY) return readOnboarding(fallback);
+      // L-COPY-ZONES-DRAFT: the zones whose waiting draft "Copy to all zones" would throw away, for its question.
+      if (sliceKey.startsWith(`${COPY_DRAFTS_KEY}:`)) return zonesWithDrafts(copyDeps, sliceKey.slice(COPY_DRAFTS_KEY.length + 1));
       // Settings' draft lives in this session until it is published (the server keeps the published documents).
       if (sliceKey === CONFIG_KEY) {
         // G3-D9: which zones have driver app settings of their own, for the "Are you sure?" of a Standard publish.

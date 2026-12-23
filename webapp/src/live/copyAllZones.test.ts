@@ -172,3 +172,62 @@ test("L-COPY-ALL-ZONES: the question lists what is copied and what stays each zo
   const list = readFileSync(new URL("./copyAllZones.ts", import.meta.url), "utf8");
   for (const word of ["Search limit", "Coming back to a driver", "Radar", "Exclusive", "Reservations", "Neighbour zones", "Card & Apple Pay", "Long ride", "The drivers' settings of every zone become the zone's own"]) assert.ok(list.includes(word), word);
 });
+
+// Row L-COPY-ZONES-DRAFT (supervisor 2026-12-23, K's orders, ANSWERS-B 00:17): the copy throws away a waiting draft of
+// another zone (all three documents). 1. The question names those zones before the press and says it; 2. every publish
+// of the copy carries a note, so History says where it came from; 3. a stop in the middle names the zone left half done.
+const settingsOf = (server: ReturnType<typeof fakeServer>) => createLiveSettings(server.http, () => "2026-12-22T10:00:00Z");
+
+test("L-COPY-ZONES-DRAFT 1: the zones with a waiting draft in any of the three documents are named before the press", async () => {
+  const dispatchDraft = fakeServer(rows({ "dispatch:Z002": own(dispatch("Z002", { searchStopAfterMin: 99 }), { live: dispatch("Z002", { searchStopAfterMin: 5 }) }) }));
+  assert.deepEqual(await settingsOf(dispatchDraft).readSlice("copyDrafts:Z001", []), ["Södermalm"]);
+  assert.deepEqual(dispatchDraft.calls.filter((call) => call.method !== "GET"), [], "reading writes nothing");
+  const riderDraft = fakeServer(rows({ "rider_app_config:Z002": own(rider("Z002", { features: { draft: true } }), { live: rider("Z002", { features: { live: true } }) }) }));
+  assert.deepEqual(await settingsOf(riderDraft).readSlice("copyDrafts:Z001", []), ["Södermalm"]);
+  const live = driver("Z002", { longRide: { mode: "off" } });
+  const driverDraft = fakeServer(rows({ "driver_app_config:Z002": own({ ...live, offers: { draft: true } }, { live }) }));
+  assert.deepEqual(await settingsOf(driverDraft).readSlice("copyDrafts:Z001", []), ["Södermalm"]);
+  // Nothing waits (each zone's live document is its draft; Z003 uses the Standard): no zone is named.
+  assert.deepEqual(await settingsOf(fakeServer(rows())).readSlice("copyDrafts:Z001", []), []);
+});
+
+test("L-COPY-ZONES-DRAFT 1: the question says it, in en / sv / fr", async () => {
+  const bar = readFileSync(new URL("./StandardBar.tsx", import.meta.url), "utf8");
+  assert.match(bar, /drafts\.length \? <> \{tr\(DRAFTS_THROWN_AWAY, \[drafts\.join\(", "\)\]\)\}<\/> : null/);
+  const { tr, setLanguage, registerDictionary } = await import("../i18n/core.ts");
+  const { sv } = await import("../i18n/sv.ts");
+  const { fr } = await import("../i18n/fr.ts");
+  const { DRAFTS_THROWN_AWAY } = await import("./copyAllZones.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  try {
+    setLanguage("en");
+    assert.equal(tr(DRAFTS_THROWN_AWAY, ["Södermalm"]), "Changes not published yet in Södermalm are thrown away.");
+    setLanguage("sv");
+    assert.equal(tr(DRAFTS_THROWN_AWAY, ["Södermalm"]), "Ändringar som inte är publicerade än i Södermalm kastas bort.");
+    setLanguage("fr");
+    assert.equal(tr(DRAFTS_THROWN_AWAY, ["Södermalm"]), "Les modifications pas encore publiées de Södermalm sont supprimées.");
+  } finally {
+    setLanguage("en");
+  }
+});
+
+test("L-COPY-ZONES-DRAFT 2: every publish of the copy carries the note \"Copied from {zone}\"", async () => {
+  const server = fakeServer(rows());
+  await copy(server);
+  const publishes = server.calls.filter((call) => call.method === "POST" && call.path.endsWith("/publish"));
+  assert.ok(publishes.length >= 4, `${publishes.length} publishes`);
+  for (const call of publishes) assert.equal((call.body as { note?: string }).note, "Copied from Norrmalm", call.path);
+});
+
+test("L-COPY-ZONES-DRAFT 3: a stop in the first zone, after some of its documents, names it as half done", async () => {
+  const server = fakeServer(rows(), { path: "/admin/config/dispatch", zoneId: "Z002" });
+  await assert.rejects(copy(server), (error: Error) => {
+    assert.match(error.message, /Refused\./);
+    assert.match(error.message, /Södermalm is half done: some of its settings are copied, the others are not\. Copy again\./);
+    return true;
+  });
+  // Before any document of the zone: it is not half done.
+  const first = fakeServer(rows(), { path: "/admin/config/rider_app_config", zoneId: "Z002" });
+  await assert.rejects(copy(first), (error: Error) => !/half done/.test(error.message));
+});

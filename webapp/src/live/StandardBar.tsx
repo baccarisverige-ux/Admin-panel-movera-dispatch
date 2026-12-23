@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAdminApi } from "../api/AdminApiContext";
 import { Layers, RotateCcw } from "lucide-react";
 import { isStandardZone, market, marketOfZone, zoneById, type MarketId } from "../markets/markets";
 import { countryOfStandard } from "./configDocs.ts";
@@ -6,7 +8,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { tr, trx } from "../i18n";
 import { copyTargets, standardMarks, unpublishedMarks } from "./liveSettings.ts";
 import type { ConfigDocName } from "./configDocs.ts";
-import { COPIED_LIST, DRIVER_DRAFT_FIRST } from "./copyAllZones.ts";
+import { COPIED_LIST, COPY_DRAFTS_KEY, DRAFTS_THROWN_AWAY, DRIVER_DRAFT_FIRST } from "./copyAllZones.ts";
 
 /** Re-renders when the server's "Uses standard" marks change. */
 export function useStandardMark(doc: ConfigDocName, zoneId: string): boolean | undefined {
@@ -47,6 +49,10 @@ export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; 
   const zones = copyTargets(zoneId).map((id) => zoneById(id)?.name ?? id);
   // Only what is live is copied: a driver settings draft that waits is published or discarded first.
   const pending = useUnpublished("driver_app_config", zoneId);
+  // L-COPY-ZONES-DRAFT (K's order 1): the zones whose waiting draft the copy throws away, named in the question.
+  const api = useAdminApi();
+  const waiting = useQuery({ queryKey: ["live", "copy-drafts", zoneId], queryFn: () => api.readSlice<string[]>(`${COPY_DRAFTS_KEY}:${zoneId}`, []), enabled: zones.length > 0, staleTime: 0 });
+  const drafts = Array.isArray(waiting.data) ? waiting.data : [];
   if (!zones.length) return null;
   return (
     <div className="standard-bar" data-testid="copy-all-zones">
@@ -60,7 +66,7 @@ export function CopyToAllZones({ zoneId, zoneName, canEdit }: { zoneId: string; 
         confirmTarget={false}
         disabled={!canEdit}
         info={{ where: tr("Every other zone of {0}: {1}. The Standard does not change.", [trx(countryNameOf(zoneId)), zones.join(", ")]), who: tr("The riders and drivers of those zones: new rides follow these settings.") }}
-        summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}</span>}
+        summary={<span data-testid="sure-copy"><strong>{tr("Are you sure?")}</strong> {tr("The settings of {0} will be copied into every zone of {1} and published to their riders and drivers. Each zone's current values are replaced. Zones affected: {2}.", [zoneName, trx(countryNameOf(zoneId)), zones.join(", ")])}{drafts.length ? <> {tr(DRAFTS_THROWN_AWAY, [drafts.join(", ")])}</> : null}</span>}
         blockedReason={pending?.length ? tr(DRIVER_DRAFT_FIRST, [zoneName]) : null}
         details={COPIED_LIST.map((line) => tr(line))}
       >

@@ -191,6 +191,21 @@ test("G3-D9: publishing the country Standard says who gets it and names the zone
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });
 
+// L-COPY-ZONES-DRAFT (K's order 1): a zone with a draft that is not live is named in the question before the press.
+test("L-COPY-ZONES-DRAFT: the question names the zone whose waiting draft the copy throws away", async ({ page }) => {
+  await start(page);
+  const settings = await fakeSettings(page);
+  // Norrmalm (Z001) gets Dispatch rules of its own with a draft that is not live yet.
+  const entry = settings.docs.get("dispatch:Z001")!;
+  settings.docs.set("dispatch:Z001", { ...entry, version: 3, liveVersion: 2, usesStandard: false, live: { ...entry.document, searchStopAfterMin: 7 } });
+  await page.goto("/dispatch/radar?zone=Z002");
+  await page.getByTestId("copy-all-zones").getByRole("button", { name: "Copy to all zones" }).click();
+  await expect(page.getByRole("dialog").getByTestId("sure-copy")).toContainText(/Changes not published yet in .+ are thrown away\./);
+  await shot(page, "sure-copy-drafts");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
+});
+
 test("G3-D9: Copy to all zones stops when the zone has changes not yet sent to drivers", async ({ page }) => {
   await start(page);
   const settings = await fakeSettings(page);
