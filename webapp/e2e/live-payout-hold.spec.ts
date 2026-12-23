@@ -62,9 +62,9 @@ test("without finance.edit the button is off", async ({ page }) => {
 });
 
 for (const [language, reason, warning, instead] of [
-  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet.", "What the driver earned after leaving stays the driver's"],
-  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan.", "Det som föraren tjänade efter tiden i flottan är förarens"],
-  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte.", "Ce que le chauffeur a gagné après son départ de la flotte reste à lui"],
+  ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends the driver's own money. Money earned in the fleet stays the fleet's: a payout that holds both waits as a whole.", "What the driver earned after leaving stays the driver's"],
+  ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren sina egna pengar. Pengar som tjänades i flottan tillhör flottan: en utbetalning med båda väntar i sin helhet.", "Det som föraren tjänade efter tiden i flottan är förarens"],
+  ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie au chauffeur son propre argent. L’argent gagné dans la flotte reste à la flotte\u00a0: un versement qui contient les deux attend en entier.", "Ce que le chauffeur a gagné après son départ de la flotte reste à lui"],
 ] as const) {
   test(`${language}: a driver who left a fleet with money there: the reason in our words, the warning in the release dialog`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
