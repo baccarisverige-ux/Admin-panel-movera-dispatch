@@ -14,6 +14,7 @@ import { cardPaymentStateOf, moneyOf } from "./cardMoney";
 import { positionOldLine, positionOldOf } from "./positionOld";
 import { LiveCardPaymentState } from "./LiveCardPaymentState";
 import { refundLeftOf, refundMadeNote } from "./refundDestination";
+import { TripRefunds } from "./TripRefunds";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
 
@@ -36,6 +37,8 @@ type MoneyTrip = {
   version: number;
   status: string;
   paymentStatus?: string;
+  /** What the ride was paid with (PaymentMethod; the admin gets the real id): where a card refund goes back to. */
+  paymentMethod?: string;
   fare: M;
   /** The Movera credit used on the ride. */
   walletApplied?: M;
@@ -123,6 +126,7 @@ function Money({ tripId }: { tripId: string }) {
       setNotice(await work());
       void queryClient.invalidateQueries({ queryKey: ["live", "trip", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["live", "trip-receipt", tripId] });
+      void queryClient.invalidateQueries({ queryKey: ["live", "trip-refunds", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["records"] });
     } catch (caught) {
       setError(caught);
@@ -195,6 +199,7 @@ function Money({ tripId }: { tripId: string }) {
           <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
         </div>
         {refundTooMuch ? <p className="live-error" role="alert" data-testid="refund-too-much">{tr("At most {0} can be refunded.", [liveMoney({ amountMinor: refundLeft!, currency })])}</p> : null}
+        <TripRefunds tripId={tripId} paidWith={t.paymentMethod ?? null} />
       </div>
 
       {/* BQ-A28 (owner "screens must be simple"): only after the end, when the +/− change works; during the trip the page
