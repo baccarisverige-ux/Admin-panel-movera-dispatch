@@ -48,7 +48,6 @@ import {
   standardKey,
   goBackToStandard,
   scopeOf,
-  withOwned,
   patchChanged,
   zoneFacts,
   type ConfigDocName,
@@ -56,6 +55,7 @@ import {
   type Doc,
   type Draft,
 } from "./configDocs.ts";
+import { copyToAllZones, publishedDocumentOf as publishedOf } from "./copyAllZones.ts";
 import { ONBOARDING_SETTINGS_KEY, OPEN, normalizeSettingsBook, wireDocument, type SettingsBook, type SettingsDoc } from "../drivers/onboardingSettings.ts";
 import { registerCountryTypes } from "./format.ts";
 import { tr, trx } from "../i18n/core.ts";
@@ -64,7 +64,7 @@ import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePayment
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { withPickupLock } from "../pricing/pickupLock.ts";
-import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
+import { LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, longRideRefusalText, sameLongRide, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
 import { REOFFER_DEFAULT, REOFFER_SERVER_OLD, REOFFER_SINCE, reofferOf, sameReoffer, type ReofferRules } from "../dispatch/reoffer.ts";
@@ -1095,70 +1095,22 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     if (needsRideCheckServer(rideCheckDefault(), rulesOfDispatch({}, driver, zoneDefault(id)).rideCheck)) await requireRideCheckServer();
   }
 
-  /**
-   * G3-D8 (owner: "Keep each zone own setting and add copy all zone botton"): the driver app settings of the zone or
-   * Standard being viewed are copied to every other zone of its country and published to their drivers. Each zone
-   * keeps a document of its own (never set back to the Standard); the waiting money stays each zone's (pricing).
-   */
-  async function copyAppToZones(sourceId: string): Promise<string> {
-    const country = countryOfStandard(sourceId) ?? marketOfZone(sourceId)?.id;
-    if (!country) throw new Error("Choose a zone first.");
-    const source = await readDraft(http, "driver_app_config", sourceId);
-    if (!source) throw new Error("Nothing to copy.");
-    await requireServerFor(source.document, sourceId);
-    // Fable 2 follow-up A: Card & Apple Pay is not copied. It is the zone's own (rider and driver documents together,
-    // written by the Dispatch publish after the card question): the copy keeps each zone's driver value equal to the
-    // value its riders get, so it never turns card on and the two documents always agree.
-    // Job 21: the long ride is the zone's own too (the owner's yes is per zone).
-    const keys = [...new Set([...OWNED.dispatch.driver, ...OWNED.settings.driver, ...OWNED.content.driver])].filter((key) => key !== "cardPayments" && key !== "longRide");
-    const zones = copyTargets(sourceId).filter((id) => !unknownZones.has(id));
-    const skipped: string[] = [];
-    for (const id of zones) {
-      const current = await draft("driver_app_config", id, true);
-      if (unknownZones.has(id)) continue; // a zone the server does not have is not written (as copyTargets' filter)
-      // Fable 2 follow-up E2: the riders' card value could not be read: the zone is skipped and named, never given the
-      // Standard's card value in its place (that could turn card on for its drivers while its riders have it off).
-      const riderCard = await riderCardOf(id);
-      if (!riderCard) {
-        skipped.push(zoneById(id)?.name ?? id);
-        continue;
-      }
-      const document = withRiderCard(current ? withOwned(current.document, source.document, keys) : withoutCard({ ...withoutLongRide(source.document), zoneId: id }), riderCard);
-      await savePublishLive(http, "driver_app_config", id, current ? { ...current, usesStandard: false } : null, document, current ? await liveDocumentOf(http, "driver_app_config", id) : null);
-      drafts.delete(key("driver_app_config", id));
-      unpublishedMarks.set("driver_app_config", id, []);
-      standardMarks.set("driver_app_config", id, false);
-    }
-    const done = tr("Copied to every zone and published to their drivers.");
-    return skipped.length ? `${done} ${tr("Not copied to {0}: its rider settings could not be read. Try again.", [skipped.join(", ")])}` : done;
-  }
+  const publishedDocumentOf = (doc: ConfigDocName, id: string) => publishedOf(http, doc, id);
 
-  /**
-   * The cardPayments value the zone's riders are SERVED: its own LIVE (published) rider document, else (on the
-   * Standard, or never published its own) the Standard's live rider document. Never a draft (item 3: an unpublished
-   * draft is what nobody gets). null = not read: ANY failed read (the zone's row, its History, the Standard's
-   * History) is null, never the Standard's value in its place (E2).
-   */
-  async function riderCardOf(zoneId: string): Promise<{ value: unknown } | null> {
-    const country = marketOfZone(zoneId)?.id;
-    try {
-      const own = await draft("rider_app_config", zoneId, true);
-      if (unknownZones.has(zoneId) || !country) return null;
-      const ownLive = own && !own.usesStandard ? await publishedDocumentOf("rider_app_config", zoneId) : null;
-      const served = ownLive ?? (await publishedDocumentOf("rider_app_config", standardKey(country)));
-      return { value: served?.["cardPayments"] };
-    } catch {
-      return null;
-    }
-  }
-
-  /** E1: the scope's newest PUBLISHED document (History, limit 1; a zone or a country's Standard); null = none. Throws when unreadable. */
-  async function publishedDocumentOf(doc: ConfigDocName, id: string): Promise<Doc | null> {
-    const standardOf = countryOfStandard(id);
-    const scope = standardOf ? `country=${standardOf}` : `zoneId=${encodeURIComponent(id)}`;
-    const page = await http.json<{ items?: HistoryEntry[] }>(`/admin/config/${doc}/history?${scope}&limit=1`);
-    return page.items?.[0]?.document ?? null;
-  }
+  /** "Copy to all zones" (live/copyAllZones.ts). */
+  const copyAppToZones = (sourceId: string) => copyToAllZones({
+    http,
+    targets: copyTargets,
+    draft,
+    isUnknown: (id) => unknownZones.has(id),
+    published: publishedDocumentOf,
+    requireServerFor,
+    written(doc, id) {
+      drafts.delete(key(doc, id));
+      if (doc !== "dispatch") unpublishedMarks.set(doc, id, []);
+      standardMarks.set(doc, id, false);
+    },
+  }, sourceId);
 
   async function backToStandard(zoneId: string, docs: readonly ConfigDocName[]): Promise<string> {
     // Fable 2 follow-up A: the zone's app documents take the Standard's Card & Apple Pay: when that turns card ON here,
@@ -1234,7 +1186,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
         ended();
         return out;
       }
-      return out.finally(ended);
+      return out.catch(inOwnWords).finally(ended);
     },
   };
 
@@ -1276,24 +1228,11 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
   }
 }
 
-/** `document` without Card & Apple Pay. */
-function withoutLongRide({ longRide: _own, ...rest }: Doc): Doc {
-  void _own;
-  return rest;
-}
-
-function withoutCard(document: Doc): Doc {
-  const next = { ...document };
-  delete next["cardPayments"];
-  return next;
-}
-
-/** `document` with the riders' Card & Apple Pay value (none = left out); not read (null) = the document as it is. */
-function withRiderCard(document: Doc, rider: { value: unknown } | null): Doc {
-  if (!rider) return document;
-  const next = withoutCard(document);
-  if (rider.value !== undefined) next["cardPayments"] = structuredClone(rider.value);
-  return next;
+/** A long ride the server refuses comes in English: said in the admin's language. */
+function inOwnWords(error: unknown): never {
+  const text = longRideRefusalText(error);
+  if (text) throw new Error(tr(text), { cause: error });
+  throw error;
 }
 
 export { SettingsChanged };

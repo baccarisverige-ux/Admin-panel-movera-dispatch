@@ -122,3 +122,76 @@ test("re-check: 409 card_job_running keeps the typed reason; the next press clos
   await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
   await expect(detail.getByLabel("Why mark it paid? (how it was paid)")).toHaveCount(0);
 });
+
+/** Fleet stop (server #444): the driver left a fleet with money earned there; the admin paid the fleet outside Movera. */
+const LEFT_FLEET = { reason: "left company Söder Taxi AB with money earned there", at: "2026-12-22T09:00:00Z" };
+for (const [mode, sends] of [["plain", "marks it paid"], ["card", "today's server still refuses an active Stripe account, in the admin's words"]] as const) {
+  test(`a paused driver who left a fleet: the reason field is there at once, says nothing of Stripe, and ${sends}`, async ({ page }) => {
+    const state = await fakeTripServer(page, H1_ADMIN);
+    const bodies = await paidRoute(page, mode);
+    const index = state.drivers.findIndex((driver) => driver.driverId === "D1001");
+    state.drivers[index] = { ...state.drivers[index]!, payoutHold: LEFT_FLEET } as never;
+    await signIn(page);
+    await page.goto("/payouts");
+    const detail = page.getByTestId("live-payout-detail");
+    const reason = detail.getByLabel("Why mark it paid? (how it was paid)");
+    await expect(reason).toBeVisible();
+    await expect(detail.getByTestId("payout-paid-reason-fleet")).toContainText("This driver is no longer in the fleet Söder Taxi AB and has money earned there. If you paid the fleet outside Movera, write how.");
+    await expect(detail).not.toContainText("Stripe refused");
+    const mark = detail.getByRole("button", { name: "Mark as paid" });
+    await expect(mark).toBeDisabled();
+    await reason.fill("Paid the fleet by bank on 22 Dec");
+    await mark.click();
+    await expect.poll(() => bodies).toEqual([{ reason: "Paid the fleet by bank on 22 Dec" }]);
+    if (mode === "plain") await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
+    else {
+      await expect(detail.getByTestId("payout-paid-error")).toBeVisible();
+      await expect(reason).toHaveValue("Paid the fleet by bank on 22 Dec");
+    }
+  });
+}
+
+test("fleet money of a driver this page did not read: the server says company, and nothing speaks of Stripe", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  const bodies: unknown[] = [];
+  await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const body = (route.request().postDataJSON() ?? {}) as { reason?: string };
+    bodies.push(body);
+    return body.reason ? route.fallback() : json(route, 400, { code: "invalid_request", message: "reason required", requestId: "r-400", retryable: false, reason: "reason_required", details: ["company"] });
+  });
+  await signIn(page);
+  await page.goto("/payouts");
+  const detail = page.getByTestId("live-payout-detail");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(detail.getByTestId("payout-paid-error")).toHaveText("Write how the fleet was paid to mark it paid.");
+  await expect(detail).not.toContainText("Stripe refused");
+  await detail.getByLabel("Why mark it paid? (how it was paid)").fill("Paid the fleet by bank on 22 Dec");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect.poll(() => bodies).toEqual([{}, { reason: "Paid the fleet by bank on 22 Dec" }]);
+});
+
+test("Create payout says the period the server used, and its two fleet refusals read in the admin's words", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  let refuse: string | null = null;
+  await page.route("**/api/v1/admin/payouts", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    if (refuse) return json(route, 409, { code: "invalid_transition", message: "Server English.", requestId: "r-409", retryable: false, reason: refuse });
+    return json(route, 201, { payoutId: "PY9", driverId: "D1001", status: "pending", periodStart: "2026-10-19T22:00:00Z", periodEnd: "2026-10-21T12:35:00Z", amount: { amountMinor: 10000, currency: "SEK" }, lines: [], tripCount: 1, source: "manual" });
+  });
+  await signIn(page);
+  await page.goto("/payouts");
+  const box = page.getByTestId("live-payout-create");
+  await box.getByLabel("Payout driver").selectOption("D1001");
+  await box.getByLabel("First day").fill("2026-10-20");
+  await box.getByLabel("Up to (not included)").fill("2026-10-24");
+  const create = box.getByRole("button", { name: "Create payout" });
+  await create.click();
+  await expect(page.getByText(/Payout created for .*21 Oct.*\d\d:35/)).toBeVisible();
+  for (const [reason, words] of [["nothing_for_company", "Nothing in this period was earned in the fleet: it was earned before the driver joined or after the driver left. It is the driver's own money and is paid when the pause is released."], ["holds_own_money", "This payout also holds money the driver earned outside the fleet, before joining or after leaving. That part is the driver's own, so the payout cannot be closed as paid to the fleet."]] as const) {
+    refuse = reason;
+    await create.click();
+    await expect(page.getByText(words)).toBeVisible();
+    await expect(page.getByText("Server English.")).toHaveCount(0);
+  }
+});

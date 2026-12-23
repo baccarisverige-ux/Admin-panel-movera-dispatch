@@ -34,6 +34,11 @@ const OWN_ENGLISH: Readonly<Record<string, string>> = {
   "Finish chat": "Finish",
   // "Before: {0}" also means the old value of a change (Före), not who worked on the chat before (Tidigare).
   "Earlier: {0}": "Before: {0}",
+  "Open cases": "Open",
+  "Solved cases": "Solved",
+  "Open error": "Open",
+  "Fixed error": "Fixed",
+  "Open card": "Open",
 };
 
 test("every dictionary has exactly the keys of English", () => {
@@ -223,7 +228,7 @@ test("G2 R10: the dead 'Approve all remaining' text is gone from every dictionar
 test("G3-D9: copy and publish-to-drivers texts are in sv and fr", async () => {
   const { sv } = await import("./sv.ts");
   const { fr } = await import("./fr.ts");
-  for (const key of ["Nothing to copy.", "Choose a zone first.", "This zone has changes not yet sent to drivers; they will be copied and sent to all zones too."]) {
+  for (const key of ["Nothing to copy.", "Choose a zone first.", "Publish or discard the driver settings draft of {0} first."]) {
     for (const dict of [sv, fr] as Record<string, string>[]) assert.ok(dict[key] && dict[key] !== key, `${key} translated`);
   }
 });
@@ -256,9 +261,9 @@ test("G7 live fix 3: Dispatch publish line, the cancel-fee car type and the trip
   assert.equal(trx("Comfort"), "Komfort");
   assert.equal(tr("Ride check, rider: no answer yet"), "Resekontroll, resenär: inget svar än");
   setLanguage("fr");
-  assert.equal(tr("Live now: {0}.", ["Comté de Stockholm"]), "En ligne maintenant : Comté de Stockholm.");
+  assert.equal(tr("Live now: {0}.", ["Comté de Stockholm"]), "En ligne maintenant\u00a0: Comté de Stockholm.");
   assert.equal(trx("Comfort"), "Confort");
-  assert.equal(tr("Waiting for a second admin: {0}.", ["Z001"]), "En attente d’un second administrateur : Z001.");
+  assert.equal(tr("Waiting for a second admin: {0}.", ["Z001"]), "En attente d’un second administrateur\u00a0: Z001.");
   setLanguage("en");
   assert.equal(tr("Live now: {0}.", ["Norrmalm"]), "Live now: Norrmalm.");
 });
@@ -271,7 +276,7 @@ test("live G8 round 3 item 3: the unsaved tip-rules line is in the admin's langu
     setLanguage("sv");
     assert.ok(countrySettingsLines("SE", before, after).includes("Regler för dricks: kontant efter resan av, eget belopp på (max 20)"));
     setLanguage("fr");
-    assert.ok(countrySettingsLines("SE", before, after).includes("Règles du pourboire : espèces après la course désactivé, montant saisi activé (max 20)"));
+    assert.ok(countrySettingsLines("SE", before, after).includes("Règles du pourboire\u00a0: espèces après la course désactivé, montant saisi activé (max 20)"));
   } finally {
     setLanguage("en");
   }

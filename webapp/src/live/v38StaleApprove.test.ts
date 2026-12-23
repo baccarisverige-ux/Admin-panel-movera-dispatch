@@ -81,7 +81,7 @@ test("V38 TND: the fresh total keeps the dinar's 3 decimals (fr), kr and DT are 
     assert.deepEqual(value, { ...run, expectedCount: 1, expectedTotal: [{ amountMinor: 12_300, currency: "TND" }] });
     const error = await api.command({ ...base, action: "admin.payout.approveRun", targetId: "TN", reason: "Vérifié", value }).then(() => null, (e: unknown) => e);
     assert.ok(error instanceof ApiError);
-    assert.equal(error.message, "Le lot a changé pendant que vous le regardiez. Versements maintenant : 1. À payer maintenant : 12.350 DT. Il a été rechargé ; vérifiez et approuvez à nouveau.");
+    assert.equal(error.message, "Le lot a changé pendant que vous le regardiez. Versements maintenant\u00a0: 1. À payer maintenant\u00a0: 12.350 DT. Il a été rechargé ; vérifiez et approuvez à nouveau.");
     assert.deepEqual(freshRunCard(error), card);
     // Two currencies stay two lines of the total.
     assert.deepEqual(approveRunValue(run, [{ amount: { amountMinor: 12_300, currency: "TND" } }, { amount: { amountMinor: 500, currency: "EUR" } }, { amount: { amountMinor: 50, currency: "TND" } }], null).expectedTotal, [{ amountMinor: 12_350, currency: "TND" }, { amountMinor: 500, currency: "EUR" }]);

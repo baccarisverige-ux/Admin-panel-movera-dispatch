@@ -20,5 +20,5 @@ export const frC90CardPayments: Record<keyof typeof enC90CardPayments, string> =
   "Not changed: the zone keeps its own settings.": "Rien n'a changé : la zone garde ses propres réglages.",
   // Fable 2 follow-up E: Go back to Standard reads the live documents; Copy to all zones names a skipped zone.
   "Not changed: the published settings could not be read. Try again.": "Rien n'a changé : les réglages publiés n'ont pas pu être lus. Réessayez.",
-  "Not copied to {0}: its rider settings could not be read. Try again.": "Non copié vers {0} : les réglages passagers de la zone n'ont pas pu être lus. Réessayez.",
+  "Not copied to {0}: its settings could not be read. Try again.": "Non copié vers {0} : les réglages de la zone n'ont pas pu être lus. Réessayez.",
 };

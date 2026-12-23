@@ -23,7 +23,7 @@ const PAYOUTS_UI = readFileSync(new URL("./LivePayouts.tsx", import.meta.url), "
 const HELP: Texts = {
   en: "Marked paid by hand, the full payout amount counts as paid: older cash commission the driver owes is not taken from it as the card transfer would.",
   sv: "Markerad som betald för hand räknas hela utbetalningen som betald: äldre kontantprovision som föraren är skyldig dras inte av som kortöverföringen skulle göra.",
-  fr: "Marqué payé à la main, le montant entier du versement compte comme payé : l'ancienne commission en espèces due par le chauffeur n'en est pas déduite comme le ferait le virement par carte.",
+  fr: "Marqué payé à la main, le montant entier du versement compte comme payé\u00a0: l'ancienne commission en espèces due par le chauffeur n'en est pas déduite comme le ferait le virement par carte.",
 };
 const jobRunning = () => new ApiError(409, "Server English: card job running", { code: "conflict", reason: "card_job_running" });
 const reasonRequired = () => new ApiError(400, "Server English: reason required", { code: "invalid_request", reason: "reason_required" });
@@ -98,6 +98,6 @@ test("H1b: no reason is asked for a paid payout, even while a stale alert or an 
 
 test("H1b wiring: LivePayouts uses markPaidOutcome and needsReasonFor and re-reads the card alerts after Mark as paid", () => {
   assert.ok(PAYOUTS_UI.includes("markPaidOutcome("), "outcome");
-  assert.ok(PAYOUTS_UI.includes("needsReasonFor(selected, reasonAsked, refusedIds)"), "needs reason");
+  assert.ok(PAYOUTS_UI.includes("needsReasonFor(selected, reasonAsked, refusedIds, fleet !== null)"), "needs reason");
   assert.ok(PAYOUTS_UI.includes("await queryClient.invalidateQueries({ queryKey: CARD_MONEY_KEY })"), "re-read of the open card alerts");
 });

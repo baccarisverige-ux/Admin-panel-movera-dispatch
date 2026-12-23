@@ -1,0 +1,20 @@
+/** French dictionary, area c103-small-rows: words of the Alerts, Safety and Errors filters, Copy to all zones, long ride refusals (ledger 2026-12-22). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
+export const frC103SmallRows = {
+  "Open cases": "Ouverts",
+  "Solved cases": "Résolus",
+  "Open error": "Ouverte",
+  "Fixed error": "Corrigée",
+  "Open card": "Ouverte",
+  "Dispatch rules: Modes, Best driver, Radar, Exclusive, Search limit, Coming back to a driver, Rider waiting, Raise price and Upgrade offer": "Règles Dispatch : modes, meilleur chauffeur, Radar, Exclusif, limite de recherche, retour vers un chauffeur, attente du passager, hausse du prix et offre de surclassement",
+  "For riders and drivers: Booking, Cancel rules and fees, Waiting and stops, PIN, Share trip, Live location, Reservations, Driving limits, Ride Check, Destination and next trips": "Pour les passagers et les chauffeurs : réservation, règles et frais d'annulation, attente et arrêts, PIN, partage du trajet, position en direct, courses programmées, limites de conduite, contrôle du trajet, destination et courses suivantes",
+  "Driver app: switches, app version, texts and notices": "Application chauffeur : interrupteurs, version, textes et avis",
+  "Not copied, each zone keeps its own: Neighbour zones, Card & Apple Pay and its debt tries, Long ride and prices": "Non copié, chaque zone garde les siens : zones voisines, carte et Apple Pay et ses essais de dette, course longue et prix",
+  "A Dispatch draft that is not published is not copied": "Un brouillon Dispatch non publié n'est pas copié",
+  "A zone that uses the Standard gets settings of its own when you copy from another zone": "Une zone qui utilise le Standard reçoit ses propres réglages quand vous copiez depuis une autre zone",
+  "Nothing was copied: the live settings of {0} could not be read. Try again.": "Rien n'a été copié : les réglages en ligne de {0} n'ont pas pu être lus. Réessayez.",
+  "Stopped at {0}: {1} These zones already have the settings: {2}.": "Arrêté à {0} : {1} Ces zones ont déjà les réglages : {2}.",
+  "Long ride: before On in France, choose the categories that are never asked, or choose none. Nothing was saved.": "Course longue : avant Activé en France, choisissez les catégories jamais interrogées, ou aucune. Rien n'a été enregistré.",
+  "Long ride: one of the categories that are never asked does not exist. Nothing was saved.": "Course longue : une des catégories jamais interrogées n'existe pas. Rien n'a été enregistré.",
+  "Publish or discard the driver settings draft of {0} first.": "Publiez ou supprimez d'abord le brouillon des réglages chauffeurs de {0}.",
+  "The drivers' settings of every zone become the zone's own": "Les réglages chauffeurs de chaque zone deviennent ceux de la zone",
+} as const;

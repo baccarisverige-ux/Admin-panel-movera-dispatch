@@ -65,7 +65,7 @@ test("B10 auto_message_invalid: one plain sentence in en / sv / fr, not the serv
   for (const language of ["en", "sv", "fr"] as const) { setLanguage(language); said[language] = errorText(error); }
   assert.equal(said.en, "An automatic message is not valid: it needs a text of 1 to 1000 characters in Swedish, French and English, and minutes (1 to 10080) only where they are asked for.");
   assert.equal(said.sv, "Ett automatiskt meddelande är inte giltigt: det behöver en text på 1 till 1000 tecken på svenska, franska och engelska, och minuter (1 till 10080) bara där de efterfrågas.");
-  assert.equal(said.fr, "Un message automatique n'est pas valide : il faut un texte de 1 à 1000 caractères en suédois, en français et en anglais, et des minutes (1 à 10080) seulement là où elles sont demandées.");
+  assert.equal(said.fr, "Un message automatique n'est pas valide\u00a0: il faut un texte de 1 à 1000 caractères en suédois, en français et en anglais, et des minutes (1 à 10080) seulement là où elles sont demandées.");
 });
 
 test("B10 Ride Check long stop: the box stops at 30 and the problem is in en / sv / fr", async () => {
@@ -98,7 +98,7 @@ test("B10 cleaning fee above the maximum refused by the server: the words of B5,
   setLanguage("sv");
   assert.equal(cleaningFeeRefusal(error, "FR-PC", 190), "Avgift för städning eller skada får vara högst 150 €.");
   setLanguage("fr");
-  assert.equal(cleaningFeeRefusal(error, "FR-PC", 190), "Frais de nettoyage ou de dégâts : au plus 150 €.");
+  assert.equal(cleaningFeeRefusal(error, "FR-PC", 190), "Frais de nettoyage ou de dégâts\u00a0: au plus 150 €.");
   const live = readFileSync(new URL("./liveSettings.ts", import.meta.url), "utf8");
   assert.ok(live.includes("explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee)"), "publish uses it");
   assert.ok(live.includes("explainCleaningFee(error, row.zoneId, restoredFee, liveFee)"), "restore uses it");

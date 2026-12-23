@@ -51,9 +51,14 @@ const app = (name: "rider_app_config" | "driver_app_config", zoneId: string, car
 /** Z001 = the source; Z002 has its own rider document; Z003 is on the Standard of SE. */
 function server(z002Rider: Partial<Row>, standardRider: Partial<Row>) {
   return fakeServer({
-    "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", ON, { offers: { source: true } }) },
-    "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", ON), live: app("rider_app_config", "Z001", ON) },
-    "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", OFF) },
+    // L-COPY-ALL-ZONES: the copy also reads each zone's Dispatch rules.
+    "driver_app_config:standard-SE": { version: 1, liveVersion: 0, document: app("driver_app_config", "", OFF), live: app("driver_app_config", "", OFF) },
+    "dispatch:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z001", searchStopAfterMin: 25 }, live: { ...sample("dispatch_document"), zoneId: "Z001", searchStopAfterMin: 25 } },
+    "dispatch:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z002" }, live: { ...sample("dispatch_document"), zoneId: "Z002" } },
+    "dispatch:Z003": { version: 3, liveVersion: 2, usesStandard: false, document: { ...sample("dispatch_document"), zoneId: "Z003" }, live: { ...sample("dispatch_document"), zoneId: "Z003" } },
+    "driver_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z001", ON, { offers: { source: true } }), live: app("driver_app_config", "Z001", ON, { offers: { source: true } }) },
+    "rider_app_config:Z001": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z001", ON, { busyLabel: { source: true } }), live: app("rider_app_config", "Z001", ON, { busyLabel: { source: true } }) },
+    "driver_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("driver_app_config", "Z002", OFF), live: app("driver_app_config", "Z002", OFF) },
     "rider_app_config:Z002": { version: 3, liveVersion: 2, usesStandard: false, document: app("rider_app_config", "Z002", OFF), live: app("rider_app_config", "Z002", OFF), ...z002Rider },
     "driver_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("driver_app_config", "", OFF) },
     "rider_app_config:Z003": { version: 1, liveVersion: 0, usesStandard: true, document: app("rider_app_config", "", OFF) },
@@ -70,27 +75,28 @@ async function copy(fake: ReturnType<typeof fakeServer>) {
     (globalThis as { confirm?: unknown }).confirm = was;
   }
 }
+/** The card value of each app document written for the zone: the riders' first, then the drivers' (L-COPY-ALL-ZONES). */
 const cardWritten = (calls: Call[], zoneId: string) =>
-  calls.filter((call) => call.method === "PUT" && (call.body as { zoneId?: string }).zoneId === zoneId).map((call) => (call.body as { document: Doc }).document["cardPayments"]);
+  calls.filter((call) => call.method === "PUT" && !call.path.endsWith("/dispatch") && (call.body as { zoneId?: string }).zoneId === zoneId).map((call) => (call.body as { document: Doc }).document["cardPayments"]);
 
 test("item 3: a zone's rider DRAFT says card on but its LIVE document says off: the copy writes off (what riders get)", async () => {
   const fake = server({ document: app("rider_app_config", "Z002", ON), live: app("rider_app_config", "Z002", OFF) }, {});
   const said = JSON.stringify(await copy(fake));
-  assert.deepEqual(cardWritten(fake.calls, "Z002"), [OFF], "the unpublished draft is not what Z002's riders are served");
+  assert.deepEqual(cardWritten(fake.calls, "Z002"), [OFF, OFF], "the unpublished draft is not what Z002's riders are served");
   assert.doesNotMatch(said, /not copied/i);
 });
 
 test("item 3: a zone on the Standard: the Standard's LIVE rider card is used, not its draft", async () => {
   const fake = server({}, { document: app("rider_app_config", "", ON), live: app("rider_app_config", "", OFF) });
   await copy(fake);
-  assert.deepEqual(cardWritten(fake.calls, "Z003"), [OFF], "Z003's riders get the Standard's published card off");
+  assert.deepEqual(cardWritten(fake.calls, "Z003"), [OFF, OFF], "Z003's riders get the Standard's published card off");
 });
 
 test("item 3: a zone's live rider document cannot be read (History fails): skipped and named, nothing written", async () => {
   const fake = server({ historyFails: true }, {});
   const said = JSON.stringify(await copy(fake));
   assert.deepEqual(cardWritten(fake.calls, "Z002"), [], "Z002 is not written");
-  assert.equal(cardWritten(fake.calls, "Z003").length, 1, "the other zones are still copied");
+  assert.equal(cardWritten(fake.calls, "Z003").length, 2, "the other zones are still copied");
   assert.match(said, /Not copied to Södermalm/);
 });
 
@@ -98,12 +104,12 @@ test("item 3: the Standard's live rider document cannot be read: the zone on it 
   const fake = server({}, { historyFails: true });
   const said = JSON.stringify(await copy(fake));
   assert.deepEqual(cardWritten(fake.calls, "Z003"), [], "Z003 is not written");
-  assert.deepEqual(cardWritten(fake.calls, "Z002"), [OFF], "Z002 (own live document) is copied as before");
+  assert.deepEqual(cardWritten(fake.calls, "Z002"), [OFF, OFF], "Z002 (own live document) is copied as before");
   assert.match(said, /Not copied to Östermalm/);
 });
 
 test("item 3: a zone with its own rider row that never published it is served the Standard's LIVE card", async () => {
   const fake = server({ liveVersion: 0, document: app("rider_app_config", "Z002", ON), live: null }, { document: app("rider_app_config", "", ON), live: app("rider_app_config", "", OFF) });
   await copy(fake);
-  assert.deepEqual(cardWritten(fake.calls, "Z002"), [OFF]);
+  assert.deepEqual(cardWritten(fake.calls, "Z002"), [OFF, OFF]);
 });

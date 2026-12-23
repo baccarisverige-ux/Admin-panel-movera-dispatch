@@ -59,7 +59,7 @@ export function needsPaidReason(error: unknown): boolean {
   return error instanceof ApiError && error.status === 400 && error.reason === "reason_required";
 }
 
-/** POST /admin/payouts/{payoutId}/paid: {} as always; { reason } only to close a refused transfer. */
+/** POST /admin/payouts/{payoutId}/paid: {} as always; { reason } only to close a refused transfer or fleet money paid outside Movera. */
 export function postPayoutPaid(client: { post: (path: string, body: unknown) => Promise<unknown> }, payoutId: string, reason?: string | null, confirmBankHold = false): Promise<unknown> {
   const text = reason?.trim() ?? "";
   // v0.18.226 (contract.json#payoutHold.bankChange.markPaidByHand): sent only after the admin confirmed the warning.
@@ -67,7 +67,11 @@ export function postPayoutPaid(client: { post: (path: string, body: unknown) => 
 }
 
 /** The Mark as paid refusals in the admin's language (reason_required here says what to write). */
-export function markPaidErrorText(error: unknown): string {
+/** The server's own word that the money is a fleet's (400 reason_required, details ["company"]): also for a driver this page did not read. */
+export const isFleetMoney = (error: unknown): boolean => needsPaidReason(error) && Boolean((error as ApiError).details?.includes("company"));
+
+export function markPaidErrorText(error: unknown, fleetMoney = false): string {
+  if (needsPaidReason(error) && (fleetMoney || isFleetMoney(error))) return tr("Write how the fleet was paid to mark it paid.");
   if (needsPaidReason(error)) return tr("Stripe refused this payout's transfer. Write how it was paid to mark it paid.");
   return errorText(error);
 }
@@ -81,10 +85,10 @@ export function cardAlertTitle(alert: { alertKey: string; title: string }): stri
     : tr("Stripe refused the transfer to the driver: payout {0}", [refused.payoutId]);
 }
 
-/** Whether the picked payout needs the reason: not paid, and the server asked (400) or its open alert is known. */
-export function needsReasonFor(payout: { payoutId: string; status: string } | undefined, reasonAsked: ReadonlySet<string>, refusedIds: ReadonlySet<string>): boolean {
+/** Whether the picked payout needs the reason: not paid, and the server asked (400), its open alert is known, or the driver left a fleet with money earned there. */
+export function needsReasonFor(payout: { payoutId: string; status: string } | undefined, reasonAsked: ReadonlySet<string>, refusedIds: ReadonlySet<string>, fleetMoney = false): boolean {
   if (!payout || payout.status === "paid") return false;
-  return reasonAsked.has(payout.payoutId) || refusedIds.has(payout.payoutId);
+  return fleetMoney || reasonAsked.has(payout.payoutId) || refusedIds.has(payout.payoutId);
 }
 
 export type MarkPaidState = { reasonAsked: ReadonlySet<string>; reason: string };

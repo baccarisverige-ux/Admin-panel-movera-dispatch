@@ -112,7 +112,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.refundPolicy.save", label: "Save refund second-admin limits", reason: true, permission: "settings.publish" },
   { id: "admin.config.publish", label: "Publish configuration", reason: true, permission: "settings.publish" },
   { id: "admin.config.useStandard", label: "Go back to Standard", reason: true, permission: "settings.publish" },
-  { id: "admin.config.copyAppToZones", label: "Copy the driver app settings to all zones", reason: true, permission: "settings.publish" },
+  { id: "admin.config.copyAppToZones", label: "Copy the Dispatch settings to all zones", reason: true, permission: "settings.publish" },
   { id: "admin.config.publishAppDraft", label: "Publish the driver app settings", reason: true, permission: "settings.publish" },
   { id: "admin.config.approve", label: "Approve configuration", reason: true, permission: "settings.publish" },
   { id: "admin.config.review", label: "Send configuration for approval", reason: true, permission: "settings.edit" },

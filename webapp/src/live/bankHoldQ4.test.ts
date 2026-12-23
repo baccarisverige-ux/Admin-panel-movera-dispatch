@@ -122,3 +122,32 @@ test("2b: the driver page says when Stripe's own payouts are held (manual) or be
 function BC_TEXT(): string {
   return (CONTRACT.payoutHold.bankChange as unknown as { stripePayouts: string }).stripePayouts;
 }
+
+/** Fleet stop (server #444, src/payments/companyStop.ts holdLeavingMember): the server's own pause reason, in our words. */
+test("payout pause: the server's fleet reason is said in our words; every other or joined reason stays as it was sent", async () => {
+  const { payoutHoldReason, payFleetSteps, releaseWarning } = await import("./payoutHoldReason.ts");
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  const { sv } = await import("../i18n/sv.ts");
+  const { fr } = await import("../i18n/fr.ts");
+  const fleet = "left company Söder Taxi AB with money earned there";
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  try {
+    for (const [language, reason, warning] of [
+      ["en", "No longer in fleet Söder Taxi AB, with money earned there", "Releasing sends ALL waiting money to the driver, also the part earned in the fleet."],
+      ["sv", "Inte längre i flottan Söder Taxi AB, med pengar intjänade där", "Om du släpper utbetalningarna får föraren ALLA väntande pengar, även den del som tjänades i flottan."],
+      ["fr", "N'est plus dans la flotte Söder Taxi AB, avec de l'argent gagné dans cette flotte", "La reprise des versements envoie TOUT l'argent en attente au chauffeur, y compris la part gagnée dans la flotte."],
+    ] as const) {
+      setLanguage(language);
+      assert.equal(payoutHoldReason(fleet), reason);
+      assert.equal(releaseWarning(fleet), warning);
+      assert.equal(payFleetSteps(fleet)?.lines.length, 4);
+      assert.equal(releaseWarning(`Licence under review · ${fleet}`), warning, "a joined reason: the money is the same, so the warning shows");
+    }
+  } finally {
+    setLanguage("en");
+  }
+  for (const other of ["Licence under review", `Licence under review · ${fleet}`, `${fleet} · ${fleet}`, `${fleet} · Bank check`, "left company with money earned there", ""]) assert.equal(payoutHoldReason(other), other);
+  assert.equal(releaseWarning("Licence under review"), null);
+  assert.equal(payFleetSteps("Licence under review"), undefined);
+});
