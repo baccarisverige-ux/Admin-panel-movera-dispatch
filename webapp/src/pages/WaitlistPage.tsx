@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { tr } from "../i18n";
+import { tr, trx } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { NotConnected } from "../live/NotConnected";
 import { DataTable } from "../ui/DataTable";
 import type { Page } from "../live/types";
 import { askedTimes, displayPhone, numbersCount, WAITLIST_REFRESH_MS, waitlistCounts, waitlistPath, waitlistTime, type WaitlistApp, type WaitlistEntry } from "../waitlist/waitlist";
+import { moreNote } from "../live/listMore";
 
 /**
  * Contract v0.15.0 §24 (owner 2026-10-29, decision 5): the numbers that asked to join from the rider or driver app's
@@ -45,6 +46,7 @@ export function WaitlistPage() {
           </div>
           {list.isError ? <p role="alert" className="dx-warn">{tr("Could not load the waiting list. It is tried again in 15 seconds.")}</p> : null}
           {list.isSuccess && items.length === 0 ? <p className="dx-calm">{tr("Nobody is on the waiting list yet.")}</p> : null}
+          {(() => { const more = moreNote(list.data); return more ? <p className="dx-calm" role="status" data-testid="list-more-note">{trx(more.text, more.args)}</p> : null; })()}
           {items.length ? (
             <DataTable
               head={[tr("Phone"), tr("App"), tr("Language"), tr("Asked"), tr("First asked"), tr("Last asked")]}
