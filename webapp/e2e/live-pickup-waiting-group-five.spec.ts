@@ -256,3 +256,22 @@ test("checker round 2 (M2): a zone the panel does not know takes its country fro
   await expect(line).toContainText("€");
   await expect(line).not.toContainText("kr");
 });
+
+// ANSWERS.md 2026-12-23 01:14 (server #475 a7569264): Movera cancels a blocked rider's booked ride, reason
+// system_rider_blocked. The trip page says it in the admin's language, never the raw code.
+const RIDER_BLOCKED_SHOTS = process.env.RIDER_BLOCKED_SHOTS;
+for (const [language, landing, words] of [["en", "Dashboard", "Rider blocked"], ["sv", "Kontrollpanel", "Resenären är spärrad"], ["fr", "Tableau de bord", "Passager bloqué"]] as const) {
+  test(`system_rider_blocked, ${language}: the cancelled trip reads the reason in words`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const blocked = { ...NO_SHOW_CANCEL, status: "cancelled_by_system", cancellation: { actor: "system", reasonCode: "system_rider_blocked", at: "2026-10-26T07:09:00Z" } };
+    await fakeTripServer(page, { admin: { ...G5_ADMIN, language }, trips: [{ ...COMPLETED_TRIP }, blocked] as never, riders: [{ ...RIDERS[0] }, { ...OMAR }] });
+    await fakeSettings(page);
+    await signIn(page, landing);
+    await page.goto("/trips/T2003");
+    const line = page.getByTestId("trip-cancel-words");
+    await expect(line).toContainText(words);
+    await expect(line).not.toContainText("system_rider_blocked");
+    await expect(line).not.toContainText(language === "en" ? "Not connected yet" : "Rider blocked");
+    if (RIDER_BLOCKED_SHOTS) await line.screenshot({ path: `${RIDER_BLOCKED_SHOTS}/${language}-rider-blocked-reason.png` });
+  });
+}
