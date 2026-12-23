@@ -24,7 +24,7 @@ export const REFUSAL_WORDS = {
   bonus_over_limit: "That is more bonus than one trip may carry. Change the limit in Pricing.",
   card_payments_cash_only: "Card and Apple Pay cannot be turned on in this country (cash only).",
   // Server train n3 (F23): marking a failed card refund paid when the card got it after all.
-  card_refund_sent: "The card got this refund after all. Do not pay it again.",
+  card_refund_sent: "The card has this refund or is still getting it. Do not pay it now. Check again later.",
   category_archived: "This car type is already deleted.",
   category_exists: "A car type with this name already exists.",
   category_in_use: "This car type has booked trips. Delete it when they are done.",
