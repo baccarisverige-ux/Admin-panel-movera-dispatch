@@ -24,6 +24,8 @@ export const REFUSAL_WORDS = {
   bonus_over_limit: "That is more bonus than one trip may carry. Change the limit in Pricing.",
   card_payments_cash_only: "Card and Apple Pay cannot be turned on in this country (cash only).",
   // Server train n3 (F23): marking a failed card refund paid when the card got it after all.
+  // "Still to trace" (Rules REPORT-H2): a failed card refund that is gone (server cardRefundOutcome.ts:183).
+  card_refund_failure_not_found: "This refund was not found.",
   card_refund_sent: "The card has this refund or is still getting it. Do not pay it now. Check again later.",
   category_archived: "This car type is already deleted.",
   category_exists: "A car type with this name already exists.",
@@ -66,6 +68,8 @@ export const REFUSAL_WORDS = {
   refund_not_found: "This refund was not found.",
   rider_not_found: "This rider was not found.",
   run_not_approved: "The run of this payout is not approved yet.",
+  // "Still to trace": card payments down (server trips/service.ts:163, riders/feeStripe.ts:86, payments/stripe.ts needStripe).
+  payments_unavailable: "The server could not do this right now. Try again in a moment.",
   // L-ADMIN-LANGUAGE (Rules REPORT-H2 open list, leading 05:43): the panel's existing words, not the server's English.
   server_busy: "The server could not do this right now. Try again in a moment.",
   setup_link_expired: "This link is not valid any more. Ask for a new one.",
