@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DRIVER, fakeSettings, fakeTripServer, signIn, type TripState } from "./live-fake";
+import { API, DRIVER, fakeSettings, fakeTripServer, signIn, type TripState } from "./live-fake";
 
 /**
  * Driver group 3 deep audit (owner 2026-10-30, Rules decisions/driver-g3.md, contract v0.18.4 extended), the admin parts:
@@ -247,5 +247,38 @@ for (const language of ["sv", "fr"] as const) {
     const box = await line.boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= 320, "nothing outside the screen").toBe(true);
     if (COPY_SHOTS) await page.screenshot({ path: `${COPY_SHOTS}/${language}-copy-drafts-320.png` });
+  });
+}
+
+// L-COPY-ZONES-UNCHECKED (Fable L and the supervisor 2026-12-23 01:53): when the other zones cannot be checked, the page
+// said so but Confirm still copied, and a draft the admin could not see was thrown away. Now a second clear yes, else no copy.
+for (const answer of ["yes", "no"] as const) {
+  test(`L-COPY-ZONES-UNCHECKED: the check of Stockholm County fails; Confirm waits for "Yes, I'm sure" (${answer})`, async ({ page }) => {
+    await start(page);
+    const settings = await draftsWaitInZ001(page);
+    await page.goto("/dispatch/radar?zone=Z002");
+    await expect(page.getByTestId("copy-all-zones")).toBeVisible();
+    // The check's reads of Stockholm County fail (server error); the copy's own reads a moment later work again.
+    let failing = true;
+    await page.route(`${API}/api/v1/admin/config/**`, (route) => (failing && route.request().method() === "GET" && new URL(route.request().url()).searchParams.get("zoneId") === "Z001" ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ code: "internal", message: "Server error" }) }) : route.fallback()));
+    await page.getByTestId("copy-all-zones").getByRole("button", { name: "Copy to all zones" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByTestId("copy-drafts").first()).toHaveText("The other zones could not be checked. Changes there that are saved but not published would be thrown away.");
+    failing = false;
+    const reason = dialog.getByRole("textbox").first();
+    if (await reason.isVisible().catch(() => false)) await reason.fill("Same settings everywhere");
+    const confirm = dialog.getByRole("button", { name: "Confirm" });
+    await expect(confirm).toBeDisabled();
+    if (COPY_SHOTS) await dialog.screenshot({ path: `${COPY_SHOTS}/en-copy-unchecked.png` });
+    if (answer === "no") {
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
+      return;
+    }
+    await dialog.getByLabel("Yes, I'm sure").check();
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+    await expect.poll(() => settings.sent.some((call) => call.method === "POST" && call.path.endsWith("/driver_app_config/publish") && call.body?.["zoneId"] === "Z001")).toBe(true);
   });
 }
