@@ -11,6 +11,7 @@ import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { heldMark, heldNoticeOf } from "./secondApproval";
 import { newKey } from "./session";
 import { CARD_REFUND_WORDS, failedCardRefundsOf } from "./cardRefunds";
+import { moneyPost } from "./moneyKey.ts";
 
 /**
  * Server #467 (main d558e1fc, plan job 13): Payments › card alerts › Card refunds that failed (GET
@@ -64,7 +65,7 @@ export function FailedCardRefunds() {
     inFlight.current = true;
     setBusy(true); setError(null); setNotice("");
     try {
-      await session.client.post(`/admin/refunds/card-failed/${encodeURIComponent(failureId)}/let-rider-choose`, { reason: (why[failureId] ?? "").trim() });
+      await moneyPost(session.client, `card-refund-let-rider-choose:${failureId}`, `/admin/refunds/card-failed/${encodeURIComponent(failureId)}/let-rider-choose`, { reason: (why[failureId] ?? "").trim() });
       setWhy((all) => ({ ...all, [failureId]: "" }));
       setNotice(tr(CARD_REFUND_WORDS.done));
       await queries.invalidateQueries({ queryKey: FAILED_CARD_REFUNDS_KEY });

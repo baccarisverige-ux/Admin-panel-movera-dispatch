@@ -20,6 +20,7 @@ import { cardRenewalLine, cardRenewalOf } from "./cardRenewal";
 import { zonedLabel } from "../api/hooks";
 import { market, marketOfZone } from "../markets/markets";
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
+import { moneyPost } from "./moneyKey.ts";
 
 /**
  * v0.18.10 (driver group 8 "Finish & cash", contract.json#finish; Rules decisions/admin-fake-by-group.md G8): the trip
@@ -195,7 +196,7 @@ function Money({ tripId }: { tripId: string }) {
           {refundReason === "driver_fault" ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
           <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
             onClick={() => void run(async () => {
-              const answer = await client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true }); // v0.18.226 Part B
+              const answer = await moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true }); // v0.18.226 Part B
               if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin."); // v0.18.226 P1 step 4: held, nothing moved
               setRefund(""); setRefundWhy(""); setRefundReason(null);
               const made = tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor!, currency })]);
@@ -203,7 +204,7 @@ function Money({ tripId }: { tripId: string }) {
               // Fable security C1: an answer with destination card says Back to card.
               return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null, { amount: { amountMinor: refundMinor!, currency }, credit: t.walletApplied });
             })}>{tr("Give money back")}</button>
-          <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => client.post<unknown>(`${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
+          <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
         </div>
         {refundTooMuch ? <p className="live-error" role="alert" data-testid="refund-too-much">{tr("At most {0} can be refunded.", [liveMoney({ amountMinor: refundLeft!, currency })])}</p> : null}
         <TripRefunds tripId={tripId} paidWith={t.paymentMethod ?? null} />
@@ -219,12 +220,12 @@ function Money({ tripId }: { tripId: string }) {
           <input aria-label={tr("Reason for the pay change")} value={payWhy} placeholder={tr("Why?")} onChange={(e) => setPayWhy(e.target.value)} disabled={!ended || !t.driverId} />
           <button type="button" className="dash-btn small" data-command="admin.trip.pay" disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} title={!ended ? tr("The trip is not finished.") : undefined}
             onClick={() => void run(async () => {
-              const answer = await client.post<unknown>(`${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true }); // v0.18.226 Part B
+              const answer = await moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true }); // v0.18.226 Part B
               if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin.");
               setPay(""); setPayWhy("");
               return tr("Driver pay changed.");
             })}>{tr("Change pay")}</button>
-          <SelfApproveCode disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={(secondFactor) => client.post<unknown>(`${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor })} />{/* v0.18.226 Part B: only after the server asked */}
+          <SelfApproveCode disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={(secondFactor) => moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor })} />{/* v0.18.226 Part B: only after the server asked */}
         </div>
       </div> : null}
 

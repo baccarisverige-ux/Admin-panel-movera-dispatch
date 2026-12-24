@@ -68,7 +68,8 @@ export type TeamOps = { draftRev: number; customRoles: CustomRole[]; limits: Rec
 const ROLES = Object.keys(ROLE_LABELS) as Role[];
 
 export function permissionsOf(role: Role): string[] {
-  const list = ROLE_PERMISSIONS[role];
+  // Page job find 3: a role this panel does not know (a newer server) has no role-based permission, never a crash.
+  const list: readonly string[] = ROLE_PERMISSIONS[role] ?? [];
   return list.includes("*") ? PERMISSIONS.map((item) => item.id) : PERMISSIONS.map((item) => item.id).filter((id) => list.includes(id));
 }
 

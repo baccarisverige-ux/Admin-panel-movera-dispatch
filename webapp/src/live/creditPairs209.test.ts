@@ -24,7 +24,9 @@ test("v0.18.209 pairs: the path, the range and the periods are the contract's", 
   const openapi = readFileSync(new URL("../../../contracts/openapi.yaml", import.meta.url), "utf8");
   const at = openapi.indexOf(`  ${PAIRS_PATH}:`);
   assert.ok(at > 0, "the endpoint is in the contract copy");
-  assert.match(openapi.slice(at, at + 1400), /x-permission: finance\.read/);
+  // v0.18.261 made the description longer: read the whole block of this path (up to the next path), not 1400 characters.
+  const end = openapi.indexOf("\n  /", at + 1);
+  assert.match(openapi.slice(at, end), /^ {6}x-permission: finance\.read$/m);
 });
 
 test("v0.18.209 pairs: the query — country always; dates, threshold, cursor and limit only when set", () => {
@@ -73,7 +75,7 @@ test("v0.18.209 pairs: the page — under Finance with finance.read, country pic
   const item = MENU.find((entry) => entry.id === "credit-pairs");
   assert.deepEqual(item && [item.path, item.group, item.permission], ["/credit-pairs", "Finance", "finance.read"]);
   const finance = MENU.filter((entry) => entry.group === "Finance").map((entry) => entry.id);
-  assert.deepEqual(finance, ["payments", "payouts", "driver-income", "credit-pairs"]);
+  assert.deepEqual(finance, ["payments", "payouts", "driver-income", "cleaning-claims", "credit-pairs"]);
   assert.equal(COMMANDS.find((command) => command.id === "admin.server.creditPairs")?.permission, "finance.read");
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
   assert.match(app, /<Route path="credit-pairs" element=\{<Screen id="credit-pairs" \/>\} \/>/);

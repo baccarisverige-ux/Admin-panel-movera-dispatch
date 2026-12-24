@@ -8,6 +8,7 @@ import { DecisionDialog, ErrorLine } from "./ui";
 import { ApiError } from "../api/httpClient";
 import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
 import { SelfApproveCode } from "./LiveSecondApproval";
+import { moneyPost } from "./moneyKey";
 import {
   ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
   heldLine, payoutShown, readWaitingAdjustments, savedAdjustment, waitingAdjustments, waitingAdjustmentsKey, withJustSaved,
@@ -33,7 +34,7 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
   async function send() {
     let answer: unknown;
     try {
-      answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify({ ...asking, approvalAware: true }), idempotencyKey: key }); // v0.18.226 Part B
+      answer = await moneyPost<unknown>(live!.client, `payout-adjustment:${driverId}`, adjustmentPath(driverId), { ...asking, approvalAware: true }); // v0.18.226 Part B
     } catch (error) {
       // D: 409 duplicate_adjustment = the same one is already waiting: the dialog says so; the list is read again.
       if (error instanceof ApiError && error.reason === "duplicate_adjustment") void queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) });
@@ -75,7 +76,7 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
       <SelfApproveCode disabled={!canEdit || "problem" in adjustmentBody(draft)} doneText={tr("Saved. It is in the driver's next payout.")} send={async (secondFactor) => {
         const body = adjustmentBody(draft);
         if ("problem" in body) throw new Error(trx(body.problem));
-        const answer = await live!.client.json<unknown>(adjustmentPath(driverId), { method: "POST", body: JSON.stringify({ ...body, approvalAware: true, secondFactor }), idempotencyKey: crypto.randomUUID() });
+        const answer = await moneyPost<unknown>(live!.client, `payout-adjustment:${driverId}`, adjustmentPath(driverId), { ...body, approvalAware: true, secondFactor });
         setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
         await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
         return answer;
@@ -132,6 +133,8 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
     return line ? <small className="fine" data-testid="payout-held" style={{ display: "block" }}>{tr(line.text, [liveMoney(line.amount)])}</small> : null;
   };
   const lastDay = (iso: string) => shortDate(new Date(Date.parse(iso) - 1000).toISOString(), uiLocale());
+  // v0.18.263: a cleaning fee is no longer in Rides and tips; its own column, only when a payout has one.
+  const hasCleaning = items.some((p) => p.breakdown?.cleaningFee);
   return (
     <section className="fd-box" data-testid="driver-payouts">
       <h3><Wallet size={15} aria-hidden="true" /> {tr("Weekly payouts")}</h3>
@@ -142,7 +145,7 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
         <table className="dx-table" data-testid="driver-payouts-table">
           <thead><tr>
             <th scope="col">{tr("Week")}</th><th scope="col">{tr("Status")}</th>
-            <th scope="col" className="num">{tr("Rides and tips")}</th><th scope="col" className="num">{tr("Other")}</th>
+            <th scope="col" className="num">{tr("Rides and tips")}</th>{hasCleaning ? <th scope="col" className="num">{tr("Cleaning fee")}</th> : null}<th scope="col" className="num">{tr("Other")}</th>
             <th scope="col" className="num">{tr("Cash received")}</th><th scope="col" className="num">{tr("Debt")}</th><th scope="col" className="num">{tr("Movera gets")}</th>
             <th scope="col" className="num">{tr("Payout")}</th>
           </tr></thead>
@@ -151,7 +154,7 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
               <tr data-testid="driver-payouts-next">
                 <td>{tr("Next payout")}</td>
                 <td>{tr("Not run yet")}</td>
-                <td className="num">—</td>
+                <td className="num">—</td>{hasCleaning ? <td className="num">—</td> : null}
                 <td className={`num${(waitingTotal?.amountMinor ?? 0) < 0 ? " minus" : ""}`}>{waitingTotal ? liveMoney(waitingTotal) : "—"}</td>
                 <td className="num">—</td><td className="num">—</td><td className="num">—</td><td className="num">—</td>
               </tr>
@@ -161,6 +164,7 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
                 <td>{day(p.periodStart)} – {lastDay(p.periodEnd)}</td>
                 <td>{p.status === "paid" ? `${tr("Paid")}${p.paidAt ? ` ${day(p.paidAt)}` : ""}` : tr("Waiting")}</td>
                 <td className="num">{liveMoney(p.breakdown?.ridesAndTips)}</td>
+                {hasCleaning ? <td className="num" data-testid="payout-cleaning-fee">{p.breakdown?.cleaningFee ? liveMoney(p.breakdown.cleaningFee) : "—"}</td> : null}
                 <td className={`num${(p.breakdown?.other?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={(p.adjustments ?? []).map((a) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label} ${liveMoney(a.amount)}`).join("\n") || undefined}>{p.breakdown?.other ? liveMoney(p.breakdown.other) : "—"}</td>
                 {/* D: cash he already has and his debt are taken off the payout: shown with a minus (settled debt is +). */}
                 <td className={`num${(p.breakdown?.cashReceived?.amountMinor ?? 0) > 0 ? " minus" : ""}`}>{liveMoney(cashShown(p.breakdown?.cashReceived))}</td>

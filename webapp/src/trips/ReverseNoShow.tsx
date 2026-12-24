@@ -5,6 +5,7 @@ import { tr, trn, trSentences } from "../i18n";
 import { useDialogFocus } from "../ui/useDialogFocus";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { SelfApproveCode } from "../live/LiveSecondApproval"; // v0.18.226 Part B
+import { moneyPost } from "../live/moneyKey.ts";
 
 /**
  * v0.18.8 (G6, contract.json#arrivedWaiting.reverseNoShow, owner decisions 3 + 34): "Reverse no-show" on a no-show
@@ -55,7 +56,7 @@ export function ReverseNoShowButton({ tripId, zoneId, onDone }: { tripId: string
             {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves a fee given back over the maximum with their own code. */}
             <SelfApproveCode disabled={!ready} doneText={takeBack ? tr("No-show reversed. The fee is gone and the driver's share is taken back.") : tr("No-show reversed. The fee is gone; the driver keeps their share.")} send={async (secondFactor) => {
               const trip = await session!.client.json<{ version: number }>(`/admin/trips/${encodeURIComponent(tripId)}`);
-              return session!.client.post(`/admin/trips/${encodeURIComponent(tripId)}/reverse-no-show`, { expectedVersion: trip.version, reason: reason.trim(), takeBackDriverShare: takeBack, approvalAware: true, secondFactor });
+              return moneyPost(session!.client, `reverse-no-show:${tripId}`, `/admin/trips/${encodeURIComponent(tripId)}/reverse-no-show`, { expectedVersion: trip.version, reason: reason.trim(), takeBackDriverShare: takeBack, approvalAware: true, secondFactor });
             }} />
           </form>
         </div>

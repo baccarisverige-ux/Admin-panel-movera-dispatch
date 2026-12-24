@@ -120,3 +120,29 @@ test("without settings.publish the payout settings are read-only; without financ
   await expect(page.getByTestId("live-payout-settings").getByLabel("How often")).toBeDisabled();
   await expect(page.getByTestId("live-payout-runs").getByRole("button", { name: "Approve run" })).toBeDisabled();
 });
+
+test("payout-mode hang (2026-12-19): a Publish the server never answers ends after 30 s with 'did not confirm it in time'; Publish works again and the panel re-reads", async ({ page }) => {
+  await fakeTripServer(page, { admin: { permissions: PERMS } });
+  await fakeSettings(page);
+  let reads = 0;
+  // **/admin/config/country_rules, matched on the path: the GET carries ?country=… and a glob would miss it.
+  await page.route((url) => url.pathname.endsWith("/admin/config/country_rules"), async (route) => {
+    const method = route.request().method();
+    if (method === "PUT") return; // never answered
+    if (method === "GET") reads += 1;
+    return route.fallback();
+  });
+  await signInWarm(page);
+  await page.goto("/payouts");
+  const box = page.getByTestId("live-payout-settings");
+  await expect(box.getByLabel("Automatic: on the schedule")).toBeChecked();
+  await box.getByLabel("Manual: an admin approves each run").check();
+  const publish = box.getByRole("button", { name: "Publish payout settings" });
+  await publish.click();
+  await confirm(page);
+  await expect(page.getByText("Checking…").first()).toBeVisible();
+  const readsBefore = reads;
+  await expect(page.getByText(/did not confirm it in time/).first()).toBeVisible({ timeout: 45_000 });
+  await expect(publish).toBeEnabled();
+  await expect.poll(() => reads, { timeout: 15_000 }).toBeGreaterThan(readsBefore);
+});

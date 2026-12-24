@@ -13,17 +13,22 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onC
    * text that is not the value the page holds, so a form must not send (DecisionDialog blocks Confirm).
    */
   onValidity?: (valid: boolean) => void;
+  /**
+   * L-DASHBOARD-DATE-TEST: when this changes, the box shows its value again (same box, nothing rebuilt). For a box
+   * whose value can stay "" across changes the page draws only in part (a period picker under load).
+   */
+  resetKey?: string;
 };
 
 /**
  * FIX JOB 7 B-l: the admin's date box. It shows and takes the date in the admin's language (ui/dateText.ts), never
  * the browser's mm/dd/yyyy; the calendar button opens the browser's own date picker. The value stays ISO.
  */
-export function DateInput({ value, onChange, onValidity, min, max, disabled, required, className, ...rest }: Props) {
+export function DateInput({ value, onChange, onValidity, resetKey, min, max, disabled, required, className, ...rest }: Props) {
   const language = currentLanguage();
   const [text, setText] = useState(() => formatIsoDate(value, language));
   const picker = useRef<HTMLInputElement>(null);
-  useEffect(() => setText(formatIsoDate(value, language)), [value, language]);
+  useEffect(() => setText(formatIsoDate(value, language)), [value, language, resetKey]);
   const send = (iso: string) => { if (iso !== value) onChange?.({ target: { value: iso } }); };
   const bad = text.trim() !== "" && parseDateText(text, language) === null;
   // The "Not a date" line waits until the admin leaves the box or has typed a whole date's 8 digits (no alert per key).

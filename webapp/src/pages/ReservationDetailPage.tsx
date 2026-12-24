@@ -45,6 +45,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { ErrorLine } from "../live/ui";
 import { liveRaise, liveRaiseOpen, raiseCountry, raiseMaxText } from "../reservations/liveRaise";
+import { postMaybeMoney } from "../live/moneyKey";
 
 export function ReservationDetailPage() {
   const { id = "" } = useParams();
@@ -141,7 +142,7 @@ export function ReservationDetailPage() {
     setRaiseBusy(true);
     setRaiseFailure(null);
     try {
-      await liveSession.client.post(call.path, call.body);
+      await postMaybeMoney(liveSession.client, `reservation:${call.path}`, call.path, call.body);
       setNotice(tr("Driver fare raised by {0}. Drivers see the new fare.", [show(raiseAmount)]));
       setRaiseText("");
       void queryClient.invalidateQueries({ queryKey: ["records", "reservations"] });

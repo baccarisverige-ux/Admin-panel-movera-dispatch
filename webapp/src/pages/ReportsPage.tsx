@@ -137,7 +137,7 @@ export function ReportsPage() {
       </div>
 
       <section className="rp-bar" aria-label={tr("Report settings")}>
-        <PeriodPicker key={`${period.kind}-${period.on ?? ""}-${period.from ?? ""}`} period={period} today={localDay(clock, market.timeZone)} onChange={choosePeriod} />
+        <PeriodPicker period={period} today={localDay(clock, market.timeZone)} onChange={choosePeriod} />
         <select aria-label={tr("Compare")} value={compare} onChange={(event) => set({ compare: event.target.value === "previous" ? null : event.target.value })}>
           {COMPARES.map((item) => <option key={item.id} value={item.id}>{trx(item.label)}</option>)}
         </select>

@@ -520,7 +520,15 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.trip.view", label: "Trips view", reason: false, permission: "trips.read" },
   { id: "admin.trip.revealSensitive", label: "Show trip phone numbers and chat", reason: true, permission: "trips.read" },
   { id: "admin.trip.revealSensitiveQuick", label: "Show trip phone numbers and chat (no reason)", reason: false, permission: "trips.read" },
+  // v0.18.259 (contract.json#cleaningClaims.admin): approve (amount) or refuse (note) a driver's cleaning fee claim.
+  { id: "admin.server.cleaningClaims", label: "Open the cleaning fee claims", reason: false, permission: "finance.read" },
+  { id: "admin.server.cleaningClaimApprove", label: "Approve a cleaning fee claim", reason: false, permission: "finance.edit" },
+  { id: "admin.server.cleaningClaimRefuse", label: "Refuse a cleaning fee claim", reason: false, permission: "finance.edit" },
   { id: "admin.trip.partRefund", label: "Refund part of a trip", reason: true, permission: "payments.refund" },
+  // L's NO on 7aa14640: a money request without an answer waits for the admin's pick (moneyKey.ts, HeldMoneyBox.tsx).
+  // Only the admin who pressed sees it (this tab); the server checks the command's own permission again.
+  { id: "admin.server.moneyResendHeld", label: "Send the earlier one again", reason: false, permission: "overview.read" },
+  { id: "admin.server.moneyDropHeld", label: "Drop it", reason: false, permission: "overview.read" },
   { id: "admin.trip.note", label: "Add a trip note", reason: false, permission: "trips.annotate" },
   { id: "admin.trip.flag", label: "Flag or unflag a trip", reason: true, permission: "trips.annotate" },
   { id: "admin.trip.openCase", label: "Open a ticket or incident from a trip", reason: true, permission: "trips.annotate" },
