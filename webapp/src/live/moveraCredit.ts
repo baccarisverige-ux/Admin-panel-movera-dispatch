@@ -4,8 +4,8 @@
  *  - the ONE setting money.moveraCredit.enabled (CountryRules.moveraCredit.enabled of the country standard, default OFF;
  *    owner rule 2026-12-09: saved per country document via the admin's top country selector, never a country list inside);
  *  - the Earnings ledger rows (a trip's full price, cash collected, Movera credit, what the driver earns) and the
- *    week's balance from the payout's own lines. Every amount is the server's; nothing new is worked out here except
- *    the cash in the car, which the contract defines as total − credit − wallet part (moveraCredit.cashDue).
+ *    week's balance from the payout's own lines. Every amount is the server's, the cash in the car too (row 807);
+ *    total − credit − wallet part (moveraCredit.cashDue) only when the server's trip end is missing.
  */
 import contract from "../../../contracts/contract.json" with { type: "json" };
 import type { Doc } from "./configDocs.ts";
@@ -203,6 +203,9 @@ export type LedgerTrip = {
   walletApplied?: LiveMoney;
   moveraCredit?: LiveMoney;
   moveraCreditReversed?: boolean;
+  /** Row 807: the server's trip end (admin view); the cash he holds = owedToMovera + driverTotal. */
+  finish?: { total?: LiveMoney; cashToCollect?: LiveMoney; driverTotal?: LiveMoney; owedToMovera?: LiveMoney } | null;
+  tip?: { amount?: LiveMoney; method?: string } | null;
   driverId?: string;
   driver?: { driverId: string; firstName: string };
   createdAt?: string;
@@ -212,15 +215,26 @@ export type LedgerRow = { tripId: string; driverName: string; fullPrice: LiveMon
 
 /**
  * One trip of the ledger. Full price = the fare the driver earns on (the credit line is outside the total); cash in the
- * car = total − credit − wallet part on a pay-in-car trip (contract moveraCredit.cashDue), 0 otherwise. A reversal
- * never changes the cash already taken in the car; the row says it was reversed.
+ * car = the server's number on a pay-in-car trip, 0 otherwise. A reversal never changes the cash already taken in the
+ * car; the row says it was reversed.
+ * Row 807: the server's number is the cash the driver took (trips.cash_collected_minor). The admin trip view gives it as
+ * finish.owedToMovera + finish.driverTotal (the cash he holds) less a cash tip. Without those (trip not ended, older
+ * server) the row keeps total − credit − wallet part (contract moveraCredit.cashDue).
  */
+function serverCash(trip: LedgerTrip): number | null {
+  const owed = trip.finish?.owedToMovera;
+  const driverTotal = trip.finish?.driverTotal;
+  if (!owed || !driverTotal) return null;
+  const cashTip = trip.tip?.method === "cash" ? (trip.tip.amount?.amountMinor ?? 0) : 0;
+  return Math.max(0, owed.amountMinor + driverTotal.amountMinor - cashTip);
+}
+
 export function ledgerRowOf(trip: LedgerTrip): LedgerRow {
   const currency = trip.fare.currency;
   const payInCar = trip.paymentMethod === "cash";
   const credit = payInCar ? Math.max(0, trip.moveraCredit?.amountMinor ?? 0) : 0;
   const wallet = trip.walletApplied?.amountMinor ?? 0;
-  const cash = payInCar ? Math.max(0, trip.fare.amountMinor - credit - wallet) : 0;
+  const cash = payInCar ? (serverCash(trip) ?? Math.max(0, trip.fare.amountMinor - credit - wallet)) : 0;
   return {
     tripId: trip.tripId,
     driverName: trip.driver?.firstName ?? trip.driverId ?? "—",
