@@ -6,6 +6,7 @@
  * today's display; nothing here throws on an odd value.
  */
 import { tr } from "../i18n/index.ts";
+import { METHOD_NAMES } from "./cardRefunds.ts";
 import { liveMoney } from "./format.ts";
 
 export function isCardRefund(destination: unknown): boolean {
@@ -48,17 +49,21 @@ export function refundLeftOf(trip: unknown): number | null {
  * (a server before audit 9 lets the rider choose), so only what paid it is said.
  * cardLine: the trip page's "the card gets it back when the server sends it" line for a card trip, else null; never for a
  * row that is not the card's.
+ * paidWith (row 986, decision 117): the ride's paymentMethod. A card part of an Apple Pay / Google Pay / other named
+ * method ride says that method's name, as the trip's refund list does; card, unknown or missing keeps "Back to card".
  */
-export function refundMadeNote(made: string, answer: unknown, cardLine: string | null, sent?: { amount: Amount; credit?: { amountMinor: number } }): string {
+export function refundMadeNote(made: string, answer: unknown, cardLine: string | null, sent?: { amount: Amount; credit?: { amountMinor: number } }, paidWith?: string | null): string {
+  const method = paidWith ? METHOD_NAMES[paidWith] ?? null : null;
   const row = (answer && typeof answer === "object" ? answer : {}) as { destination?: unknown; amount?: unknown };
   if (row.destination === "wallet") return `${made} ${tr("Back as Movera credit.")}`;
   const part = minorOf(row.amount);
   const rest = sent && part !== null ? sent.amount.amountMinor - part : 0;
   const label = refundDestinationLabel(row.destination);
-  let where = label ? `${label}.` : null;
+  let where = label ? (method ? `${tr("Back to {0}", [method])}.` : `${label}.`) : null;
   if (sent && part !== null && rest > 0 && rest <= (minorOf(sent.credit) ?? 0)) {
     const amounts = [liveMoney({ amountMinor: part, currency: sent.amount.currency }), liveMoney({ amountMinor: rest, currency: sent.amount.currency })];
-    if (label) where = tr("Back to card: {0}. The rest, {1}, was paid with Movera credit.", amounts);
+    if (label && method) where = tr("Back to {0}: {1}. The rest, {2}, was paid with Movera credit.", [method, ...amounts]);
+    else if (label) where = tr("Back to card: {0}. The rest, {1}, was paid with Movera credit.", amounts);
     else if (row.destination === null) where = tr("The rider chooses where {0} goes. Back as Movera credit: {1}.", amounts);
   }
   return [made, where, row.destination === null ? null : cardLine].filter(Boolean).join(" ");
