@@ -13,6 +13,10 @@ export const SKIP_DIRS = new Set(['e2e']);
 
 export const TEST_FILE = /\.test\.tsx?$/;
 
+// What looks like a test file under src/ (check_test_list.mjs names each one npm test does not run): any .test or
+// .spec file with a JS/TS extension. Small find 2026-12-24 08:30 (L): .spec was missing, so x.spec.ts passed unseen.
+export const LOOKS_LIKE_TEST = /\.(test|spec)\.[cm]?[jt]sx?$/;
+
 export function unitTestFiles() {
   const found = [];
   const walk = (dir, rel) => {

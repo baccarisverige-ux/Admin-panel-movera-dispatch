@@ -8,7 +8,7 @@
 // Plain Node, no deps. Usage: node scripts/check_test_list.mjs (from webapp/); exit 1 naming the problem.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { unitTestFiles, webapp, TEST_FILE } from './unit_test_files.mjs';
+import { unitTestFiles, webapp, TEST_FILE, LOOKS_LIKE_TEST } from './unit_test_files.mjs';
 
 const pkg = JSON.parse(readFileSync(join(webapp, 'package.json'), 'utf8'));
 const script = String(pkg.scripts?.test ?? '');
@@ -22,8 +22,8 @@ if (named.length) problems.push(`the "test" script names test files by hand (${n
 const found = unitTestFiles();
 if (!found.length) problems.push('no *.test.ts(x) file found under src/');
 // Release session's (c), 2026-12-24: a test-looking file under src/ that the rule does not find would never run
-// (another extension such as .test.mts or .test.js, or a test inside e2e/). Every such file fails the check by name.
-const LOOKS_LIKE_TEST = /\.test\.[cm]?[jt]sx?$/;
+// (another extension such as .test.mts or .test.js, a .spec file, or a test inside e2e/). Every such file fails the
+// check by name (LOOKS_LIKE_TEST, unit_test_files.mjs).
 const runs = new Set(found);
 const unfound = [];
 const walkAll = (dir, rel) => {
@@ -34,7 +34,7 @@ const walkAll = (dir, rel) => {
   }
 };
 walkAll('src', 'src');
-if (unfound.length) problems.push(`these test files are not found by the rule (*.test.ts(x) under src/, outside e2e/), so npm test would never run them: ${unfound.sort().join(', ')}`);
+if (unfound.length) problems.push(`these test files are not found by the rule (*.test.ts(x) under src/, outside e2e/; .spec files belong in webapp/e2e/), so npm test would never run them: ${unfound.sort().join(', ')}`);
 if (problems.length) {
   for (const p of problems) console.error(`check_test_list: ${p}`);
   process.exit(1);
