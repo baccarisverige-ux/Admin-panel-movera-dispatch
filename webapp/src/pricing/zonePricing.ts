@@ -5,6 +5,7 @@ import { cleanPoints, curveIssue, curvePeak, type CurvePoint, type SurgeCurve } 
 import { PICKUP_LOCK, pickupLockProblem, type PickupLockState } from "./pickupLock.ts";
 import { tr } from "../i18n/core.ts";
 import { appFeeHalfUp, baseMinorOf, convertSteps, resultLines, sameSteps, splitRidePart, STEPS_CONTRACT, validateSteps, type CommissionStep } from "./commissionSteps.ts";
+import { DEFAULT_CLEANING_CLAIMS, cleaningClaimsIssue, type CleaningClaims } from "./cleaningClaims.ts";
 
 /**
  * Prices, fees, surge settings, commission and driver pickup pay, one full set per zone.
@@ -57,6 +58,8 @@ export type ZoneFees = {
   minTripMeters: number;
   /** v0.18.222 (contract.json#pickupLock): Set pickup circle (owner 2026-12-14): price kept, no new lookup within X m; null = an older server (read-only). */
   pickupLock?: PickupLockState | null;
+  /** v0.18.259 (contract.json#cleaningClaims.setting): drivers may ask for a cleaning fee; off by default. */
+  cleaningClaims?: CleaningClaims;
 };
 
 /** v0.18.44 §67: the contract's default and range for minTripMeters. */
@@ -404,6 +407,7 @@ export function defaultZoneBook(zoneId: string, categories: readonly CategoryDef
       reservationFee: roundTo(25 * factor, step),
       cleaningFee: roundTo(300 * factor, step),
       tollsPassThrough: id === "SE",
+      cleaningClaims: { ...DEFAULT_CLEANING_CLAIMS },
       tips: [...tips],
       rounding: step,
       minTripMeters: MIN_TRIP_METERS.default,
@@ -555,6 +559,9 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
   problems.push(...validatePickupPay(book.pickupPay, categories));
   const minTrip = book.fees.minTripMeters;
   if (!Number.isInteger(minTrip) || minTrip < MIN_TRIP_METERS.min || minTrip > MIN_TRIP_METERS.max) add("fees.minTripMeters", `Shortest trip must be whole metres from ${MIN_TRIP_METERS.min} to ${MIN_TRIP_METERS.max}.`);
+  // v0.18.259: on in a currency without a maximum (TND) is refused by the server; said here before any save.
+  const cleaningIssue = book.fees.cleaningClaims ? cleaningClaimsIssue(book.fees.cleaningClaims, market(currency).currency) : null;
+  if (cleaningIssue) add("fees.cleaningClaims", cleaningIssue);
   const lockProblem = pickupLockProblem(book.fees.pickupLock);
   if (lockProblem) add("fees.pickupLock", lockProblem);
   for (const [key, value] of Object.entries(book.fees)) {

@@ -133,6 +133,8 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
     return line ? <small className="fine" data-testid="payout-held" style={{ display: "block" }}>{tr(line.text, [liveMoney(line.amount)])}</small> : null;
   };
   const lastDay = (iso: string) => shortDate(new Date(Date.parse(iso) - 1000).toISOString(), uiLocale());
+  // v0.18.263: a cleaning fee is no longer in Rides and tips; its own column, only when a payout has one.
+  const hasCleaning = items.some((p) => p.breakdown?.cleaningFee);
   return (
     <section className="fd-box" data-testid="driver-payouts">
       <h3><Wallet size={15} aria-hidden="true" /> {tr("Weekly payouts")}</h3>
@@ -143,7 +145,7 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
         <table className="dx-table" data-testid="driver-payouts-table">
           <thead><tr>
             <th scope="col">{tr("Week")}</th><th scope="col">{tr("Status")}</th>
-            <th scope="col" className="num">{tr("Rides and tips")}</th><th scope="col" className="num">{tr("Other")}</th>
+            <th scope="col" className="num">{tr("Rides and tips")}</th>{hasCleaning ? <th scope="col" className="num">{tr("Cleaning fee")}</th> : null}<th scope="col" className="num">{tr("Other")}</th>
             <th scope="col" className="num">{tr("Cash received")}</th><th scope="col" className="num">{tr("Debt")}</th><th scope="col" className="num">{tr("Movera gets")}</th>
             <th scope="col" className="num">{tr("Payout")}</th>
           </tr></thead>
@@ -152,7 +154,7 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
               <tr data-testid="driver-payouts-next">
                 <td>{tr("Next payout")}</td>
                 <td>{tr("Not run yet")}</td>
-                <td className="num">—</td>
+                <td className="num">—</td>{hasCleaning ? <td className="num">—</td> : null}
                 <td className={`num${(waitingTotal?.amountMinor ?? 0) < 0 ? " minus" : ""}`}>{waitingTotal ? liveMoney(waitingTotal) : "—"}</td>
                 <td className="num">—</td><td className="num">—</td><td className="num">—</td><td className="num">—</td>
               </tr>
@@ -162,6 +164,7 @@ export function LiveDriverPayouts({ driverId, currency, driverName }: { driverId
                 <td>{day(p.periodStart)} – {lastDay(p.periodEnd)}</td>
                 <td>{p.status === "paid" ? `${tr("Paid")}${p.paidAt ? ` ${day(p.paidAt)}` : ""}` : tr("Waiting")}</td>
                 <td className="num">{liveMoney(p.breakdown?.ridesAndTips)}</td>
+                {hasCleaning ? <td className="num" data-testid="payout-cleaning-fee">{p.breakdown?.cleaningFee ? liveMoney(p.breakdown.cleaningFee) : "—"}</td> : null}
                 <td className={`num${(p.breakdown?.other?.amountMinor ?? 0) < 0 ? " minus" : ""}`} title={(p.adjustments ?? []).map((a) => `${trx(ADJUSTMENT_TYPE_LABEL[a.type])}: ${a.label} ${liveMoney(a.amount)}`).join("\n") || undefined}>{p.breakdown?.other ? liveMoney(p.breakdown.other) : "—"}</td>
                 {/* D: cash he already has and his debt are taken off the payout: shown with a minus (settled debt is +). */}
                 <td className={`num${(p.breakdown?.cashReceived?.amountMinor ?? 0) > 0 ? " minus" : ""}`}>{liveMoney(cashShown(p.breakdown?.cashReceived))}</td>

@@ -7,7 +7,7 @@ import { COLUMN_INFO, FIELD_LABEL, OPTIONAL_FIELDS, TABLE_FIELDS, optionalMoney 
 // shows what Movera paid for its promotions as its own column; it is already inside Earnings (netEarnings). Tax labels
 // (contract.json#moveraCredit.labels, 2026-12-11): the column reads texts.line "Movera promotion" (before: "Credit from Movera").
 test("v0.18.209: DAC7 has a 'Movera promotion' column right after Earnings, with a note that it is in Earnings", () => {
-  assert.deepEqual([...OPTIONAL_FIELDS], ["moveraCredit"]);
+  assert.deepEqual([...OPTIONAL_FIELDS], ["moveraCredit", "cleaningFees"]); // v0.18.263 added cleaningFees (cleaningFeeViews263.test.ts)
   assert.equal(FIELD_LABEL.moveraCredit, "Movera promotion");
   assert.match(COLUMN_INFO.moveraCredit, /already in Earnings/);
   assert.match(COLUMN_INFO.moveraCredit, /DAC7/);

@@ -22,6 +22,7 @@ import { staleFixPart } from "../config/staleFix.ts";
 import { pickupLockOf, pickupLockOutgoing } from "../pricing/pickupLock.ts";
 import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
 import { reofferPart } from "../dispatch/reoffer.ts";
+import { cleaningClaimsOf } from "../pricing/cleaningClaims.ts";
 
 export type ConfigDocName = "rider_app_config" | "driver_app_config" | "pricing" | "dispatch" | "country_rules" | "onboarding";
 export type Doc = Record<string, unknown>;
@@ -102,6 +103,8 @@ export function pricingDocumentOf(book: ZoneBook, id: string, base: Doc | null):
       reservationFee: toMinor(book.fees.reservationFee, c),
       cleaningFee: toMinor(book.fees.cleaningFee, c),
       tollsPassThrough: book.fees.tollsPassThrough,
+      // v0.18.259: only what the admin's book holds (an older server's book has none: nothing is sent).
+      ...(book.fees.cleaningClaims ? { cleaningClaims: { ...book.fees.cleaningClaims } } : {}),
     },
     fixedRoutes: book.routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: toMinor(route.price, c) })),
     // v0.7.1: no separate surge maximum (each slider is its own maximum). v0.7.2 (owner 2026-10-28): no surge notice
@@ -179,6 +182,8 @@ export function bookOfPricing(doc: Doc, fallback: ZoneBook, usesStandard = false
     reservationFee: toMajor(fees["reservationFee"], f, book.fees.reservationFee),
     cleaningFee: toMajor(fees["cleaningFee"], f, book.fees.cleaningFee),
     tollsPassThrough: typeof fees["tollsPassThrough"] === "boolean" ? fees["tollsPassThrough"] : book.fees.tollsPassThrough,
+    // v0.18.259: absent (an older server or document) = off, charge off, 24 h (cleaningClaimsOf).
+    cleaningClaims: cleaningClaimsOf(fees["cleaningClaims"]),
     rounding: toMajor(doc["priceStep"], f, book.fees.rounding),
     minTripMeters: wholeIn(doc["minTripMeters"], MIN_TRIP_METERS.min, MIN_TRIP_METERS.max) ?? book.fees.minTripMeters,
   };
