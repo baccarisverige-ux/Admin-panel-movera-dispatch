@@ -37,10 +37,13 @@ export function EarningsChart({ points, format, formatAxis, compareLabel }: Prop
   const geometry = useMemo(() => {
     const values = points.flatMap((point) => [Number.isFinite(point.current) ? point.current : 0, point.previous ?? 0]);
     const max = niceMax(Math.max(...values, 0) * 1.05);
-    const innerW = width - PAD.left - PAD.right;
+    // 3A item 4: room on the left for the longest amount ("112 500,00 kr"), never less than before.
+    const longest = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((share) => formatAxis(max * share).length));
+    const left = Math.max(PAD.left, Math.ceil(longest * 6.6) + 14);
+    const innerW = width - left - PAD.right;
     const innerH = HEIGHT - PAD.top - PAD.bottom;
     const step = points.length > 1 ? innerW / (points.length - 1) : innerW;
-    const x = (index: number) => PAD.left + (points.length > 1 ? index * step : innerW / 2);
+    const x = (index: number) => left + (points.length > 1 ? index * step : innerW / 2);
     const y = (value: number) => PAD.top + innerH - (value / max) * innerH;
     const current = points.map((point, index) => (Number.isFinite(point.current) ? [x(index), y(point.current)] as const : null));
     const drawn = current.filter((point): point is readonly [number, number] => point !== null);
@@ -53,14 +56,14 @@ export function EarningsChart({ points, format, formatAxis, compareLabel }: Prop
       .join("");
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((share) => ({ value: max * share, y: y(max * share) }));
     const labelEvery = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(innerW / 64))));
-    return { x, y, line, area, previous, ticks, labelEvery, step, innerW, current };
-  }, [points, width]);
+    return { x, y, line, area, previous, ticks, labelEvery, step, innerW, current, left };
+  }, [points, width, formatAxis]);
 
   function pick(clientX: number) {
     const node = host.current;
     if (!node || !points.length) return;
     const left = node.getBoundingClientRect().left;
-    const raw = (clientX - left - PAD.left) / (geometry.step || 1);
+    const raw = (clientX - left - geometry.left) / (geometry.step || 1);
     setActive(Math.max(0, Math.min(points.length - 1, Math.round(raw))));
   }
 
@@ -92,8 +95,8 @@ export function EarningsChart({ points, format, formatAxis, compareLabel }: Prop
         </defs>
         {geometry.ticks.map((tick) => (
           <g key={tick.value}>
-            <line x1={PAD.left} x2={width - PAD.right} y1={tick.y} y2={tick.y} className={tick.value === 0 ? "viz-baseline" : "viz-grid"} />
-            <text x={PAD.left - 8} y={tick.y + 4} textAnchor="end" className="viz-axis">{formatAxis(tick.value)}</text>
+            <line x1={geometry.left} x2={width - PAD.right} y1={tick.y} y2={tick.y} className={tick.value === 0 ? "viz-baseline" : "viz-grid"} />
+            <text x={geometry.left - 8} y={tick.y + 4} textAnchor="end" className="viz-axis">{formatAxis(tick.value)}</text>
           </g>
         ))}
         {points.map((item, index) => (index % geometry.labelEvery === 0 ? (

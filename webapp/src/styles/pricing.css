@@ -69,7 +69,7 @@
 .quick-tile > svg { flex: none; width: 36px; height: 36px; padding: 9px; border-radius: 11px; background: #e8f1fc; color: var(--dash-blue); }
 .quick-tile span { display: grid; gap: 2px; min-width: 0; }
 .quick-tile b { font-size: 13px; }
-.quick-tile small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-tile small { font-size: 11px; color: var(--muted); overflow-wrap: break-word; /* 3A item 4: a long word goes on a second line, never cut */ }
 .quick-tile:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(25, 39, 75, .1); border-color: rgba(42, 120, 214, .3); }
 .quick-tile:disabled { opacity: .55; cursor: not-allowed; }
 .quick-tile.surge > svg { background: linear-gradient(135deg, #f2994a, #e34948); color: #fff; }
@@ -116,7 +116,7 @@
 .price-table th small, .price-table .corner small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .price-table .cat-head { min-width: 104px; }
 .price-table .cat-head strong { display: block; font-size: 13px; }
-.price-table .cat-head small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin: 2px 0 8px; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.price-table .cat-head small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin: 2px 0 8px; max-width: min(140px, 100%); overflow-wrap: break-word; /* 3A item 4: a long word goes on a second line, never cut */ }
 .price-table .cat-head.off strong { color: var(--muted); }
 .price-table td.off .num-field input { opacity: .5; }
 .price-table td.na { text-align: center; }
