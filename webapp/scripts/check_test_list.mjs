@@ -3,9 +3,10 @@
 // unit_test_files.mjs finds (every *.test.ts(x) under src/ outside SKIP_DIRS). This check now keeps it that way:
 //   - the "test" script must be exactly TEST_SCRIPT (no filter, no other option, no hand list);
 //   - it must name no test file itself (a hand list next to the pattern would be a second list to keep and clash in);
-//   - at least one test file must be found.
+//   - at least one test file must be found;
+//   - no test-looking file under src/ may be left out by the rule (another extension, or inside e2e/).
 // Plain Node, no deps. Usage: node scripts/check_test_list.mjs (from webapp/); exit 1 naming the problem.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { unitTestFiles, webapp, TEST_FILE } from './unit_test_files.mjs';
 
@@ -20,6 +21,20 @@ const named = script.split(/\s+/).filter((t) => TEST_FILE.test(t) || /\.test(\.\
 if (named.length) problems.push(`the "test" script names test files by hand (${named.slice(0, 3).join(', ')}${named.length > 3 ? ', …' : ''}); they are found by the pattern`);
 const found = unitTestFiles();
 if (!found.length) problems.push('no *.test.ts(x) file found under src/');
+// Release session's (c), 2026-12-24: a test-looking file under src/ that the rule does not find would never run
+// (another extension such as .test.mts or .test.js, or a test inside e2e/). Every such file fails the check by name.
+const LOOKS_LIKE_TEST = /\.test\.[cm]?[jt]sx?$/;
+const runs = new Set(found);
+const unfound = [];
+const walkAll = (dir, rel) => {
+  for (const entry of readdirSync(join(webapp, dir), { withFileTypes: true })) {
+    const relPath = `${rel}/${entry.name}`;
+    if (entry.isDirectory()) walkAll(`${dir}/${entry.name}`, relPath);
+    else if (LOOKS_LIKE_TEST.test(entry.name) && !runs.has(relPath)) unfound.push(relPath);
+  }
+};
+walkAll('src', 'src');
+if (unfound.length) problems.push(`these test files are not found by the rule (*.test.ts(x) under src/, outside e2e/), so npm test would never run them: ${unfound.sort().join(', ')}`);
 if (problems.length) {
   for (const p of problems) console.error(`check_test_list: ${p}`);
   process.exit(1);
