@@ -72,7 +72,7 @@ test("driver A's typed private note is not on driver B", async ({ page }) => {
  * id. Each heading of the page gets a mark; after the move no marked heading may be left (the shell has none there).
  */
 for (const [from, to] of [
-  ["/payments/payX1", "/payments/payX2"], ["/payouts/POX1", "/payouts/POX2"], ["/riders/RX1", "/riders/RX2"], ["/drivers/DX1", "/drivers/DX2"]
+  ["/payments/payX1", "/payments/payX2"], ["/payouts/POX1", "/payouts/POX2"], ["/riders/RX1", "/riders/RX2"], ["/drivers/DX1", "/drivers/DX2"], ["/fleets/FX1", "/fleets/FX2"], ["/vehicles/VX1", "/vehicles/VX2"], ["/reservations/TX1", "/reservations/TX2"], ["/zones/ZX1", "/zones/ZX2"], ["/tickets/TKX1", "/tickets/TKX2"], ["/incidents/incX1", "/incidents/incX2"], ["/team/admX1", "/team/admX2"]
 ] as const) {
   test(`${from.split("/")[1]}: a move to another id gives a new page`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
