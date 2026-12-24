@@ -16,3 +16,12 @@ test("small find 23:01: the account page reads the role through roleLabelOf (hea
   assert.doesNotMatch(page, /ROLE_LABELS\[agent\.role\]/);
   assert.equal(page.match(/roleLabelOf\(agent\.role\)/g)?.length, 4);
 });
+
+test("small find 09:14: the Team page and the profile menu read the role through roleLabelOf too (never an empty word)", () => {
+  const team = readFileSync(new URL("../pages/TeamPage.tsx", import.meta.url), "utf8");
+  const menu = readFileSync(new URL("../i18n/ProfileMenu.tsx", import.meta.url), "utf8");
+  // TeamPage.tsx:105 (role cell with live data) and :246 (role pill); ProfileMenu.tsx:79 (name / email · role).
+  assert.equal(team.match(/trx\(roleLabelOf\(agent\.role\)\)/g)?.length, 2);
+  assert.equal(menu.match(/trx\(roleLabelOf\(me\.role\)\)/g)?.length, 1);
+  assert.doesNotMatch(menu, /ROLE_LABELS\[me\.role\]/);
+});
