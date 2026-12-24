@@ -12,6 +12,8 @@ export default defineConfig({
   testMatch: /live-[a-z-]+\.spec\.ts/,
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
+  // Small find 2026-12-24 01:25 (boss): each test by name, not dots, and a report of the run kept (gitignored).
+  reporter: [["list"], ["json", { outputFile: "test-results/live-report.json" }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     ...devices["Desktop Chrome"],
