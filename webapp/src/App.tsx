@@ -3,7 +3,7 @@ import { AssignPanelProvider } from "./dispatch/AssignPanelHost";
 import { IncidentAlarm } from "./live/IncidentAlarm";
 import { AdminLiveEvents } from "./live/AdminLiveEvents";
 import { adminTrace } from "./errors/adminTrace";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { can, canUseZone } from "./auth/permissions";
 import { SessionProvider, useSession } from "./auth/SessionContext";
 import { AppShell } from "./layout/AppShell";
@@ -76,6 +76,15 @@ const SystemPage = lazyPage(() => import("./pages/SystemPage"), "SystemPage");
 const TeamPage = lazyPage(() => import("./pages/TeamPage"), "TeamPage");
 const TripsPage = lazyPage(() => import("./pages/TripsPage"), "TripsPage");
 const TripPage = lazyPage(() => import("./pages/TripPage"), "TripPage");
+/**
+ * Leading session 2026-12-24 10:16 (N2's race, read in the admin): trips/:tripId is one route, and React keeps the page
+ * when only the id changes (the alert bell, the support dock or Back move from trip A to trip B). Keyed by the trip id,
+ * every trip gets a fresh page: A's typed refund, open dialogs and an answer of A that comes late never touch B.
+ */
+function TripRoute() {
+  const { tripId = "" } = useParams();
+  return <TripPage key={tripId} />;
+}
 const AdminPage = lazyPage(() => import("./pages/AdminPage"), "AdminPage");
 const VehicleDetailPage = lazyPage(() => import("./pages/VehicleDetailPage"), "VehicleDetailPage");
 const ZoneDetailPage = lazyPage(() => import("./pages/ZoneDetailPage"), "ZoneDetailPage");
@@ -225,7 +234,7 @@ function Authed() {
         <Route path="reports" element={<Screen id="reports" />} />
         <Route path="handover" element={<Screen id="handover" />} />
         <Route path="trips" element={<Screen id="trips" />} />
-        <Route path="trips/:tripId" element={<TripPage />} />
+        <Route path="trips/:tripId" element={<TripRoute />} />
         <Route path="reservations" element={<Screen id="reservations" />} />
         <Route path="reservations/:id" element={<ReservationDetailPage />} />
         {/* Dispatch: one section with four tabs; the old Live map and Radar · Exclusive · Reservations pages open their tab. */}
