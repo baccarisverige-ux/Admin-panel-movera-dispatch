@@ -26,6 +26,8 @@ export type PayoutBreakdown = {
   rides: MoneyMinor;
   tips: MoneyMinor;
   ridesAndTips: MoneyMinor;
+  /** v0.18.263 (contract.json#cleaningClaims.payoutViews): the paid cleaning fees, no longer in rides; sent only when not 0. */
+  cleaningFee?: MoneyMinor;
   other?: MoneyMinor;
   cashReceived: MoneyMinor;
   debt?: { amount: MoneyMinor; state: "settled" | "carried" | "fromLastWeek" };

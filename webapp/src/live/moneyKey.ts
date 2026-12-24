@@ -28,7 +28,7 @@ export const isMoneyKey = (key: string | undefined): boolean => typeof key === "
  * Supervisor's NO on 2e842038: a money command is found by its method and path (and, for an offer, a money part in its
  * body), wherever the path is built. The session refuses such a POST without a key from here (session.ts).
  */
-const MONEY_PATH = /^\/admin\/(?:trips\/[^/]+\/(?:refund|driver-pay|driver-bonus|adjust|reverse-no-show)|riders\/[^/]+\/(?:wallet-credit|fees\/[^/]+\/(?:stripe-refund|mark-paid))|drivers\/[^/]+\/(?:paid-movera|payout-adjustments)|payouts(?:\/runs\/approve|\/[^/]+\/paid)?|refunds\/(?:card-failed\/[^/]+\/(?:let-rider-choose|given-back)|[^/]+\/paid)|approvals\/[^/]+\/(?:approve|reject))\/?(?:\?.*)?$/;
+const MONEY_PATH = /^\/admin\/(?:trips\/[^/]+\/(?:refund|driver-pay|driver-bonus|adjust|reverse-no-show)|riders\/[^/]+\/(?:wallet-credit|fees\/[^/]+\/(?:stripe-refund|mark-paid))|drivers\/[^/]+\/(?:paid-movera|payout-adjustments)|payouts(?:\/runs\/approve|\/[^/]+\/paid)?|refunds\/(?:card-failed\/[^/]+\/(?:let-rider-choose|given-back)|[^/]+\/paid)|approvals\/[^/]+\/(?:approve|reject)|cleaning-claims\/[^/]+\/(?:approve|refuse))\/?(?:\?.*)?$/;
 const OFFER_PATH = /^\/admin\/trips\/[^/]+\/(?:assign|radar-group)\/?$/;
 export function isMoneyCall(method: string, path: string, body: unknown): boolean {
   if (method.toUpperCase() !== "POST") return false;
@@ -42,12 +42,13 @@ const ACTIONS: Array<[RegExp, string]> = [
   [/\/reverse-no-show$/, "Reverse no-show"], [/\/wallet-credit$/, "Wallet credit"], [/\/stripe-refund$/, "Fee refund to the card"], [/\/mark-paid$/, "Fee marked as paid"],
   [/\/paid-movera$/, "Driver paid Movera"], [/\/payout-adjustments$/, "Payout adjustment"], [/\/payouts\/runs\/approve$/, "Payout run approval"],
   [/\/payouts\/[^/]+\/paid$/, "Payout marked as paid"], [/\/refunds\/[^/]+\/paid$/, "Refund marked as paid"], [/\/let-rider-choose$/, "Card refund: let the rider choose"], [/\/given-back$/, "Card refund given back by hand"],
+  [/\/cleaning-claims\/[^/]+\/approve$/, "Cleaning fee: approve the claim"], [/\/cleaning-claims\/[^/]+\/refuse$/, "Cleaning fee: refuse"],
   [/\/approve$/, "Approve"], [/\/reject$/, "Reject"], [/\/(assign|radar-group)$/, "Offer with money added"], [/\/payouts$/, "Payout"],
 ];
 const TARGETS: Array<[RegExp, string]> = [
   [/^\/admin\/trips\/([^/]+)/, "Ride {0}"], [/^\/admin\/riders\/([^/]+)/, "Rider {0}"], [/^\/admin\/drivers\/([^/]+)/, "Driver {0}"],
   [/^\/admin\/approvals\/([^/]+)/, "Approval {0}"], [/^\/admin\/payouts\/(?!runs)([^/]+)\/paid/, "Payout {0}"], [/^\/admin\/refunds\/card-failed\/([^/]+)/, "Card refund {0}"],
-  [/^\/admin\/refunds\/([^/]+)/, "Refund {0}"],
+  [/^\/admin\/refunds\/([^/]+)/, "Refund {0}"], [/^\/admin\/cleaning-claims\/([^/]+)/, "Cleaning claim {0}"],
 ];
 /** What a held request does, in English keys (the box translates): the action and its ride / rider / driver. */
 export function whatOf(path: string): { action: string; target: string | null; targetKey?: string; targetId?: string } {
@@ -144,7 +145,7 @@ async function send<T>(intent: string, o: Open): Promise<T> {
  */
 export function nameOf(path: string, body?: unknown): string {
   const clean = path.split("?")[0]!.replace(/\/+$/, "");
-  const approval = clean.match(/^(\/admin\/approvals\/[^/]+)\/(?:approve|reject)$/);
+  const approval = clean.match(/^(\/admin\/approvals\/[^/]+)\/(?:approve|reject)$/) ?? clean.match(/^(\/admin\/cleaning-claims\/[^/]+)\/(?:approve|refuse)$/);
   // L (safe side): the two paths whose target is in the body (a payout of one driver and period; a run of one country
   // and period) name it, so one driver's open payout never holds another's.
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

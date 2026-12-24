@@ -10,6 +10,8 @@ import { PickupLockCard } from "./PickupLockCard";
 import { standardZoneId } from "../markets/markets";
 import { FEATURE_INDEX, featureTarget } from "../dispatch/featureIndex";
 import { SettingInfo } from "../ui/SettingInfo";
+import { market } from "../markets/markets";
+import { CLEANING_ASK_HOURS, cleaningMaxMinor, type CleaningClaims } from "./cleaningClaims";
 
 type FeesProps = {
   zoneName: string;
@@ -79,6 +81,10 @@ export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, publ
         </div>
         <NumberField info="pricing.fee.minTrip" label={tr("Shortest trip")} value={book.fees.minTripMeters} unit="m" step={10} min={MIN_TRIP_METERS.min} max={MIN_TRIP_METERS.max} disabled={!canEdit} changed={book.fees.minTripMeters !== published.fees.minTripMeters} invalid={bad.has("fees.minTripMeters")} onChange={(value) => onChange({ minTripMeters: Math.round(value) })} />
       </div>
+      {/* v0.18.259 (contract.json#cleaningClaims.setting; owner decisions 185-188): off by default; a currency without a
+          maximum (TND) cannot switch it on. */}
+      {book.fees.cleaningClaims ? <CleaningClaimsCard value={book.fees.cleaningClaims} published={published.fees.cleaningClaims} currency={currency} canEdit={canEdit}
+        invalid={bad.has("fees.cleaningClaims")} onChange={(cleaningClaims) => onChange({ cleaningClaims })} /> : null}
       <PickupLockCard lock={book.fees.pickupLock} isStandard={zoneId === standardZoneId(currency)} canEdit={canEdit}
         changed={JSON.stringify(book.fees.pickupLock ?? null) !== JSON.stringify(published.fees.pickupLock ?? null)} invalid={bad.has("fees.pickupLock")}
         dispatchHref={featureTarget(FEATURE_INDEX.find((entry) => entry.id === "pickup-move")!, zoneId === standardZoneId(currency) ? "" : zoneId)}
@@ -121,6 +127,38 @@ export function FixedRoutes({ currency, categories, routes, problems, canEdit, z
         </ul>
       )}
       <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" disabled={!canEdit} onClick={() => onChange([...routes, { id: `${zoneId}-route-${routes.length + 1}-${Date.now() % 100000}`, from: "", to: "", categoryId: categories[0]?.id ?? "economy", price: 0 }])}>{trn("{0} Add fixed route", <Plus size={14} aria-hidden="true" />)}</button>
+    </div>
+  );
+}
+
+/** v0.18.259: drivers may ask for a cleaning fee in this zone; customers may pay an approved claim in the app. */
+function CleaningClaimsCard({ value, published, currency, canEdit, invalid, onChange }: { value: CleaningClaims; published?: CleaningClaims; currency: MarketId; canEdit: boolean; invalid: boolean; onChange: (next: CleaningClaims) => void }) {
+  const code = market(currency).currency;
+  const max = cleaningMaxMinor(code);
+  const noMax = max === null;
+  const changed = JSON.stringify(value) !== JSON.stringify(published ?? null);
+  return (
+    <div className={`fee-card${changed ? " changed" : ""}`} data-testid="fees-cleaning-claims">
+      <div>
+        <strong>{tr("Cleaning fee claims")}</strong>
+        <small>{tr("After a ride the driver may ask for a cleaning fee with photos. Support approves an amount or refuses. Nothing is charged by itself. All of it is paid out like the driver's other earnings: to the driver, or to the company for a company member.")}</small>
+      </div>
+      <label className="switch-row">
+        <input type="checkbox" aria-label={tr("Drivers may ask for a cleaning fee")} checked={value.on} disabled={!canEdit || (noMax && !value.on)} onChange={(event) => onChange({ ...value, on: event.target.checked })} />
+        <span>{tr("Drivers may ask for a cleaning fee")}</span>
+      </label><SettingInfo id="pricing.cleaningClaims.on" label={tr("Drivers may ask for a cleaning fee")} />
+      <label className="switch-row">
+        {/* L's critical note: locked and off until the server's card payout for a cleaning fee is OK. */}
+        <input type="checkbox" aria-label={tr("Customers may pay an approved claim in the app")} checked={false} disabled readOnly />
+        <span>{tr("Customers may pay an approved claim in the app")}</span>
+      </label><SettingInfo id="pricing.cleaningClaims.chargeOn" label={tr("Customers may pay an approved claim in the app")} />
+      <small className="fee-note" data-testid="cleaning-charge-locked">{tr("Locked off: paying in the app comes when the server's payout for it is ready.")}</small>
+      <small>{tr("Driver asks within")}</small>
+      <NumberField info="pricing.cleaningClaims.askWithinHours" label={tr("Driver asks within")} value={value.askWithinHours} unit={tr("hours")} step={1} min={CLEANING_ASK_HOURS.min} max={CLEANING_ASK_HOURS.max} disabled={!canEdit}
+        onChange={(askWithinHours) => onChange({ ...value, askWithinHours })} />
+      {noMax ? <small className="fee-note" data-testid="cleaning-claims-no-max" role="status">{tr("This currency has no maximum for a cleaning fee, so claims cannot be switched on.")}</small>
+        : <small className="fee-note">{tr("At most {0} per claim.", [money(max / 100, currency)])}</small>}
+      {invalid && !noMax ? <small className="fee-note" role="alert">{tr("Check this setting.")}</small> : null}
     </div>
   );
 }
