@@ -104,4 +104,6 @@ export const svC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "There are no invoices in this country.": "Det finns inga fakturor i det här landet.",
   "There is no card refund of this amount left to change.": "Det finns ingen kortåterbetalning på det här beloppet kvar att ändra.",
   "This fee was not paid by card, so there is no card payment to refund.": "Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala.",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "This refund is already settled.": "Den här återbetalningen är redan avklarad.",
 };
