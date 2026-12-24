@@ -87,6 +87,14 @@ test("an older server is sent nothing and the page says so", async ({ page }) =>
   expect(settings.sent.filter((call) => call.method !== "GET")).toEqual([]);
 });
 
+// Row L-LONG-RIDE-SECOND-LINE: in a French zone the server's sentence comes alone; the line about the never asked
+// categories would promise an On that the server cannot keep.
+test("France on an older server: only the server's sentence, no line about the categories", async ({ page }) => {
+  await open(page, "0.18.233", "super", { zone: "FR-PC", delayRule: true });
+  await expect(page.getByTestId("long-ride-server")).toHaveText("Measure only and On are locked: this server does not keep long rides yet.");
+  await expect(page.getByTestId("long-ride-categories")).toHaveCount(0);
+});
+
 test("a server with the long ride: nothing is locked by it and no sentence", async ({ page }) => {
   const { card } = await open(page, "0.18.236");
   await expect(card.getByRole("radio", { name: "Measure only" })).toBeEnabled();
