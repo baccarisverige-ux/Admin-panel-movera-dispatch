@@ -298,3 +298,41 @@ test("the payout's Movera parts: one row per trip with date, time, receipt numbe
     "PY51;48213;2026-12-09T08:12:00Z;SE-2026-001041;50.00;SEK",
   ]);
 });
+
+test("v0.18.261 Rider–driver pairs: the wallet part and the same-person sign; ONE such ride is shown at once (weeksOver 0); an older server shows neither", async ({ page }) => {
+  await creditServer(page);
+  let newServer = true;
+  const asked: string[] = [];
+  const pair = (riderId: string, driverId: string, extra: Record<string, unknown>) => ({ riderId, driverId, trips: 6, creditTrips: 2, credit: SEK(3000), weeksOver: 1, firstAt: "2026-11-17T08:00:00Z", lastAt: "2026-12-10T17:30:00Z", ...extra });
+  await page.route(/\/api\/v1\/admin\/finance\/credit-pairs(\?.*)?$/, async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(route.request().url());
+    asked.push(url.search);
+    const head = { country: "SE", from: "2026-11-16T23:00:00Z", to: "2026-12-14T23:00:00Z", threshold: 5 };
+    const answer = (items: unknown[]) => route.fulfill({ status: 200, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ ...head, items }) });
+    if (!newServer) return answer([pair("rid_a", "drv_1", {})]);
+    if (url.searchParams.get("samePerson") === "true") return answer([pair("rid_s", "drv_s", { trips: 1, creditTrips: 0, credit: SEK(0), weeksOver: 0, walletPaid: SEK(18900), walletTrips: 1, samePerson: "same_phone" })]);
+    return answer([pair("rid_a", "drv_1", { walletPaid: SEK(0), walletTrips: 0, samePerson: "none" })]);
+  });
+  await signIn(page);
+  await page.goto("/credit-pairs");
+  const view = page.getByTestId("live-credit-pairs");
+  const table = view.getByTestId("credit-pairs-table");
+  await expect(table.locator("tr[data-pair='rid_a|drv_1']")).toContainText("No sign");
+  await expect(table.locator("thead")).toContainText("Same person?");
+  const warn = view.getByTestId("credit-pairs-same-person");
+  await expect(warn).toHaveAttribute("role", "alert");
+  await expect(warn).toContainText("The rider and the driver may be the same person");
+  const one = warn.locator("tr[data-same-pair='rid_s|drv_s']");
+  await expect(one).toContainText("Same phone");
+  await expect(one).toContainText("189");
+  expect(asked[0]).toBe("?country=SE&limit=50");
+  expect(asked).toContain("?country=SE&limit=50&samePerson=true");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-same-person.png` });
+  // An older server: the three fields are missing and samePerson is ignored: no column, no list.
+  newServer = false;
+  await page.reload();
+  await expect(view.getByTestId("credit-pairs-table").locator("tr[data-pair='rid_a|drv_1']")).toBeVisible();
+  await expect(view.getByTestId("credit-pairs-table").locator("thead")).not.toContainText("Same person?");
+  await expect(view.getByTestId("credit-pairs-same-person")).toHaveCount(0);
+});

@@ -112,4 +112,13 @@ export const enC86MoveraCredit = {
   "No money changes: the same amounts, shown as the taximeter's fixed price and its split.": "No money changes: the same amounts, shown as the taximeter's fixed price and its split.",
   "Turn the switch back.": "Turn the switch back.",
   "Download the Movera parts": "Download the Movera parts",
+  "Paid from the rider's wallet": "Paid from the rider's wallet",
+  "Trips paid from the wallet": "Trips paid from the wallet",
+  "Same person?": "Same person?",
+  "Same phone": "Same phone",
+  "Same account": "Same account",
+  "Same device": "Same device",
+  "No sign": "No sign",
+  "The rider and the driver may be the same person": "The rider and the driver may be the same person",
+  "Each pair here has a ride paid from the rider's wallet and the same phone, account or device on both sides. Check it before the driver's payout. This only shows: no ride or credit is stopped.": "Each pair here has a ride paid from the rider's wallet and the same phone, account or device on both sides. Check it before the driver's payout. This only shows: no ride or credit is stopped.",
 };

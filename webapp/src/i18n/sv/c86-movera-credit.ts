@@ -114,4 +114,13 @@ export const svC86MoveraCredit: Record<keyof typeof enC86MoveraCredit, string> =
   "No money changes: the same amounts, shown as the taximeter's fixed price and its split.": "Inga belopp ändras: samma belopp, visade som taxameterns fasta pris och dess delning.",
   "Turn the switch back.": "Slå tillbaka reglaget.",
   "Download the Movera parts": "Ladda ner Movera-delarna",
+  "Paid from the rider's wallet": "Betalt från resenärens plånbok",
+  "Trips paid from the wallet": "Resor betalda från plånboken",
+  "Same person?": "Samma person?",
+  "Same phone": "Samma telefon",
+  "Same account": "Samma konto",
+  "Same device": "Samma enhet",
+  "No sign": "Inget tecken",
+  "The rider and the driver may be the same person": "Resenären och föraren kan vara samma person",
+  "Each pair here has a ride paid from the rider's wallet and the same phone, account or device on both sides. Check it before the driver's payout. This only shows: no ride or credit is stopped.": "Varje par här har en resa betald från resenärens plånbok och samma telefon, konto eller enhet på båda sidor. Kontrollera det före förarens utbetalning. Detta visar bara: ingen resa eller kredit stoppas.",
 };

@@ -10,8 +10,13 @@ import type { LiveMoney } from "./types.ts";
 
 const PAIRS = (contract as unknown as { moveraCredit: { pairs: { default: number; min: number; max: number } } }).moveraCredit.pairs;
 
-/** CreditPairRow (openapi): one rider-driver pair. */
-export type CreditPairRow = { riderId: string; driverId: string; trips: number; creditTrips: number; credit: LiveMoney; weeksOver: number; firstAt: string; lastAt: string };
+/** v0.18.261 (moveraCredit.pairsSamePerson): the sign that the rider and the driver may be one person. */
+export type SamePerson = "same_phone" | "same_account" | "same_device" | "none";
+/**
+ * CreditPairRow (openapi): one rider-driver pair. v0.18.261, optional (an older server leaves them out): walletPaid (the
+ * whole wallet part of the pair's trips in the period), walletTrips and samePerson. weeksOver may be 0 on a samePerson row.
+ */
+export type CreditPairRow = { riderId: string; driverId: string; trips: number; creditTrips: number; credit: LiveMoney; weeksOver: number; firstAt: string; lastAt: string; walletPaid?: LiveMoney; walletTrips?: number; samePerson?: SamePerson };
 /** CreditPairPage (openapi). */
 export type CreditPairPage = { country: string; from: string; to: string; threshold: number; items: CreditPairRow[]; nextCursor?: string | null };
 
@@ -79,3 +84,38 @@ export const PAIR_COLUMN_LABEL: Record<(typeof PAIR_COLUMNS)[number], string> = 
   firstAt: "First trip",
   lastAt: "Last trip",
 };
+
+/** v0.18.261: the three optional columns, shown only when the server sends them. */
+export const SAME_PERSON_COLUMNS = ["walletPaid", "walletTrips", "samePerson"] as const;
+export const SAME_PERSON_COLUMN_LABEL: Record<(typeof SAME_PERSON_COLUMNS)[number], string> = {
+  walletPaid: "Paid from the rider's wallet",
+  walletTrips: "Trips paid from the wallet",
+  samePerson: "Same person?",
+};
+export const SAME_PERSON_LABEL: Record<SamePerson, string> = {
+  same_phone: "Same phone",
+  same_account: "Same account",
+  same_device: "Same device",
+  none: "No sign",
+};
+
+/** True when the server sends the v0.18.261 fields (an older server leaves all three out). */
+export function hasSamePersonFields(rows: readonly CreditPairRow[]): boolean {
+  return rows.some((row) => row.samePerson !== undefined || row.walletPaid !== undefined || row.walletTrips !== undefined);
+}
+
+/**
+ * The query of the same-person list (GET ...?samePerson=true): the country and the period of the filter, never the
+ * threshold, so ONE wallet-paid ride with a sign is seen. An older server ignores samePerson and answers the plain report.
+ */
+export function samePersonQuery(filter: PairsFilter, page: { cursor?: string | null; limit?: number } = {}): string {
+  const query = new URLSearchParams(pairsQuery({ ...filter, minTripsText: "" }, page));
+  query.set("samePerson", "true");
+  return query.toString();
+}
+
+const SIGNS = new Set<string>(["same_phone", "same_account", "same_device"]);
+/** The pairs to warn about: a known sign other than none and a wallet part. A row without the fields is never one. */
+export function samePersonPairs(rows: readonly CreditPairRow[]): CreditPairRow[] {
+  return rows.filter((row) => row.samePerson !== undefined && SIGNS.has(row.samePerson) && (row.walletPaid?.amountMinor ?? 0) > 0);
+}

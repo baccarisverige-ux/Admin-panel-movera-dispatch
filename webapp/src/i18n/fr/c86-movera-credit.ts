@@ -114,4 +114,13 @@ export const frC86MoveraCredit: Record<keyof typeof enC86MoveraCredit, string> =
   "No money changes: the same amounts, shown as the taximeter's fixed price and its split.": "Aucun montant ne change : les mêmes montants, affichés comme le prix fixe du taximètre et son partage.",
   "Turn the switch back.": "Remettez l'interrupteur.",
   "Download the Movera parts": "Télécharger les parts Movera",
+  "Paid from the rider's wallet": "Payé depuis le portefeuille du passager",
+  "Trips paid from the wallet": "Courses payées depuis le portefeuille",
+  "Same person?": "Même personne ?",
+  "Same phone": "Même téléphone",
+  "Same account": "Même compte",
+  "Same device": "Même appareil",
+  "No sign": "Aucun signe",
+  "The rider and the driver may be the same person": "Le passager et le chauffeur sont peut-être la même personne",
+  "Each pair here has a ride paid from the rider's wallet and the same phone, account or device on both sides. Check it before the driver's payout. This only shows: no ride or credit is stopped.": "Chaque paire ici a une course payée depuis le portefeuille du passager et le même téléphone, compte ou appareil des deux côtés. Vérifiez-le avant le versement au chauffeur. Ceci ne fait qu'afficher : aucune course ni aucun crédit n'est arrêté.",
 };
