@@ -255,11 +255,11 @@ function Authed() {
         <Route path="dispatch/rules" element={<Screen id="dispatch" />} />
         <Route path="alerts" element={<Screen id="alerts" />} />
         <Route path="drivers" element={<Screen id="drivers" />} />
-        <Route path="drivers/:driverId" element={<DriverDetailPage />} />
+        <Route path="drivers/:driverId" element={<ById param="driverId"><DriverDetailPage /></ById>} />
         <Route path="onboarding" element={<Screen id="onboarding" />} />
         <Route path="riders" element={<Screen id="riders" />} />
         <Route path="riders/promotions" element={<Screen id="rider-promotions" />} />
-        <Route path="riders/:riderId" element={<RiderDetailPage />} />
+        <Route path="riders/:riderId" element={<ById param="riderId"><RiderDetailPage /></ById>} />
         <Route path="fleets" element={<Screen id="fleets" />} />
         <Route path="fleets/:ownerId" element={<FleetOwnerDetailPage />} />
         <Route path="vehicles" element={<Screen id="vehicles" />} />
