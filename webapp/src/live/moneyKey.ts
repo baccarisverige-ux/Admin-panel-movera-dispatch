@@ -87,13 +87,27 @@ function signature(body: unknown): string {
   delete rest["secondFactor"];
   return JSON.stringify(rest);
 }
-/** The amount a body sends, when it names one ({ amount: Money } or { amountMinor, currency }). */
+const moneyOf = (value: unknown): Money | null => {
+  const a = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+  return a && typeof a["amountMinor"] === "number" && typeof a["currency"] === "string" ? { amountMinor: a["amountMinor"], currency: a["currency"] } : null;
+};
+
+/**
+ * The amount a body sends, when it names one, for the box after a press without an answer (it is only shown, never
+ * sent): { amount }, { amountMinor, currency }, driver pay { change }, a fare change { driverPay }, an offer with money
+ * added { driverBonus }, a payout run { expectedTotal: [one per currency] } when it is one currency. Null otherwise.
+ */
 export function amountOf(body: unknown): Money | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
-  const a = b["amount"] as Record<string, unknown> | undefined;
-  if (a && typeof a["amountMinor"] === "number" && typeof a["currency"] === "string") return { amountMinor: a["amountMinor"], currency: a["currency"] };
-  if (typeof b["amountMinor"] === "number" && typeof b["currency"] === "string") return { amountMinor: b["amountMinor"], currency: b["currency"] };
+  for (const key of ["amount", "change", "driverPay", "driverBonus"]) {
+    const money = moneyOf(b[key]);
+    if (money) return money;
+  }
+  const own = moneyOf(b);
+  if (own) return own;
+  const total = b["expectedTotal"];
+  if (Array.isArray(total) && total.length === 1) return moneyOf(total[0]);
   return null;
 }
 

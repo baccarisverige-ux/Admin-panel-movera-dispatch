@@ -273,3 +273,25 @@ test("the box names a cleaning claim's action and target", () => {
   assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/approve")), { action: "Cleaning fee: approve the claim", target: "Cleaning claim C1" });
   assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/refuse")), { action: "Cleaning fee: refuse", target: "Cleaning claim C1" });
 });
+
+// ---- SMALL-FINDS 2026-12-23 (supervisor on #519): the box after a money press without an answer said "no amount" for
+// driver pay, a fare change, an offer with money added and a payout run, although each body names one. The amount is
+// only SHOWN: nothing that is sent changes.
+import { amountOf } from "./moneyKey.ts";
+import { driverPayAdjustBody, driverPayBody } from "./moneyGuard.ts";
+import { approveRunValue } from "./payoutRunGuard.ts";
+
+test("the held box names the amount of driver pay, a fare change, an offer with money added and a payout run", () => {
+  const sek = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
+  // POST /admin/trips/{id}/driver-pay (LiveTripMoney.tsx): { change }
+  assert.deepEqual(amountOf({ ...driverPayBody({ version: 3 }, 2500, "SEK", "late"), approvalAware: true }), sek(2500));
+  // POST /admin/trips/{id}/adjust, the fare change (liveAdminApi.ts admin.trip.adjust): { driverPay }
+  assert.deepEqual(amountOf(driverPayAdjustBody({ version: 3, fare: { currency: "SEK" } }, 18000, "wrong road")), sek(18000));
+  // POST /admin/trips/{id}/assign with money added (liveAdminApi.ts): { driverBonus }
+  assert.deepEqual(amountOf({ expectedVersion: 3, driverBonus: sek(3000), applyTo: "exclusive", driverId: "D1" }), sek(3000));
+  // POST /admin/payouts/runs/approve (LivePayouts.tsx): { expectedTotal: [one amount per currency] }
+  const run = approveRunValue({ country: "SE", periodEnd: "2026-12-20" }, [{ amount: sek(40000) }, { amount: sek(2000) }], null);
+  assert.deepEqual(amountOf({ ...run, reason: "week", approvalAware: true }), sek(42000));
+  // A fare change that only waives the fee names no amount: it stays "no amount".
+  assert.equal(amountOf({ expectedVersion: 3, waiveCancelFee: true, reason: "x" }), null);
+});
