@@ -39,6 +39,12 @@ export function switchedOffNotice(count: number): string | null {
   return tr(count === 1 ? "{0} driver switched this ride type off in their ride preferences." : "{0} drivers switched this ride type off in their ride preferences.", [count]);
 }
 
+/** Server e36f27a2: Radar group drivers skipped with reservation_clash, on their own line (not "offline / on a trip"). */
+export function clashNotice(count: number): string | null {
+  if (!count) return null;
+  return tr(count === 1 ? "{0} driver has a booked ride that clashes with this ride." : "{0} drivers have a booked ride that clashes with this ride.", [count]);
+}
+
 export function refreshedNotice(refreshed: number, sent: number, raised: boolean, skipped = 0): string | null {
   if (refreshed === 0 && skipped === 0) return null;
   // Counted from the server's answer, never from the drivers ticked (checker M1).
