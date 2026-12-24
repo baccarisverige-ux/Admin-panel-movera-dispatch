@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarDays, CalendarRange } from "lucide-react";
 import type { Period, PeriodKind } from "./period";
 import { tr, trn, trx } from "../i18n";
@@ -18,6 +18,13 @@ export function PeriodPicker({ period, today, onChange }: Props) {
   const [rangeOpen, setRangeOpen] = useState(period.kind === "range");
   const [from, setFrom] = useState(period.from ?? today);
   const [to, setTo] = useState(period.to ?? today);
+  // L-DASHBOARD-DATE-TEST: the picker follows a new period without being rebuilt. Rebuilding it on every change (a
+  // key on the period) replaced the date box, and a date typed into the old box meanwhile was lost.
+  useEffect(() => {
+    setRangeOpen(period.kind === "range");
+    setFrom(period.from ?? today);
+    setTo(period.to ?? today);
+  }, [period.kind, period.from, period.to, today]);
   const rangeError = from && to && from > to ? "The start date must be before the end date." : "";
 
   return (

@@ -47,6 +47,26 @@ test("country first, then zones, then period drive the dashboard", async ({ page
   await expect(page.getByRole("button", { name: "Zones: La Défense" })).toBeVisible();
 });
 
+test("L-DASHBOARD-DATE-TEST: choosing a period keeps the same date box, so a date typed meanwhile is never lost", async ({ page }) => {
+  // CI #505: "Pick a date" typed right after "Month" stayed on month (1 run in 20 here when typed at once). The picker
+  // was rebuilt on every period change; a date typed into the box being replaced went nowhere.
+  await page.clock.install({ time: new Date("2026-10-14T12:00:00Z") });
+  await signInAs(page, "nora");
+  await page.goto("/");
+  await expect(page.getByTestId("gross-bookings")).toContainText("kr");
+  const box = await page.getByLabel("Pick a date").elementHandle();
+  await page.getByRole("radio", { name: "Month" }).click();
+  await expect(page).toHaveURL(/period=month/);
+  await page.getByRole("radio", { name: "Week" }).click();
+  await expect(page).toHaveURL(/period=week/);
+  expect(await box!.evaluate((input) => input.isConnected), "the same date box stays on the page").toBe(true);
+  await box!.fill("2026-09-15");
+  await expect(page).toHaveURL(/period=date&on=2026-09-15/);
+  await page.getByRole("radio", { name: "Year" }).click();
+  await expect(page).toHaveURL(/period=year/);
+  await expect(page.getByLabel("Pick a date")).toHaveValue("");
+});
+
 test("a country manager only sees their country", async ({ page }) => {
   await signInAs(page, "yasmine");
   await page.goto("/?country=SE");

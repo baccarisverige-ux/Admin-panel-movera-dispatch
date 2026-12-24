@@ -490,7 +490,7 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="dash-head-actions">
-          <PeriodPicker key={periodKey} period={period} today={localDay(now, market.timeZone)} onChange={setPeriod} />
+          <PeriodPicker period={period} today={localDay(now, market.timeZone)} onChange={setPeriod} />
           {legacy.dashboardSound ? <SoundToggle muted={alertSignals.muted} onToggle={alertSignals.toggleMute} permission={alertSignals.permission} onAsk={() => void alertSignals.askPermission()} /> : null}
           <button data-command="admin.ui.refresh" type="button" className="dash-btn ghost icon" aria-label={tr("Refresh")} onClick={() => { setRefreshedAt(Date.now()); void client.invalidateQueries(); }}><RefreshCw size={16} aria-hidden="true" /></button>
         </div>

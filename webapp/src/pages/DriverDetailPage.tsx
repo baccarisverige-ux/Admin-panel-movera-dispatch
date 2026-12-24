@@ -547,7 +547,7 @@ export function DriverDetailPage() {
           {liveData ? <LiveMonth driverId={driver.id} facts={liveFacts} /> : <>
           <div className="fd-section-head">
             <div><h3>{tr("Performance")}</h3><p>{trx(span.label)} · {span.compareLabel}</p></div>
-            <PeriodPicker key={`${period.kind}${period.on ?? ""}${period.from ?? ""}`} period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
+            <PeriodPicker period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
           </div>
           <div className="fd-stats">
             <Stat label={tr("Rating")} value={perf.rating ? perf.rating.toFixed(2) : "—"} delta={change(perf.rating, prev.rating)} warn={performanceWarning("rating", perf.rating)} hint={tr("{0} ratings", [perf.ratings])} />
@@ -583,7 +583,7 @@ export function DriverDetailPage() {
           <div className="fd-section-head">
             <div><h3>{tr("Earnings")}</h3><p>{trx(span.label)} · {fleet ? tr("paid to {0}", [fleet.name]) : tr("paid to the driver")}</p></div>
             <div className="fd-head-tools">
-              <PeriodPicker key={`e${period.kind}${period.on ?? ""}${period.from ?? ""}`} period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
+              <PeriodPicker period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
               <a className="dash-btn ghost" onClick={() => logExport(agent?.id, `Statement of ${driver.name}`)} download={`movera-${driver.id}-statement.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(statement)}`}>{tr("Download statement")}</a>
             </div>
           </div>
