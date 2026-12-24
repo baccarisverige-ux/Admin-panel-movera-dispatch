@@ -16,3 +16,15 @@ test("an unknown admin role from a newer server: the panel opens, no crash", asy
   await expect(page.getByRole("heading", { level: 2, name: "Trips" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("an unknown admin role: the profile menu and the Team page still say a role word, never an empty one", async ({ page }) => {
+  // TeamPage.tsx:105 / :246 and ProfileMenu.tsx:79 read ROLE_LABELS[role]: an unknown role gave an empty word.
+  // Like LiveTeamNames: the role's own name stands in.
+  await fakeTripServer(page, { admin: { role: "night_desk" as never, permissions: ["overview.read", "trips.read", "team.read"] } });
+  await signIn(page);
+  await page.getByTestId("profile-button").click();
+  await expect(page.locator(".profile-menu-who")).toHaveText(/ · night_desk$/);
+  await page.keyboard.press("Escape");
+  await page.goto("/team");
+  await expect(page.locator(".pl-role-pill")).toHaveText(["night_desk"]);
+});
