@@ -18,5 +18,7 @@ export const frC99RefundReasons = {
   "Card payments are on in at least one zone. Turn them off first, or keep two-step sign-in required.": "Le paiement par carte est activé dans au moins une zone. Désactivez-le d'abord, ou gardez la connexion en deux étapes obligatoire.",
   "Back as Movera credit.": "Rendu en crédit Movera.",
   "Back to card: {0}. The rest, {1}, was paid with Movera credit.": "Remboursé sur la carte : {0}. Le reste, {1}, a été payé avec du crédit Movera.",
+  // Row 986: DRAFT words, L reads them, they wait for the owner's yes.
+  "Back to {0}: {1}. The rest, {2}, was paid with Movera credit.": "Remboursé sur {0} : {1}. Le reste, {2}, a été payé avec du crédit Movera.",
   "The rider chooses where {0} goes. Back as Movera credit: {1}.": "Le passager choisit où va la somme de {0}. En crédit Movera : {1}.",
 };
