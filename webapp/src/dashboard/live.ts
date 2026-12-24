@@ -3,6 +3,7 @@ import { isOnline } from "../api/presence.ts";
 import { zoneById } from "../markets/markets.ts";
 import { along, tripRoute, type TripRoute } from "./route.ts";
 import { isLiveData, liveDriverOf, liveTripOf } from "../live/realData.ts";
+import { serverNow } from "../live/serverClock.ts";
 import { tr } from "../i18n/index.ts";
 import { oldPositionMinutes, oldPositionText } from "../config/staleFix.ts";
 
@@ -162,7 +163,8 @@ function serverDrivers(drivers: readonly DemoRecord[], vehicles: readonly DemoRe
       state,
       lat: live.location.lat,
       lng: live.location.lng,
-      lastSeenMin: Number.isFinite(seen) ? Math.max(0, Math.round((Date.now() - seen) / 60_000)) : 0,
+      // LOC-7: the age by the server's clock (GET /admin/live/drivers serverTime), never the computer's.
+      lastSeenMin: Number.isFinite(seen) ? Math.max(0, Math.round((serverNow() - seen) / 60_000)) : 0,
       vehicle: vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() || null : null,
       plate: vehicle?.plate ?? null,
       tripId: live.activeTripId ?? trip?.id ?? null,
