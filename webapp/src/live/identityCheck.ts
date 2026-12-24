@@ -60,6 +60,9 @@ export function failureKind(error: unknown): "older_server" | "off" | "error" {
   return "error";
 }
 
+/** Page job find 4d: the most pages driverReview reads looking for one driver (a broken cursor cannot loop forever). */
+export const IDENTITY_MAX_PAGES = 50;
+
 export async function readReviews(client: LiveClient, cursor: string | null): Promise<IdentityReviewPage> {
   const params = new URLSearchParams({ limit: String(IDENTITY_PAGE) });
   if (cursor) params.set("cursor", cursor);
@@ -71,13 +74,16 @@ export async function readReviews(client: LiveClient, cursor: string | null): Pr
 export async function driverReview(client: LiveClient, driverId: string): Promise<IdentityReview | null> {
   try {
     let cursor: string | null = null;
-    do {
+    // Page job find 4d: at most IDENTITY_MAX_PAGES pages, so a cursor that never ends cannot load forever. Stopping
+    // there without the driver is not "none waiting": it throws, and the page says it could not read it.
+    for (let index = 0; index < IDENTITY_MAX_PAGES; index += 1) {
       const page: IdentityReviewPage = await readReviews(client, cursor);
       const found = page.items.find((item) => item.driverId === driverId);
       if (found) return found;
       cursor = page.nextCursor;
-    } while (cursor);
-    return null;
+      if (!cursor) return null;
+    }
+    throw new Error(`identity checks: stopped after ${IDENTITY_MAX_PAGES} pages without the end of the list`);
   } catch (error) {
     if (failureKind(error) === "error") throw error;
     return null;
