@@ -1,58 +1,42 @@
-// Step 51 (owner Q45b, 2026-11-09; rules audit A16 T1-T3): every unit test
-// file must be run by `npm test`. The test script is an explicit file list, so
-// a new *.test.ts(x) under src/ that is not added to it is silently never run.
-// This script lists every such file and fails naming them. Plain Node, no deps.
-//
-// Usage: node scripts/check_test_list.mjs  (from webapp/)  -> exit 0 when the
-// list is complete, exit 1 with the missing files otherwise.
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const webapp = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-// Files under src/ that are allowed to stay out of `npm test`. Must be empty
-// today; every entry added later needs a reason in a comment next to it.
-const ALLOWLIST = new Set([]);
-
-// Directories under src/ skipped by this check (e2e specs run with Playwright).
-const SKIP_DIRS = new Set(['e2e']);
+// Step 51 (owner Q45b, 2026-11-09; rules audit A16 T1-T3): every unit test file must be run by `npm test`.
+// Boss's order (2026-12-24, 07:51): `npm test` no longer reads a hand-kept file list; it runs every file that
+// unit_test_files.mjs finds (every *.test.ts(x) under src/ outside SKIP_DIRS). This check now keeps it that way:
+//   - the "test" script must be exactly TEST_SCRIPT (no filter, no other option, no hand list);
+//   - it must name no test file itself (a hand list next to the pattern would be a second list to keep and clash in);
+//   - at least one test file must be found;
+//   - no test-looking file under src/ may be left out by the rule (another extension, or inside e2e/).
+// Plain Node, no deps. Usage: node scripts/check_test_list.mjs (from webapp/); exit 1 naming the problem.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { unitTestFiles, webapp, TEST_FILE } from './unit_test_files.mjs';
 
 const pkg = JSON.parse(readFileSync(join(webapp, 'package.json'), 'utf8'));
 const script = String(pkg.scripts?.test ?? '');
-const listed = new Set(script.split(/\s+/).filter((t) => /\.test\.tsx?$/.test(t)).map((t) => t.replace(/^\.\//, '')));
-
-const found = [];
-function walk(dir, rel) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const relPath = rel ? `${rel}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), relPath);
-    } else if (/\.test\.tsx?$/.test(entry.name)) {
-      found.push(`src/${relPath}`);
-    }
+// L's find on 09643611: a filter after the runner (e.g. --test-name-pattern=money) ran 448 of 2334 tests and passed.
+// So the script must be exactly this text; a filter belongs on the command line (npm test -- ...), never in the file.
+export const TEST_SCRIPT = 'node scripts/check_test_list.mjs && node scripts/run_unit_tests.mjs';
+const problems = [];
+if (script !== TEST_SCRIPT) problems.push(`the "test" script must be exactly "${TEST_SCRIPT}" (it is "${script.length > 160 ? `${script.slice(0, 160)}…` : script}"), so that every test of every file runs`);
+const named = script.split(/\s+/).filter((t) => TEST_FILE.test(t) || /\.test(\.\w+)?$/.test(t));
+if (named.length) problems.push(`the "test" script names test files by hand (${named.slice(0, 3).join(', ')}${named.length > 3 ? ', …' : ''}); they are found by the pattern`);
+const found = unitTestFiles();
+if (!found.length) problems.push('no *.test.ts(x) file found under src/');
+// Release session's (c), 2026-12-24: a test-looking file under src/ that the rule does not find would never run
+// (another extension such as .test.mts or .test.js, or a test inside e2e/). Every such file fails the check by name.
+const LOOKS_LIKE_TEST = /\.test\.[cm]?[jt]sx?$/;
+const runs = new Set(found);
+const unfound = [];
+const walkAll = (dir, rel) => {
+  for (const entry of readdirSync(join(webapp, dir), { withFileTypes: true })) {
+    const relPath = `${rel}/${entry.name}`;
+    if (entry.isDirectory()) walkAll(`${dir}/${entry.name}`, relPath);
+    else if (LOOKS_LIKE_TEST.test(entry.name) && !runs.has(relPath)) unfound.push(relPath);
   }
+};
+walkAll('src', 'src');
+if (unfound.length) problems.push(`these test files are not found by the rule (*.test.ts(x) under src/, outside e2e/), so npm test would never run them: ${unfound.sort().join(', ')}`);
+if (problems.length) {
+  for (const p of problems) console.error(`check_test_list: ${p}`);
+  process.exit(1);
 }
-walk(join(webapp, 'src'), '');
-
-const missing = found.filter((f) => !listed.has(f) && !ALLOWLIST.has(f)).sort();
-// A listed entry that does not exist (typo such as a dropped extension) is a
-// mistake too: node --test would silently run nothing for it.
-const absent = [...listed].filter((f) => !existsSync(join(webapp, f))).sort();
-// Non-test tokens that look like a test path with a broken extension.
-const broken = script.split(/\s+/).filter((t) => /\.test(\.\w+)?$/.test(t) && !/\.test\.tsx?$/.test(t)).sort();
-
-let ok = true;
-if (missing.length) {
-  ok = false;
-  console.error(`check_test_list: ${missing.length} test file(s) under src/ are NOT in the "test" script of package.json (never run by npm test):`);
-  for (const f of missing) console.error(`  - ${f}`);
-  console.error('Add them to "scripts.test" in webapp/package.json (or to ALLOWLIST in scripts/check_test_list.mjs with a reason).');
-}
-if (absent.length || broken.length) {
-  ok = false;
-  console.error('check_test_list: entries in the "test" script that are not an existing *.test.ts(x) file:');
-  for (const f of [...new Set([...absent, ...broken])].sort()) console.error(`  - ${f}`);
-}
-if (ok) console.log(`check_test_list: ok, all ${found.length} test files under src/ are in npm test.`);
-process.exit(ok ? 0 : 1);
+console.log(`check_test_list: ok, all ${found.length} test files under src/ are in npm test.`);
