@@ -104,4 +104,6 @@ export const frC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "There are no invoices in this country.": "Il n’y a pas de factures dans ce pays.",
   "There is no card refund of this amount left to change.": "Il ne reste aucun remboursement carte de ce montant à modifier.",
   "This fee was not paid by card, so there is no card payment to refund.": "Ces frais n’ont pas été payés par carte : il n’y a pas de paiement carte à rembourser.",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "This refund is already settled.": "Ce remboursement est déjà réglé.",
 };
