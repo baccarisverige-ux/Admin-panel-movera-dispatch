@@ -125,6 +125,11 @@ export const ROLE_LABELS: Record<Role, string> = {
   super: "Super admin",
 };
 
+/** Small find 2026-12-23 23:01 (L on 747f44e5): a role the panel does not know shows its own code, never an empty word. */
+export function roleLabelOf(role: string): string {
+  return (ROLE_LABELS as Record<string, string | undefined>)[role] ?? role;
+}
+
 export function permissionForPage(pageId: string): string {
   return MENU.find((item) => item.id === pageId)?.permission ?? "overview.read";
 }

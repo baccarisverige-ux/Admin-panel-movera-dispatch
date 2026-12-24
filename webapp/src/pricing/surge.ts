@@ -248,3 +248,6 @@ export function priceCheck(surge: ZoneSurge): { saw: number; left: number; leftP
   const leftPct = Math.min(80, Math.round(4 + (surge.multiplier - 1) * 17 + (hash(`${surge.zoneId}:left`) % 6)));
   return { saw, left: Math.round((saw * leftPct) / 100), leftPct };
 }
+
+/** Where a zone's surge comes from, in words (translated where shown: trx). */
+export const SURGE_SOURCE_LABEL: Record<ZoneSurge["source"], string> = { manual: "Manual", scheduled: "Scheduled", smart: "Smart", off: "No surge" };

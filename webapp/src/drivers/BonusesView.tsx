@@ -130,7 +130,7 @@ export function BonusesView({ country, drivers, fleets, agentId, canEdit }: { co
                     </div>
                     <div className="db-item-actions">
                       {state !== "ended" ? (
-                        <CommandButton command="admin.drivers.bonusToggle" className={on ? "surge-toggle on" : "surge-toggle"} targetId={bonus.name} confirmTarget={false} scope="all" before={bonus.status} after={on ? "paused" : "active"} expectedSliceRev={book.draftRev} sliceKey={BONUS_KEY} value={setBonusStatus(book, bonus.id, on ? "paused" : "active")} disabled={!canEdit} aria-label={`${bonus.name} ${on ? "on" : "off"}`} onDone={() => setNotice(tr("Bonus {0} switched {1}.", [bonus.name, on ? tr("off") : tr("on")]))}>
+                        <CommandButton command="admin.drivers.bonusToggle" className={on ? "surge-toggle on" : "surge-toggle"} targetId={bonus.name} confirmTarget={false} scope="all" before={bonus.status} after={on ? "paused" : "active"} expectedSliceRev={book.draftRev} sliceKey={BONUS_KEY} value={setBonusStatus(book, bonus.id, on ? "paused" : "active")} disabled={!canEdit} aria-label={`${bonus.name} ${on ? tr("on") : tr("off")}`} onDone={() => setNotice(tr("Bonus {0} switched {1}.", [bonus.name, on ? tr("off") : tr("on")]))}>
                           {on ? tr("On") : tr("Off")} <span className="switch" aria-hidden="true"><i /></span>
                         </CommandButton>
                       ) : null}

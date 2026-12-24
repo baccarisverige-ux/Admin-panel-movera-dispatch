@@ -10,11 +10,11 @@ import { CommandButton } from "../ui/CommandButton";
 import { tr, trn, trx, uiLocale } from "../i18n";
 import { SurgeCurve } from "./SurgeCurve";
 import { DURATION_CHIPS, curvePreset, minutesUntil, type CurvePoint } from "./surgeCurve";
-import { sliderColor, type ZoneSurge } from "./surge";
+import { SURGE_SOURCE_LABEL, sliderColor, type ZoneSurge } from "./surge";
 import { HIGH_SURGE, SLICE_KEY, SLIDER_MAX, emptyPricingStore, normalizeStore, startManualSurge, stopManualSurges, zoneLive } from "./zonePricing";
 import { SettingInfo } from "../ui/SettingInfo";
 
-const SOURCE_LABEL: Record<ZoneSurge["source"], string> = { manual: "Manual", scheduled: "Scheduled", smart: "Smart", off: "No surge" };
+const SOURCE_LABEL = SURGE_SOURCE_LABEL;
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 type TimeMode = "chip" | "minutes" | "until";
