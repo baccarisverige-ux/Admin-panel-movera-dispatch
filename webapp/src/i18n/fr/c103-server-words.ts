@@ -121,4 +121,8 @@ export const frC103ServerWords = {
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Frais de nettoyage approuvés versés à ce bénéficiaire (à l’entreprise pour un membre d’une entreprise). C’est déjà dans les Gains : compté une fois, montré ici pour être vu.",
   "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Ne payez pas des frais de nettoyage à la main à un membre d’une entreprise : l’étape pour cela n’existe pas encore.",
   "Only the first {0} are shown. There are more on the server.": "Seuls les {0} premiers sont affichés. Il y en a d’autres sur le serveur.",
+  // Server e36f27a2 reservation_clash (RED draft until the owner says yes).
+  "The driver has a booked ride that clashes with this ride.": "Le chauffeur a une course programmée qui chevauche celle-ci.",
+  "{0} driver has a booked ride that clashes with this ride.": "{0} chauffeur a une course programmée qui chevauche celle-ci.",
+  "{0} drivers have a booked ride that clashes with this ride.": "{0} chauffeurs ont une course programmée qui chevauche celle-ci.",
 };

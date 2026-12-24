@@ -69,7 +69,7 @@ import { offerTimers, pickupPayOn } from "./offerTimers.ts";
 export * from "./recordMappers.ts";
 export * from "./sendNotices.ts";
 import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
-import { moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
+import { clashNotice, moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
 import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
 const ALERT_TRIP_MAX_AGE_MS = FALLBACK_POLL_MS;
@@ -847,7 +847,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const offers = answer?.offers ?? [];
       const refreshed = offers.filter((offer) => offer.groupId !== answer?.groupId).length;
       const switchedOff = (answer?.skipped ?? []).filter((s) => s.reason === "category_switched_off").length;
-      const notice = [refreshedNotice(refreshed, offers.length - refreshed, Boolean(params.driverBonusMinor || params.priority), (answer?.skipped?.length ?? 0) - switchedOff), switchedOffNotice(switchedOff)].filter(Boolean).join(" ") || null;
+      const clashing = (answer?.skipped ?? []).filter((s) => s.reason === "reservation_clash").length;
+      const notice = [refreshedNotice(refreshed, offers.length - refreshed, Boolean(params.driverBonusMinor || params.priority), (answer?.skipped?.length ?? 0) - switchedOff - clashing), switchedOffNotice(switchedOff), clashNotice(clashing)].filter(Boolean).join(" ") || null;
       if (answer?.groupId && params.target) rememberSendTarget(answer.groupId, params.target);
       const send = answer?.radarZoneSend;
       setActiveRadarSend(send?.active ? { tripId: trip.tripId, sendId: send.sendId, radarZoneName: params.radarZoneName ?? params.target ?? "", seconds: send.seconds, maxDrivers: send.maxDrivers, rounds: send.rounds, startedAt: send.startedAt } : null, trip.tripId);

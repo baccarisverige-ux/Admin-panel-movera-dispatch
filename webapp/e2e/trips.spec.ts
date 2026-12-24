@@ -9,6 +9,18 @@ async function signIn(page: Page) {
   await expect(page.getByRole("link", { name: "Trips" })).toBeVisible();
 }
 
+/**
+ * L-UNSTABLE-TESTS-2: open a page inside the running app (as a link does), not with a full reload. Each reload loads
+ * and starts the whole app again: 18 of them took the test past its time on a busy runner.
+ */
+async function openInApp(page: Page, path: string) {
+  await page.evaluate((to) => {
+    window.history.pushState({}, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
+  await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+}
+
 // Contract v0.3.0: an admin can cancel every non-terminal status. T0001–T0011 are draft … approaching_dropoff in the seed.
 const ALLOWED = new Set(["T0001", "T0002", "T0003", "T0004", "T0005", "T0006", "T0007", "T0008", "T0009", "T0010", "T0011"]);
 
@@ -40,7 +52,8 @@ test("trips list uses all 600 and a trip page is complete", async ({ page }) => 
 
   for (let index = 1; index <= 18; index += 1) {
     const id = `T${String(index).padStart(4, "0")}`;
-    await page.goto(`/trips/${id}`);
+    await openInApp(page, `/trips/${id}`);
+    await expect(page.getByRole("heading", { level: 2 })).toContainText(`Trip ${id}`);
     const button = page.getByRole("button", { name: "Cancel trip" });
     await expect(button).toBeVisible();
     if (ALLOWED.has(id)) {
@@ -60,9 +73,10 @@ test("trips list uses all 600 and a trip page is complete", async ({ page }) => 
     }
   }
 
-  await page.goto("/trips/T0012");
+  await openInApp(page, "/trips/T0012");
   await expect(page.getByTestId("cancel-block")).toContainText("Completed");
-  await page.goto("/trips/T0004");
+  await openInApp(page, "/trips/T0004");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("Trip T0004");
   await page.getByRole("button", { name: "Cancel trip" }).click();
   // Only one dialog opens: the reason code and the optional note.
   await expect(page.locator(".modal.open")).toHaveCount(1);
