@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { AssignPanelProvider } from "./dispatch/AssignPanelHost";
 import { IncidentAlarm } from "./live/IncidentAlarm";
 import { AdminLiveEvents } from "./live/AdminLiveEvents";
@@ -81,6 +81,17 @@ const TripPage = lazyPage(() => import("./pages/TripPage"), "TripPage");
  * when only the id changes (the alert bell, the support dock or Back move from trip A to trip B). Keyed by the trip id,
  * every trip gets a fresh page: A's typed refund, open dialogs and an answer of A that comes late never touch B.
  */
+/**
+ * Release session 2026-12-24 10:45 (row L-ADMIN-DETAIL-PAGE-KEPT; the same shape as the trip page above): a page with
+ * an id in its path is one route, and React keeps the page when only the id changes (a link, the support dock or Back
+ * move from A to B). ById keys the page by that id, so every record gets a fresh page: A's typed wallet credit, note,
+ * payout or refund and an answer of A that comes late never touch B.
+ */
+function ById({ param, children }: { param: string; children: ReactNode }) {
+  const params = useParams();
+  return <Fragment key={params[param] ?? ""}>{children}</Fragment>;
+}
+
 function TripRoute() {
   const { tripId = "" } = useParams();
   return <TripPage key={tripId} />;
@@ -254,14 +265,14 @@ function Authed() {
         <Route path="vehicles" element={<Screen id="vehicles" />} />
         <Route path="vehicles/:id" element={<VehicleDetailPage />} />
         <Route path="payments" element={<Screen id="payments" />} />
-        <Route path="payments/:id" element={<PaymentPage />} />
+        <Route path="payments/:id" element={<ById param="id"><PaymentPage /></ById>} />
         <Route path="payouts" element={<Screen id="payouts" />} />
         <Route path="driver-income" element={<Screen id="driver-income" />} />
         <Route path="cleaning-claims" element={<Screen id="cleaning-claims" />} />
         <Route path="credit-pairs" element={<Screen id="credit-pairs" />} />
         <Route path="identity-checks" element={<Screen id="identity-checks" />} />
         <Route path="deleted-accounts" element={<Screen id="deleted-accounts" />} />
-        <Route path="payouts/:id" element={<RecordPage kind="payouts" label={tr("Payout")} list="/payouts" back={tr("Back to payouts")} />} />
+        <Route path="payouts/:id" element={<ById param="id"><RecordPage kind="payouts" label={tr("Payout")} list="/payouts" back={tr("Back to payouts")} /></ById>} />
         <Route path="zones" element={<Screen id="zones" />} />
         <Route path="zones/:zoneId" element={<ZoneDetailPage />} />
         <Route path="pricing" element={<Screen id="pricing" />} />
