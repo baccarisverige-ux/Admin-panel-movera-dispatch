@@ -618,6 +618,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
       const lock = zoneBook(store, id).fees.pickupLock;
       const merged = current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built;
+      // v0.18.259: once any part of fees.cleaningClaims is written, the whole object goes (on, chargeOn, askWithinHours),
+      // never a half object; untouched, nothing is added (an older server keeps its document as it is).
+      wholeCleaningClaims(merged, built);
       // B10: a cleaning fee above the maximum is refused (400 invalid_document); the panel says so in its own words.
       await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys)
         .catch((error: unknown) => { throw explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee); });
@@ -1242,3 +1245,10 @@ function inOwnWords(error: unknown): never {
 }
 
 export { SettingsChanged };
+
+/** v0.18.259: fees.cleaningClaims is written as one object when written at all (see publishPricing). */
+export function wholeCleaningClaims(merged: Record<string, unknown>, built: Record<string, unknown>): void {
+  const fees = merged["fees"] as Record<string, unknown> | undefined;
+  const whole = (built["fees"] as Record<string, unknown> | undefined)?.["cleaningClaims"];
+  if (fees && fees["cleaningClaims"] !== undefined && whole !== undefined) fees["cleaningClaims"] = structuredClone(whole);
+}

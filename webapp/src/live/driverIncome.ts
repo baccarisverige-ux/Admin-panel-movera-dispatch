@@ -13,7 +13,9 @@ export type IncomeMoneyField = (typeof MONEY_FIELDS)[number];
  * v0.18.209 (contract.json#moveraCredit.dac7): DriverIncomeTotals.moveraCredit, optional (an older server, or no credit,
  * sends none). Already inside netEarnings: its own column so the accountant sees Movera's credit for its discounts.
  */
-export const OPTIONAL_FIELDS = ["moveraCredit"] as const;
+// v0.18.263 (contract.json#cleaningClaims.payoutViews): DriverIncomeTotals.cleaningFees, optional (sent only when not 0),
+// already inside netEarnings. Not a CSV column on the server; here its own column so the paid cleaning fees are seen.
+export const OPTIONAL_FIELDS = ["moveraCredit", "cleaningFees"] as const;
 export type IncomeOptionalField = (typeof OPTIONAL_FIELDS)[number];
 export type IncomeTableField = IncomeMoneyField | IncomeOptionalField;
 export type IncomeTotals = { rides: number } & Record<IncomeMoneyField, IncomeMoney> & Partial<Record<IncomeOptionalField, IncomeMoney>>;
@@ -107,10 +109,11 @@ export const COLUMN_INFO: Record<"payee" | "orgNumber" | "rides" | "partial" | I
   cashCollectedByDriver: "Money the driver took in the car (pay in the car). Already in his hand, part of the earnings.",
   paidOutByMovera: "What Movera paid out in payouts marked paid in this period (by the day it was paid). Never below 0.",
   moveraCredit: "Promotion paid by Movera on behalf of the rider, part of the fare, on pay-in-car rides (the driver's VAT and the commission are on the full fare). It is already in Earnings: counted once for DAC7.",
+  cleaningFees: "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.",
 };
 
 /** The column order of the table (money columns the accountant needs first). */
-export const TABLE_FIELDS: readonly IncomeTableField[] = ["grossFares", "netEarnings", "moveraCredit", "moveraCommission", "moveraFees", "tips", "bonuses", "adjustments", "pickupPay", "feeShare", "cashCollectedByDriver", "paidOutByMovera"];
+export const TABLE_FIELDS: readonly IncomeTableField[] = ["grossFares", "netEarnings", "moveraCredit", "cleaningFees", "moveraCommission", "moveraFees", "tips", "bonuses", "adjustments", "pickupPay", "feeShare", "cashCollectedByDriver", "paidOutByMovera"];
 export const FIELD_LABEL: Record<IncomeTableField, string> = {
   grossFares: "Fares",
   tips: "Tips",
@@ -125,4 +128,5 @@ export const FIELD_LABEL: Record<IncomeTableField, string> = {
   paidOutByMovera: "Paid out",
   // Tax labels (contract.json#moveraCredit.labels, 2026-12-11): texts.line; the earlier "Credit from Movera" is replaced.
   moveraCredit: "Movera promotion",
+  cleaningFees: "Cleaning fees",
 };

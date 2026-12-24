@@ -130,7 +130,8 @@ export function permissionForPage(pageId: string): string {
 }
 
 export function can(role: Role, permission: string): boolean {
-  const list = ROLE_PERMISSIONS[role];
+  // Page job find 3: a role this panel does not know (a newer server) has no role-based permission, never a crash.
+  const list: readonly string[] = ROLE_PERMISSIONS[role] ?? [];
   return list.includes("*") || list.includes(permission);
 }
 

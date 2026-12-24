@@ -256,3 +256,20 @@ test("payout create for driver 2 is not held by driver 1's open payout; a run of
   assert.equal(nameOf("/admin/payouts", { driverId: "D1", from: "a", to: "b" }), "POST /admin/payouts driver=D1 from=a to=b");
   assert.equal(nameOf("/admin/payouts/runs/approve", { country: "SE", periodEnd: "p" }), "POST /admin/payouts/runs/approve country=SE periodEnd=p");
 });
+
+// ---- Cleaning fee joined to the kept key: approve and refuse of one claim are one kept request, and the guard knows both.
+test("cleaning claim approve/refuse: money calls; one name per claim, so Refuse after an unanswered Approve asks", async () => {
+  assert.equal(isMoneyCall("POST", "/admin/cleaning-claims/C1/approve", { amountMinor: 30000 }), true);
+  assert.equal(isMoneyCall("POST", "/admin/cleaning-claims/C1/refuse", { note: "x" }), true);
+  assert.equal(nameOf("/admin/cleaning-claims/C1/approve"), nameOf("/admin/cleaning-claims/C1/refuse"));
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout]);
+  await assert.rejects(moneyPost(client, "a", "/admin/cleaning-claims/C1/approve", { amountMinor: 30000 }));
+  await assert.rejects(moneyPost(client, "b", "/admin/cleaning-claims/C1/refuse", { note: "x" }), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, 1);
+});
+
+test("the box names a cleaning claim's action and target", () => {
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/approve")), { action: "Cleaning fee: approve the claim", target: "Cleaning claim C1" });
+  assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/refuse")), { action: "Cleaning fee: refuse", target: "Cleaning claim C1" });
+});

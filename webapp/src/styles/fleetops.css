@@ -11,7 +11,7 @@
 .vh-group.active { border-color: var(--c); background: linear-gradient(180deg, var(--c-soft), #fff 75%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent); }
 .vh-group-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--c-soft); color: var(--c); }
 .vh-group-text { display: grid; min-width: 0; }
-.vh-group-text b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vh-group-text b { font-size: 12.5px; overflow-wrap: break-word; /* 3A item 4: a long word goes on a second line, never cut */ }
 .vh-group-text small { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .vh-group.blue { --c: #2a78d6; --c-soft: #e8f1fc; }
 .vh-group.green { --c: #0b8a0b; --c-soft: #e6f6e6; }
