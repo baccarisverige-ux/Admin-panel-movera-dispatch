@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "../auth/SessionContext";
-import { ROLE_LABELS } from "../auth/permissions";
+import { roleLabelOf } from "../auth/permissions";
 import { LanguageFallbackNote } from "./LanguageFallbackNote";
 import { LanguageSaveButton } from "./LanguageSaveButton";
 import { tr, trx } from "./core";
@@ -76,7 +76,7 @@ export function ProfileMenu({ initials }: { initials: string }) {
       {open ? (
         <section id="profile-menu" className="profile-menu" role="dialog" aria-label={tr("My profile")}>
           <h3>{tr("My profile")}</h3>
-          <p className="profile-menu-who"><b>{me.name}</b><br />{me.email} · {trx(ROLE_LABELS[me.role])}</p>
+          <p className="profile-menu-who"><b>{me.name}</b><br />{me.email} · {trx(roleLabelOf(me.role))}</p>
           <label className="profile-menu-field">
             {tr("Panel language")}
             <select aria-label={tr("Panel language")} value={draft} onChange={(event) => setDraft(isAppLanguage(event.target.value) ? event.target.value : "")}>
