@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tr, trn, trx } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
@@ -22,6 +22,7 @@ import {
   type ErrorStatus,
 } from "../errors/errors";
 import { moreNote } from "../live/listMore";
+import { LoadMore } from "../live/ui";
 
 /** v0.18.158: a group's reports load only when its detail is opened (own chunk). */
 /** v0.18.193: the bug traces (own chunk). */
@@ -59,11 +60,17 @@ export function ErrorsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("rider");
   const [traceOf, setTraceOf] = useState<string | null>(null);
-  const list = useQuery({
+  // Page job: "Load more" reads the next page (cursor); the demo has one page.
+  const pages = useInfiniteQuery({
     queryKey: ["errors", live ? "live" : "demo", filters],
-    queryFn: async (): Promise<ErrorGroupPage> => (live ? live.client.json<ErrorGroupPage>(errorsPath({ ...filters, app: undefined })) : demoErrors.list({ ...filters, app: undefined })),
+    queryFn: async ({ pageParam }): Promise<ErrorGroupPage> => (live
+      ? live.client.json<ErrorGroupPage>(`${errorsPath({ ...filters, app: undefined })}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""}`)
+      : demoErrors.list({ ...filters, app: undefined })),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor ?? null,
     refetchInterval: ERRORS_REFRESH_MS,
   });
+  const list = { ...pages, data: pages.data ? { items: pages.data.pages.flatMap((page) => page.items), nextCursor: pages.data.pages.at(-1)?.nextCursor ?? null } : undefined };
   const mark = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: ErrorStatus }): Promise<ErrorGroup> =>
       live
@@ -127,6 +134,7 @@ export function ErrorsPage() {
         {list.isPending ? <p className="state-line">{tr("Loading.")}</p> : null}
         {list.isSuccess && items.length === 0 ? <p className="dx-calm errors-empty">{tr("No crashes or errors here.")}</p> : null}
         {(() => { const more = moreNote(list.data); return more ? <p className="dx-calm" role="status" data-testid="list-more-note">{trx(more.text, more.args)}</p> : null; })()}
+        <LoadMore hasMore={Boolean(pages.hasNextPage)} loading={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()} />
         {items.length ? (
           <DataTable
             head={[tr("App"), tr("Platform"), tr("Version"), tr("Message"), tr("Count"), tr("Devices"), tr("First seen"), tr("Last seen"), tr("Status"), tr("Action")]}
