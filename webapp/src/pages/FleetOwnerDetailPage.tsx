@@ -334,7 +334,7 @@ export function FleetOwnerDetailPage() {
           {isLiveData() ? <NotConnected block /> : <>
           <div className="fd-section-head">
             <div><h3>{tr("Fleet performance")}</h3><p>{trn("All drivers in this owner's fleets · {0} · {1}", span.label, span.compareLabel)}</p></div>
-            <PeriodPicker key={`${period.kind}${period.on ?? ""}${period.from ?? ""}`} period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
+            <PeriodPicker period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
           </div>
           <div className="fd-stats">
             <Stat label={tr("Completed trips")} value={String(total.trips)} delta={change(total.trips, before.trips)} />
@@ -353,7 +353,7 @@ export function FleetOwnerDetailPage() {
           {isLiveData() ? <NotConnected block /> : <>
           <div className="fd-section-head">
             <div><h3>{tr("Fleet earnings")}</h3><p>{trn("{0} · paid to the company account", span.label)}</p></div>
-            <PeriodPicker key={`e${period.kind}${period.on ?? ""}${period.from ?? ""}`} period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
+            <PeriodPicker period={period} today={localDay(now, market.timeZone)} onChange={(next) => setParams(periodParams(next, params))} />
           </div>
           <div className="fd-earn">
             <dl className="fd-ledger">
