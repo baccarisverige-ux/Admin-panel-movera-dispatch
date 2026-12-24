@@ -37,6 +37,20 @@ function find(): { kind: string; text: string; box: [number, number, number, num
     }
     return R - L > 1 && B - T > 1 ? new DOMRect(L, T, R - L, B - T) : null;
   };
+  // The same, counting only parents that hide what overflows (a scrolling box can still be scrolled to it).
+  const hiddenBy = (el: Element, r: DOMRect): DOMRect | null => {
+    let L = r.left, T = r.top, R = r.right, B = r.bottom;
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      const hides = (v: string) => v === "hidden" || v === "clip";
+      if (hides(s.overflowX) || hides(s.overflowY)) {
+        const p = e.getBoundingClientRect();
+        if (hides(s.overflowX)) { L = Math.max(L, p.left); R = Math.min(R, p.right); }
+        if (hides(s.overflowY)) { T = Math.max(T, p.top); B = Math.min(B, p.bottom); }
+      }
+    }
+    return R - L > 1 && B - T > 1 ? new DOMRect(L, T, R - L, B - T) : null;
+  };
   const leaves: Element[] = [];
   for (const el of Array.from(document.querySelectorAll("body *"))) {
     if (!vis(el)) continue;
@@ -51,6 +65,15 @@ function find(): { kind: string; text: string; box: [number, number, number, num
     const r = el.getBoundingClientRect();
     // Cut: the text is wider than its box and the rest is hidden (… or clipped).
     if ((el.scrollWidth > el.clientWidth + 1 && (s.overflow !== "visible" || s.textOverflow === "ellipsis" || s.overflowX !== "visible")) ) out.push({ kind: "cut", text: own.slice(0, 60) + "\t" + [el, el.parentElement].map((e) => e ? e.tagName.toLowerCase() + "." + (e.getAttribute("class") ?? "").trim().split(/\s+/).join(".") : "").join(" < "), box: [r.x + scrollX, r.y + scrollY, r.width, r.height] });
+    // Cut by a parent: part of the text lies outside a box that hides what overflows.
+    for (const n of Array.from(el.childNodes)) {
+      if (n.nodeType !== 3 || !(n.textContent ?? "").trim()) continue;
+      const range = document.createRange(); range.selectNodeContents(n);
+      for (const q of Array.from(range.getClientRects())) {
+        const c = hiddenBy(el, q);
+        if (q.width > 2 && (!c || c.width < q.width - 1 || c.height < q.height - 2)) { out.push({ kind: "cut", text: own.slice(0, 60) + "\t" + [el, el.parentElement].map((e) => e ? e.tagName.toLowerCase() + "." + (e.getAttribute("class") ?? "").trim().split(/\s+/).join(".") : "").join(" < "), box: [q.x + scrollX, q.y + scrollY, q.width, q.height] }); break; }
+      }
+    }
     // A word broken over two lines.
     for (const n of Array.from(el.childNodes)) {
       if (n.nodeType !== 3) continue;
