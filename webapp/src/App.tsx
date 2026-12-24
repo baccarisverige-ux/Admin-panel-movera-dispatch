@@ -85,6 +85,11 @@ function TripRoute() {
   const { tripId = "" } = useParams();
   return <TripPage key={tripId} />;
 }
+/** L's find on 50162f7e, the same shape: rider A's typed wallet credit stayed in rider B's box. Keyed by the rider id. */
+function RiderRoute() {
+  const { riderId = "" } = useParams();
+  return <RiderDetailPage key={riderId} />;
+}
 const AdminPage = lazyPage(() => import("./pages/AdminPage"), "AdminPage");
 const VehicleDetailPage = lazyPage(() => import("./pages/VehicleDetailPage"), "VehicleDetailPage");
 const ZoneDetailPage = lazyPage(() => import("./pages/ZoneDetailPage"), "ZoneDetailPage");
@@ -248,7 +253,7 @@ function Authed() {
         <Route path="onboarding" element={<Screen id="onboarding" />} />
         <Route path="riders" element={<Screen id="riders" />} />
         <Route path="riders/promotions" element={<Screen id="rider-promotions" />} />
-        <Route path="riders/:riderId" element={<RiderDetailPage />} />
+        <Route path="riders/:riderId" element={<RiderRoute />} />
         <Route path="fleets" element={<Screen id="fleets" />} />
         <Route path="fleets/:ownerId" element={<FleetOwnerDetailPage />} />
         <Route path="vehicles" element={<Screen id="vehicles" />} />
