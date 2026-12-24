@@ -57,4 +57,5 @@ export const svC13ChatG92 = {
   "Translation ({0})": "Översättning ({0})",
   "Push for a new message when the app is closed: drivers": "Push för nytt meddelande när appen är stängd: förare",
   "Push for a new message when the app is closed: riders": "Push för nytt meddelande när appen är stängd: resenärer",
+  "{0} Add \"{1}\"": "{0} Lägg till \"{1}\"",
 };

@@ -57,4 +57,5 @@ export const frC13ChatG92 = {
   "Translation ({0})": "Traduction ({0})",
   "Push for a new message when the app is closed: drivers": "Notification d’un nouveau message quand l’app est fermée : chauffeurs",
   "Push for a new message when the app is closed: riders": "Notification d’un nouveau message quand l’app est fermée : passagers",
+  "{0} Add \"{1}\"": "{0} Ajouter « {1} »",
 };

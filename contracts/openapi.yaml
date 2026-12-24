@@ -1,11 +1,11 @@
-# Movera API v0.18.263 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
+# Movera API v0.18.265 — generated from contract.json (+ CONTRACT.md §7). PROPOSED; no backend exists.
 openapi: 3.1.0
 info:
   title: Movera API
-  version: 0.18.263
+  version: 0.18.265
   description: '**Proposed contract — no backend exists yet.** One future backend serves the Rider (Flutter), Driver (Flutter)
     and Admin (React/TS) apps. Source of truth for names, enums, transitions, realtime and errors is `contract.json` + `CONTRACT.md`
-    v0.18.263 in this folder; this file must agree with them.
+    v0.18.265 in this folder; this file must agree with them.
 
 
     Wire rules: ids match `^[A-Za-z0-9_-]{1,64}$`; times are RFC 3339 UTC with `Z`; durations are integer seconds; money is
@@ -84,7 +84,7 @@ tags:
 - name: Admin · Finance
 x-contract:
   name: movera
-  version: 0.18.263
+  version: 0.18.265
   source: contract.json
 paths:
   /auth/otp/request:
@@ -35028,6 +35028,18 @@ components:
             Rider.outstanding / outstandingByCurrency, not in the driver''s earnings, and nothing new goes to the driver app.
             The debt stays for the daily try, the next ride paid in the app or Pay now. The older pay-in-car fee debts (real
             negative balance) are collected in the car exactly as before.'
+        noDiscountReason:
+          type: string
+          enum:
+          - discount_not_with_method
+          description: 'v0.18.264: v0.18.264 (Q91 (a), leading 2026-12-23 19:56; L-SEARCH-AGAIN-DISCOUNT): optional Quote.noDiscountReason,
+            one value discount_not_with_method. The server sends it on a quote asked with a payment method that takes no discount
+            (wallet, klarna, revolut_pay, link: every method outside the four of everyMethod) when the same quote with pay
+            in the car would get a discount (appliedDiscount). It is never with appliedDiscount, and absent in every other
+            case (no running promotion, the rider not in it, the budget used, the switch off, a method that takes a discount,
+            or an older server). It says why there is no discount line; it is not an error, and the quote can be booked as
+            it is. Booking a quote that had a discount with such a method stays 409 conflict discount_not_available (wiring).
+            What the rider app shows for it: the words are the app''s (to be named; not texts here).'
     RouteQuote:
       type: object
       description: 'Price for a route change after request; apply with PATCH /trips/{tripId}. Priced from the booking (owner
@@ -54689,7 +54701,14 @@ components:
         quickReplies:
           type: object
           description: 'Lists per side: driver (chips the driver sees) and rider (chips the rider sees), each at most 8 items
-            { id (snake_case, unique in the list), text { sv, fr, en } (1–60 characters each) }. Default: configDefaults.chat.quickReplies.'
+            { id (snake_case, unique in the list), text { sv, fr, en } (1–60 characters each) }. Default: configDefaults.chat.quickReplies.
+            v0.18.265: v0.18.265 (leading 2026-12-24 02:31, N5''s question 1): OPTIONAL quick replies. The admin panel offers
+            these entries for a country''s (or zone''s) CountryRules.chat.quickReplies list of that side, next to the free
+            entries; they are not in configDefaults.chat.quickReplies, so nothing changes for anyone until an admin adds one.
+            Once added it is an ordinary entry of the list (the same id and texts, at most 8 per side, sent with quickReplyId;
+            an id not in the sender''s list is still 400 unknown_quick_reply). An app shows a chip only when the list it reads
+            has it. The words are a DRAFT for the owner (next questions). Optional driver entries: here_outside (I''m here,
+            outside).'
           required:
           - driver
           - rider

@@ -9,6 +9,7 @@ import {
   AUTO_ARRIVED_TEXT_MAX,
   chatAutoOpenText,
   newQuickReply,
+  optionalQuickReplies,
   type ChatLang,
   type ChatSettings,
   type ChatSide,
@@ -16,12 +17,16 @@ import {
 } from "../config/chatSettings";
 import { NumberField } from "./NumberField";
 import { tr, trn } from "../i18n";
+import { currentLanguage } from "../i18n/core";
 import { SettingInfo } from "../ui/SettingInfo";
 
 /**
  * v0.18.56 §78 (G9 part 2, owner Q79–Q85 2026-11-10, rule 16): Admin › Pricing › Tips & limits per country › Chat
  * (CountryRules.chat). Saved with Save tips & limits like Calls; the apps get it through GET /trips/{tripId}/messages/options.
  */
+/** The admin's own language for an optional entry's button; English for any other admin language. */
+const chatLangOf = (lang: string): ChatLang => (lang === "sv" || lang === "fr" ? lang : "en");
+
 const LANG_LABEL: Record<ChatLang, string> = { sv: "Svenska", fr: "Français", en: "English" };
 
 type Props = { shown: ChatSettings; saved: ChatSettings; canEdit: boolean; onChange: (chat: ChatSettings) => void };
@@ -104,6 +109,10 @@ export function ChatSettingsCard({ shown, saved, canEdit, onChange }: Props) {
                 ))}
               </ol>
               <button type="button" data-command="admin.pricing.edit" className="dash-btn small" data-testid={`chat-qr-add-${side}`} disabled={!canEdit || !shown.quickRepliesOn || list.length >= QUICK_REPLIES_MAX} onClick={() => setSide(side, [...list, newQuickReply(list)])}>{trn("{0} Add quick reply", <Plus size={13} aria-hidden="true" />)}</button>
+              {/* v0.18.265: an optional entry of the contract (e.g. "I'm here, outside"), added as an ordinary entry. */}
+              {optionalQuickReplies(side, list).map((item) => (
+                <button key={item.id} type="button" data-command="admin.pricing.edit" className="dash-btn ghost small" data-testid={`chat-qr-add-${side}-${item.id}`} disabled={!canEdit || !shown.quickRepliesOn} onClick={() => setSide(side, [...list, item])}>{trn("{0} Add \"{1}\"", <Plus size={13} aria-hidden="true" />, item.text[chatLangOf(currentLanguage())])}</button>
+              ))}
             </section>
           );
         })}

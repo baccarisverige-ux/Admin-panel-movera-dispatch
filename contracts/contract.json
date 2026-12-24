@@ -1,6 +1,6 @@
 {
   "contract": "movera",
-  "version": "0.18.263",
+  "version": "0.18.265",
   "note": "Canonical cross-app contract for Rider, Driver and Admin. Frontend-only today; a future single backend implements it. Every app ships an identical copy under contracts/ and runs contract tests against it.",
   "wire": {
     "ids": {
@@ -6642,7 +6642,21 @@
     "quickReplies": {
       "note": "v0.18.56 §78 (G9 part 2, owner Q79–Q85 2026-11-10): quick-reply chips (G9-2.5): a tap sends the chip as a normal chat message.",
       "send": "POST /trips/{tripId}/messages { text, quickReplyId }: with quickReplyId (an id of the sender's side list) the server writes the text of that chip in the reader's app language (the other side's profile language, else the zone country's language, else en) and ignores text; an unknown id is 400 invalid_request, reason unknown_quick_reply. Message.quickReplyId is set on the stored message.",
-      "perCountryAndSide": "CountryRules.chat.quickReplies { driver: [...], rider: [...] } (admin setting per country; a zone's own rules may set it)."
+      "perCountryAndSide": "CountryRules.chat.quickReplies { driver: [...], rider: [...] } (admin setting per country; a zone's own rules may set it).",
+      "optional": {
+        "note": "v0.18.265 (leading 2026-12-24 02:31, N5's question 1): OPTIONAL quick replies. The admin panel offers these entries for a country's (or zone's) CountryRules.chat.quickReplies list of that side, next to the free entries; they are not in configDefaults.chat.quickReplies, so nothing changes for anyone until an admin adds one. Once added it is an ordinary entry of the list (the same id and texts, at most 8 per side, sent with quickReplyId; an id not in the sender's list is still 400 unknown_quick_reply). An app shows a chip only when the list it reads has it. The words are a DRAFT for the owner (next questions).",
+        "driver": [
+          {
+            "id": "here_outside",
+            "text": {
+              "sv": "Jag är här, utanför",
+              "fr": "Je suis là, dehors",
+              "en": "I'm here, outside"
+            }
+          }
+        ],
+        "rider": []
+      }
     },
     "autoArrived": {
       "note": "v0.18.56 §78 (G9 part 2, owner Q79–Q85 2026-11-10): automatic \"I've arrived\" chat message (G9-2.6, owner g9 Q3 + Q85).",
@@ -10852,7 +10866,7 @@
       "rolesToday": "riders.viewSensitive: support, safety, ops, super. drivers.viewSensitive: dispatcher, compliance, fleet, ops, super. viewer and finance have neither and are masked from v0.18.54 (they had full values before)."
     },
     "shapes": {
-      "phone": "country code + one '•' per hidden digit + the last 2 digits, e.g. +46•••••••12 for +46701234512 (the country code = the zone countries' codes +46, +33, +216 when the number starts with one, else the longest match of 1–3 digits after '+'; never fewer than one '•').",
+      "phone": "country code + one '•' per hidden digit + the last 2 digits, e.g. +46•••••••12 for +46701234512 (the country code = the zone countries' codes +46, +33, +216 when the number starts with one, else the longest match of 1–3 digits after '+'; never fewer than one '•'). v0.18.264 (Q91 (b)): tests and examples use only numbers of the reserved Swedish test range +46701740605 to +46701740699, e.g. +46•••••••74 for +46701740674.",
       "email": "the first character + '•••@' + the domain, e.g. a•••@example.com.",
       "dateOfBirth": "the year only, e.g. 1990 (a 4-character string; the full value is YYYY-MM-DD).",
       "flag": "sensitiveMasked: true on that Rider / Driver / Fleet object when at least one field was masked; absent when the values are full. The admin shows a Reveal button on it.",
@@ -14694,7 +14708,7 @@
   },
   "busyCategory": {
     "since": "0.18.200",
-    "note": "Owner 2026-12-03 (Rules decisions/session-2026-12-01.md, mockups plan/screens-2026-12-03-busy/ V1): \"When categories not available write busy\", then \"Busy but still can book\" + \"V1 grey Busy pill\". On the rider 'Choose your ride' sheet a category with no free driver right now shows a small grey pill with the busy text exactly where the time line ('18:22 · 1 min') is. The row is NOT faded or disabled: it stays selectable and bookable, a booking searches as normal (dispatch unchanged); the selection never moves by itself; no popup, toast or snackbar. Rides booked for later never show busy. Fits the 2026-11-03 rule: never hide a category.",
+    "note": "Owner 2026-12-03 (Rules decisions/session-2026-12-01.md, mockups plan/screens-2026-12-03-busy/ V1): \"When categories not available write busy\", then \"Busy but still can book\" + \"V1 grey Busy pill\". On the rider 'Choose your ride' sheet a category with no free driver right now shows a small grey pill with the busy text exactly where the time line ('18:22 · 1 min') is. The row is NOT faded or disabled: it stays selectable and bookable, a booking searches as normal (dispatch unchanged); the selection never moves by itself; no popup, toast or snackbar. Rides booked for later never show busy. Fits the 2026-11-03 rule: never hide a category. v0.18.264 (row 413 ADMIN-BUSY-LABEL-TEXT; E on rider main 637af836): the rider app shows no grey pill and no word any more: a busy row shows a turning circle and 'min' in its time line. Only busyLabel.on changes what is seen (on: busy rows show that circle; off: no busy sign). busyLabel.text is only the screen-reader label of that circle. The admin's help text for the busy card says so; its words are the admin's.",
     "field": "Quote.availability (optional, additive): 'available' = at least one free driver of the category (same rule as pickupEtaSeconds: active, online, not on a trip, fresh location, in the zone); 'busy' = none right now; 'unknown' = the server cannot tell (reserved for a server that cannot look up drivers; the apps treat it like absent). A booked ride (pickupAt set) is always 'available' (never busy). Absent = an older server: the rider app behaves as before v0.18.200 (an empty time line when pickupEtaSeconds is null).",
     "enum": [
       "available",
@@ -15711,7 +15725,8 @@
         "R15": "The same-person check and the limits stay as they are for every method: a shared phone, account or device at boarding = no discount, she pays the full price; for a card method the hold is raised before the ride goes on, or R16 applies.",
         "R16": "The discount is never larger than Movera's fee on the ride as it ended (owner 2026-12-22). (a) At every paid end the discount is the smallest of: the booked percent and cap on the final ride part, Movera's commission on the final ride, the fare less the wallet part, and what was held in the promotion's budget. (b) When that is less than the discount she was shown, she pays the difference; no sentence in the app, no push, no extra receipt line. (c) Every number shown is the true one: the trip's and the receipt's discount line, the total and 'paid by', the promotion's paid and, in the car, the driver's credit entry are the discount really given; the part cut goes back to the promotion's budget. (d) Pay in the car: the driver's cash to collect is always the server's number, fare less wallet part less the discount as it stands then (the booked discount until boarding, the amount fixed at boarding after it, the final amount in the complete step); the rider's trip screen shows the same number at the same moments, as a number only. (e) Card methods: the hold was placed on (fare less wallet part less the SHOWN discount) + the zone's percent; at the end the card is charged fare less wallet part less the discount really given; what the holds cover is captured, the rest is charged on the same card at once as the normal rest charge, refused = a card debt; no new hold, no 402, no bank sheet for this difference. (f) The same when the driver's weekly credit cap cuts the discount: she pays the difference. (g) R1 to R15 and R17 stay.",
         "R17": "Promotions and vouchers stay OFF until this rule and the fixes of the promotions audit are live together."
-      }
+      },
+      "quoteNoDiscount": "v0.18.264 (Q91 (a), leading 2026-12-23 19:56; L-SEARCH-AGAIN-DISCOUNT): optional Quote.noDiscountReason, one value discount_not_with_method. The server sends it on a quote asked with a payment method that takes no discount (wallet, klarna, revolut_pay, link: every method outside the four of everyMethod) when the same quote with pay in the car would get a discount (appliedDiscount). It is never with appliedDiscount, and absent in every other case (no running promotion, the rider not in it, the budget used, the switch off, a method that takes a discount, or an older server). It says why there is no discount line; it is not an error, and the quote can be booked as it is. Booking a quote that had a discount with such a method stays 409 conflict discount_not_available (wiring). What the rider app shows for it: the words are the app's (to be named; not texts here)."
     }
   },
   "riderGroups": {
@@ -18944,5 +18959,10 @@
     "driverPayoutDetails.weekRead": "GET /driver/payouts/week?periodStart=<timestamp> (driver): his payout whose period starts at that moment (Payout.periodStart, compared as an instant), with breakdown and adjustments, the same view as one item of GET /driver/payouts. Optional currency=SEK|EUR|TND when he has payouts of that week in two currencies (else the newest one). None: 404 not_found reason payout_not_found. periodStart missing or not a timestamp: 400 invalid_request. Read only.",
     "cleaningClaims.money": "Owner decision 188: the driver gets ALL the cleaning money: the whole amount paid, no commission and no Movera part, with the driver's next payout. Movera can pay the driver by hand (for example when the customer does not pay); the server never does it by itself. When the claim is paid: ONE driver earnings entry of kind cleaning_fee (EarningsEntryKind) for the full amount, no commission; the charge follows the existing card path; their money review comes with the server step. There is no refund of a paid claim in 0.18.259. An app that does not know the kind cleaning_fee must not fail on it. v0.18.260 (owner Q77): the paid amount shows on the driver's payout as its own PayoutLine cleaning_fee (payouts.lines), the earnings history shows the entry of kind cleaning_fee; the words the apps show for both are the apps'.",
     "cleaningClaims.questions.payoutLine": "Which payout line shows the cleaning_fee entries (a new PayoutLine code, or an existing one)? H2's proposal (for a yes or no): a NEW PayoutLine code cleaning_fee, placed after movera_credit, = the sum of the payout's cleaning_fee earnings entries; an app that does not know the code must not fail on it. Not in the contract until the answer. v0.18.260: answered (owner Q77 'Takes 100%': the driver gets all): yes, PayoutLine cleaning_fee, after movera_credit, = the sum of the payout's cleaning_fee earnings entries; an app that does not know the code must not fail on it."
+  },
+  "textsBefore0_18_264": {
+    "note": "v0.18.264: the texts before v0.18.264 (Rule 21).",
+    "adminMasking.shapes.phone": "country code + one '•' per hidden digit + the last 2 digits, e.g. +46•••••••12 for +46701234512 (the country code = the zone countries' codes +46, +33, +216 when the number starts with one, else the longest match of 1–3 digits after '+'; never fewer than one '•').",
+    "busyCategory.note": "Owner 2026-12-03 (Rules decisions/session-2026-12-01.md, mockups plan/screens-2026-12-03-busy/ V1): \"When categories not available write busy\", then \"Busy but still can book\" + \"V1 grey Busy pill\". On the rider 'Choose your ride' sheet a category with no free driver right now shows a small grey pill with the busy text exactly where the time line ('18:22 · 1 min') is. The row is NOT faded or disabled: it stays selectable and bookable, a booking searches as normal (dispatch unchanged); the selection never moves by itself; no popup, toast or snackbar. Rides booked for later never show busy. Fits the 2026-11-03 rule: never hide a category."
   }
 }

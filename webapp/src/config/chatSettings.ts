@@ -174,6 +174,22 @@ export function chatSettingsLines(before: ChatSettings, after: ChatSettings): st
 }
 
 /** A new quick reply with a free id and empty texts. */
+/**
+ * Contract v0.18.265 (chat.quickReplies.optional; leading 2026-12-24, N5's question 1): entries the admin may add to a side's
+ * list, next to the free ones. Not in CHAT_DEFAULTS: an app shows one only when the country's list has it. Draft words for
+ * the owner. Checked against the contract copy in quickReplyOptional265.test.ts.
+ */
+export const QUICK_REPLY_OPTIONAL: Record<ChatSide, QuickReply[]> = {
+  driver: [{ id: "here_outside", text: { sv: "Jag är här, utanför", fr: "Je suis là, dehors", en: "I'm here, outside" } }],
+  rider: [],
+};
+
+/** The optional entries a side's list can still take: not in it yet, and the list has room. Copies, safe to edit. */
+export function optionalQuickReplies(side: ChatSide, list: QuickReply[]): QuickReply[] {
+  if (list.length >= QUICK_REPLIES_MAX) return [];
+  return QUICK_REPLY_OPTIONAL[side].filter((item) => !list.some((old) => old.id === item.id)).map((item) => ({ id: item.id, text: copyText(item.text) }));
+}
+
 export function newQuickReply(list: QuickReply[]): QuickReply {
   let n = list.length + 1;
   while (list.some((item) => item.id === `reply_${n}`)) n += 1;

@@ -57,4 +57,5 @@ export const enC13ChatG92 = {
   "Translation ({0})": "Translation ({0})",
   "Push for a new message when the app is closed: drivers": "Push for a new message when the app is closed: drivers",
   "Push for a new message when the app is closed: riders": "Push for a new message when the app is closed: riders",
+  "{0} Add \"{1}\"": "{0} Add \"{1}\"",
 };
