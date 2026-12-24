@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { formAfterNewDay } from "./periodForm";
 import { CalendarDays, CalendarRange } from "lucide-react";
 import type { Period, PeriodKind } from "./period";
 import { tr, trn, trx } from "../i18n";
@@ -26,7 +27,18 @@ export function PeriodPicker({ period, today, onChange }: Props) {
     setRangeOpen(period.kind === "range");
     setFrom(period.from ?? today);
     setTo(period.to ?? today);
-  }, [period.kind, period.from, period.to, today]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- L-PERIOD-FORM-MIDNIGHT: a new day alone is handled below
+  }, [period.kind, period.from, period.to]);
+  // L-PERIOD-FORM-MIDNIGHT (small find 04:16): at a new day a typed, not yet applied date stays; a box still on the
+  // old today follows.
+  const lastToday = useRef(today);
+  useEffect(() => {
+    const oldToday = lastToday.current;
+    lastToday.current = today;
+    if (oldToday === today) return;
+    setFrom((value) => formAfterNewDay({ from: value, to: "" }, oldToday, today).from);
+    setTo((value) => formAfterNewDay({ from: "", to: value }, oldToday, today).to);
+  }, [today]);
   const rangeError = from && to && from > to ? "The start date must be before the end date." : "";
 
   return (
