@@ -18,6 +18,8 @@ export function PeriodPicker({ period, today, onChange }: Props) {
   const [rangeOpen, setRangeOpen] = useState(period.kind === "range");
   const [from, setFrom] = useState(period.from ?? today);
   const [to, setTo] = useState(period.to ?? today);
+  // Each Today / Week / Month / Year press shows the date box empty again, also the press of the period already picked.
+  const [presses, setPresses] = useState(0);
   // L-DASHBOARD-DATE-TEST: the picker follows a new period without being rebuilt. Rebuilding it on every change (a
   // key on the period) replaced the date box, and a date typed into the old box meanwhile was lost.
   useEffect(() => {
@@ -39,6 +41,7 @@ export function PeriodPicker({ period, today, onChange }: Props) {
             className={period.kind === preset.id ? "active" : undefined}
             onClick={() => {
               setRangeOpen(false);
+              setPresses((count) => count + 1);
               onChange({ kind: preset.id });
             }}
           >
@@ -49,7 +52,10 @@ export function PeriodPicker({ period, today, onChange }: Props) {
       <label className={period.kind === "date" ? "date-chip active" : "date-chip"}>
         <CalendarDays size={15} aria-hidden="true" />
         <span className="sr-only">{tr("Pick a date")}</span>
+        {/* The same box for every period (never rebuilt, so a typed date is never lost); each new period shows the
+            box's value again, also when the page skipped drawing a short "date" period between two clicks. */}
         <DateInput
+          resetKey={`${period.kind}|${period.on ?? ""}|${presses}`}
           value={period.kind === "date" ? period.on ?? "" : ""}
           max="2099-12-31"
           onChange={(event) => {
