@@ -36,6 +36,10 @@ export const CARD_REFUND_WORDS = {
   none: "No card refunds that failed.",
   done: "The rider can choose now.",
   whatToDo: "What to do",
+  // Leading 09:41 + 09:49 (contract 0.18.254 cardRefundFailedAdmin.givenBack): the owner's button words (Q42); the line and the done words are drafts.
+  givenBack: "It is given back",
+  givenBackWhole: "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.",
+  givenBackDone: "Marked as given back.",
 } as const satisfies Record<string, MessageKey>;
 
 const isMoney = (v: unknown): v is Money => typeof v === "object" && v !== null && Number.isInteger((v as Money).amountMinor) && typeof (v as Money).currency === "string";

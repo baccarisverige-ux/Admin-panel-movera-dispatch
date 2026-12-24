@@ -26,6 +26,8 @@ export const REFUSAL_WORDS = {
   // Server train n3 (F23): marking a failed card refund paid when the card got it after all.
   // "Still to trace" (Rules REPORT-H2): a failed card refund that is gone (server cardRefundOutcome.ts:183).
   card_refund_failure_not_found: "This refund was not found.",
+  // v0.18.254 givenBack (server #487 cardRefundOutcome.ts settled()): given back, let choose or sent after all already.
+  card_refund_failure_settled: "This refund is already settled.",
   card_refund_sent: "The card has this refund or is still getting it. Do not pay it now. Check again later.",
   category_archived: "This car type is already deleted.",
   category_exists: "A car type with this name already exists.",
