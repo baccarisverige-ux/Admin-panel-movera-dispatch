@@ -8,7 +8,7 @@ import { Card } from "../dispatch/fields";
 import { LimitsView, RolesView, SecurityView, useTeamOps } from "../platform/TeamParts";
 import { placeOf } from "../platform/team";
 import {
-  ROLE_LABELS,
+  ROLE_LABELS, roleLabel,
   changeAgentRole,
   deactivateAgent,
   inviteAgent,
@@ -102,7 +102,7 @@ function AdminsTable() {
             return [
               agent.name,
               agent.email,
-              isLiveData() ? trx(ROLE_LABELS[agent.role]) : <span key={`${agent.id}-role`}>
+              isLiveData() ? trx(roleLabel(agent.role)) : <span key={`${agent.id}-role`}>
                 <select
                   aria-label={tr("Role for {0}", [agent.name])}
                   value={desired}
@@ -243,7 +243,7 @@ export function TeamPage() {
                     <Link to={`/team/${agent.id}`}>
                       <span className={`pl-avatar ${agent.presence}`} aria-hidden="true">{agent.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
                       <span className="pl-admin-text"><b>{agent.name}</b><small>{agent.email}</small></span>
-                      <span className="pl-role-pill">{custom ? custom.name : trx(ROLE_LABELS[agent.role])}</span>
+                      <span className="pl-role-pill">{custom ? custom.name : trx(roleLabel(agent.role))}</span>
                       <small className="pl-admin-place">{placeOf(agent.scope)} · {agent.active ? trx(agent.presence) : tr("deactivated")}</small>
                     </Link>
                   </li>

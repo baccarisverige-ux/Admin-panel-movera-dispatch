@@ -125,6 +125,13 @@ export const ROLE_LABELS: Record<Role, string> = {
   super: "Super admin",
 };
 
+/**
+ * The English key of a role's word. A role this panel does not know (a newer server adds one to AdminRole) has no
+ * entry in ROLE_LABELS, so its own name stands in (as LiveTeamNames does): never an empty word. No new words.
+ */
+export const roleLabel = (role: string): string => ROLE_LABELS[role as Role] ?? role;
+
+
 export function permissionForPage(pageId: string): string {
   return MENU.find((item) => item.id === pageId)?.permission ?? "overview.read";
 }
