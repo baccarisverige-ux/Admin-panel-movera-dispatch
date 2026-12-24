@@ -8,6 +8,7 @@ import type { LiveClient } from "./session.ts";
 import type { Driver, LiveDriverList, LiveDriverRow, LiveMoney, Rider } from "./types.ts";
 import { NO_FILTER, type ZoneFilter } from "./zoneFilter.ts";
 import { all, paged } from "./listPages.ts";
+import { noteServerTime } from "./serverClock.ts";
 
 /** C7 (A15 N12): the Dashboard count of not-yet-paid payouts, filtered by the server's status. */
 export const DUE_PAYOUTS_LIST = "duePayouts";
@@ -45,6 +46,8 @@ export function createListReaders(client: LiveClient, drivers: Map<string, Drive
     for (let index = 0; index < LIVE_MAX_PAGES; index += 1) {
       const params = new URLSearchParams([...filter.params, ["limit", String(LIVE_PAGE)], ...(cursor ? [["cursor", cursor] as [string, string]] : [])]);
       const answer: LiveDriverList = await client.json<LiveDriverList>(`/admin/live/drivers?${params.toString()}`, signal ? { signal } : {});
+      // LOC-7: the live card counts ages by the server's clock (serverClock.ts).
+      noteServerTime(answer.serverTime);
       rows.push(...answer.items);
       cursor = answer.nextCursor ?? null;
       if (!cursor) break;
