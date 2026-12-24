@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { AssignPanelProvider } from "./dispatch/AssignPanelHost";
 import { IncidentAlarm } from "./live/IncidentAlarm";
 import { AdminLiveEvents } from "./live/AdminLiveEvents";
@@ -81,6 +81,17 @@ const TripPage = lazyPage(() => import("./pages/TripPage"), "TripPage");
  * when only the id changes (the alert bell, the support dock or Back move from trip A to trip B). Keyed by the trip id,
  * every trip gets a fresh page: A's typed refund, open dialogs and an answer of A that comes late never touch B.
  */
+/**
+ * Release session 2026-12-24 10:45 (row L-ADMIN-DETAIL-PAGE-KEPT; the same shape as the trip page above): a page with
+ * an id in its path is one route, and React keeps the page when only the id changes (a link, the support dock or Back
+ * move from A to B). ById keys the page by that id, so every record gets a fresh page: A's typed wallet credit, note,
+ * payout or refund and an answer of A that comes late never touch B.
+ */
+function ById({ param, children }: { param: string; children: ReactNode }) {
+  const params = useParams();
+  return <Fragment key={params[param] ?? ""}>{children}</Fragment>;
+}
+
 function TripRoute() {
   const { tripId = "" } = useParams();
   return <TripPage key={tripId} />;
@@ -236,7 +247,7 @@ function Authed() {
         <Route path="trips" element={<Screen id="trips" />} />
         <Route path="trips/:tripId" element={<TripRoute />} />
         <Route path="reservations" element={<Screen id="reservations" />} />
-        <Route path="reservations/:id" element={<ReservationDetailPage />} />
+        <Route path="reservations/:id" element={<ById param="id"><ReservationDetailPage /></ById>} />
         {/* Dispatch: one section with four tabs; the old Live map and Radar · Exclusive · Reservations pages open their tab. */}
         <Route path="dispatch/map" element={<Screen id="dispatch" />} />
         <Route path="dispatch/radar" element={<Screen id="dispatch" />} />
@@ -244,32 +255,32 @@ function Authed() {
         <Route path="dispatch/rules" element={<Screen id="dispatch" />} />
         <Route path="alerts" element={<Screen id="alerts" />} />
         <Route path="drivers" element={<Screen id="drivers" />} />
-        <Route path="drivers/:driverId" element={<DriverDetailPage />} />
+        <Route path="drivers/:driverId" element={<ById param="driverId"><DriverDetailPage /></ById>} />
         <Route path="onboarding" element={<Screen id="onboarding" />} />
         <Route path="riders" element={<Screen id="riders" />} />
         <Route path="riders/promotions" element={<Screen id="rider-promotions" />} />
-        <Route path="riders/:riderId" element={<RiderDetailPage />} />
+        <Route path="riders/:riderId" element={<ById param="riderId"><RiderDetailPage /></ById>} />
         <Route path="fleets" element={<Screen id="fleets" />} />
-        <Route path="fleets/:ownerId" element={<FleetOwnerDetailPage />} />
+        <Route path="fleets/:ownerId" element={<ById param="ownerId"><FleetOwnerDetailPage /></ById>} />
         <Route path="vehicles" element={<Screen id="vehicles" />} />
-        <Route path="vehicles/:id" element={<VehicleDetailPage />} />
+        <Route path="vehicles/:id" element={<ById param="id"><VehicleDetailPage /></ById>} />
         <Route path="payments" element={<Screen id="payments" />} />
-        <Route path="payments/:id" element={<PaymentPage />} />
+        <Route path="payments/:id" element={<ById param="id"><PaymentPage /></ById>} />
         <Route path="payouts" element={<Screen id="payouts" />} />
         <Route path="driver-income" element={<Screen id="driver-income" />} />
         <Route path="cleaning-claims" element={<Screen id="cleaning-claims" />} />
         <Route path="credit-pairs" element={<Screen id="credit-pairs" />} />
         <Route path="identity-checks" element={<Screen id="identity-checks" />} />
         <Route path="deleted-accounts" element={<Screen id="deleted-accounts" />} />
-        <Route path="payouts/:id" element={<RecordPage kind="payouts" label={tr("Payout")} list="/payouts" back={tr("Back to payouts")} />} />
+        <Route path="payouts/:id" element={<ById param="id"><RecordPage kind="payouts" label={tr("Payout")} list="/payouts" back={tr("Back to payouts")} /></ById>} />
         <Route path="zones" element={<Screen id="zones" />} />
-        <Route path="zones/:zoneId" element={<ZoneDetailPage />} />
+        <Route path="zones/:zoneId" element={<ById param="zoneId"><ZoneDetailPage /></ById>} />
         <Route path="pricing" element={<Screen id="pricing" />} />
         <Route path="support" element={<Screen id="support" />} />
-        <Route path="tickets/:id" element={<SupportPage />} />
+        <Route path="tickets/:id" element={<ById param="id"><SupportPage /></ById>} />
         <Route path="chat" element={<Screen id="chat" />} />
         <Route path="incidents" element={<Screen id="incidents" />} />
-        <Route path="incidents/:id" element={<RecordPage kind="incidents" label={tr("Incident")} list="/incidents" back={tr("Back to incidents")} />} />
+        <Route path="incidents/:id" element={<ById param="id"><RecordPage kind="incidents" label={tr("Incident")} list="/incidents" back={tr("Back to incidents")} /></ById>} />
         <Route path="risk" element={<Screen id="risk" />} />
         <Route path="waitlist" element={<Screen id="waitlist" />} />
         <Route path="errors" element={<Screen id="errors" />} />
@@ -278,7 +289,7 @@ function Authed() {
         <Route path="promotions" element={<Screen id="promotions" />} />
         <Route path="reviews" element={<Screen id="reviews" />} />
         <Route path="team" element={<Screen id="team" />} />
-        <Route path="team/:adminId" element={<AdminPage />} />
+        <Route path="team/:adminId" element={<ById param="adminId"><AdminPage /></ById>} />
         <Route path="audit" element={<Screen id="audit" />} />
         <Route path="settings" element={<Screen id="settings" />} />
         <Route path="confirm" element={<Screen id="confirm" />} />
