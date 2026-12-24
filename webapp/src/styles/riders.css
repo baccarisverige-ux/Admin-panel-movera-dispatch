@@ -3,7 +3,7 @@
 .rd-page .fd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
 /* Categories */
-.rd-segments { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.rd-segments { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } /* 3A item 4: room for the longest Swedish and French word */
 .rd-seg {
   --c: #2a78d6; --c-soft: #e8f1fc;
   display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center;
@@ -12,7 +12,7 @@
 }
 .rd-seg::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--c); opacity: .85; }
 .rd-seg-icon { grid-row: span 2; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--c-soft); color: var(--c); }
-.rd-seg-label { font-size: 12px; font-weight: 700; color: var(--dash-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-seg-label { font-size: 12px; font-weight: 700; color: var(--dash-ink-2); overflow-wrap: break-word; /* 3A item 4: a long word goes on a second line, never cut */ }
 .rd-seg strong { font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .rd-seg:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(25, 39, 75, .09); }
 .rd-seg.active { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent), 0 10px 22px rgba(25, 39, 75, .08); background: linear-gradient(180deg, var(--c-soft), #fff 70%); }

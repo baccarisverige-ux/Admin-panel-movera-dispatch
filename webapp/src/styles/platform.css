@@ -44,18 +44,21 @@
 
 /* Team */
 .pl-admins { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
-.pl-admins a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: inherit; text-decoration: none; }
+.pl-admins a { display: grid; grid-template-columns: auto minmax(8em, 1fr) auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: inherit; text-decoration: none; }
 .pl-admins a:hover { border-color: #b9c6d3; }
+/* 3A item 4: in a narrow card a long role (Swedish, French) goes on its own line under the name, whole. */
+.pl-admins li { container-type: inline-size; }
+@container (max-width: 360px) { .pl-admins .pl-role-pill { grid-column: 2 / -1; justify-self: start; } }
 .pl-admins li.off a { opacity: .55; }
 .pl-admin-text { display: grid; min-width: 0; }
-.pl-admin-text b, .pl-admin-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-admin-text b, .pl-admin-text small { overflow-wrap: anywhere; } /* 3A item 4: whole name and e-mail, on two lines if needed */
 .pl-admin-text small, .pl-admin-place { font-size: 11.5px; color: var(--muted); }
 .pl-admin-place { grid-column: 2 / -1; }
 .pl-avatar { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #2a78d6, #6250d6); color: #fff; font-size: 12px; font-weight: 800; }
 .pl-avatar.big { width: 48px; height: 48px; font-size: 16px; }
 .pl-avatar::after { content: ""; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; background: #b9c0c7; }
 .pl-avatar.online::after { background: #1baf7a; }
-.pl-role-pill { padding: 3px 9px; border-radius: 999px; background: #f3ecff; color: #5b34b8; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.pl-role-pill { padding: 3px 9px; border-radius: 999px; background: #f3ecff; color: #5b34b8; font-size: 11px; font-weight: 800; text-align: center; } /* 3A item 4: a long role takes two lines, the name keeps its room */
 .pl-roles { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .pl-role-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .pl-role-list button { width: 100%; display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; font: inherit; text-align: left; cursor: pointer; }

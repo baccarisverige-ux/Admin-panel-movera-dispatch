@@ -1600,6 +1600,8 @@ img { max-width: 100%; }
 
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .panel, .field-grid > label, .stat-card { min-width: 0; overflow-wrap: anywhere; }
+/* 3A item 4: a label never shrinks below its longest word; its field goes under it when the row is too narrow. */
+.field-grid > label { overflow-wrap: break-word; flex-wrap: wrap; }
 .panel textarea { width: 100%; min-height: 88px; resize: vertical; }
 .panel pre { max-width: 100%; overflow: auto; }
 .modal-card { max-height: calc(100dvh - 32px); overflow: auto; }
