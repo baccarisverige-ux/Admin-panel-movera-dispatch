@@ -23,7 +23,8 @@ const found = unitTestFiles();
 if (!found.length) problems.push('no *.test.ts(x) file found under src/');
 // Release session's (c), 2026-12-24: a test-looking file under src/ that the rule does not find would never run
 // (another extension such as .test.mts or .test.js, or a test inside e2e/). Every such file fails the check by name.
-const LOOKS_LIKE_TEST = /\.test\.[cm]?[jt]sx?$/;
+// L's find on 45c87f4e: a *.spec.ts under src/ passed too and never ran (Playwright specs live in e2e/, outside src/).
+const LOOKS_LIKE_TEST = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const runs = new Set(found);
 const unfound = [];
 const walkAll = (dir, rel) => {

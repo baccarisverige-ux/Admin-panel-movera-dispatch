@@ -86,7 +86,7 @@ export function PriceTable({ zoneName, currency, categories, book, published, pr
                       <td key={category.id} className={price.enabled ? undefined : "off"}>
                         {/* info-at: pricing.price.* (the row header's "i") */}
                         <NumberField
-                          label={`${zoneName} ${category.label} ${row.label}`}
+                          label={`${zoneName} ${trx(category.label)} ${trx(row.label)}`}
                           value={price[field]}
                           unit={unitOf(row.unit)}
                           step={row.unit === "money" ? inputStep(currency) : 1}
