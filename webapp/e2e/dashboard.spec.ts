@@ -65,6 +65,15 @@ test("L-DASHBOARD-DATE-TEST: choosing a period keeps the same date box, so a dat
   await page.getByRole("radio", { name: "Year" }).click();
   await expect(page).toHaveURL(/period=year/);
   await expect(page.getByLabel("Pick a date")).toHaveValue("");
+  // Under load the short date period can be skipped between two clicks: Year still empties the box.
+  await page.getByLabel("Pick a date").fill("2026-09-16");
+  await page.getByRole("radio", { name: "Today" }).click();
+  await expect(page).toHaveURL(/period=today/);
+  await expect(page.getByLabel("Pick a date")).toHaveValue("");  // The period already picked, pressed again right after a typed date: the box is empty again too.
+  await page.getByLabel("Pick a date").fill("2026-09-17");
+  await page.getByRole("radio", { name: "Today" }).click();
+  await expect(page).toHaveURL(/period=today/);
+  await expect(page.getByLabel("Pick a date")).toHaveValue("");
 });
 
 test("a country manager only sees their country", async ({ page }) => {
