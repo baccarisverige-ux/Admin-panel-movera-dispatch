@@ -3,7 +3,7 @@ import { completePickupPay, convertPickupPay, defaultPickupPay, diffPickupPay, r
 import { defaultFreeWaitMin } from "../config/zoneDefaults.ts";
 import { cleanPoints, curveIssue, curvePeak, type CurvePoint, type SurgeCurve } from "./surgeCurve.ts";
 import { PICKUP_LOCK, pickupLockProblem, type PickupLockState } from "./pickupLock.ts";
-import { tr } from "../i18n/core.ts";
+import { tr, trx } from "../i18n/core.ts";
 import { appFeeHalfUp, baseMinorOf, convertSteps, resultLines, sameSteps, splitRidePart, STEPS_CONTRACT, validateSteps, type CommissionStep } from "./commissionSteps.ts";
 import { DEFAULT_CLEANING_CLAIMS, cleaningClaimsIssue, type CleaningClaims } from "./cleaningClaims.ts";
 
@@ -541,24 +541,24 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
       if (!rowApplies(row.field, category.id)) continue;
       const value = price[row.field];
       const max = priceMax(row.field, currency);
-      if (!Number.isFinite(value) || value < 0) add(`prices.${category.id}.${row.field}`, `${category.label}: ${row.label} must be 0 or more.`);
+      if (!Number.isFinite(value) || value < 0) add(`prices.${category.id}.${row.field}`, tr("{0}: {1} must be 0 or more.", [trx(category.label), trx(row.label)]));
       // A-O2 (owner decision): every ride starts at a real price, so a 0 base fare is refused.
-      else if (row.field === "base" && value === 0) add(`prices.${category.id}.base`, `${category.label}: Base fare must be above 0.`);
-      else if (value > max && row.field !== "appFeePct" && row.field !== "freeWaitMin") add(`prices.${category.id}.${row.field}`, `${category.label}: ${row.label} can be at most ${short(max)} ${currencySymbol(currency)}.`);
+      else if (row.field === "base" && value === 0) add(`prices.${category.id}.base`, tr("{0}: Base fare must be above 0.", [trx(category.label)]));
+      else if (value > max && row.field !== "appFeePct" && row.field !== "freeWaitMin") add(`prices.${category.id}.${row.field}`, tr("{0}: {1} can be at most {2} {3}.", [trx(category.label), trx(row.label), short(max), currencySymbol(currency)]));
     }
-    if (price.maximum && price.minimum > price.maximum) add(`prices.${category.id}.minimum`, `${category.label}: minimum fare is higher than the maximum fare.`);
-    if (price.appFeePct > APP_FEE_MAX_PCT) add(`prices.${category.id}.appFeePct`, `${category.label}: app fee can be at most 50%.`);
-    if (price.freeWaitMin > 30) add(`prices.${category.id}.freeWaitMin`, `${category.label}: free waiting can be at most 30 min.`);
+    if (price.maximum && price.minimum > price.maximum) add(`prices.${category.id}.minimum`, tr("{0}: minimum fare is higher than the maximum fare.", [trx(category.label)]));
+    if (price.appFeePct > APP_FEE_MAX_PCT) add(`prices.${category.id}.appFeePct`, tr("{0}: app fee can be at most 50%.", [trx(category.label)]));
+    if (price.freeWaitMin > 30) add(`prices.${category.id}.freeWaitMin`, tr("{0}: free waiting can be at most 30 min.", [trx(category.label)]));
     const commission = book.commission[category.id];
-    if (!Number.isFinite(commission) || commission < 0 || commission > 60) add(`commission.${category.id}`, `${category.label}: commission must be between 0 and 60%.`);
+    if (!Number.isFinite(commission) || commission < 0 || commission > 60) add(`commission.${category.id}`, tr("{0}: commission must be between 0 and 60%.", [trx(category.label)]));
     // J5b (contract.json#commissionSteps.validation): the server's 400 commission_steps_invalid, checked before saving.
     // The advisory warning (commissionSteps.warn) is never a problem: the admin may still save.
     const stepProblem = validateSteps(book.commissionSteps?.[category.id] ?? []);
-    if (stepProblem) add(`commissionSteps.${category.id}${stepProblem.step === null ? "" : `.${stepProblem.step}`}`, `${category.label}: ${stepProblemText(stepProblem.problem)}`);
+    if (stepProblem) add(`commissionSteps.${category.id}${stepProblem.step === null ? "" : `.${stepProblem.step}`}`, tr("{0}: {1}", [trx(category.label), stepProblemText(stepProblem.problem)]));
   }
   problems.push(...validatePickupPay(book.pickupPay, categories));
   const minTrip = book.fees.minTripMeters;
-  if (!Number.isInteger(minTrip) || minTrip < MIN_TRIP_METERS.min || minTrip > MIN_TRIP_METERS.max) add("fees.minTripMeters", `Shortest trip must be whole metres from ${MIN_TRIP_METERS.min} to ${MIN_TRIP_METERS.max}.`);
+  if (!Number.isInteger(minTrip) || minTrip < MIN_TRIP_METERS.min || minTrip > MIN_TRIP_METERS.max) add("fees.minTripMeters", tr("Shortest trip must be whole metres from {0} to {1}.", [MIN_TRIP_METERS.min, MIN_TRIP_METERS.max]));
   // v0.18.259: on in a currency without a maximum (TND) is refused by the server; said here before any save.
   const cleaningIssue = book.fees.cleaningClaims ? cleaningClaimsIssue(book.fees.cleaningClaims, market(currency).currency) : null;
   if (cleaningIssue) add("fees.cleaningClaims", cleaningIssue);
@@ -566,39 +566,39 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
   if (lockProblem) add("fees.pickupLock", lockProblem);
   for (const [key, value] of Object.entries(book.fees)) {
     if (key === "minTripMeters") continue;
-    if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) add(`fees.${key}`, "Fees must be 0 or more.");
+    if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) add(`fees.${key}`, tr("Fees must be 0 or more."));
     else if (key === "cleaningFee" && keepsHighCleaningFee(book, published)) continue;
     else if (key in FEE_MAX_SEK && typeof value === "number" && value > feeMax(key as keyof typeof FEE_MAX_SEK, currency)) add(`fees.${key}`, feeMaxText(key as keyof typeof FEE_MAX_SEK, currency));
   }
-  if (!book.fees.tips.length || book.fees.tips.some((tip) => !Number.isFinite(tip) || tip <= 0)) add("fees.tips", "Tip presets need at least one amount above 0.");
-  else if (book.fees.tips.some((tip) => tip > tipMax(currency))) add("fees.tips", `Tip presets can be at most ${short(tipMax(currency))} ${currencySymbol(currency)}.`);
+  if (!book.fees.tips.length || book.fees.tips.some((tip) => !Number.isFinite(tip) || tip <= 0)) add("fees.tips", tr("Tip presets need at least one amount above 0."));
+  else if (book.fees.tips.some((tip) => tip > tipMax(currency))) add("fees.tips", tr("Tip presets can be at most {0} {1}.", [short(tipMax(currency)), currencySymbol(currency)]));
   for (const route of book.routes) {
-    if (!route.from.trim() || !route.to.trim()) add(`routes.${route.id}`, "A fixed route needs a from and a to place.");
-    if (!(route.price > 0)) add(`routes.${route.id}`, `Fixed route ${route.from} → ${route.to} needs a price above 0.`);
-    else if (route.price > routeMax(currency)) add(`routes.${route.id}`, `Fixed route ${route.from} → ${route.to} can cost at most ${short(routeMax(currency))} ${currencySymbol(currency)}.`);
+    if (!route.from.trim() || !route.to.trim()) add(`routes.${route.id}`, tr("A fixed route needs a from and a to place."));
+    if (!(route.price > 0)) add(`routes.${route.id}`, tr("Fixed route {0} → {1} needs a price above 0.", [route.from, route.to]));
+    else if (route.price > routeMax(currency)) add(`routes.${route.id}`, tr("Fixed route {0} → {1} can cost at most {2} {3}.", [route.from, route.to, short(routeMax(currency)), currencySymbol(currency)]));
   }
   const smart = book.smart;
-  if (!TIME.test(smart.activeFrom) || !TIME.test(smart.activeTo)) add("smart.active", "Active hours must be like 06:00.");
+  if (!TIME.test(smart.activeFrom) || !TIME.test(smart.activeTo)) add("smart.active", tr("Active hours must be like 06:00."));
   for (const [key, max] of [["checkEveryMin", 15], ["holdMin", 30], ["stopAfterMin", 60], ["cooldownMin", 30]] as const) {
-    if (!(smart[key] >= 1 && smart[key] <= max)) add(`smart.${key}`, `Smart surge timing must be between 1 and ${max} min.`);
+    if (!(smart[key] >= 1 && smart[key] <= max)) add(`smart.${key}`, tr("Smart surge timing must be between 1 and {0} min.", [max]));
   }
-  if (smart.profiles.filter((profile) => profile.isDefault).length !== 1) add("smart.profiles", "Smart surge needs exactly one Normal (fallback) profile.");
+  if (smart.profiles.filter((profile) => profile.isDefault).length !== 1) add("smart.profiles", tr("Smart surge needs exactly one Normal (fallback) profile."));
   for (const profile of smart.profiles) {
-    if (!profile.name.trim()) add(`smart.${profile.id}`, "Every time profile needs a name.");
-    if (!profile.isDefault && !profile.days.length) add(`smart.${profile.id}`, `${profile.name}: pick at least one day.`);
-    if (profile.windows.some((window) => !TIME.test(window.from) || !TIME.test(window.to))) add(`smart.${profile.id}`, `${profile.name}: times must be like 07:00.`);
-    if (profile.cap < SLIDER_MIN || profile.cap > SLIDER_MAX) add(`smart.${profile.id}.cap`, `${profile.name}: cap must be between ×${SLIDER_MIN} and ×${SLIDER_MAX}.`);
+    if (!profile.name.trim()) add(`smart.${profile.id}`, tr("Every time profile needs a name."));
+    if (!profile.isDefault && !profile.days.length) add(`smart.${profile.id}`, tr("{0}: pick at least one day.", [profile.name]));
+    if (profile.windows.some((window) => !TIME.test(window.from) || !TIME.test(window.to))) add(`smart.${profile.id}`, tr("{0}: times must be like 07:00.", [profile.name]));
+    if (profile.cap < SLIDER_MIN || profile.cap > SLIDER_MAX) add(`smart.${profile.id}.cap`, tr("{0}: cap must be between ×{1} and ×{2}.", [profile.name, SLIDER_MIN, SLIDER_MAX]));
     profile.steps.forEach((step, index) => {
       const before = profile.steps[index - 1];
-      if (step.multiplier < SLIDER_MIN || step.multiplier > SLIDER_MAX) add(`smart.${profile.id}.steps`, `${profile.name}: surge must be between ×${SLIDER_MIN} and ×${SLIDER_MAX}.`);
-      if (!(step.ratio > 0)) add(`smart.${profile.id}.steps`, `${profile.name}: each step needs a requests per driver level above 0.`);
-      if (before && (step.ratio <= before.ratio || step.multiplier < before.multiplier)) add(`smart.${profile.id}.steps`, `${profile.name}: each step must have a higher level and at least the same surge as the one before.`);
-      if (step.multiplier > profile.cap) add(`smart.${profile.id}.steps`, `${profile.name}: a step is above the cap ×${profile.cap}.`);
+      if (step.multiplier < SLIDER_MIN || step.multiplier > SLIDER_MAX) add(`smart.${profile.id}.steps`, tr("{0}: surge must be between ×{1} and ×{2}.", [profile.name, SLIDER_MIN, SLIDER_MAX]));
+      if (!(step.ratio > 0)) add(`smart.${profile.id}.steps`, tr("{0}: each step needs a requests per driver level above 0.", [profile.name]));
+      if (before && (step.ratio <= before.ratio || step.multiplier < before.multiplier)) add(`smart.${profile.id}.steps`, tr("{0}: each step must have a higher level and at least the same surge as the one before.", [profile.name]));
+      if (step.multiplier > profile.cap) add(`smart.${profile.id}.steps`, tr("{0}: a step is above the cap ×{1}.", [profile.name, profile.cap]));
     });
   }
   for (const item of book.scheduled) {
-    if (!item.startsAt || !item.endsAt || Date.parse(item.endsAt) <= Date.parse(item.startsAt)) add(`scheduled.${item.id}`, `Scheduled surge "${item.name || "untitled"}" must end after it starts.`);
-    if (item.multiplier < SLIDER_MIN || item.multiplier > SLIDER_MAX) add(`scheduled.${item.id}`, "Scheduled surge must be between ×1 and ×6.");
+    if (!item.startsAt || !item.endsAt || Date.parse(item.endsAt) <= Date.parse(item.startsAt)) add(`scheduled.${item.id}`, tr("Scheduled surge \"{0}\" must end after it starts.", [item.name || tr("untitled")]));
+    if (item.multiplier < SLIDER_MIN || item.multiplier > SLIDER_MAX) add(`scheduled.${item.id}`, tr("Scheduled surge must be between ×1 and ×6."));
   }
   return problems;
 }
