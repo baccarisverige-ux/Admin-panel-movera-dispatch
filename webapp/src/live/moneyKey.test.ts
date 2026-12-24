@@ -97,7 +97,10 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
   const found: string[] = [];
   for (const file of files(root)) {
     readFileSync(file, "utf8").split("\n").forEach((line, i) => {
-      if (/\.post\b[^(]*\(/.test(line) && MONEY.test(line)) found.push(`${file.slice(root.length)}:${i + 1}`);
+      // Also a hand-made POST (client.json with method "POST" and its own key): the session refuses that key, so the
+      // button would never work (found when "It is given back" f451e1a2 met main).
+      const handPost = /\.json\b[^(]*\(/.test(line) && /method:\s*"POST"/.test(line);
+      if ((/\.post\b[^(]*\(/.test(line) || handPost) && MONEY.test(line)) found.push(`${file.slice(root.length)}:${i + 1}`);
     });
   }
   assert.deepEqual(found, []);

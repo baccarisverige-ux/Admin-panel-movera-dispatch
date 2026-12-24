@@ -9,7 +9,6 @@ import { liveMoney, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { heldMark, heldNoticeOf } from "./secondApproval";
-import { newKey } from "./session";
 import { CARD_REFUND_WORDS, failedCardRefundsOf } from "./cardRefunds";
 import { moneyPost } from "./moneyKey.ts";
 
@@ -31,26 +30,28 @@ export function FailedCardRefunds() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);
   const inFlight = useRef(false);
-  // Leading 09:41 + 09:49 (0.18.254 givenBack): the open dialog, its required note and ONE Idempotency-Key per dialog, so a
-  // press after a lost answer repeats the same request (the server then says settled: read as already settled).
-  const [givenBack, setGivenBack] = useState<{ failureId: string; key: string } | null>(null);
+  // Leading 09:41 + 09:49 (0.18.254 givenBack): the open dialog and its required note. The key is moneyPost's (one open
+  // request per failure), so a press after a lost answer repeats the same request (the server then says settled).
+  const [givenBack, setGivenBack] = useState<{ failureId: string } | null>(null);
   const [note, setNote] = useState("");
   if (!session) return null;
   if (list.error instanceof ApiError && list.error.status === 404) return null;
   const canAct = session.can("payments.refund");
   const canGiveBack = session.can("finance.edit");
-  const markGivenBack = async (failureId: string, key: string) => {
+  const markGivenBack = async (failureId: string) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true); setError(null); setNotice("");
     try {
-      const answer = heldMark(await session.client.json<unknown>(`/admin/refunds/card-failed/${encodeURIComponent(failureId)}/given-back`, { method: "POST", body: JSON.stringify({ note: note.trim(), approvalAware: true }), idempotencyKey: key }));
+      const answer = heldMark(await moneyPost<unknown>(session.client, `card-refund-given-back:${failureId}`, `/admin/refunds/card-failed/${encodeURIComponent(failureId)}/given-back`, { note: note.trim(), approvalAware: true }));
       setGivenBack(null); setNote("");
       setNotice(heldNoticeOf(answer) ?? tr(CARD_REFUND_WORDS.givenBackDone));
       await queries.invalidateQueries({ queryKey: FAILED_CARD_REFUNDS_KEY });
     } catch (caught) {
       setError(caught);
-      // Settled (also on a repeat with the same key after the first went through) or gone: the row is no longer open.
+      // moneyPost (main's money key): a press after no answer sends the first request again, with its key; a changed note
+      // is held and asked in the box at the top. Settled (also a repeat after the first went through) or gone: the row
+      // is no longer open.
       if (caught instanceof ApiError && (caught.reason === "card_refund_failure_settled" || caught.reason === "card_refund_failure_not_found")) {
         setGivenBack(null); setNote("");
         await queries.invalidateQueries({ queryKey: FAILED_CARD_REFUNDS_KEY });
@@ -95,7 +96,7 @@ export function FailedCardRefunds() {
                   <button type="button" className="dash-btn small" data-command="admin.server.cardRefundLetChoose" disabled={busy || !(why[f.failureId] ?? "").trim()} onClick={() => void letChoose(f.failureId)}>{tr(CARD_REFUND_WORDS.letChoose)}</button>
                 </div>
               ) : tr(CARD_REFUND_WORDS.letChoose)}
-                {canGiveBack ? <button type="button" className="dash-btn small ghost" data-command="admin.server.cardRefundGivenBack" disabled={busy} onClick={() => { setGivenBack({ failureId: f.failureId, key: newKey() }); setNote(""); setError(null); setNotice(""); }}>{tr(CARD_REFUND_WORDS.givenBack)}</button> : null}</td>
+                {canGiveBack ? <button type="button" className="dash-btn small ghost" data-command="admin.server.cardRefundGivenBack" disabled={busy} onClick={() => { setGivenBack({ failureId: f.failureId }); setNote(""); setError(null); setNotice(""); }}>{tr(CARD_REFUND_WORDS.givenBack)}</button> : null}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -110,7 +111,7 @@ export function FailedCardRefunds() {
               <textarea aria-label={tr("Note (required)")} required maxLength={1000} rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
             </label>
             <div className="op-inline wrap">
-              <button type="button" className="dash-btn small" data-command="admin.server.cardRefundGivenBack" disabled={busy || !note.trim()} onClick={() => void markGivenBack(givenBack.failureId, givenBack.key)}>{tr(CARD_REFUND_WORDS.givenBack)}</button>
+              <button type="button" className="dash-btn small" data-command="admin.server.cardRefundGivenBack" disabled={busy || !note.trim()} onClick={() => void markGivenBack(givenBack.failureId)}>{tr(CARD_REFUND_WORDS.givenBack)}</button>
               <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => { setGivenBack(null); setNote(""); }}>{tr("Cancel")}</button>
             </div>
           </div>
