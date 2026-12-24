@@ -1,6 +1,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource } from "maplibre-gl";
-import type { ZoneSurge } from "./surge.ts";
+import { SURGE_SOURCE_LABEL, type ZoneSurge } from "./surge.ts";
+import { tr, trx } from "../i18n/index.ts";
 import { colouredZones, DRIVER_EDGE_PX, DRIVER_FILL_OPACITY, DRIVER_LEVEL_COLOR, driverSurgeLevel } from "../live/liveSurgeMap.ts";
 import { setDataIfChanged } from "../ui/mapData.ts";
 import { dotsGeo, glowGeo, hexGeo, pointsGeo, zonesGeo, type SurgeStyle } from "./surgeGeo.ts";
@@ -156,7 +157,8 @@ function pillElement(row: ZoneSurge, selected: boolean, onZone?: (zoneId: string
   const name = document.createElement("span");
   name.textContent = row.name;
   element.append(level, name);
-  element.setAttribute("aria-label", `${row.name}: ${row.multiplier > 1 ? `surge ×${row.multiplier.toFixed(1)}, ${row.source}` : "no surge"}`);
+  const state = row.multiplier > 1 ? `${tr("Surge")} ×${row.multiplier.toFixed(1)}, ${trx(SURGE_SOURCE_LABEL[row.source])}` : tr("no surge");
+  element.setAttribute("aria-label", tr("{0}: {1}", [row.name, state]));
   element.addEventListener("click", (event) => {
     event.stopPropagation();
     onZone?.(row.zoneId);
