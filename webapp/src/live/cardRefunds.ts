@@ -76,7 +76,7 @@ type T = (key: string, args?: string[]) => string;
  * place the rider chose; only null is still the rider's choice.
  */
 /** Decision 117: the methods' own names (brand names, the same in every language). */
-const METHOD_NAMES: Readonly<Record<string, string>> = { apple_pay: "Apple Pay", google_pay: "Google Pay", klarna: "Klarna", revolut_pay: "Revolut Pay", link: "Link", swish: "Swish", paypal: "PayPal" };
+export const METHOD_NAMES: Readonly<Record<string, string>> = { apple_pay: "Apple Pay", google_pay: "Google Pay", klarna: "Klarna", revolut_pay: "Revolut Pay", link: "Link", swish: "Swish", paypal: "PayPal" };
 
 /**
  * Decision 117 ("With the same method he pay", any method): a card-type refund goes back to what the ride was paid

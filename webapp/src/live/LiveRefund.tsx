@@ -58,7 +58,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
               // Fable security C1: an answer with destination card says Back to card.
               setHeld(pendingOf(answer) ? { amountMinor, reason, reasonCode } : null);
               if (pendingOf(answer)) setNotice(tr("Over the limit: waiting for a second admin.")); // v0.18.226 P1 step 4: held, nothing moved
-              else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null, { amount: { amountMinor, currency: current.fare.currency }, credit: current.walletApplied }));
+              else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null, { amount: { amountMinor, currency: current.fare.currency }, credit: current.walletApplied }, current.paymentMethod ?? null));
             } catch (error) {
               if (isVersionMismatch(error)) setNotice(tr("Someone else changed this record. It was reloaded; check it and try again."));
               throw error;
