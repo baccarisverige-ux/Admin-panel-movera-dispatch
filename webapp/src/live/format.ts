@@ -6,7 +6,8 @@ import type { Agent } from "../auth/permissions.ts";
 import type { MarketId } from "../markets/markets.ts";
 import { ApiError } from "../api/httpClient.ts";
 import { CURRENCIES, formatMoney, type CurrencyCode, type Money } from "../domain/money.ts";
-import { currentLanguage, tr, trx, type MessageKey } from "../i18n/index.ts";
+import { currentLanguage, translate, tr, trx, type MessageKey } from "../i18n/index.ts";
+import { APP_LANGUAGES } from "../config/zoneDefaults.ts";
 import { CODE_WORDS, REFUSAL_WORDS } from "./refusalWords.ts";
 import { DOCUMENT_TYPES, ONBOARDING_COUNTRIES, REQUIRED_DOCUMENTS } from "./onboardingContract.ts";
 import { STEPS_CONTRACT, type StepProblemCode } from "../pricing/commissionSteps.ts";
@@ -568,8 +569,9 @@ export function auditActorText(actorId: string): string {
 export function auditActorName(actorId: string, agents: readonly { id: string; name: string }[]): string {
   if (!actorId || actorId === "system") return auditActorText(actorId);
   const name = agents.find((item) => item.id === actorId)?.name?.trim();
-  // v0.18.18: "Admin" is the placeholder for an admin without a first name, not a name.
-  if (name && !name.includes("@") && name !== tr("Admin")) return name;
+  // v0.18.18: "Admin" is the placeholder for an admin without a first name, not a name. It was stored in the language
+  // of that moment (adminLabel), so it is the placeholder in any of the panel's languages, not only the one shown now.
+  if (name && !name.includes("@") && !APP_LANGUAGES.some((language) => name === translate(language, "Admin"))) return name;
   return actorId.includes("@") ? tr("Admin") : tr("Admin {0}", [shortId(actorId)]);
 }
 
