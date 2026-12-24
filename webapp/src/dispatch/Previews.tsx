@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, CalendarClock, Car, Clock, Flag, Home, List, MapPin, Navigation, Radar, Route, ShieldCheck, Sparkles, Star, Target, TrendingUp, UserCheck, UserRound, Users, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, Car, Clock, Flag, Home, List, MapPin, Navigation, Radar, Route, ShieldCheck, Sparkles, Star, Target, TrendingUp, UserCheck, UserRound, X } from "lucide-react";
 import type { MarketId } from "../markets/markets";
 import { Choice } from "./fields";
 import { riderSeesLine } from "./cancelFees";
@@ -126,14 +126,14 @@ export function RiderWaitingPreview({ zone }: { zone: ZoneDispatch }) {
         </div>
         <div className="dx-rider-sheet" aria-label={tr("Rider screen")}>
           <span className="dx-rider-wait">{trn("{0} Looking for a driver{1}", <Clock size={12} aria-hidden="true" />, step ? tr(" · {0} min", [step.afterMin]) : "")}</span>
-          {step ? (
+          {/* Row 777: an alert-the-admin step only puts the ride in Live with an alert; the rider sees no message for it. */}
+          {step && step.kind !== "alert_admin" ? (
             <>
               <b>{trx(label)}</b>
               <p>{trSentences(step.message)}</p>
               {step.kind === "raise_price" ? <span className="dx-rider-btn">{trn("{0} Raise my price", <TrendingUp size={12} aria-hidden="true" />)}</span> : null}
               {step.kind === "upgrade" ? <span className="dx-rider-row"><span className="dx-rider-btn">{trn("{0} Priority", <Sparkles size={12} aria-hidden="true" />)}</span><span className="dx-rider-btn ghost">{tr("Comfort")}</span></span> : null}
               {step.kind === "keep_waiting" ? <span className="dx-rider-row"><span className="dx-rider-btn">{trn("Wait {0} more min", step.extraMin ?? 3)}</span><span className="dx-rider-btn ghost">{tr("Stop")}</span></span> : null}
-              {step.kind === "alert_admin" ? <span className="dx-rider-row">{trn("{0} Our team is helping you.", <Users size={12} aria-hidden="true" />)}</span> : null}
               {step.kind === "busy" ? <span className="dx-rider-btn ghost">{tr("Try again later")}</span> : null}
             </>
           ) : <p>{tr("No message is on. The rider only sees “Looking for a driver”.")}</p>}

@@ -158,6 +158,22 @@ test("rider waiting steps: change the message and see it in the rider app", asyn
   await expect(page.getByRole("region", { name: "Publish" }).getByRole("button", { name: "Publish now" })).toBeDisabled();
 });
 
+test("row 777: an alert-the-admin step shows the rider nothing new, so the preview says what the rider really sees", async ({ page }) => {
+  // The step only puts the ride in Live with an alert (rules engine: who = admin). The rider app shows no message for it.
+  await session(page);
+  await page.goto("/dispatch?zone=Z001&tab=waiting");
+  const phone = page.getByLabel("Rider waiting preview");
+  await phone.getByRole("button", { name: "3 min" }).click();
+  const screen = phone.getByLabel("Rider screen");
+  await expect(screen).toContainText("No message is on. The rider only sees “Looking for a driver”.");
+  await expect(screen).not.toContainText("Alert the admin");
+  await expect(screen).not.toContainText("We are looking for a driver for you.");
+  await expect(screen).not.toContainText("Our team is helping you.");
+  // A step the rider does see still shows its message.
+  await phone.getByRole("button", { name: "2 min" }).click();
+  await expect(screen).not.toContainText("No message is on.");
+});
+
 test("live: alerts, pause a zone at once (G4-F1), send a rider to a radar", async ({ page }) => {
   await session(page);
   await page.goto("/dispatch?view=live");
