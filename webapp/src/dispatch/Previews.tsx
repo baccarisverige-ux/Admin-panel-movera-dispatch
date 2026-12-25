@@ -8,6 +8,7 @@ import {
   type DriverGroup, type OfferMode, type ReservationTimelineStep, type ZoneDispatch,
   radarListShown,
 } from "./rules";
+import { shownZone } from "./hiddenSettings";
 import { tr, trn, trx, trSentences, uiLocale } from "../i18n";
 import { market } from "../markets/markets";
 import { commissionOfMajor, type CommissionRule } from "../pricing/commissionSteps";
@@ -37,7 +38,7 @@ export function DriverOfferPreview({ zone, money, country, commission = { pct: 2
   const current: OfferView = shown === "radar" ? radarView : exclusiveView;
   const stack = shown === "radar" ? app.popup : current === "driving" ? (driving.on ? driving.count : 0) : 1;
   const seconds = shown === "radar" ? zone.radar.seconds : zone.exclusive.seconds;
-  const badges = card.badges ? zone.extras.filter((extra) => extra.on && extra.badge && (extra.id === "child_seat" || extra.id === "long_trip")).map((extra) => EXTRAS.find((item) => item.id === extra.id)!.badge) : [];
+  const badges = card.badges ? shownZone(zone).extras.filter((extra) => extra.on && extra.badge && (extra.id === "child_seat" || extra.id === "long_trip")).map((extra) => EXTRAS.find((item) => item.id === extra.id)!.badge) : [];
   const stops = card.stops && zone.stops.on ? Math.min(1, zone.stops.max) : 0;
   // J5b (contract v0.18.86): the net fare uses the zone's commission steps when it has them (the shared function).
   const fare = card.netFare ? commissionOfMajor(commission, sample.price, market(country).minorUnits).driver : sample.price;

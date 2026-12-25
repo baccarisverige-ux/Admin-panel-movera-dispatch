@@ -15,7 +15,7 @@ import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
 import { livePickupEtaProblems } from "./livePickupEta.ts";
 import { oldPositionSecondsIssues } from "../oldPosition.ts";
 import { silentIssues } from "../silent.ts";
-import { shownZone } from "../hiddenSettings.ts";
+import { isHidden, shownZone } from "../hiddenSettings.ts";
 
 /** Dispatch rules, part: Save checks and the reservation timeline (was rules.ts lines 957–1206). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Problems that stop a save. Empty means the rules are fine. */
@@ -291,7 +291,7 @@ export function stepAfterDriverCancel(zone: ZoneDispatch, sinceBookedMin: number
 
 export function countryIssues(country: CountryDispatch): string[] {
   const issues: string[] = [];
-  if (country.cancelRateLimitPct < 1 || country.cancelRateLimitPct > 100) issues.push("Cancel rate limit must be 1 to 100%.");
+  if (!isHidden("cancel-rate") && (country.cancelRateLimitPct < 1 || country.cancelRateLimitPct > 100)) issues.push("Cancel rate limit must be 1 to 100%.");
   if (!(country.noShowDriverSharePct >= 0 && country.noShowDriverSharePct <= 100)) issues.push("The driver's share of the no-show fee must be 0 to 100%.");
   issues.push(...cancelReasonIssues(country.cancelReasons));
   if (!country.rest.on) return issues;

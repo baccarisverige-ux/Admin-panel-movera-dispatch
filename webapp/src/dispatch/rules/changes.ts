@@ -4,7 +4,7 @@ import { rulesOfDispatch } from "../../live/dispatchDoc.ts";
 import { DEFAULT_FEE_CATEGORIES, cancelFeeDefaults, feeRow, type CancelFeeTable } from "../cancelFees.ts";
 import { EXCLUSIVE_REASONS as EXCLUSIVE_REASON_LIST, WAIT_FIELDS as WAIT_FIELD_LIST, cancelReasonLines } from "../offers.ts";
 import { TRIP_RULE_LABELS } from "../tripRules.ts";
-import { isHiddenPath, keepHidden } from "../hiddenSettings.ts";
+import { isHidden, isHiddenPath, keepHidden } from "../hiddenSettings.ts";
 import { CARD_DEBT_RETRY_LABELS } from "../cardDebtRetry.ts";
 import { copiedLongRide, LONG_RIDE_LABELS, LONG_RIDE_MODE_WORDS, longRideOf, type LongRideMode } from "../longRide.ts";
 import { tr, trx } from "../../i18n/core.ts";
@@ -209,7 +209,7 @@ export function countryLines(before: CountryDispatch, after: CountryDispatch): s
   if (before.rest.warnFirstMin !== after.rest.warnFirstMin) lines.push(`First driving limit warning: ${before.rest.warnFirstMin} → ${after.rest.warnFirstMin} min`);
   if (before.rest.warnLastMin !== after.rest.warnLastMin) lines.push(`Second driving limit warning: ${before.rest.warnLastMin} → ${after.rest.warnLastMin} min`);
   if (before.rest.blockOnline !== after.rest.blockOnline) lines.push(`Block going online at the limit: ${before.rest.blockOnline ? "on" : "off"} → ${after.rest.blockOnline ? "on" : "off"}`);
-  if (before.cancelRateLimitPct !== after.cancelRateLimitPct) lines.push(`Cancel rate limit: ${before.cancelRateLimitPct}% → ${after.cancelRateLimitPct}%`);
+  if (!isHidden("cancel-rate") && before.cancelRateLimitPct !== after.cancelRateLimitPct) lines.push(`Cancel rate limit: ${before.cancelRateLimitPct}% → ${after.cancelRateLimitPct}%`);
   if (before.noShowDriverSharePct !== after.noShowDriverSharePct) lines.push(`Driver's share of the no-show fee: ${before.noShowDriverSharePct}% → ${after.noShowDriverSharePct}%`);
   lines.push(...cancelReasonLines(before.cancelReasons, after.cancelReasons));
   return lines;

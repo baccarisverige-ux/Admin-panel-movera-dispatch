@@ -224,7 +224,7 @@ test("the settings search on live leaves the dead rows out and names what is lef
     for (const id of ["smart-waiting", "airport-queue", "going-home", "fairness", "saying-no", "driver-cancel", "cancel-rate"]) assert.ok(!ids.has(id), id);
     for (const id of ["stops", "favourite", "finishing", "rest", "rider-cancel-check", "auto-offline"]) assert.ok(ids.has(id), id);
     assert.deepEqual(pages.search("child seat").filter((entry) => entry.section.startsWith("Dispatch")), []);
-    assert.deepEqual(pages.search("fee per stop"), []);
+    assert.ok(!pages.search("fee per stop").some((entry) => entry.id === "stops"));
     assert.deepEqual(pages.search("long trip from").map((entry) => entry.id), ["special-requests"]);
   });
   assert.equal(pages.search("child seat").some((entry) => entry.id === "special-requests"), true, "the demo finds it");

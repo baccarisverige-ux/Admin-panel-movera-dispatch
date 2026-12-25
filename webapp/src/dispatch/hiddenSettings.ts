@@ -1,4 +1,5 @@
 import { isLiveData } from "../live/realData.ts";
+import type { FeatureEntry } from "./featureIndex.ts";
 import type { ZoneDispatch } from "./rules/model.ts";
 
 /**
@@ -20,6 +21,17 @@ export type HiddenSetting = {
 
 export const HIDDEN_SETTINGS = [
   { id: "checks", why: "Lowest rating, over the cancel rate limit, do not match, women-only: in no document, checked by nobody.", paths: ["safety"], features: ["checks"] },
+  { id: "smart-waiting", why: "Collecting requests before matching: in no document.", paths: ["batching"], features: ["smart-waiting"] },
+  { id: "favourite-wait", why: "The dispatch document's favourite part has on and maxKm only.", paths: ["favourite.waitSec"] },
+  { id: "extras", why: "Child seat, pet, wheelchair, luggage and the switch and badge of Long trip: in no document. Long trip from (longTripKm) is sent and stays.", paths: ["extras"] },
+  { id: "stop-fee", why: "The price of a stop is Pricing's; this one is in no document.", paths: ["stops.perStop"] },
+  { id: "driver-cancel", why: "Search again and the lower commission after a driver cancels: in no document.", paths: ["driverCancel"], features: ["driver-cancel"] },
+  { id: "rider-cancel-priority", why: "The next nearby request first after a rider cancels: in no document.", paths: ["riderCancel.priority", "riderCancel.priorityMin"] },
+  { id: "airport-queue", why: "The airport queue of this tab is in no document; the real queue area is in Zones.", paths: ["airport"], features: ["airport-queue"] },
+  { id: "going-home", why: "In no document; Destination mode is the real one.", paths: ["goingHome"], features: ["going-home"] },
+  { id: "fairness", why: "Boost, cap per hour and pause after skips: in no document.", paths: ["fairness"], features: ["fairness"] },
+  { id: "saying-no", why: "Counting and pause after a no: in no document. Go offline automatically (autoOffline) is the real one.", paths: ["decline"], features: ["saying-no"] },
+  { id: "cancel-rate", why: "The country's cancel rate limit: in no document, used only by the checks above.", paths: [], features: ["cancel-rate"] },
 ] as const satisfies readonly HiddenSetting[];
 
 export type HiddenSettingId = (typeof HIDDEN_SETTINGS)[number]["id"];
@@ -30,16 +42,28 @@ export function isHidden(id: HiddenSettingId): boolean {
 }
 
 const PATHS: readonly string[] = HIDDEN_SETTINGS.flatMap((item) => item.paths);
-const FEATURES = new Set<string>(HIDDEN_SETTINGS.flatMap((item) => item.features ?? []));
+const FEATURES = new Set<string>((HIDDEN_SETTINGS as readonly HiddenSetting[]).flatMap((item) => item.features ?? []));
 
 /** A stored value that is not shown, so a change of it is not listed or counted. */
 export function isHiddenPath(path: string): boolean {
   return isLiveData() && PATHS.some((hidden) => path === hidden || path.startsWith(`${hidden}.`));
 }
 
+/** Rows of "All features" that lead to a card with fewer settings on live: their words there. */
+const LIVE_WORDS: Record<string, { phrase?: string; keywords?: string; card?: string }> = {
+  "special-requests": { phrase: "Long trip from", card: "Long trip from" },
+  stops: { keywords: "max stops" },
+};
+
 /** "All features" without the rows whose setting is not shown. */
-export function shownFeatures<T extends { id: string }>(list: readonly T[]): readonly T[] {
-  return isLiveData() ? list.filter((entry) => !FEATURES.has(entry.id)) : list;
+export function shownFeatures(list: readonly FeatureEntry[]): readonly FeatureEntry[] {
+  if (!isLiveData()) return list;
+  return list.filter((entry) => !FEATURES.has(entry.id)).map((entry) => {
+    const words = LIVE_WORDS[entry.id];
+    if (!words || !("dispatch" in entry)) return entry;
+    const { card, ...text } = words;
+    return { ...entry, ...text, dispatch: { ...entry.dispatch, ...(card ? { card } : {}) } };
+  });
 }
 
 type Part = Record<string, unknown>;
@@ -70,5 +94,18 @@ export function keepHidden(next: ZoneDispatch, own: ZoneDispatch): ZoneDispatch 
 /** The zone as the checks and previews of the live page see it: a hidden setting is off, so it can neither stop a publish nor show in a preview. */
 export function shownZone(zone: ZoneDispatch): ZoneDispatch {
   if (!isLiveData()) return zone;
-  return { ...zone, safety: { ...zone.safety, minRating: false, maxCancel: false, doNotMatch: false, womenOnly: false } };
+  return {
+    ...zone,
+    safety: { ...zone.safety, minRating: false, maxCancel: false, doNotMatch: false, womenOnly: false },
+    batching: { ...zone.batching, on: false },
+    // The driver's offer marks a long trip by its km alone.
+    extras: zone.extras.map((extra) => ({ ...extra, on: extra.id === "long_trip", badge: extra.id === "long_trip" })),
+    stops: { ...zone.stops, perStop: 0 },
+    driverCancel: { ...zone.driverCancel, on: false },
+    riderCancel: { ...zone.riderCancel, priority: false },
+    airport: { ...zone.airport, on: false },
+    goingHome: { ...zone.goingHome, on: false },
+    fairness: { ...zone.fairness, idleBoost: false, hourCap: false, skipPause: false },
+    decline: { ...zone.decline, on: false },
+  };
 }
