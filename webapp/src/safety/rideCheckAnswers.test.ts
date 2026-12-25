@@ -3,6 +3,7 @@ import test from "node:test";
 import { createSeed, type LiveRideCheck } from "../api/seed.ts";
 import { incidentRecord } from "../live/incidents.ts";
 import { rideCheckRecords } from "../live/rideChecks.ts";
+import { otherReports } from "./rideCheckDetails.ts";
 import type { RideCheckRow } from "../live/types.ts";
 import { caseOf, emptyIncidentOps, liveAnswerLabel } from "./cases.ts";
 import { emptySafety } from "./ops.ts";
@@ -83,6 +84,16 @@ test("a reported case is in the cases list like the others, without the alarm", 
   assert.equal(item.state, "new");
   assert.equal(item.rideCheck?.note, "By the wrong gate");
   assert.equal((record as { alarm?: boolean }).alarm, false);
+});
+
+test("a case with two reports names what the others reported on the trip, never its own answer or an I'm OK", () => {
+  const checks = rideCheckRecords([
+    row({ reasonCode: "wrong_place" }), row({ side: "driver", reasonCode: "traffic", note: "private words" }),
+    row({ checkId: "c2", side: "driver", answer: "need_help" }), row({ checkId: "c3", side: "rider" }), row({ checkId: "c4", side: "rider", answer: "no_answer" }),
+  ], () => undefined);
+  const others = otherReports(checks, "T1", { by: "rider", checkId: "c1" });
+  assert.deepEqual(others.map((item) => [item.who, answerLabel(item.who, item.answer)]), [["driver", "Traffic or road works"], ["driver", "I feel unsafe"]]);
+  assert.deepEqual(otherReports(checks, "T2", { by: "rider", checkId: "c1" }), []);
 });
 
 test("the demo has a check with a reason, one with follow-up answers and one with own words", () => {

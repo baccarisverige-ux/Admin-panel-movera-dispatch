@@ -2,7 +2,7 @@ import { matchRider } from "../riders/match";
 import { useTripRoadRecord } from "../trips/useTripRoadRecord";
 import { isLiveData } from "../live/realData";
 import { rideCheckCarAt } from "../safety/rideCheckCar";
-import { RIDE_CHECK_ALERTS_LIST } from "../live/listNames";
+import { RIDE_CHECK_ALERTS_LIST, RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNames";
 import { INCIDENT_BY_ID_LIST, OPEN_INCIDENTS_LIST } from "../live/incidents";
 import { caseToRead, pickCase } from "../safety/caseLink";
 import { listQueryOf, setListQuery, subscribeLists } from "../live/liveLists";
@@ -78,7 +78,7 @@ import {
   type RideCheck,
   type RideCheckOps,
 } from "../safety/rideCheck";
-import { followsOf } from "../safety/rideCheckDetails";
+import { followsOf, otherReports } from "../safety/rideCheckDetails";
 import { routeOf } from "../trips/file";
 import { agentName } from "../trips/TripParts";
 import { RouteMap } from "../trips/RouteMap";
@@ -413,6 +413,10 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
   ] : [];
   // v0.18.285: a report (no alarm) says who reported what; its reason, answers and own words stand in the Ride check part.
   const reported = item.rideCheck?.answer === "reported";
+  // The case's own check may be the only one the page has: one read of the trip's checks finds what the other person said.
+  const ownCheck = isLiveData() ? item.rideCheck : undefined;
+  const tripChecks = useRecords(`${RIDE_CHECKS_OF_TRIP_LIST}${item.tripId ?? ""}`, null, { enabled: Boolean(ownCheck && item.tripId) });
+  const others = ownCheck && item.tripId ? otherReports(asRideChecks(tripChecks.data), item.tripId, ownCheck) : [];
   const liveFollows = !check && item.rideCheck ? followsOf(item.rideCheck, item.rideCheck.answeredAt ?? "") : [];
   const events = [
     ...rideEvents,
@@ -513,6 +517,8 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
           </div>
         </section>
       ) : null}
+
+      {others.map(({ who, answer }) => <p key={`${who}-${answer.at}`} className="state-line" data-testid="other-report"><ShieldCheck size={13} aria-hidden="true" /> {tr("{0} answered the Ride check: {1}", [who === "rider" ? tr("The rider") : tr("The driver"), answerLabel(who, answer)])} · <Link to="/incidents?view=ridechecks">{tr("Ride checks")}</Link></p>)}
 
       <section className="op-case-actions" aria-label={tr("Work on the case")}>
         <label className="op-field"><span>{tr("Contact or outcome")}</span>{/* info-skip: note on one safety case, not a setting */}<textarea aria-label={tr("Contact or outcome")} rows={2} value={text} placeholder={tr("Who you called, what they said, what you did")} onChange={(event) => setText(event.target.value)} /></label>
