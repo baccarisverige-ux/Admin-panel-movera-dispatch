@@ -8,8 +8,8 @@ import { keyMatches } from "./adminEvents.ts";
 import { shortId } from "./format.ts";
 import { ACTION_LABEL } from "./secondApproval.ts";
 import {
-  APPROVALS_KEY, aboutLine, approveSentence, askedLine, decidedLine, detailsOf, detailsMissing, earlierLines, mayDecide, payerText, readHistory, readWaiting,
-  refusalText, requestOf, sendDecision, shown, signedAmount, tripIdOf, whenText, type ApprovalRequest,
+  APPROVALS_KEY, aboutLine, approveSentence, askedLine, dayText, decidedLine, detailsOf, detailsMissing, earlierLines, mayDecide, payerText, periodText, readHistory, readWaiting,
+  refundedText, refusalText, requestOf, sendDecision, shown, signedAmount, tripIdOf, whenText, type ApprovalRequest,
 } from "./approvals.ts";
 
 /** The Approvals page (owner 25 Dec): what each line says. Shapes: contract 0.18.320, every new field optional. */
@@ -111,6 +111,27 @@ test("a weekly run of one payout is said in the singular", () => {
   const one = item({ action: "money.payout_run", targetType: "payout", run: { count: 1, total: [SEK(100)] } });
   assert.equal(aboutLine(one), "1 driver payout");
   assert.equal(approveSentence(one), "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.");
+});
+
+test("a weekly run: number and country in the row; the period only when the server sends both its ends", () => {
+  const run = (extra: Record<string, unknown> = {}) => item({ action: "money.payout_run", targetType: "payout", targetId: "SE:x", reason: "Checked", run: { count: 5, total: [SEK(100)] }, ...extra });
+  assert.equal(aboutLine(run({ country: "SE" })), "5 driver payouts · Sweden");
+  assert.equal(aboutLine(run()), "5 driver payouts · Checked");
+  const both = run({ country: "SE", periodStart: "2026-12-14T07:00:00.000Z", periodEnd: "2026-12-21T07:00:00.000Z" });
+  assert.equal(periodText(both, NOW), `${dayText("2026-12-14T07:00:00Z", NOW)} – ${dayText("2026-12-21T07:00:00Z", NOW)} · Sweden`);
+  // A country may pay every two weeks: the start is never worked out from the end.
+  assert.equal(periodText(run({ country: "SE", periodEnd: "2026-12-21T07:00:00.000Z" }), NOW), null);
+});
+
+test("already refunded: the date only when one approved refund of the same ride is that whole amount", () => {
+  const ride = { tripId: "T2001", price: SEK(290000), refunded: SEK(30000) };
+  const old = (extra: Record<string, unknown> = {}) => raw({ approvalId: "E1", targetType: "refund", status: "approved", amount: SEK(30000), decidedAt: "2026-12-24T10:00:00Z", ...extra });
+  const say = (earlier: unknown[], refunded = SEK(30000)) => flat(refundedText(detailsOf({ approval: raw(), ride: { ...ride, refunded }, earlier: { items: earlier, more: false } })!, NOW));
+  const dated = `300,00 kr · ${dayText("2026-12-24T10:00:00Z", NOW)}`;
+  assert.equal(say([old()]), dated);
+  for (const other of [[], [old({ targetId: "T9" })], [old({ amount: SEK(10000) })], [old({ status: "rejected" })], [old({ action: "money.driver_bonus" })], [old(), old({ approvalId: "E2" })]]) assert.equal(say(other), "300,00 kr");
+  assert.equal(say([old()], SEK(0)), "None");
+  assert.equal(refundedText(detailsOf({ approval: raw() })!, NOW), null);
 });
 
 test("the reason of a refusal; a run that had changed says so in plain words, not in the server's code", () => {
