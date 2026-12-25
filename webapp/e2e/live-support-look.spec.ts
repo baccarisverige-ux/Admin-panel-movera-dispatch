@@ -410,11 +410,20 @@ test("view ride on a phone: nothing wider than the screen, on the lines and in e
 
 test("list: every row says its date and time, also today", async ({ page }) => {
   await open(page);
+  await expect(list(page).locator("li time").first()).toBeVisible();
   for (const text of await list(page).locator("li time").allTextContents()) expect(text).toMatch(/^\d+ [A-Z][a-z]{2} · \d\d:\d\d$/);
+});
+
+test("list: the switch says how many unread each side has", async ({ page }) => {
+  await open(page, { tickets: ROWS.map((t) => (t.ticketId === "TK" ? { ...t, unreadForAdmin: true, unreadCountForAdmin: 2 } : { ...t })) });
+  const sides = page.getByRole("group", { name: "Who wrote" });
+  await expect(sides.getByRole("button", { name: "Riders" }).locator(".chat-unread")).toHaveText("1");
+  await expect(sides.getByRole("button", { name: "Drivers" }).locator(".chat-unread")).toHaveText("1");
 });
 
 test("the subject under the ride card goes when it only repeats the topic", async ({ page }) => {
   await open(page, { tickets: [{ ...ROWS[0], subject: "Payment" }] });
   await openChat(page);
+  await expect(talk(page).getByRole("list", { name: "Messages" }).locator("li").first()).toBeVisible();
   await expect(talk(page).getByTestId("chat-subject")).toHaveCount(0);
 });

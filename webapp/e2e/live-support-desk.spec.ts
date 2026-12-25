@@ -37,7 +37,7 @@ test("support desk: claim, topic, waiting, solve, reopen and safety case go to t
   await ticket.getByTestId("menu-topic").click();
   await ticket.getByLabel("Ticket topic").selectOption("payment");
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/topic")?.body).toEqual({ category: "payment" });
-  await ticket.getByRole("button", { name: "Waiting for them" }).click();
+  await ticket.getByRole("button", { name: "Waiting for them", exact: true }).click();
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/waiting")?.body).toEqual({ waiting: true });
   await ticket.getByTestId("menu-solve").click();
   await ticket.getByLabel("Private note").fill("Refund given");

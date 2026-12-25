@@ -319,6 +319,15 @@ function pageOf<T>(all: T[], url: URL): { items: T[]; nextCursor: string | null 
 }
 
 /** contract v0.18.299 (contract.json#supportDesk.staffInbox.stage): new = no staff member ever had or answered it; closed = solved or closed. */
+/** v0.18.299: the numbers of both sides, sent with the first page: conversations per stage, and those with something unread. */
+const inboxCounts = (tickets: Record<string, unknown>[]) => {
+  const side = (rider: boolean) => {
+    const own = tickets.filter((item) => (item["openedBy"] === "admin" ? Boolean(item["riderId"]) : item["openedBy"] === "rider") === rider);
+    const of = (stage: string) => own.filter((item) => item["stage"] === stage).length;
+    return { new: of("new"), ongoing: of("ongoing"), closed: of("closed"), unread: own.filter((item) => item["unreadForAdmin"]).length };
+  };
+  return { rider: side(true), driver: side(false) };
+};
 const staged = (tickets: Record<string, unknown>[]): Record<string, unknown>[] => tickets.map((item) => {
   const touched = item["assignedTo"] || item["notFinished"] || (item["workedBefore"] as unknown[] | undefined)?.length || (item["messages"] as { from: string; auto?: string }[] | undefined)?.some((m) => m.from === "support" && !m.auto);
   return { stage: item["status"] === "resolved" || item["status"] === "closed" ? "closed" : touched ? "ongoing" : "new", ...item };
@@ -485,7 +494,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       item["paidAt"] = "2026-10-27T10:05:00Z";
       return json(route, 200, item);
     }
-    if (p === "/api/v1/admin/tickets") return json(route, 200, { items: staged(inZones(state.tickets, zoneField).filter((item) => { const who = url.searchParams.get("assignedTo"); const held = (item["assignedTo"] as { adminId: string } | undefined)?.adminId; const statuses = url.searchParams.getAll("status"); const kind = url.searchParams.get("personKind"); const rider = item["openedBy"] === "admin" ? Boolean(item["riderId"]) : item["openedBy"] === "rider"; return (!kind || (kind === "rider") === rider) && (!statuses.length || statuses.includes(String(item["status"]))) && (!who || (who === "none" ? !held : held === (who === "me" ? ADMIN.adminId : who))); })).filter((item) => { const stages = url.searchParams.getAll("stage"); return !stages.length || stages.includes(String(item["stage"])); }), nextCursor: null });
+    if (p === "/api/v1/admin/tickets") return json(route, 200, { items: staged(inZones(state.tickets, zoneField).filter((item) => { const who = url.searchParams.get("assignedTo"); const held = (item["assignedTo"] as { adminId: string } | undefined)?.adminId; const statuses = url.searchParams.getAll("status"); const kind = url.searchParams.get("personKind"); const rider = item["openedBy"] === "admin" ? Boolean(item["riderId"]) : item["openedBy"] === "rider"; return (!kind || (kind === "rider") === rider) && (!statuses.length || statuses.includes(String(item["status"]))) && (!who || (who === "none" ? !held : held === (who === "me" ? ADMIN.adminId : who))); })).filter((item) => { const stages = url.searchParams.getAll("stage"); return !stages.length || stages.includes(String(item["stage"])); }), nextCursor: null, ...(url.searchParams.get("counts") === "true" ? { counts: inboxCounts(staged(inZones(state.tickets, zoneField))) } : {}) });
     // v0.18.18 admin first names (contract.json#adminNames).
     if (p === "/api/v1/admin/agents") return json(route, 200, { items: [{ adminId: ADMIN.adminId, firstName: (state.admin?.firstName as string | undefined) ?? ADMIN.firstName, role: "super", zones: ["*"] }, { adminId: "A2", role: "support", zones: ["Z001"] }] });
     const agentName = /^\/api\/v1\/admin\/agents\/([^/]+)$/.exec(p);

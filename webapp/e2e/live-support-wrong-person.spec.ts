@@ -88,12 +88,18 @@ test("4. the private note and the reason also stay when I click another ticket",
   await open(page, [A, B]);
   await list(page).getByRole("button", { name: /Anna/ }).click();
   await tools(page);
+  await page.getByTestId("menu-solve").click();
   await page.getByLabel("Private note").fill("Note about Anna");
+  await page.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("menu-assign").click();
   await page.getByLabel("Reason", { exact: true }).fill("Reason about Anna");
   await list(page).getByRole("button", { name: /Bertil/ }).click();
   await expect(page.getByTestId("chat-pop").getByTestId("chat-subject")).toContainText("Bertil");
   await tools(page);
+  await page.getByTestId("menu-solve").click();
   await expect.soft(page.getByLabel("Private note")).toHaveValue("");
+  await page.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("menu-assign").click();
   await expect.soft(page.getByLabel("Reason", { exact: true })).toHaveValue("");
 });
 
@@ -106,8 +112,9 @@ test("6. Hand to offers a colleague who has no ticket yet", async ({ page }) => 
   await open(page, [A]);
   await anna(page);
   await tools(page);
+  await page.getByTestId("menu-assign").click();
   // The server's own list of who may get tickets in the country: GET /admin/support/settings agents (here Erik Ek).
-  await expect(page.getByLabel("Hand to")).toContainText("Erik", { timeout: 3000 });
+  await expect(page.getByLabel("Hand to", { exact: true })).toContainText("Erik", { timeout: 3000 });
 });
 
 for (const refused of [false, true]) {

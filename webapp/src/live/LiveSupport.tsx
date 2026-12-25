@@ -154,7 +154,7 @@ function TicketRow({ item, open, me, shut, onOpen }: { item: SupportTicket; open
       <button type="button" className={open ? "sp-row active" : "sp-row"} data-command="admin.ticket.view" aria-expanded={open} title={[shut ? "" : item.subject, waitingSinceText(item, when)].filter(Boolean).join(" · ")} onClick={onOpen}>
         <span className={rider ? "sp-letter" : "sp-letter driver"} aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
         <span className="sp-row-main">
-          <span className="sp-line"><b className="sp-name">{name}</b><time dateTime={at}>{rowTime(at, item.zoneId, new Date())}</time></span>
+          <span className="sp-line"><b className="sp-name">{name}</b><time dateTime={at}>{rowTime(at, item.zoneId)}</time></span>
           <span className="sp-line">{safety ? <b className="danger-text">{tr("Safety")}</b> : <small>{isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)}</small>}{late ? <b className="danger-text">{tr("Late")}</b> : null}</span>
           {shut && !unread ? null : <span className="sp-line"><span className={unread ? "sp-words unread" : "sp-words"}>{shut ? "" : lastWords(item, me)}</span>{unread ? <b className="chat-unread" data-testid="ticket-unread" aria-label={tr("Unread reply")}>{item.unreadCountForAdmin || ""}</b> : null}</span>}
           <span className="sp-chips">

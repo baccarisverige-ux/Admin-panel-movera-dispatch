@@ -103,7 +103,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onFinish={finish} onLeave={onLeave} /> : (
         <div ref={thread} className="chat-thread" tabIndex={0} role="group" aria-label={tr("Conversation")}>
           {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} onView={() => setRide(true)} /> : null}
-          <p className="chat-day" data-testid="chat-subject">{ticket.subject}</p>
+          {ticket.subject === categoryLabel(ticket.category) ? null : <p className="chat-day" data-testid="chat-subject">{ticket.subject}</p>}
           <ol className="chat-lines" aria-label={tr("Messages")}>
             {messages.map((message, at) => {
               const day = dayText(message.at, ticket.zoneId);

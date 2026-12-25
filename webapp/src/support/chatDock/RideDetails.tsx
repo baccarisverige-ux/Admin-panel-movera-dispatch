@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight } from "lucide-react";
-import { ApiError } from "../../api/httpClient";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { isTerminal } from "../../domain/contract";
 import { statusLabel } from "../../domain/labels";
 import { guestLine } from "../../dispatch/rules/guestBooking";
-import { currentLanguage, tr, trx, uiLocale } from "../../i18n";
+import { currentLanguage, formatNumber, tr, trx, uiLocale } from "../../i18n";
 import { cardPaymentStateOf } from "../../live/cardMoney";
 import { adminLabel, auditActionText, fareLineLabel } from "../../live/format";
 import { caseKind } from "../../live/incidents";
@@ -29,77 +28,50 @@ import { cancelledBy, fareBreakdown, placeText, timelineOf } from "../../trips/p
 import { RouteMap } from "../../trips/RouteMap";
 import { traceLine } from "../../trips/tripTrace";
 import { SplitView } from "../../trips/TripParts";
-import { partSays, type PartState, type RideContext } from "./rideContext";
+import { BackButton, Beside, Fact, RowLine, readSays, saysText } from "./ChatLines";
+import { PERSON_PAGES, PersonLines, PersonOne, personSum } from "./PersonPage";
+import { inside, partSays, type TicketContext, type TicketReports } from "./rideContext";
 import { useTripTrace } from "../../trips/useTripTrace";
 import { zoneById } from "../../markets/markets";
 import { clockText, rideTimeText, stageChip, starsText } from "./ticketState";
 
 /**
- * Support › a conversation › "View ride": everything the server gives about the ride, as lines (owner's approved picture,
- * 2026-12-25). It only shows: the trip page's own readers and money parts, no second price sum and no button that changes
- * anything. A part the server refuses, one that could not be read and one nobody can give yet each say so, never "none".
+ * Support › a conversation › "View ride" (owner's picture, 2026-12-25): twelve simple lines, a name and one short fact
+ * each. A touch opens that part as its own page; on a computer the lines stay on the left. It only shows: the trip page's
+ * own readers and money parts, no second price sum and no button that changes anything. A part the server refuses, one
+ * that could not be read and one nobody can give yet each say so, never "none".
  */
 const TRIP_AUDIT_ROWS = 20;
+const SECOND_READ: readonly string[] = PERSON_PAGES.filter((page) => page !== "papers");
 const NOT_YET = () => <span className="ride-muted">{tr("Not available yet")}</span>;
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return <div className="ride-line"><dt>{label}</dt><dd>{children}</dd></div>;
 }
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="ride-block"><h4>{title}</h4>{children}</section>;
-}
-const isRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
-
-/** One part with its own read. `open` false = this role has no read for it yet: it is not asked for. */
-function Part<T>({ id, label, open, read, none, children }: { id: string; label: string; open: boolean; read: UseQueryResult<T>; none: (data: T) => string | null; children: (data: T) => ReactNode }) {
-  const empty = read.data === undefined ? null : none(read.data);
-  return (
-    <div className="ride-part" data-testid={id}>
-      <b>{label}</b>
-      {!open ? <NOT_YET />
-        : read.data !== undefined ? (empty !== null ? <span className="ride-muted">{empty}</span> : children(read.data))
-          : read.error ? (isRefused(read.error) ? <span className="ride-muted">{tr("You cannot see this.")}</span> : <><span>{tr("Could not be read.")}</span> <button type="button" data-command="admin.ticket.view" onClick={() => void read.refetch()}>{tr("Try again")}</button></>)
-            : <span className="ride-muted">{tr("Loading.")}</span>}
-    </div>
-  );
-}
-
-/** One part of the server's read beside the ticket (rideContext.ts): it says itself what it is. */
-function Beside<T extends PartState>({ id, label, part, from, children }: { id: string; label: string; part: T | undefined; from: UseQueryResult<RideContext>; children: (part: T) => ReactNode }) {
-  const says = partSays(part, from.error, from.isPending);
-  return (
-    <div className="ride-part" data-testid={id}>
-      <b>{label}</b>
-      {says === "show" ? children(part!)
-        : says === "failed" ? <><span>{tr("Could not be read.")}</span> <button type="button" data-command="admin.ticket.view" onClick={() => void from.refetch()}>{tr("Try again")}</button></>
-          : <span className="ride-muted">{says === "none" ? tr("None") : says === "loading" ? tr("Loading.") : says === "no_right" ? tr("You cannot see this.") : says === "not_kept" ? tr("No longer kept") : tr("Not available yet")}</span>}
-    </div>
-  );
-}
 
 export function RideDetails({ tripId, ticketId, onBack }: { tripId: string; ticketId: string; onBack: () => void }) {
   const ride = useTicketRide(tripId);
   const trip = ride.data;
+  /** The part that is open, and for a person the page inside it: ["rider", "reports"]. */
+  const [path, setPath] = useState<string[]>([]);
   return (
-    <div className="ride-details" data-testid="ride-details">
+    <div className={path.length ? "ride-details opened" : "ride-details"} data-testid="ride-details">
       <header>
-        <button type="button" data-command="admin.ticket.view" aria-label={tr("Back")} title={tr("Back")} onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /></button>
+        <BackButton onClick={() => (path.length ? setPath(path.slice(0, -1)) : onBack())} />
         <div className="chat-who"><h3>{trip ? tr("Ride · {0}", [rideTimeText(trip.scheduledAt ?? trip.createdAt, trip.zoneId)]) : tr("Ride details")}</h3></div>
         {trip ? <RideState status={trip.status} /> : null}
       </header>
-      <div className="ride-scroll">
-        {trip ? <Facts trip={trip} ticketId={ticketId} /> : ride.error ? <ErrorLine error={ride.error} onRetry={() => void ride.refetch()} /> : <p className="state-line">{tr("Loading.")}</p>}
-      </div>
+      {trip ? <Facts trip={trip} ticketId={ticketId} path={path} setPath={setPath} /> : <div className="ride-scroll">{ride.error ? <ErrorLine error={ride.error} onRetry={() => void ride.refetch()} /> : <p className="state-line">{tr("Loading.")}</p>}</div>}
       <footer><Link className="ride-open" to={`/trips/${encodeURIComponent(tripId)}`}>{tr("Open the trip page")}</Link></footer>
     </div>
   );
 }
 
-function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
+function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string; path: string[]; setPath: (path: string[]) => void }) {
   const { client, can } = useLiveSession();
   const [shown, setShown] = useState(false);
   const id = trip.tripId;
-  const path = `/admin/trips/${encodeURIComponent(id)}`;
+  const base = `/admin/trips/${encodeURIComponent(id)}`;
   const q = encodeURIComponent(id);
   const list = <T,>(url: string) => client.json<Page<T>>(url).then((page) => page.items);
   const ended = isTerminal(trip.status);
@@ -107,13 +79,14 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
   const auditOn = can("audit.read");
   const chatOn = can("support.reply");
 
-  const beside = useQuery({ queryKey: ["live", "ticket", ticketId, "context"], retry: false, staleTime: 60_000, queryFn: async () => (await client.json<{ ride: RideContext }>(`/admin/tickets/${encodeURIComponent(ticketId)}/context`)).ride });
-  const near = beside.data;
+  const beside = useQuery({ queryKey: ["live", "ticket", ticketId, "context"], retry: false, staleTime: 60_000, queryFn: () => client.json<TicketContext>(`/admin/tickets/${encodeURIComponent(ticketId)}/context`) });
+  const near = beside.data?.ride;
+  const second = useQuery({ queryKey: ["live", "ticket", ticketId, "context", "reports"], enabled: SECOND_READ.includes(path[1] ?? ""), retry: false, staleTime: 60_000, queryFn: () => client.json<TicketReports>(`/admin/tickets/${encodeURIComponent(ticketId)}/context/reports`) });
   const calls = useQuery({ queryKey: ["live", "trip-calls", id], enabled: hadDriver, retry: false, queryFn: () => readTripCalls((url) => client.json<{ items: CallView[] }>(url), id) });
   const messages = useQuery({ queryKey: ["live", "trip-chat", id], enabled: shown && chatOn && hadDriver, retry: false, queryFn: () => readTripMessages((url) => client.json<Page<TripMessage>>(url), id) });
-  const notes = useQuery({ queryKey: ["live", "trip-notes", id], retry: false, queryFn: () => client.json<Page<AdminTripNote>>(`${path}/notes`) });
+  const notes = useQuery({ queryKey: ["live", "trip-notes", id], retry: false, queryFn: () => client.json<Page<AdminTripNote>>(`${base}/notes`) });
   const tickets = useQuery({ queryKey: ["live", "tickets", "ride", id], retry: false, queryFn: () => list<SupportTicket>(`/admin/tickets?limit=50&tripId=${q}`) });
-  const invoice = useQuery({ queryKey: ["live", "trip-invoice-status", id], retry: false, queryFn: () => client.json<InvoiceStatus>(`${path}/invoice/status`) });
+  const invoice = useQuery({ queryKey: ["live", "trip-invoice-status", id], retry: false, queryFn: () => client.json<InvoiceStatus>(`${base}/invoice/status`) });
   const audit = useQuery({ queryKey: ["live", "ride-audit", id], enabled: auditOn, retry: false, queryFn: () => list<AuditEntry>(`/admin/audit?targetId=${q}&limit=${TRIP_AUDIT_ROWS}`) });
   const trace = useTripTrace(id, trip.status, hadDriver);
 
@@ -137,9 +110,32 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
   const changes = near?.routeChanges ?? (facts.routeChange && !beside.isPending ? { state: "present" as const, items: [{ ...facts.routeChange, changeId: "latest", difference: undefined }] } : undefined);
   const others = (rows: SupportTicket[]) => rows.filter((row) => row.tripId === id && row.ticketId !== ticketId);
 
-  return (
-    <>
-      <Block title={tr("Safety")}>
+  const besides = (part: Parameters<typeof partSays>[0]) => partSays(inside(near, part), beside.error, beside.isPending);
+  const steps = timelineOf(record);
+  const callsSay = hadDriver ? readSays(calls, true, (rows) => !rows.length) : "none";
+  const ticketsSay = readSays(tickets, true, (rows) => !others(rows).length);
+  const notesSay = readSays(notes, true, (page) => !page.items.length);
+  const auditSay = readSays(audit, auditOn, (rows) => !rows.length);
+
+  /** Several parts on one line: what is there; else what could not be shown; "none" only when each of them says none. */
+  const joined = (parts: { name: string; says: ReturnType<typeof partSays>; text?: string }[], none: string): string => {
+    const words = parts.filter((one) => one.says !== "none").map((one) => (one.says === "show" ? one.text ?? one.name : saysText(one.says)));
+    if (!words.length) return none;
+    return new Set(words).size === 1 ? words[0]! : parts.filter((one) => one.says !== "none").map((one) => (one.says === "show" ? one.text ?? one.name : tr("{0}: {1}", [one.name, saysText(one.says)]))).join(" · ");
+  };
+  const count = (name: string, rows: readonly unknown[] | undefined) => tr("{0}: {1}", [name, formatNumber(rows?.length ?? 0)]);
+  const driven = near?.driven;
+  const drivenSays = besides(driven);
+  const minutes = driven?.minutes === undefined ? "" : tr("{0} min", [String(Math.round(driven.minutes))]);
+  const last = steps.at(-1);
+  const paid = trip.paymentStatus ? statusLabel(trip.paymentStatus, "paymentStatus") : tr("Not available yet");
+
+  const parts: { id: string; name: string; sum: string; body: () => ReactNode }[] = [
+    { id: "safety", name: tr("Safety"), sum: joined([
+      { name: tr("Safety cases"), says: besides(near?.safetyCases), text: count(tr("Safety cases"), near?.safetyCases?.items) },
+      { name: tr("Ride Check"), says: besides(near?.rideChecks), text: count(tr("Ride Check"), near?.rideChecks?.items) },
+      { name: tr("Cleaning claims"), says: besides(near?.cleaningClaim), text: count(tr("Cleaning claims"), [1]) },
+    ], tr("No case")), body: () => <>
         <Beside id="ride-incidents" label={tr("Safety cases")} part={near?.safetyCases} from={beside}>
           {(part) => <ul>{part.items?.map((row) => <li key={row.incidentId}>{can("incidents.read") ? <Link to={`/incidents?case=${encodeURIComponent(row.incidentId)}`}>{trx(caseKind(row.kind))} <ChevronRight size={14} aria-hidden="true" /></Link> : trx(caseKind(row.kind))}<small>{dateTime(row.at)} · {statusLabel(row.status)}{row.raisedBy === "system" ? "" : ` · ${side(row.raisedBy)}`}</small></li>)}</ul>}
         </Beside>
@@ -149,9 +145,8 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
         <Beside id="ride-cleaning" label={tr("Cleaning claims")} part={near?.cleaningClaim} from={beside}>
           {(part) => <span>{[part.claimState ? STATE_LABEL[part.claimState] ?? "" : "", part.askedAmount ? tr("Asked {0}", [sum(part.askedAmount)]) : "", part.approvedAmount ? tr("Approved {0}", [sum(part.approvedAmount)]) : "", part.at ? dateTime(part.at) : ""].filter(Boolean).join(" · ")}</span>}
         </Beside>
-      </Block>
-
-      <Block title={tr("Route")}>
+      </> },
+    { id: "route", name: tr("Route and map"), sum: drivenSays === "show" ? [driven?.km === undefined ? "" : formatDistance(driven.km * 1000, uiLocale()), minutes].filter(Boolean).join(" · ") : [saysText(drivenSays), minutes].filter(Boolean).join(" · "), body: () => <>
         <ol className="ride-places">
           {route.stops.map((stop, at) => {
             const visit = stop.kind === "stop" ? facts.stopVisits?.[at - 1] : null;
@@ -161,6 +156,14 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
         <RouteMap stops={route.stops} path={route.path} driven={trace?.line ?? []} label={tr("Route of trip {0}", [id])} />
         {trace ? <p className="ride-muted">{traceLine(trace)}</p> : null}
         <dl>
+          <Line label={tr("Ride number")}>{id}</Line>
+          <Line label={tr("State")}>{statusLabel(trip.status)}</Line>
+          {cancel || trip.status.startsWith("cancelled") ? <Line label={tr("Cancelled by")}>{cancelledBy(trip.status)}</Line> : null}
+          {cancel ? <Line label={tr("Reason")}>{reasonLine(cancel.reasonCode, null, currentLanguage()) || <NOT_YET />}</Line> : null}
+          <Line label={tr("Kind")}>{trip.kind === "scheduled" ? tr("Booked ride") : tr("Ride now")}</Line>
+          <Line label={tr("Category")}>{trx(categoryLabel(trip.categoryId))}</Line>
+          <Line label={tr("Zone")}>{zoneById(trip.zoneId)?.name ?? trip.zoneId}</Line>
+          {facts.pin ? <Line label={tr("PIN entered by the driver")}>{facts.pin.verified ? tr("Yes") : tr("Not yet")}</Line> : null}
           <Line label={tr("Distance planned")}><NOT_YET /></Line>
           {facts.eta && !ended ? <Line label={facts.eta.target === "dropoff" ? tr("To the drop-off") : tr("To the pickup")}>{formatDistance(facts.eta.distanceMeters, uiLocale())} · {tr("{0} min", [String(Math.max(1, Math.round(facts.eta.etaSeconds / 60)))])}</Line> : null}
         </dl>
@@ -170,34 +173,35 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
         <Beside id="ride-route-changes" label={tr("Address change")} part={changes} from={beside}>
           {(part) => <ul>{part.items?.map((row) => <li key={row.changeId}>{placeText(row.dropoff)}<small>{time(row.askedAt)} · {row.status === "accepted" ? tr("Accepted") : row.status === "refused" ? tr("Refused") : row.status === "pending" ? tr("Waiting") : row.status === "withdrawn" ? tr("Withdrawn") : tr("Expired")}{row.difference ? ` · ${sum(row.difference)}` : ""}</small></li>)}</ul>}
         </Beside>
-      </Block>
-
-      <Block title={tr("Ride details")}>
-        <dl>
-          <Line label={tr("Ride number")}>{id}</Line>
-          <Line label={tr("State")}>{statusLabel(trip.status)}</Line>
-          {cancel || trip.status.startsWith("cancelled") ? <Line label={tr("Cancelled by")}>{cancelledBy(trip.status)}</Line> : null}
-          {cancel ? <Line label={tr("Reason")}>{reasonLine(cancel.reasonCode, null, currentLanguage()) || <NOT_YET />}</Line> : null}
-          <Line label={tr("Kind")}>{trip.kind === "scheduled" ? tr("Booked ride") : tr("Ride now")}</Line>
-          <Line label={tr("Category")}>{trx(categoryLabel(trip.categoryId))}</Line>
-          <Line label={tr("Zone")}>{zoneById(trip.zoneId)?.name ?? trip.zoneId}</Line>
-          {facts.pin ? <Line label={tr("PIN entered by the driver")}>{facts.pin.verified ? tr("Yes") : tr("Not yet")}</Line> : null}
+      </> },
+    { id: "chat", name: tr("Rider and driver conversation"), sum: !hadDriver ? tr("None") : !chatOn ? tr("You cannot see this.") : shown ? saysText(readSays(messages, true, (rows) => !rows.length)).replace(saysText("not_yet"), formatNumber(messages.data?.length ?? 0)) : tr("Private: shown on a touch"), body: () => (
+        !shown ? <div className="ride-fact" data-testid="ride-messages">
+          {!hadDriver ? <span className="ride-muted">{tr("No driver was assigned, so there was no chat.")}</span> : chatOn ? <><p>{tr("Messages are private. Show them only when you need them, for example for a complaint.")}</p><button type="button" data-command="admin.server.tripChat" onClick={() => setShown(true)}>{tr("Show messages")}</button></> : <span className="ride-muted">{tr("You cannot see this.")}</span>}
+        </div> : <Fact id="ride-messages" says={readSays(messages, chatOn, (rows) => !rows.length)} none={tr("No messages on this trip.")} retry={() => messages.refetch()}>
+          {() => ((rows) => <ul>{rows.map((row) => <li key={row.messageId}><MessageBody message={row} /><small>{row.from === "rider" ? riderName : row.from === "driver" ? driverName : tr("Support")} · {time(row.at)}</small></li>)}</ul>)(messages.data!)}
+        </Fact>
+      ) },
+    { id: "times", name: tr("Times"), sum: last && ended ? `${time(trip.createdAt)} – ${time(last.at)}` : tr("Ordered {0}", [time(trip.createdAt)]), body: () => <>
+        <dl data-testid="ride-times">
+          {trip.scheduledAt ? <Line label={tr("Booked for")}>{dateTime(trip.scheduledAt)}</Line> : null}
+          <Line label={tr("Ordered")}>{dateTime(trip.createdAt)}</Line>
+          {timelineOf(record).filter((step) => step.code !== "requested").map((step) => <Line key={step.code} label={step.label}>{time(step.at)}</Line>)}
+          {facts.waiting ? <Line label={tr("Driver arrived")}>{time(facts.waiting.arrivedAt)}</Line> : null}
+          {facts.waiting?.paidMinutes != null ? <Line label={tr("Paid waiting")}>{tr("{0} min", [String(facts.waiting.paidMinutes)])}</Line> : null}
+          <Line label={tr("Departure")}><NOT_YET /></Line>
         </dl>
-      </Block>
-
-      <Block title={tr("People")}>
-        <dl>
-          <Line label={tr("Rider")}><Link to={`/riders/${encodeURIComponent(trip.riderId)}`}>{riderName} <ChevronRight size={14} aria-hidden="true" /></Link></Line>
-          {trip.guestName ? <Line label={tr("Guest")}>{guestLine(trip.guestName)}</Line> : null}
-          <Line label={tr("Driver")}>{trip.driverId ? <Link to={`/drivers/${encodeURIComponent(trip.driverId)}`}>{driverName} <ChevronRight size={14} aria-hidden="true" /></Link> : tr("None assigned")}</Line>
-          <Line label={tr("Car")}>{carText || (hadDriver ? <NOT_YET /> : tr("None assigned"))}</Line>
-        </dl>
+      </> },
+    { id: "rider", name: tr("Rider"), sum: personSum("rider", riderName, beside), body: () => <>
+        {trip.guestName ? <p>{guestLine(trip.guestName)}</p> : null}
+        <PersonLines side="rider" from={beside} reports={second} zoneId={trip.zoneId} here={path[1] ?? ""} open={(page) => setPath(["rider", page])} />
+      </> },
+    { id: "driver", name: tr("Driver and car"), sum: hadDriver ? personSum("driver", driverName, beside, carText) : tr("None assigned"), body: () => <>
+        {hadDriver ? <PersonLines side="driver" from={beside} reports={second} zoneId={trip.zoneId} here={path[1] ?? ""} open={(page) => setPath(["driver", page])} /> : <p className="ride-muted">{tr("None assigned")}</p>}
         <Beside id="ride-earlier-drivers" label={tr("Earlier drivers")} part={near?.earlierDrivers} from={beside}>
           {(part) => <ul>{part.items?.map((row, at) => <li key={`${row.driverId}-${at}`}>{row.erased ? tr("Account erased") : <Link to={`/drivers/${encodeURIComponent(row.driverId)}`}>{row.firstName || tr("Driver")}</Link>}<small>{[row.tookAt ? time(row.tookAt) : "", row.leftAt ? time(row.leftAt) : ""].filter(Boolean).join(" – ")}{row.leftReason ? ` · ${reasonLine(row.leftReason, null, currentLanguage())}` : ""}</small></li>)}</ul>}
         </Beside>
-      </Block>
-
-      <Block title={tr("Price")}>
+      </> },
+    { id: "price", name: tr("Price"), sum: `${money(fare.chargedOre)} · ${payText(trip.paymentMethod)}`, body: () => <>
         <dl data-testid="ride-price">
           {fare.lines.map((line) => <Line key={line.code} label={fareLineLabel(line.code)}>{money(line.amountMinor)}</Line>)}
           <Line label={tr("Total")}>{money(fare.chargedOre)}</Line>
@@ -210,56 +214,61 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
             {cancel.driverShareMinor !== null ? <Line label={tr("Driver gets")}>{money(cancel.driverShareMinor)}</Line> : null}
           </dl>
         ) : null}
+      </> },
+    { id: "payment", name: tr("Payment and refunds"), sum: [paid, joined([{ name: tr("Refunds"), says: besides(near?.refunds), text: count(tr("Refunds"), near?.refunds?.items) }], tr("No refund"))].join(" · "), body: () => <>
+        <dl><Line label={tr("Payment")}>{payText(trip.paymentMethod)} · {paid}</Line></dl>
         {card ? <LiveCardPaymentState state={card} title={tr("Card payment")} testId="ride-card-payment" /> : null}
         <Beside id="ride-refunds" label={tr("Refunds")} part={near?.refunds} from={beside}>
           {(part) => <ul>{part.items?.map((row) => <li key={row.refundId}>{sum(row.amount)}<small>{statusLabel(row.status)} · {dateTime(row.at)}</small></li>)}</ul>}
         </Beside>
-        <Part id="ride-invoice" label={tr("Invoice")} open read={invoice} none={() => null}>
-          {(status) => { const state = panelState(status); return <span>{state.kind === "exists" ? `${status.number ?? "—"}${status.issuedAt ? ` · ${dateTime(status.issuedAt)}` : ""} · ${tr("Credit notes: {0}", [status.creditNotes])}` : state.kind === "create" ? tr("None") : trx(state.text)}</span>; }}
-        </Part>
-      </Block>
-
-      <Block title={tr("Times")}>
-        <dl data-testid="ride-times">
-          {trip.scheduledAt ? <Line label={tr("Booked for")}>{dateTime(trip.scheduledAt)}</Line> : null}
-          <Line label={tr("Ordered")}>{dateTime(trip.createdAt)}</Line>
-          {timelineOf(record).filter((step) => step.code !== "requested").map((step) => <Line key={step.code} label={step.label}>{time(step.at)}</Line>)}
-          {facts.waiting ? <Line label={tr("Driver arrived")}>{time(facts.waiting.arrivedAt)}</Line> : null}
-          {facts.waiting?.paidMinutes != null ? <Line label={tr("Paid waiting")}>{tr("{0} min", [String(facts.waiting.paidMinutes)])}</Line> : null}
-          <Line label={tr("Departure")}><NOT_YET /></Line>
-        </dl>
-      </Block>
-
-      <Block title={tr("Other things on this ride")}>
-        {shown ? (
-          <Part id="ride-messages" label={tr("Messages between rider and driver")} open={chatOn} read={messages} none={(rows) => (rows.length ? null : tr("No messages on this trip."))}>
-            {(rows) => <ul>{rows.map((row) => <li key={row.messageId}><MessageBody message={row} /><small>{row.from === "rider" ? riderName : row.from === "driver" ? driverName : tr("Support")} · {time(row.at)}</small></li>)}</ul>}
-          </Part>
-        ) : (
-          <div className="ride-part" data-testid="ride-messages">
-            <b>{tr("Messages between rider and driver")}</b>
-            {!hadDriver ? <span className="ride-muted">{tr("No driver was assigned, so there was no chat.")}</span> : chatOn ? <button type="button" data-command="admin.server.tripChat" onClick={() => setShown(true)}>{tr("Show messages")}</button> : <NOT_YET />}
-          </div>
-        )}
-        {hadDriver ? (
-          <Part id="ride-calls" label={tr("Calls")} open read={calls} none={(rows) => (rows.length ? null : tr("No calls on this trip."))}>
-            {(rows) => <ul>{rows.map((row) => { const line = callLogLine(row, riderName, driverName); return <li key={row.callId}>{line.who}<small>{time(row.startedAt)} · {line.detail}</small></li>; })}</ul>}
-          </Part>
-        ) : null}
-        <Part id="ride-tickets" label={tr("Other tickets")} open read={tickets} none={(rows) => (others(rows).length ? null : tr("None"))}>
-          {(rows) => <ul>{others(rows).map((row) => <li key={row.ticketId}>{topicLabel(row.category)}<small>{dateTime(row.createdAt)}{stageChip(row.stage) ? ` · ${stageChip(row.stage)!.text}` : ""}</small></li>)}</ul>}
-        </Part>
+        <Fact id="ride-invoice" label={tr("Invoice")} says={readSays(invoice, true, () => false)} retry={() => invoice.refetch()}>
+          {() => ((status) => { const state = panelState(status); return <span>{state.kind === "exists" ? `${status.number ?? "—"}${status.issuedAt ? ` · ${dateTime(status.issuedAt)}` : ""} · ${tr("Credit notes: {0}", [status.creditNotes])}` : state.kind === "create" ? tr("None") : trx(state.text)}</span>; })(invoice.data!)}
+        </Fact>
+      </> },
+    { id: "calls", name: tr("Calls"), sum: callsSay === "show" ? formatNumber(calls.data!.length) : saysText(callsSay), body: () => (
+        <Fact id="ride-calls" says={callsSay} none={hadDriver ? tr("No calls on this trip.") : tr("No driver was assigned, so there were no calls.")} retry={() => calls.refetch()}>
+          {() => ((rows) => <ul>{rows.map((row) => { const line = callLogLine(row, riderName, driverName); return <li key={row.callId}>{line.who}<small>{time(row.startedAt)} · {line.detail}</small></li>; })}</ul>)(calls.data!)}
+        </Fact>
+      ) },
+    { id: "tickets", name: tr("Other tickets"), sum: ticketsSay === "show" ? formatNumber(others(tickets.data!).length) : saysText(ticketsSay), body: () => (
+        <Fact id="ride-tickets" says={ticketsSay} retry={() => tickets.refetch()}>
+          {() => ((rows) => <ul>{others(rows).map((row) => <li key={row.ticketId}>{topicLabel(row.category)}<small>{dateTime(row.createdAt)}{stageChip(row.stage) ? ` · ${stageChip(row.stage)!.text}` : ""}</small></li>)}</ul>)(tickets.data!)}
+        </Fact>
+      ) },
+    { id: "reviews", name: tr("Reviews and notes"), sum: joined([
+      { name: tr("Reviews"), says: besides(near?.reviews), text: (near?.reviews?.items ?? []).map((row) => starsText(row.stars)).join(" · ") },
+      { name: tr("Notes"), says: notesSay, text: count(tr("Notes"), notes.data?.items) },
+      { name: tr("Flag"), says: facts.adminFlag?.flagged ? "show" : "none", text: tr("Flagged") },
+    ], tr("None")), body: () => <>
         <Beside id="ride-reviews" label={tr("Reviews")} part={near?.reviews} from={beside}>
           {(part) => <ul>{part.items?.map((row) => <li key={row.from}>{starsText(row.stars)}{row.comment ? ` ${row.comment}` : ""}<small>{side(row.from)} · {dateTime(row.at)}{row.hidden ? ` · ${tr("Hidden")}` : ""}</small></li>)}</ul>}
         </Beside>
-        <div className="ride-part" data-testid="ride-flag"><b>{tr("Flag")}</b><span>{facts.adminFlag?.flagged ? [tr("Flagged"), facts.adminFlag.reason].filter(Boolean).join(" · ") : tr("Not flagged")}</span></div>
-        <Part id="ride-notes" label={tr("Notes")} open read={notes} none={(page) => (page.items.length ? null : tr("None"))}>
-          {(page) => <ul>{page.items.map((note) => <li key={note.noteId}>{note.text}<small>{adminLabel(note.adminName)} · {dateTime(note.at)}</small></li>)}</ul>}
-        </Part>
-        <Part id="ride-history" label={tr("Who did what")} open={auditOn} read={audit} none={(rows) => (rows.length ? null : tr("None"))}>
-          {(rows) => <ul>{rows.map((row) => <li key={row.auditId}>{auditActionText(row.action)}<small>{dateTime(row.at)}</small></li>)}</ul>}
-        </Part>
-      </Block>
-    </>
+        <div className="ride-fact" data-testid="ride-flag"><b>{tr("Flag")}</b><span>{facts.adminFlag?.flagged ? [tr("Flagged"), facts.adminFlag.reason].filter(Boolean).join(" · ") : tr("Not flagged")}</span></div>
+        <Fact id="ride-notes" label={tr("Notes")} says={notesSay} retry={() => notes.refetch()}>
+          {() => ((page) => <ul>{page.items.map((note) => <li key={note.noteId}>{note.text}<small>{adminLabel(note.adminName)} · {dateTime(note.at)}</small></li>)}</ul>)(notes.data!)}
+        </Fact>
+      </> },
+    { id: "history", name: tr("History"), sum: auditSay === "show" ? auditActionText(audit.data![0]!.action) : saysText(auditSay), body: () => (
+        <Fact id="ride-history" says={auditSay} retry={() => audit.refetch()}>
+          {() => ((rows) => <ul>{rows.map((row) => <li key={row.auditId}>{auditActionText(row.action)}<small>{dateTime(row.at)}</small></li>)}</ul>)(audit.data!)}
+        </Fact>
+      ) },
+  ];
+  const open = parts.find((one) => one.id === path[0]);
+  const page = path[1];
+  const pageName = page === "reports" ? tr("Reports about them") : page === "warnings" ? tr("Warnings") : page === "rating" ? tr("Rating") : tr("Documents");
+
+  return (
+    <div className="ride-scroll">
+      <div className="rr-list ride-lines">
+        {parts.map((one) => <RowLine key={one.id} testId={`ride-line-${one.id}`} name={one.name} sum={one.sum} on={open?.id === one.id} open={() => setPath([one.id])} />)}
+      </div>
+      {open ? (
+        <section className="ride-part" data-testid="ride-part" key={path.join("/")}>
+          <h4>{page ? `${open.id === "rider" ? riderName : driverName} · ${pageName}` : open.name}</h4>
+          {page && (open.id === "rider" || open.id === "driver") ? <PersonOne page={page} side={open.id} from={beside} reports={second} zoneId={trip.zoneId} /> : open.body()}
+        </section>
+      ) : null}
+    </div>
   );
 }

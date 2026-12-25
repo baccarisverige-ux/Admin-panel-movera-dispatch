@@ -54,11 +54,8 @@ export const clockText = (iso: string, zoneId?: string): string => inZone(iso, z
 export const dayText = (iso: string, zoneId?: string): string => inZone(iso, zoneId, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
 /** "Sun 25 Oct · 09:00": when a ride was, on its row and its card. */
 export const rideTimeText = (iso: string, zoneId?: string): string => `${inZone(iso, zoneId, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")} · ${clockText(iso, zoneId)}`;
-/** The time of a row: today the clock, another day the date. */
-export function rowTime(iso: string, zoneId: string | undefined, now: Date): string {
-  const day = (value: string) => inZone(value, zoneId, { year: "numeric", month: "2-digit", day: "2-digit" });
-  return day(iso) === day(now.toISOString()) ? clockText(iso, zoneId) : inZone(iso, zoneId, { day: "numeric", month: "short" });
-}
+/** "25 Oct · 09:00": when a row last changed, always the date and the clock, also today. */
+export const rowTime = (iso: string, zoneId?: string): string => `${inZone(iso, zoneId, { day: "numeric", month: "short" })} · ${clockText(iso, zoneId)}`;
 
 /** Somebody else has it: nobody but a Super admin opens it, and only to read. */
 export const heldByOther = (ticket: SupportTicket, adminId: string | undefined): boolean => Boolean(ticket.assignedTo && ticket.assignedTo.adminId !== adminId);
