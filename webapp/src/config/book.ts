@@ -29,7 +29,8 @@ export type EffectiveContext = {
 
 export type ReasonText = { id: string; group: ReasonGroup; sv: string; en: string };
 
-export type FeatureSwitch = { id: string; app: AppId; label: string; on: boolean };
+/** chosen (live only): an admin set it here; every other switch is shown as the server has it and is never sent. */
+export type FeatureSwitch = { id: string; app: AppId; label: string; on: boolean; chosen?: true };
 
 export type AppUpdate = {
   app: AppId;
@@ -282,6 +283,16 @@ export function setSwitch(book: ConfigBook, id: string, on: boolean, authorId: s
   return edited(book, { ...book.draft, features, switches }, authorId);
 }
 
+/** Live: the admin sets a switch the server has as `served` (null: the chosen zones differ). Set back to it = not changed. */
+export function chooseSwitch(book: ConfigBook, id: string, on: boolean, served: boolean | null, authorId: string): ConfigBook {
+  const switches = book.draft.switches.map((item): FeatureSwitch => {
+    if (item.id !== id) return item;
+    if (on !== served) return { ...item, on, chosen: true };
+    return book.published.switches.find((old) => old.id === id && old.app === item.app) ?? item;
+  });
+  return edited(book, { ...book.draft, switches }, authorId);
+}
+
 export function setAppVersion(book: ConfigBook, which: "rider" | "driver", value: string, authorId: string): ConfigBook {
   const updates = book.draft.updates.map((item) => (item.app === which ? { ...item, latestVersion: value } : item));
   return edited(book, { ...book.draft, versions: { ...book.draft.versions, [which]: value }, updates }, authorId);
@@ -354,7 +365,9 @@ export function configDiff(published: ConfigDraft, draft: ConfigDraft): string[]
   }
   for (const item of draft.switches) {
     const before = published.switches.find((entry) => entry.id === item.id && entry.app === item.app);
-    if (before && before.on !== item.on) lines.push(`${item.app} ${item.label} ${onOff(before.on)} → ${onOff(item.on)}`);
+    // Live: the value before is the server's, zone by zone; the panel's own start value says nothing about it.
+    if (item.chosen && !before?.chosen) lines.push(`${item.app} ${item.label} → ${onOff(item.on)}`);
+    else if (before && before.on !== item.on) lines.push(`${item.app} ${item.label} ${onOff(before.on)} → ${onOff(item.on)}`);
   }
   if (published.versions.rider !== draft.versions.rider) lines.push(`Rider app ${published.versions.rider} → ${draft.versions.rider}`);
   if (published.versions.driver !== draft.versions.driver) lines.push(`Driver app ${published.versions.driver} → ${draft.versions.driver}`);
