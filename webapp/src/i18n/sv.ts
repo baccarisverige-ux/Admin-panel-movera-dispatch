@@ -118,6 +118,7 @@ import { svC94TwoFactor } from "./sv/c94-two-factor.ts";
 import { svC95SecondApprover } from "./sv/c95-second-approver.ts";
 import { svC106Refusals } from "./sv/c106-refusals.ts";
 import { svC109ServerSettings } from "./sv/c109-server-settings.ts";
+import { svC107BankPayouts } from "./sv/c107-bank-payouts.ts";
 import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
 import { svC95PayInTheApp } from "./sv/c95-pay-in-the-app.ts";
@@ -289,4 +290,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC103ServerWords,
   ...svC103SmallRows,
   ...svC79DispatchOverview,
+  ...svC107BankPayouts,
 };

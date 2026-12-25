@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { bankPayoutsEditable, bankPayoutsOf, bankPayoutsRefusal, bankPayoutsRequest, loadBankPayouts, type BankPayoutsRead } from "./bankPayouts.ts";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
 import { BANK_PAYOUTS_WORDS } from "./bankPayoutsWords.ts";
 import type { ConfigHttp, Doc, Draft } from "./configDocs.ts";
 
@@ -33,7 +36,11 @@ test("live that could not be read is not read, whatever the draft says", () => {
 });
 
 test("a server before the switch has no value to show", () => {
-  for (const old of ["0.18.271", "0.18.263", null, "new"]) assert.deepEqual(bankPayoutsOf(draft(live()), live(), old), { state: "no_server" }, String(old));
+  for (const old of ["0.18.271", "0.18.263"]) assert.deepEqual(bankPayoutsOf(draft(live()), live(), old), { state: "no_server" }, String(old));
+});
+
+test("a server that does not say its version is not read, never called old", () => {
+  for (const unknown of [null, undefined, "new"]) assert.deepEqual(bankPayoutsOf(draft(live({ on: true })), live({ on: true }), unknown), { state: "unread" }, String(unknown));
 });
 
 test("a zone on the country's Standard is off, also when the Standard's document says on", () => {
@@ -109,13 +116,12 @@ test("each refusal of the server has its own words", () => {
 });
 
 test("the words are there in three languages, short and without a dash", () => {
-  const keys = Object.keys(BANK_PAYOUTS_WORDS.en).sort();
-  for (const language of ["en", "sv", "fr"] as const) {
-    const words = BANK_PAYOUTS_WORDS[language];
-    assert.deepEqual(Object.keys(words).sort(), keys, language);
-    for (const [key, text] of Object.entries(words)) {
-      assert.ok(text.trim().length > 0, `${language} ${key}`);
-      assert.doesNotMatch(text, /[—–]/, `${language} ${key}`);
+  for (const [word, key] of Object.entries(BANK_PAYOUTS_WORDS)) {
+    for (const [language, dictionary] of Object.entries({ en, sv, fr })) {
+      const text = dictionary[key];
+      assert.ok(text?.trim(), `${language} ${word}`);
+      assert.doesNotMatch(text, /[—–]/, `${language} ${word}`);
+      if (language !== "en") assert.notEqual(text, en[key], `${language} ${word} is not translated`);
     }
   }
 });
