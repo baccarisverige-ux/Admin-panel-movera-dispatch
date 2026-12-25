@@ -139,6 +139,7 @@ import { enC100RideCheck } from "./en/c100-ride-check.ts";
 import { enC101LongRide } from "./en/c101-long-ride.ts";
 import { enC102Reoffer } from "./en/c102-reoffer.ts";
 import { enC103SmallRows } from "./en/c103-small-rows.ts";
+import { enTopRatedRow } from "./en/top-rated-row.ts";
 import { enC79DispatchOverview } from "./en/c79-dispatch-overview.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
@@ -285,6 +286,7 @@ export const en = {
   ...enC102Reoffer,
   ...enC103ServerWords,
   ...enC103SmallRows,
+  ...enTopRatedRow,
   ...enC79DispatchOverview,
 } as const;
 

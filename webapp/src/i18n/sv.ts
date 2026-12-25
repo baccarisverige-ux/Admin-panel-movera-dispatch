@@ -140,6 +140,7 @@ import { svC100RideCheck } from "./sv/c100-ride-check.ts";
 import { svC101LongRide } from "./sv/c101-long-ride.ts";
 import { svC102Reoffer } from "./sv/c102-reoffer.ts";
 import { svC103SmallRows } from "./sv/c103-small-rows.ts";
+import { svTopRatedRow } from "./sv/top-rated-row.ts";
 import { svC79DispatchOverview } from "./sv/c79-dispatch-overview.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -286,5 +287,6 @@ export const sv: Record<MessageKey, string> = {
   ...svC102Reoffer,
   ...svC103ServerWords,
   ...svC103SmallRows,
+  ...svTopRatedRow,
   ...svC79DispatchOverview,
 };
