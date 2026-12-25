@@ -109,4 +109,5 @@ export const frC108SupportChatRide = {
   "A colleague is on it": "Un collègue s'en occupe",
   "Closed by a colleague": "Conversation fermée par un collègue",
   "Riders and drivers in two lists: not available yet.": "Passagers et chauffeurs en deux listes : pas encore disponible.",
+  "Safety ticket from {0}": "Demande de sécurité de {0}",
 } as const;

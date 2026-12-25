@@ -109,4 +109,5 @@ export const svC108SupportChatRide = {
   "A colleague is on it": "En kollega arbetar med det",
   "Closed by a colleague": "Avslutad av en kollega",
   "Riders and drivers in two lists: not available yet.": "Resenärer och förare i två listor: inte tillgängligt än.",
+  "Safety ticket from {0}": "Säkerhetsärende från {0}",
 } as const;
