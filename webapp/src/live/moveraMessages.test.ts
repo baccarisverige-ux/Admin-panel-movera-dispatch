@@ -18,6 +18,14 @@ test("one driver uses the single send; several or all the bulk send", () => {
   assert.deepEqual(moveraCall("all", [], "Titel", "Text"), { path: "/admin/drivers/messages", body: { all: true, title: "Titel", body: "Text" } });
 });
 
+test("one rider: the server's single send to a rider, which has no title (server chat/routes.ts, POST /admin/riders/{riderId}/message)", () => {
+  assert.deepEqual(moveraCall("rider", ["R 1"], "", "Text"), { path: "/admin/riders/R%201/message", body: { text: "Text" } });
+  assert.equal(sendIssue("rider", [], "", "B"), "Choose one rider.");
+  assert.equal(sendIssue("rider", ["R1"], "", "B"), null);
+  assert.equal(sendIssue("rider", ["R1"], "", " "), "Write the message (1-2000 characters).");
+  assert.equal(countCall("rider", ["R1"], "", "B"), null);
+});
+
 test("what blocks a send: no recipient, one id for 'one', title 1-80, body 1-2000, at most 500 ids", () => {
   assert.equal(sendIssue("one", [], "T", "B"), "Choose one driver.");
   assert.equal(sendIssue("one", ["a", "b"], "T", "B"), "Choose one driver.");
