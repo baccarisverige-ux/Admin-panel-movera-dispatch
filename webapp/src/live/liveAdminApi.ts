@@ -278,7 +278,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
 
   /** v0.17.2: a list of the zones picked in the top bar; the server filters, the rows are checked again here. */
   async function list(name: string, scope?: ZoneScope, signal?: AbortSignal): Promise<DemoRecord[]> {
-    const filter = name === "zones" ? NO_FILTER : zoneFilterOf(scope);
+    // One case read by its id is no list: the server's answer is shown (it keeps to the admin's own zones), whatever is
+    // picked in the top bar. An SOS of another of the admin's countries opens from the alarm.
+    const filter = name === "zones" || name.startsWith(INCIDENT_BY_ID_LIST) ? NO_FILTER : zoneFilterOf(scope);
     if (filter.denied) return [];
     const read = await listRaw(name, filter, signal);
     const zones = filter.zones;

@@ -11410,6 +11410,7 @@
 ["Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time","Googles prisanrop har använt sin dagliga andel ({0} anrop): priser uppskattas till midnatt Stillahavstid"],
 ["Rider, no first name","Resenären"],
 ["Driver, no first name","Föraren"],
+["This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.","Den här utbetalningen finns inte i listan som visas här. Välj dess land i toppmenyn eller öppna den från förarens sida."],
 ["end","slut"],
 ["What is on in this zone now, in one line.","Vad som är på i zonen nu, på en rad."],
 ["Computed from this zone's values now, if every driver lets the offer pass. Changes here update it at once.","Räknat från zonens värden nu, om varje förare låter erbjudandet passera. Ändringar här syns direkt."],
