@@ -54,7 +54,7 @@ export async function loadDriverBankDetails(client: LiveClient, driverId: string
   try {
     return bankOf(await client.json(pathOf(driverId)));
   } catch (error) {
-    // A server from before 0.18.281.
+    // A server from before 0.18.321.
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
