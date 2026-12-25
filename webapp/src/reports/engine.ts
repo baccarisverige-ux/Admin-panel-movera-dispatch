@@ -248,14 +248,17 @@ export function linkFor(targetId: string, action: string): string | null {
 }
 
 export function workEvents(audits: readonly AuditRow[], activity: readonly Activity[], alerts: readonly HistoryRow[], label: (action: string) => string): WorkEvent[] {
-  const saves: WorkEvent[] = audits.filter((row) => row.result === "committed").map((row) => ({
+  // The report is about admins: what the system, a driver or a rider did is in the audit log only.
+  const byAdmin = (row: AuditRow) => (row.actor ?? "admin") === "admin" && row.actorId !== "system";
+  const saves: WorkEvent[] = audits.filter((row) => row.result === "committed" && byAdmin(row)).map((row) => ({
     id: row.id,
     at: row.at,
     actorId: row.actorId,
     kind: row.action.includes("revealSensitive") ? "view" : row.action.includes("export") ? "export" : "save",
     text: label(row.action),
     detail: [row.targetId, row.before || row.after ? `${row.before || "–"} → ${row.after || "–"}` : "", row.reason && row.reason !== "No person affected" ? `why: ${row.reason}` : ""].filter(Boolean).join(" · "),
-    scope: row.scope,
+    // A change that is not tied to one zone.
+    scope: row.scope || "all",
     link: linkFor(row.targetId, row.action),
     demo: false,
   }));

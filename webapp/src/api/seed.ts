@@ -302,6 +302,8 @@ export type AuditRow = {
   actorId: string;
   /** Live: AuditEntry.actor (rider, driver, admin, system); demo rows are all admins. */
   actor?: "rider" | "driver" | "admin" | "system";
+  /** Live: AuditEntry.actorRole, the admin's role. */
+  actorRole?: string;
   action: string;
   targetId: string;
   scope: string;
