@@ -8,9 +8,9 @@ import type { CountryDispatch, DispatchBook, TabId, ZoneDispatch } from "./rules
 import type { ZoneBook } from "../pricing/zonePricing.ts";
 
 /**
- * Owner 2026-12-25 ("hide the dead settings ... nothing deleted"): a setting that no document carries and nobody reads
- * is not shown on the live page. The real pages are bundled with esbuild and drawn with react-dom/server, once as the
- * live page and once as the demo. Each row carries its info id (data-info), so a row that is not drawn has no id.
+ * Owner 2026-12-25: a setting that is not in use yet is not shown on the live page. The real pages are bundled with
+ * esbuild and drawn with react-dom/server, once as the live page and once as the demo. Each row carries its info id
+ * (data-info), so a row that is not drawn has no id.
  */
 const here = fileURLToPath(new URL(".", import.meta.url));
 
@@ -169,9 +169,9 @@ test("best driver: Smart waiting and the wait for a favourite are not shown on l
     ["dispatch.zone.favouriteDrivers", "dispatch.zone.upTo", "dispatch.zone.onExclusive", "dispatch.zone.finishesWithin", "dispatch.zone.neighbourZones", "dispatch.zone.searchSteps"]);
 });
 
-test("rides & stops: the dead rows are not shown on live; Long trip from, Stops and Rider cancels stay", () => {
-  const dead = ["child_seat", "pet", "wheelchair", "luggage"].map((id) => `dispatch.zone.extra.${id}`);
-  checkTab("rides", [...dead, "dispatch.zone.extraFeePerStop", "dispatch.zone.driverCancelsAfterAccepting", "dispatch.zone.lowerMoveraSCommissionOnThat", "dispatch.zone.driverGetsTheNextNearbyRequest",
+test("rides & stops: the hidden rows are not shown on live; Long trip from, Stops and Rider cancels stay", () => {
+  const extras = ["child_seat", "pet", "wheelchair", "luggage"].map((id) => `dispatch.zone.extra.${id}`);
+  checkTab("rides", [...extras, "dispatch.zone.extraFeePerStop", "dispatch.zone.driverCancelsAfterAccepting", "dispatch.zone.lowerMoveraSCommissionOnThat", "dispatch.zone.driverGetsTheNextNearbyRequest",
     "dispatch.zone.airportQueue", "dispatch.zone.whoGetsTheRide", "dispatch.zone.longestTimeInTheQueue"],
   ["dispatch.res.longTripKm", "dispatch.zone.stops", "dispatch.zone.maxStops", "dispatch.zone.freeWaitAtEachStop", "dispatch.zone.riderCanChangeTheDestinationOr", "dispatch.zone.riderCancelsSmartCheck",
     "dispatch.zone.headingToThePickupAtLeast", "dispatch.zone.driverSShareOfTheCancel", "dispatch.zone.countsAsArrivedWithinM"]);
@@ -191,7 +191,7 @@ test("drivers: Going home, Fairness, Saying no and the cancel rate limit are not
   assert.ok(live(() => pages.tab("drivers", zoneNow(), country())).includes('data-testid="dx-moved-auto-offline"'));
 });
 
-test("the dead zone settings are not counted, listed or in the way of a publish, and stay as stored", () => {
+test("the hidden zone settings are not counted, listed or in the way of a publish, and stay as stored", () => {
   const book = rules.emptyDispatchBook();
   const before = zoneNow();
   const other = otherHidden(before);
@@ -229,7 +229,7 @@ test("the cancel rate limit of the country: not listed on live, and it stops no 
   });
 });
 
-test("the settings search on live leaves the dead rows out and names what is left", () => {
+test("the settings search on live leaves the hidden rows out and names what is left", () => {
   live(() => {
     const ids = new Set(pages.search("").map((entry) => entry.id));
     for (const id of ["smart-waiting", "airport-queue", "going-home", "fairness", "saying-no", "driver-cancel", "cancel-rate"]) assert.ok(!ids.has(id), id);
@@ -256,7 +256,7 @@ const OTHER_RESV = { homePopupTo: "zone", popupClosedExclusive: false, toRadar: 
 test("reservations: the Radar step, the choice after a driver cancels and the two Home popup rows are not shown on live; the sent rows stay", () => {
   checkTab("reservations", ["dispatch.res.whoSeesTheHomePopup", "dispatch.res.closedWithComesBackAsExclusive", "dispatch.res.alsoGoesToRadarTrips", "dispatch.res.ifTheDriverWhoTookIt", "dispatch.res.becomesAnExclusiveTrip"],
     ["dispatch.res.alsoShowAsTheHomePopup", "dispatch.res.startLookingForADriver", "dispatch.res.exclusiveMinutes", "dispatch.res.pauseScheduledRidesAfterLateCancels", "dispatch.res.aDriverSLateCancel"]);
-  // Also when the stored switch is off: the minutes are sent, so they can always be changed.
+  // Also when the stored switch is off: the minutes can always be changed.
   for (const toExclusive of [true, false]) {
     const html = live(() => pages.tab("reservations", withResv(zoneNow(), { toExclusive }), country()));
     const field = /<input[^>]*aria-label="Exclusive before pickup"[^>]*>/.exec(html)?.[0] ?? "";
@@ -287,7 +287,7 @@ test("reservations: the hidden values are not listed, stop no publish and stay a
     for (const patch of [{ exclusiveBeforeMin: 10 }, { searchBeforeMin: 12, exclusiveBeforeMin: 11 }, { homePopup: false, onDriverCancel: "home" as const }, { toExclusive: false, onDriverCancel: "exclusive" as const }]) {
       assert.deepEqual(rules.zoneIssues(withResv(before, { toRadar: true, radarBeforeMin: 15, ...patch })), [], JSON.stringify(patch));
     }
-    // The minutes are always sent, so they are always checked.
+    // The minutes are shown, so a wrong value stops the publish.
     assert.equal(rules.zoneIssues(withResv(before, { toExclusive: false, exclusiveBeforeMin: 181 })).length, 1);
     const minutes = before.reservation.exclusiveBeforeMin - 1;
     const next = withResv(before, { ...OTHER_RESV, exclusiveBeforeMin: minutes });

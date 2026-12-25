@@ -3,16 +3,13 @@ import type { FeatureEntry } from "./featureIndex.ts";
 import type { ZoneDispatch } from "./rules/model.ts";
 
 /**
- * Settings the live page does not show (owner 2026-12-25: "hide the dead settings ... nothing deleted"): no document
- * the admin publishes carries them, or no server and no app reads them. Only the page changes: the stored values, the
+ * Settings the live page does not show: not in use yet (owner 2026-12-25). Only the page changes: the stored values, the
  * types and every document stay as they are. The demo and the tests keep the rows (as the Alerts tab, RulesView).
  *
  * To show one again: remove its entry here.
  */
 export type HiddenSetting = {
   id: string;
-  /** Why it is not shown. */
-  why: string;
   /** Where the value is stored, from the zone's rules ("safety.womenOnly"; a part name alone = all of it). */
   paths: readonly string[];
   /** Rows of "All features" that lead to it. */
@@ -20,25 +17,25 @@ export type HiddenSetting = {
 };
 
 export const HIDDEN_SETTINGS = [
-  { id: "checks", why: "Lowest rating, over the cancel rate limit, do not match, women-only: in no document, checked by nobody.", paths: ["safety"], features: ["checks"] },
-  { id: "smart-waiting", why: "Collecting requests before matching: in no document.", paths: ["batching"], features: ["smart-waiting"] },
-  { id: "favourite-wait", why: "The dispatch document's favourite part has on and maxKm only.", paths: ["favourite.waitSec"] },
-  { id: "extras", why: "Child seat, pet, wheelchair, luggage and the switch and badge of Long trip: in no document. Long trip from (longTripKm) is sent and stays.", paths: ["extras"] },
-  { id: "stop-fee", why: "The price of a stop is Pricing's; this one is in no document.", paths: ["stops.perStop"] },
-  { id: "driver-cancel", why: "Search again and the lower commission after a driver cancels: in no document.", paths: ["driverCancel"], features: ["driver-cancel"] },
-  { id: "rider-cancel-priority", why: "The next nearby request first after a rider cancels: in no document.", paths: ["riderCancel.priority", "riderCancel.priorityMin"] },
-  { id: "airport-queue", why: "The airport queue of this tab is in no document; the real queue area is in Zones.", paths: ["airport"], features: ["airport-queue"] },
-  { id: "going-home", why: "In no document; Destination mode is the real one.", paths: ["goingHome"], features: ["going-home"] },
-  { id: "fairness", why: "Boost, cap per hour and pause after skips: in no document.", paths: ["fairness"], features: ["fairness"] },
-  { id: "saying-no", why: "Counting and pause after a no: in no document. Go offline automatically (autoOffline) is the real one.", paths: ["decline"], features: ["saying-no"] },
-  { id: "home-popup-choices", why: "Who sees the Home popup and what a closed popup does: in no document. The popup and its minutes are sent and stay.", paths: ["reservation.homePopupTo", "reservation.popupClosedExclusive"] },
-  { id: "exclusive-switch", why: "The switch is in no document; the minutes (exclusiveBeforeMin) are sent, the driver app uses them, and they stay.", paths: ["reservation.toExclusive"] },
-  { id: "radar-step", why: "The switch is in no document; the minutes (radarBeforeMin) are sent as stored, but nobody reads them.", paths: ["reservation.toRadar", "reservation.radarBeforeMin"] },
-  { id: "after-driver-cancel", why: "onDriverCancel is sent as stored, but nobody reads it.", paths: ["reservation.onDriverCancel"] },
-  { id: "running-late", why: "The late warning and the arrival watch are sent as stored, but nothing acts on them. The offline minutes (lateBackupAfterMin) are read by the server and stay.", paths: ["reservation.lateWarn", "reservation.lateEta"] },
-  { id: "badges-look", why: "Riders › Promotions › Badges & look (no value of the zone's rules): not in the contract, and its two server paths do not exist.", paths: [] },
-  { id: "fixed-routes", why: "Pricing's fixed routes (the pricing book, not the zone's rules): sent as stored in the pricing document, but no ride gets this price.", paths: [] },
-  { id: "cancel-rate", why: "The country's cancel rate limit: in no document, used only by the checks above.", paths: [], features: ["cancel-rate"] },
+  { id: "checks", paths: ["safety"], features: ["checks"] },
+  { id: "smart-waiting", paths: ["batching"], features: ["smart-waiting"] },
+  { id: "favourite-wait", paths: ["favourite.waitSec"] },
+  { id: "extras", paths: ["extras"] },
+  { id: "stop-fee", paths: ["stops.perStop"] },
+  { id: "driver-cancel", paths: ["driverCancel"], features: ["driver-cancel"] },
+  { id: "rider-cancel-priority", paths: ["riderCancel.priority", "riderCancel.priorityMin"] },
+  { id: "airport-queue", paths: ["airport"], features: ["airport-queue"] },
+  { id: "going-home", paths: ["goingHome"], features: ["going-home"] },
+  { id: "fairness", paths: ["fairness"], features: ["fairness"] },
+  { id: "saying-no", paths: ["decline"], features: ["saying-no"] },
+  { id: "home-popup-choices", paths: ["reservation.homePopupTo", "reservation.popupClosedExclusive"] },
+  { id: "exclusive-switch", paths: ["reservation.toExclusive"] },
+  { id: "radar-step", paths: ["reservation.toRadar", "reservation.radarBeforeMin"] },
+  { id: "after-driver-cancel", paths: ["reservation.onDriverCancel"] },
+  { id: "running-late", paths: ["reservation.lateWarn", "reservation.lateEta"] },
+  { id: "badges-look", paths: [] },
+  { id: "fixed-routes", paths: [] },
+  { id: "cancel-rate", paths: [], features: ["cancel-rate"] },
 ] as const satisfies readonly HiddenSetting[];
 
 export type HiddenSettingId = (typeof HIDDEN_SETTINGS)[number]["id"];

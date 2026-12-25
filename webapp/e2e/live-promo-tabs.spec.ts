@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { ADMIN, fakeTripServer, signIn } from "./live-fake";
 
 /**
- * Riders › Promotions on live: "Badges & look" is not shown (no server path and no contract for it yet,
- * dispatch/hiddenSettings.ts). The three other tabs stay, and an old link to the tab opens Promotions.
+ * Riders › Promotions on live: "Badges & look" is not in use yet and not shown
+ * (dispatch/hiddenSettings.ts). The three other tabs stay, and an old link to the tab opens Promotions.
  */
 test("live Riders › Promotions: Promotions, Cards and Groups, no Badges & look", async ({ page }) => {
   const badgeCalls: string[] = [];
