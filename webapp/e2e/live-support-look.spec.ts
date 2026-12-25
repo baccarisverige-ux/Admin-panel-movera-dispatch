@@ -11,7 +11,7 @@ const base = { ...TICKETS[0], feedback: undefined };
 const at = (iso: string) => ({ createdAt: iso, updatedAt: iso, lastMessageAt: iso });
 const ROWS = [
   { ...base, ticketId: "TA", subject: "Priset stämmer inte", category: "payment", status: "open", person: { firstName: "Anna" }, unreadForAdmin: true, unreadCountForAdmin: 1, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001" }, lastMessage: { messageId: "M9", from: "rider", text: "The price is not right", at: "2026-10-26T09:00:00Z" }, ...at("2026-10-26T09:00:00Z") },
-  { ...base, ticketId: "TK", tripId: undefined, subject: "Phone", category: "lost_item", status: "pending", openedBy: "driver", riderId: undefined, driverId: "D1001", person: { firstName: "Karim" }, late: { reply: true }, lastMessage: { messageId: "M8", from: "support", text: "We will call you", at: "2026-10-26T08:00:00Z" }, ...at("2026-10-26T08:00:00Z") },
+  { ...base, ticketId: "TK", tripId: undefined, subject: "Phone", category: "lost_item", status: "pending", stage: "ongoing", openedBy: "driver", riderId: undefined, driverId: "D1001", person: { firstName: "Karim" }, late: { reply: true }, lastMessage: { messageId: "M8", from: "support", text: "We will call you", at: "2026-10-26T08:00:00Z" }, ...at("2026-10-26T08:00:00Z") },
   { ...base, ticketId: "TS", tripId: undefined, subject: "Account", category: "account", status: "resolved", person: { firstName: "Sofia" }, lastMessage: { messageId: "M7", from: "support", adminName: "Erik", text: "Done", at: "2026-10-25T08:00:00Z" }, ...at("2026-10-25T08:00:00Z") },
   { ...base, ticketId: "TL", tripId: undefined, subject: "Speed", category: "safety", status: "closed", person: { firstName: "Lina" }, ...at("2026-10-24T08:00:00Z") },
 ];
@@ -32,17 +32,17 @@ const send = (page: Page) => talk(page).getByRole("button", { name: /send$/i });
 const posts = (state: { calls: { method: string; path: string; body?: unknown }[] }) => state.calls.filter((c) => c.method === "POST" && c.path.includes("/tickets/")).map((c) => `${c.path.split("/tickets/")[1]} ${JSON.stringify(c.body)}`);
 const PHONE = { width: 390, height: 844 };
 
-test("list: five chips; each asks the server for its state, in the server's order", async ({ page }) => {
+test("list: four chips; each asks the server for its stage (solved and closed are one state for the staff), in the server's order", async ({ page }) => {
   const state = await open(page);
   const chips = page.getByRole("group", { name: "Status" });
-  await expect(chips.getByRole("button")).toHaveText(["All", "New", "Ongoing", "Solved", "Closed"]);
+  await expect(chips.getByRole("button")).toHaveText(["All", "New", "Ongoing", "Closed"]);
   await expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
   await expect(list(page).locator("li b.sp-name")).toHaveText(["Anna", "Sofia", "Lina"]);
   await side(page, "Drivers");
   await expect(list(page).locator("li b.sp-name")).toHaveText(["Karim"]);
-  for (const [name, code] of [["New", "open"], ["Ongoing", "pending"], ["Solved", "resolved"], ["Closed", "closed"]] as const) {
+  for (const [name, code] of [["New", "new"], ["Ongoing", "ongoing"], ["Closed", "closed"]] as const) {
     await chips.getByRole("button", { name }).click();
-    await expect.poll(() => state.calls.some((call) => call.path.includes("/admin/tickets?") && call.path.includes(`status=${code}`))).toBe(true);
+    await expect.poll(() => state.calls.some((call) => call.path.includes("/admin/tickets?") && call.path.includes(`stage=${code}`))).toBe(true);
   }
 });
 
@@ -65,6 +65,23 @@ test("list: name, topic, last words and who wrote them, unread count, late, ride
   // The server sent no last words: the subject, and nothing made up.
   await expect(row(page, "Lina")).toContainText("Speed");
   await expect(row(page, "Lina").getByTestId("ticket-state")).toHaveText("Closed");
+});
+
+test("list and chat: the state is the server's stage: a new message never turns Ongoing back into New; solved is Closed", async ({ page }) => {
+  await open(page, { tickets: [{ ...ROWS[0], status: "open", stage: "ongoing" }, ROWS[2]] });
+  await expect(row(page, "Anna").getByTestId("ticket-state")).toHaveText("Ongoing");
+  await expect(row(page, "Sofia").getByTestId("ticket-state")).toHaveText("Closed");
+  await openChat(page, "Sofia");
+  await expect(talk(page).getByTestId("chat-state")).toHaveText("Closed");
+});
+
+test("an erased account says so in the list and in the chat; no made-up name", async ({ page }) => {
+  await open(page, { tickets: [{ ...ROWS[2], person: undefined, personErased: true }] });
+  await expect(list(page).locator("b.sp-name")).toHaveText("Account erased");
+  await openChat(page, "Account erased");
+  await expect(talk(page).locator("h3")).toContainText("Account erased");
+  await expect(talk(page).locator("h3").getByRole("link")).toHaveCount(0);
+  await expect(talk(page).locator("header")).not.toContainText("R501");
 });
 
 test("list: a ride without its time in the row, and unread without a count, say only what is known", async ({ page }) => {
@@ -110,7 +127,7 @@ test("conversation: name, state, topic, ride card, day lines, name and time unde
   await open(page, { tickets: [{ ...ROWS[0], messages: [{ messageId: "M1", from: "rider", text: "The price is not right", at: "2026-10-25T09:00:00Z" }, { messageId: "M2", from: "support", text: "I look at it", at: "2026-10-26T09:05:00Z", adminName: "Nora" }] }] });
   await openChat(page);
   await expect(talk(page).locator("header")).toContainText("Anna");
-  await expect(talk(page).locator("header")).toContainText("New");
+  await expect(talk(page).locator("header")).toContainText("Ongoing");
   await expect(talk(page).locator("header")).toContainText("Rider · Payment");
   const card = talk(page).getByTestId("ticket-ride");
   await expect(card).toContainText("Movera ride");
