@@ -11,7 +11,7 @@ import { DeletionMark, TOPIC_CODES, categoryLabel } from "../../live/ticketTopic
 import type { SupportSettings, SupportTicket } from "../../live/types";
 import { editAnswerDraft, useAnswerDraft, type AnswerDraft } from "./answerDrafts";
 import { BackButton, RowLine, RowWords } from "./ChatLines";
-import { starsText } from "./ticketState";
+import { heldByOther, starsText } from "./ticketState";
 
 export type Desk = (verb: Parameters<typeof deskCall>[1], body: Record<string, unknown>, done: string) => void;
 
@@ -27,7 +27,8 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
   const edit = (part: Partial<AnswerDraft>) => editAnswerDraft(id, part);
   const solved = showReopen(ticket);
   const mine = Boolean(admin && ticket.assignedTo?.adminId === admin.adminId);
-  const off = othersClaim || busy;
+  // Also an ended one a colleague still has: the server takes nothing on it from me.
+  const off = Boolean(admin && heldByOther(ticket, admin.adminId)) || busy;
   const ready = settings?.replies ?? [];
   const waiting = waitingSinceText(ticket, when);
   // Admins to hand a ticket to: me, the country's support staff (the server's own list) and who has it now.
@@ -73,7 +74,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
   };
   const line = (id: string, danger = false) => <RowLine testId={`menu-${id}`} name={parts[id]!.name} {...(parts[id]!.sum === undefined ? {} : { sum: parts[id]!.sum })} disabled={off} danger={danger} open={() => setPart(id)} />;
   // A closed conversation is closed (owner 2026-12-25): it is not handed on, also when it ends while this page is open.
-  const shown = part === "assign" && solved ? undefined : parts[part];
+  const shown = (part === "assign" || part === "note") && solved ? undefined : parts[part];
 
   if (shown) return (
     <div className="chat-menu" data-testid="chat-menu" role="group" aria-label={shown.name}>
@@ -107,7 +108,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
         {line("topic")}
         {!solved ? <button type="button" className="rr" data-testid="menu-waiting" data-command="admin.ticket.waiting" disabled={off} onClick={() => desk("waiting", { waiting: ticket.status !== "pending" }, ticket.status === "pending" ? tr("Back in the queue.") : tr("Waiting for their answer."))}><RowWords name={ticket.status === "pending" ? tr("They answered") : tr("Waiting for them")} /></button> : null}
         {solved ? line("reopen") : null}
-        {ticket.notes && ticket.status !== "closed" ? line("note") : null}
+        {ticket.notes && !solved ? line("note") : null}
         {ticket.tripId && !ticket.incidentId ? line("case", true) : null}
       </div>
     </div>
