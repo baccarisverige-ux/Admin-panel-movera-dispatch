@@ -2,7 +2,8 @@ import { tr } from "../i18n/core.ts";
 import { isLiveData, liveTripOf } from "../live/realData.ts";
 import type { DemoRecord } from "../api/seed.ts";
 import type { Role } from "../auth/permissions.ts";
-import { MARKETS, market, marketOfZone, type MarketId } from "../markets/markets.ts";
+import { formatMoney, isCurrency } from "../domain/money.ts";
+import { MARKETS, market, marketOfCurrency, marketOfZone, type MarketId } from "../markets/markets.ts";
 import type { PaymentMethod } from "./book.ts";
 import { failureCause, failureHandled } from "./failures.ts";
 
@@ -84,6 +85,8 @@ export type PayFacts = {
   country: MarketId;
   method: PaymentMethod;
   amount: number;
+  /** The currency of `amount`: the server's on live (null = it sent none), the zone's in the demo. */
+  currency: string | null;
   status: string;
   group: Exclude<PayGroup, "all">;
   at: string;
@@ -92,6 +95,16 @@ export type PayFacts = {
   tripId: string | null;
   dispute: Dispute | null;
 };
+
+/**
+ * M14: money of a payment in that payment's own currency, with the currency's decimals (TND 3). A country never stands
+ * in for a missing currency: the number is shown with no sign.
+ */
+export function payMoney(minor: number, currency: string | null): string {
+  if (!Number.isFinite(minor)) return tr("Not connected yet");
+  if (isCurrency(currency)) return formatMoney({ amountMinor: Math.round(minor), currency });
+  return `${(minor / 100).toFixed(2)}${currency ? ` ${currency}` : ""}`;
+}
 
 /** The demo dispute on a paid payment, if there is one, with what admins did since. */
 export function disputeOf(record: DemoRecord, ops: PayOps, now: number): Dispute | null {
@@ -108,12 +121,14 @@ export function disputeOf(record: DemoRecord, ops: PayOps, now: number): Dispute
 /** Live: the payment's own trip, method, time and the trip's rider; nothing picked from the id. */
 function liveFacts(record: DemoRecord, trips: readonly DemoRecord[], ops: PayOps): PayFacts {
   const trip = record.tripId ? trips.find((row) => row.id === record.tripId) ?? null : null;
-  const country = marketOfZone(trip?.zoneId ?? record.zoneId)?.id ?? "SE";
+  const currency = record.currency ?? null;
+  // The country picks the rules (limits, time zone), never the printed currency; without a known zone it is the currency's.
+  const country = marketOfZone(trip?.zoneId ?? record.zoneId)?.id ?? (isCurrency(currency) ? marketOfCurrency(currency) : "SE");
   const method: PaymentMethod = (["card", "apple", "google", "cash", "wallet"] as const).find((item) => item === record.name) ?? (record.name === "apple_pay" ? "apple" : record.name === "google_pay" ? "google" : "card");
   const retried = ops.retries[record.id]?.at(-1);
   const status = retried?.result === "paid" ? "captured" : record.status;
   const group: PayFacts["group"] = status === "captured" ? "paid" : status === "failed" ? "failed" : status === "refunded" || status === "partially_refunded" ? "refunded" : "waiting";
-  return { id: record.id, zoneId: trip?.zoneId ?? record.zoneId, country, method, amount: record.fareOre ?? 0, status, group, at: record.createdAt ?? "", riderId: trip?.tripId ?? null, riderName: trip?.name ?? tr("Not connected yet"), tripId: record.tripId ?? null, dispute: null };
+  return { id: record.id, zoneId: trip?.zoneId ?? record.zoneId, country, method, amount: record.fareOre ?? 0, currency, status, group, at: record.createdAt ?? "", riderId: trip?.tripId ?? null, riderName: trip?.name ?? tr("Not connected yet"), tripId: record.tripId ?? null, dispute: null };
 }
 
 export function factsOf(record: DemoRecord, riders: readonly DemoRecord[], trips: readonly DemoRecord[], ops: PayOps, now: number): PayFacts {
@@ -129,7 +144,7 @@ export function factsOf(record: DemoRecord, riders: readonly DemoRecord[], trips
   const status = retried?.result === "paid" ? "captured" : record.status;
   const dispute = disputeOf({ ...record, status }, ops, now);
   const group: PayFacts["group"] = dispute && (dispute.status === "open" || dispute.status === "evidence_sent") ? "disputed" : status === "captured" ? "paid" : status === "failed" ? "failed" : status === "refunded" ? "refunded" : "waiting";
-  return { id: record.id, zoneId: record.zoneId, country, method, amount: record.fareOre ?? 0, status, group, at: new Date(now - (seed % (30 * 24 * 60)) * 60_000).toISOString(), riderId: rider?.id ?? null, riderName: rider?.name ?? "Rider", tripId: trip?.id ?? null, dispute };
+  return { id: record.id, zoneId: record.zoneId, country, method, amount: record.fareOre ?? 0, currency: market(country).currency, status, group, at: new Date(now - (seed % (30 * 24 * 60)) * 60_000).toISOString(), riderId: rider?.id ?? null, riderName: rider?.name ?? "Rider", tripId: trip?.id ?? null, dispute };
 }
 
 export type PaySplit = { price: number; vat: number; vatRate: number; commission: number; driver: number; movera: number };

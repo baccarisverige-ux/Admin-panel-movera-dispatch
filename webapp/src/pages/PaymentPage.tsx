@@ -5,7 +5,8 @@ import { ArrowLeft, Copy, Gavel, RefreshCcw } from "lucide-react";
 import { useRecords, useSlice } from "../api/hooks";
 import { useSession } from "../auth/SessionContext";
 import { formatMoney, market } from "../markets/markets";
-import { METHOD_LABELS, PAY_OPS_KEY, emptyPayOps, factsOf, normalizePayOps, paySplit, payShares, refundLimitMinor, retryPlan, type PayOps } from "../payments/desk";
+import { usePaymentsFilterEnd } from "../payments/LoadedTotals";
+import { METHOD_LABELS, PAY_OPS_KEY, emptyPayOps, factsOf, normalizePayOps, payMoney, paySplit, payShares, refundLimitMinor, retryPlan, type PayOps } from "../payments/desk";
 import { isLiveData } from "../live/realData";
 import { Cards } from "../reports/ui";
 import { needsSecondAdmin } from "../payments/refundPolicy";
@@ -17,6 +18,7 @@ import { tr, trn, trx } from "../i18n";
 
 export function PaymentPage() {
   const { id = "" } = useParams();
+  usePaymentsFilterEnd();
   const payments = useRecords("payments", null);
   const navigate = useNavigate();
   const { agent } = useSession();
@@ -36,7 +38,9 @@ export function PaymentPage() {
   const amount = payment.fareOre ?? 0;
   const ops = normalizePayOps(opsSlice.value);
   const facts = factsOf(payment, riders.data ?? [], trips.data ?? [], ops, now);
-  const money = (minor: number) => formatMoney(minor, facts.country);
+  // M14: the payment's own currency; only the role's refund limit is a country setting.
+  const money = (minor: number) => payMoney(minor, facts.currency);
+  const limitMoney = (minor: number) => formatMoney(minor, facts.country);
   // Q25: the one second-admin rule from Settings, per country (default above 500 kr, 50 €, 150 DT); the server applies the same setting.
   const needsSecond = needsSecondAdmin(refundPolicy, facts.country, amount) && payment.status === "captured";
   const split = paySplit(amount, facts.country, facts.tripId);
@@ -50,7 +54,7 @@ export function PaymentPage() {
     : payment.status !== "captured"
       ? "Refund is only available after capture."
       : overLimit
-          ? `Over your refund limit of ${money(limit ?? 0)}. Ask a finance admin.`
+          ? `Over your refund limit of ${limitMoney(limit ?? 0)}. Ask a finance admin.`
           : null;
   const matches = refundRows(payments.data ?? [], payment.id);
 
@@ -131,7 +135,7 @@ export function PaymentPage() {
         </CommandButton>
 
         {/* BASE B14 (owner Q1 "One admin always"): no second admin for refunds; only the role's own limit is shown. */}
-        <p className="fn-help">{limit === null ? tr("You have no refund limit.") : tr("Your refund limit is {0}.", [money(limit)])}</p>
+        <p className="fn-help">{limit === null ? tr("You have no refund limit.") : tr("Your refund limit is {0}.", [limitMoney(limit)])}</p>
       </article>
     </div>
   );

@@ -6,12 +6,14 @@ import type { DemoRecord } from "../api/seed";
 import { useSession } from "../auth/SessionContext";
 import { ROLE_LABELS, can, type Role } from "../auth/permissions";
 import { Card, Num, Row } from "../dispatch/fields";
-import { formatMoney, formatZoneMoney, marketOfZone, zoneById } from "../markets/markets";
+import { formatMoney, zoneById } from "../markets/markets";
 import { useMarketScope } from "../markets/useMarketScope";
 import { Bars, Cards, SortTable } from "../reports/ui";
 import { CommandButton } from "../ui/CommandButton";
 import { DataTable } from "../ui/DataTable";
-import { METHOD_LABELS, PAY_GROUPS, PAY_OPS_KEY, answerDispute, byMethod, emptyPayOps, factsOf, normalizePayOps, payRulesError, paySplit, retry, retryPlan, type PayFacts, type PayGroup, type PayOps, type PayRules } from "./desk";
+import { LiveListBar } from "../live/LiveListBar";
+import { LoadedTotals } from "./LoadedTotals";
+import { METHOD_LABELS, PAY_GROUPS, PAY_OPS_KEY, answerDispute, byMethod, emptyPayOps, factsOf, normalizePayOps, payMoney, payRulesError, paySplit, retry, retryPlan, type PayFacts, type PayGroup, type PayOps, type PayRules } from "./desk";
 import { tr, trn, uiLocale, trx } from "../i18n";
 
 const GROUP_ICON: Record<PayGroup, ReactNode> = { all: <Layers size={16} />, paid: <CheckCircle2 size={16} />, failed: <AlertTriangle size={16} />, refunded: <Undo2 size={16} />, disputed: <Gavel size={16} />, waiting: <Clock3 size={16} /> };
@@ -19,10 +21,6 @@ const GROUP_TONE: Record<PayGroup, string> = { all: "blue", paid: "green", faile
 
 /** The new payment tabs. The old methods, vouchers, reconciliation and bank tools stay in their own tab. */
 
-/** A payment row in its own currency (its zone's); without a known zone, the chosen country's. Totals stay in the chosen country's. */
-function zoneMoney(money: (minor: number) => string, minor: number, zoneId: string): string {
-  return zoneId && marketOfZone(zoneId) ? formatZoneMoney(minor, zoneId) : money(minor);
-}
 export function PaymentsDesk({ tab, rows, loading }: { tab: "payments" | "failed" | "disputes" | "numbers" | "rules"; rows: readonly DemoRecord[]; loading: boolean }) {
   const { agent } = useSession();
   const scope = useMarketScope();
@@ -36,8 +34,8 @@ export function PaymentsDesk({ tab, rows, loading }: { tab: "payments" | "failed
   const money = (minor: number) => formatMoney(minor, country);
   const byId = new Map(rows.map((row) => [row.id, row]));
   if (loading) return <p className="state-line">{tr("Loading payments.")}</p>;
-  if (tab === "failed") return <Failed facts={facts} byId={byId} ops={ops} now={now} money={money} me={agent?.id ?? ""} locale={scope.market.locale} timeZone={scope.market.timeZone} />;
-  if (tab === "disputes") return <Disputes facts={facts} ops={ops} now={now} money={money} me={agent?.id ?? ""} />;
+  if (tab === "failed") return <Failed facts={facts} byId={byId} ops={ops} now={now} me={agent?.id ?? ""} locale={scope.market.locale} timeZone={scope.market.timeZone} />;
+  if (tab === "disputes") return <Disputes facts={facts} ops={ops} now={now} me={agent?.id ?? ""} />;
   if (tab === "numbers") return <Numbers facts={facts} money={money} />;
   if (tab === "rules") return <Rules ops={ops} country={country} editable={Boolean(agent && can(agent.role, "approval.decide"))} />;
   return <List facts={facts} money={money} country={country} />;
@@ -64,6 +62,7 @@ function List({ facts, money, country }: { facts: readonly PayFacts[]; money: (m
           { id: "disputes", label: tr("Open disputes"), value: facts.filter((item) => item.group === "disputed").length, previous: null, format: "count", info: tr("Chargebacks waiting for an answer before the deadline."), goodDown: true },
         ]}
       />
+      <LoadedTotals count={facts.length} />
       <nav className="fn-groups" aria-label={tr("Payment groups")}>
         {PAY_GROUPS.map((item) => (
           <button key={item.id} data-command="admin.payment.view" type="button" title={trx(item.help)} className={`fn-group ${GROUP_TONE[item.id]}${group === item.id ? " active" : ""}`} aria-pressed={group === item.id} onClick={() => setGroup(item.id)}>
@@ -79,12 +78,13 @@ function List({ facts, money, country }: { facts: readonly PayFacts[]; money: (m
         </select>
         <small className="fn-help">{trn("Amounts in {0}. Click a payment to see who gets what and refund it.", country === "SE" ? "SEK" : country === "FR" ? "EUR" : "TND")}</small>
       </section>
+      <LiveListBar list="payments" />
       <DataTable
         head={[tr("Payment"), tr("Rider"), tr("Method"), tr("Status"), tr("Zone"), tr("Amount"), tr("Driver gets"), tr("Movera"), tr("Trip")]}
         rowIds={shown.map((item) => item.id)}
         rows={shown.map((item) => {
           const split = paySplit(item.amount, item.country, item.tripId);
-          return [item.id, item.riderName, METHOD_LABELS[item.method], item.group === "disputed" ? "Disputed" : item.status, zoneById(item.zoneId)?.name ?? item.zoneId, zoneMoney(money, item.amount, item.zoneId), zoneMoney(money, split.driver, item.zoneId), zoneMoney(money, split.movera, item.zoneId), item.tripId ?? "–"];
+          return [item.id, item.riderName, METHOD_LABELS[item.method], item.group === "disputed" ? "Disputed" : item.status, zoneById(item.zoneId)?.name ?? item.zoneId, payMoney(item.amount, item.currency), payMoney(split.driver, item.currency), payMoney(split.movera, item.currency), item.tripId ?? "–"];
         })}
         onRow={(index) => {
           const id = shown[index]?.id;
@@ -95,7 +95,7 @@ function List({ facts, money, country }: { facts: readonly PayFacts[]; money: (m
   );
 }
 
-function Failed({ facts, byId, ops, now, money, me, timeZone }: { facts: readonly PayFacts[]; byId: Map<string, DemoRecord>; ops: PayOps; now: number; money: (minor: number) => string; me: string; locale: string; timeZone: string }) {
+function Failed({ facts, byId, ops, now, me, timeZone }: { facts: readonly PayFacts[]; byId: Map<string, DemoRecord>; ops: PayOps; now: number; me: string; locale: string; timeZone: string }) {
   const failed = facts.filter((item) => item.group === "failed");
   const time = (iso: string) => new Intl.DateTimeFormat(uiLocale(), { timeZone, dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
   const fails = new Map<string, number>();
@@ -112,7 +112,7 @@ function Failed({ facts, byId, ops, now, money, me, timeZone }: { facts: readonl
           return (
             <li key={item.id} className={plan.cause.kind}>
               <span className="pm-main">
-                <b><Link to={`/payments/${item.id}`}>{item.id}</Link> · {zoneMoney(money, item.amount, item.zoneId)} · {trx(METHOD_LABELS[item.method])}</b>
+                <b><Link to={`/payments/${item.id}`}>{item.id}</Link> · {payMoney(item.amount, item.currency)} · {trx(METHOD_LABELS[item.method])}</b>
                 <small>{item.riderId ? <Link to={`/riders/${item.riderId}`}>{item.riderName}</Link> : item.riderName} · {plan.cause.kind === "system" ? tr("Our side") : tr("Rider's side")}: {plan.cause.reason}</small>
                 <span className="pm-tags">
                   {Number.isFinite(plan.tries) ? <span className="dx-tag">{trn("Tried {0} of {1}", plan.tries, plan.max)}</span> : null}
@@ -131,7 +131,7 @@ function Failed({ facts, byId, ops, now, money, me, timeZone }: { facts: readonl
   );
 }
 
-function Disputes({ facts, ops, now, money, me }: { facts: readonly PayFacts[]; ops: PayOps; now: number; money: (minor: number) => string; me: string }) {
+function Disputes({ facts, ops, now, me }: { facts: readonly PayFacts[]; ops: PayOps; now: number; me: string }) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const list = facts.filter((item) => item.dispute);
   return (
@@ -147,7 +147,7 @@ function Disputes({ facts, ops, now, money, me }: { facts: readonly PayFacts[]; 
           return (
             <li key={item.id} className={open ? (days <= 3 ? "late" : "open") : "done"}>
               <span className="pm-main">
-                <b><Link to={`/payments/${item.id}`}>{item.id}</Link> · {zoneMoney(money, item.amount, item.zoneId)} · {dispute.reason}</b>
+                <b><Link to={`/payments/${item.id}`}>{item.id}</Link> · {payMoney(item.amount, item.currency)} · {dispute.reason}</b>
                 <small>{item.riderName}{item.tripId ? <>{" "}{trn("· trip {0}", <Link to={`/trips/${item.tripId}`}>{item.tripId}</Link>)}</> : null} · {open ? tr("Answer by {0} ({1} day{2} left)", [dispute.deadline, days, days === 1 ? "" : "s"]) : tr("Closed: {0}", [dispute.status])}</small>
                 <span className="pm-tags"><span className={`dx-tag ${dispute.status}`}>{dispute.status.replace("_", " ")}</span></span>
               </span>
@@ -172,6 +172,8 @@ function Disputes({ facts, ops, now, money, me }: { facts: readonly PayFacts[]; 
 function Numbers({ facts, money }: { facts: readonly PayFacts[]; money: (minor: number) => string }) {
   const rows = byMethod(facts);
   return (
+    <>
+    <LoadedTotals count={facts.length} />
     <div className="pm-tab rp-grid">
       <section className="dash-card rp-panel" aria-label={tr("Money by method")}>
         <div className="card-head"><h3>{trn("{0} Money by method", <CreditCard size={16} aria-hidden="true" />)}</h3></div>
@@ -188,6 +190,7 @@ function Numbers({ facts, money }: { facts: readonly PayFacts[]; money: (minor: 
         ]} rows={rows} initial="amount" />
       </section>
     </div>
+    </>
   );
 }
 

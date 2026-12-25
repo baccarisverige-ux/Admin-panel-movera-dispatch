@@ -310,7 +310,7 @@ export function riderRecord(rider: Rider): DemoRecord {
 
 /** A payment row: the trip's PaymentIntent. name is the method, as in the demo's "Card". */
 export function paymentRecord(payment: Payment, zoneId = ""): DemoRecord {
-  return { id: payment.paymentId, name: payment.method, phone: "", zoneId, status: payment.status, tripId: payment.tripId, fareOre: payment.amount.amountMinor, createdAt: payment.createdAt, kind: payment.method, live: true };
+  return { id: payment.paymentId, name: payment.method, phone: "", zoneId, status: payment.status, tripId: payment.tripId, fareOre: payment.amount.amountMinor, ...(payment.amount.currency ? { currency: payment.amount.currency } : {}), createdAt: payment.createdAt, kind: payment.method, live: true };
 }
 
 /** A refund to send by hand (Swish/bank): the rider and the amount. */

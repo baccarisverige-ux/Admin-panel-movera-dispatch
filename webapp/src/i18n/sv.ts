@@ -139,6 +139,7 @@ import { svC98MoveraFee } from "./sv/c98-movera-fee.ts";
 import { svC100RideCheck } from "./sv/c100-ride-check.ts";
 import { svC101LongRide } from "./sv/c101-long-ride.ts";
 import { svC102Reoffer } from "./sv/c102-reoffer.ts";
+import { svC107PaymentsLoaded } from "./sv/c107-payments-loaded.ts";
 import { svC103SmallRows } from "./sv/c103-small-rows.ts";
 import { svC79DispatchOverview } from "./sv/c79-dispatch-overview.ts";
 
@@ -287,4 +288,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC103ServerWords,
   ...svC103SmallRows,
   ...svC79DispatchOverview,
+  ...svC107PaymentsLoaded,
 };

@@ -11472,4 +11472,5 @@
 ["Repeat at {0} km: Exclusive to new drivers","Répéter à {0} km : Exclusive aux nouveaux chauffeurs"],
 ["Exclusive off","Exclusive désactivée"],
 ["Radar and Exclusive are off: no offers go out","Radar et Exclusive sont désactivés : aucune offre ne part"],
-["End of the search","Fin de la recherche"]]
+["End of the search","Fin de la recherche"],
+["Totals of the {0} payments loaded, not of all payments.","Totaux des {0} paiements chargés, pas de tous les paiements."]]

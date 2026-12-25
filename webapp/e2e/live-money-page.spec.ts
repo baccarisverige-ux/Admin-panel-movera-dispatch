@@ -99,8 +99,8 @@ test("M14: a payment whose trip is not loaded is printed in the server's currenc
   await expect(page.locator(".pm-page header")).toContainText("12.500 DT");
   await expect(page.locator(".pm-page")).not.toContainText(/\d kr/);
   await page.goto("/payments");
-  await expect(page.getByRole("row", { name: /pay_N1/ })).toContainText("12,50 €");
-  await expect(page.getByRole("row", { name: /pay_N2/ })).toContainText("12.500 DT");
+  await expect(page.getByRole("row", { name: /pay N1/ })).toContainText("12,50 €");
+  await expect(page.getByRole("row", { name: /pay N2/ })).toContainText("12.500 DT");
 });
 
 test("M13: Load more reads the next payments; the totals say what they count until every payment is loaded", async ({ page }) => {
@@ -126,8 +126,9 @@ test("M13: the Numbers tab says the same of its totals", async ({ page }) => {
 test("M13: the status picked on Payments does not follow to the Dashboard's failed payments", async ({ page }) => {
   await payments(page, [payment(1), payment(2, 10000, "SEK", "failed")]);
   await page.goto("/payments");
+  await expect(page.getByRole("row", { name: /pay N2/ })).toBeVisible();
   await page.getByLabel("Status on the server").selectOption("captured");
-  await expect(page.getByRole("row", { name: /pay_N2/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /pay N2/ })).toHaveCount(0);
   const read = page.waitForRequest((request) => /\/admin\/payments\?/.test(request.url()) && !request.url().includes("status="));
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await read;

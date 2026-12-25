@@ -37,6 +37,8 @@ export type DemoRecord = {
   riderId?: string;
   driverId?: string | null;
   fareOre?: number;
+  /** Live payments (Payment.amount.currency): the currency of fareOre as the server sent it. */
+  currency?: string;
   kind?: string;
   fleetId?: string | null;
   year?: number;

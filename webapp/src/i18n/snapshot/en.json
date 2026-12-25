@@ -11472,4 +11472,5 @@
 ["Repeat at {0} km: Exclusive to new drivers","Repeat at {0} km: Exclusive to new drivers"],
 ["Exclusive off","Exclusive off"],
 ["Radar and Exclusive are off: no offers go out","Radar and Exclusive are off: no offers go out"],
-["End of the search","End of the search"]]
+["End of the search","End of the search"],
+["Totals of the {0} payments loaded, not of all payments.","Totals of the {0} payments loaded, not of all payments."]]

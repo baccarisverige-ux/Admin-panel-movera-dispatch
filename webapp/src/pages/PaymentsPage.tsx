@@ -22,6 +22,7 @@ import { useMarketScope } from "../markets/useMarketScope";
 import { accountOk, bicOk, clearingBank, ibanOk } from "../payments/ledger";
 import { CommandButton } from "../ui/CommandButton";
 import { PaymentsDesk } from "../payments/PaymentsDesk";
+import { usePaymentsFilterEnd } from "../payments/LoadedTotals";
 import { tr, trn, trx, trSentences } from "../i18n";
 import { Link } from "react-router";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
@@ -73,6 +74,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function PaymentsPage() {
+  usePaymentsFilterEnd();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { agent } = useSession();
