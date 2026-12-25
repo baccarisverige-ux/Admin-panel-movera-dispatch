@@ -205,3 +205,16 @@ test("rules another admin changed since the page was read are not written over",
   await assert.rejects(send(at, book, (country) => { country.rest.workHours = 10; }), /settings changed since you opened them/);
   assert.equal(at.server.writes().length, before);
 });
+
+test("R1, R3: the whole rest block is read back and sent key by key, only what changed", async () => {
+  const block = { on: true, ...LIMITS, warnFirstMin: 50, warnLastMin: 7, blockOnline: false };
+  const at = open(seed({ "driver_app_config:standard-SE": { liveVersion: 1, document: driver({ drivingLimits: block }) } }));
+  const book = await at.read();
+  const { rest } = liveCountry(book, "SE");
+  assert.deepEqual([rest.on, rest.warnFirstMin, rest.warnLastMin, rest.blockOnline], [true, 50, 7, false]);
+  await send(at, book, (country) => { country.rest.on = false; country.rest.warnFirstMin = 40; });
+  assert.deepEqual(live(at, "driver_app_config:standard-SE")["drivingLimits"], { ...block, on: false, warnFirstMin: 40 });
+  const again = await at.read();
+  await send(at, again, (country) => { country.rest.blockOnline = true; country.rest.warnLastMin = 9; });
+  assert.deepEqual(live(at, "driver_app_config:standard-SE")["drivingLimits"], { ...block, on: false, warnFirstMin: 40, blockOnline: true, warnLastMin: 9 });
+});
