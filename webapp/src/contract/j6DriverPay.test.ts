@@ -61,7 +61,8 @@ test("J6a: the live adjust command posts driverPay (32 DT), not the rider's pric
   await api.command({ before: "30,000 DT", after: "32,000 DT", action: "admin.trip.adjust", targetId: "trp_1", reason: "Long detour", patch: { driverPayMinor: 32_000 } });
   assert.equal(posts.length, 1);
   assert.equal(posts[0]!.path, "/admin/trips/trp_1/adjust");
-  assert.deepEqual(posts[0]!.body, { expectedVersion: 7, driverPay: { amountMinor: 32_000, currency: "TND" }, reason: "Long detour" });
+  // M17 (contract.json#adminApproval.partB): with approvalAware, so the server may hold it for a second admin.
+  assert.deepEqual(posts[0]!.body, { expectedVersion: 7, driverPay: { amountMinor: 32_000, currency: "TND" }, reason: "Long detour", approvalAware: true });
 });
 
 test("J6a: no pay typed (or below 0) is refused in the panel; nothing is sent", async () => {

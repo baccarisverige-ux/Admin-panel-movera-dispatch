@@ -793,7 +793,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
         const typed = patch["driverPayMinor"];
         const minor = typeof typed === "number" ? typed : NaN;
         if (!Number.isInteger(minor) || minor < 0) throw new ApiError(400, tr("Type the driver's pay."), { code: "invalid_request", retryable: false });
-        body = driverPayAdjustBody(trip, minor, note);
+        body = { ...driverPayAdjustBody(trip, minor, note), approvalAware: true }; // v0.18.226 Part B
       } else if (input.action === "admin.trip.waiting") {
         const minutes = Number(patch["waitingMin"]);
         if (!Number.isFinite(minutes) || minutes < 0) throw new ApiError(400, tr("Type the waiting minutes."), { code: "invalid_request", retryable: false });
@@ -801,6 +801,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       }
       // Supervisor's NO on 2e842038: a fare change (adjust) is a money command: one kept key until the server answers.
       const next = await postMaybeMoney<Trip>(client, `trip-step:${trip.tripId}:${tripStep}`, path, body).catch(explained);
+      if (isPendingApproval(next)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: the driver pay waits
       if (next?.tripId) trips.set(next.tripId, next);
       // v0.18.50 §72 (L6): the server put a held booked ride back in the Scheduled rides list (requested), not in a search.
       if (input.action === "admin.trip.reassign" && next?.status === "requested") return done("The booked ride is back in the Scheduled rides list; the driver may take it again.");

@@ -7,6 +7,9 @@ import { auditActionText, auditActorName, auditResultText, fareLineLabel, parseM
 import { Link, useNavigate, useParams } from "react-router";
 import { useLiveRefund } from "../live/LiveRefund";
 import { LiveTripMoney } from "../live/LiveTripMoney";
+import { SelfApproveCode } from "../live/LiveSecondApproval"; // v0.18.226 Part B
+import { moneyPost } from "../live/moneyKey";
+import { driverPayAdjustBody } from "../live/moneyGuard";
 import { LiveTripTools } from "../live/LiveTripTools";
 import { stoppedMinutes } from "../live/stopVisits";
 import { useFreeDriverIds } from "../dispatch/RideProgress";
@@ -764,6 +767,14 @@ export function TripPage() {
                   onDone={() => setDriverPayInput("")}
                 >{tr("Save driver pay")}</CommandButton>
               )}
+              {/* M17, v0.18.226 Part B (contract.json#adminApproval.selfApproval): the only admin's own code, only after the server asked for it. */}
+              <SelfApproveCode withReason disabled={Boolean(adjustWhy)} doneText={tr("Driver pay saved. The rider pays the same.")} send={async (secondFactor, reason) => {
+                const path = `/admin/trips/${encodeURIComponent(trip.id)}`;
+                const now = await liveSession!.client.json<{ version: number; fare: { currency: string } }>(path);
+                const answer = await moneyPost(liveSession!.client, `trip-step:${trip.id}:adjust`, `${path}/adjust`, { ...driverPayAdjustBody(now, driverPayMinor!, reason), approvalAware: true, secondFactor });
+                setDriverPayInput("");
+                return answer;
+              }} />
               </> : null}
 
               <p data-testid="waiting-block">{waitingWhy ?? tr("Waiting time can be corrected in this state.")}</p>

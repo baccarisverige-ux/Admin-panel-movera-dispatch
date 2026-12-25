@@ -48,6 +48,7 @@ test("M17: the amount and every other field are unchanged; within the maximum it
   assert.equal(result.message, "Driver pay saved. The rider pays the same.");
   assert.equal(posts.length, 1);
   assert.equal(posts[0]!.path, "/admin/trips/trp_1/adjust");
-  const { approvalAware: _aware, ...rest } = posts[0]!.body;
+  const rest = { ...posts[0]!.body };
+  delete rest["approvalAware"];
   assert.deepEqual(rest, { expectedVersion: 7, driverPay: { amountMinor: 32_000, currency: "TND" }, reason: "Long detour" });
 });
