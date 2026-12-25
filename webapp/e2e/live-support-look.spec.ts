@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { COMPLETED_TRIP, TICKETS, fakeTripServer, signIn } from "./live-fake";
+import { OFFERS, COMPLETED_TRIP, TICKETS, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * Admin › Support as a chat (the owner's approved picture, 2026-12-25): the list with chips and last words, the
@@ -489,6 +489,25 @@ test("the trip page names the driver and the car of the ride itself when this ro
   await page.goto("/trips/T2001");
   await expect(page.locator(".op-person.driver")).toContainText("Karim");
   await expect(page.locator(".op-facts-list").first()).not.toContainText("None assigned");
+});
+
+test("the trip page: the waybill, the timeline and the chat name the driver of the ride itself when this role cannot read the drivers", async ({ page }) => {
+  await open(page);
+  const cors = { "access-control-allow-origin": "*", "content-type": "application/json" };
+  for (const path of ["drivers", "vehicles"]) await page.route(`**/api/v1/admin/${path}?**`, (route) => route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+  await page.route("**/api/v1/admin/trips/T2001/offers**", (route) => route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ items: [{ ...OFFERS[1], offerId: "o1", driverId: "D1001", kind: "exclusive", status: "claimed", expiresAt: "2026-10-25T08:01:30Z" }], nextCursor: null }) }));
+  await page.goto("/trips/T2001");
+  const waybill = page.locator("dl.op-waybill");
+  await expect(waybill.locator("div").filter({ hasText: "Driver" }).locator("dd")).toHaveText("Karim");
+  await expect(waybill.locator("div").filter({ hasText: "Vehicle" }).locator("dd")).toHaveText("Volvo V90");
+  await expect(waybill.locator("div").filter({ hasText: "Licence plate" }).locator("dd")).toHaveText("ABC 123");
+  await expect(waybill).not.toContainText("None assigned");
+  await expect(page.locator("main")).toContainText("Karim said yes");
+  await expect(page.locator("main")).not.toContainText("A driver said yes");
+  await page.route("**/api/v1/trips/T2001/messages**", (route) => route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ items: [{ messageId: "m1", from: "driver", text: "I am outside", at: "2026-10-25T08:05:00Z" }], nextCursor: null }) }));
+  const chat = page.getByTestId("trip-chat");
+  await chat.getByRole("button", { name: "Show messages" }).click();
+  await expect(chat.getByTestId("trip-chat-messages")).toContainText("Karim");
 });
 
 test("list: a role that may not read the zones still gets the conversations of its own zones", async ({ page }) => {
