@@ -107,6 +107,8 @@ tr.live-open td { background: #f6f7fb; }
 .di-table .num { text-align: right; white-space: nowrap; }
 .di-table .minus { color: #b32a2a; }
 .di-total th, .di-total td { font-weight: 700; }
+.di-check { margin: 4px 0 0; font-size: 12px; font-weight: 400; color: #a4560a; }
+.di-table .di-check { max-width: 260px; padding: 0 8px; white-space: normal; }
 .di-info { cursor: help; color: var(--muted); font-size: 11px; }
 @media print { .no-print, .sidebar, .topbar, .dx-back { display: none !important; } .di-table { font-size: 10px; } }
 /* v0.18.159 fleet needs a car: the fleet review sheet Cars line. */

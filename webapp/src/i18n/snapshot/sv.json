@@ -11472,4 +11472,8 @@
 ["Repeat at {0} km: Exclusive to new drivers","Upprepa på {0} km: Exklusiv till nya förare"],
 ["Exclusive off","Exklusiv av"],
 ["Radar and Exclusive are off: no offers go out","Radar och Exklusiv är av: inga erbjudanden skickas"],
-["End of the search","Sökningen slutar"]]
+["End of the search","Sökningen slutar"],
+["Check by hand","Kontrollera för hand"],
+["Not placed with proof: earning lines {0}, payouts {1}. Check these drivers by hand:","Inte placerat med säkerhet: intäktsrader {0}, utbetalningar {1}. Kontrollera de här förarna för hand:"],
+["Payees to check by hand: {0}","Mottagare att kontrollera för hand: {0}"],
+["Payees to check by hand so far: {0}. Load more to see the rest.","Mottagare att kontrollera för hand hittills: {0}. Ladda fler för att se resten."]]

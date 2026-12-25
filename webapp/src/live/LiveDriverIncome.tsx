@@ -1,5 +1,6 @@
 import { appMethodName } from "../config/appPaymentMethods";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { tr, trx } from "../i18n";
 import { ApiError } from "../api/httpClient";
@@ -9,7 +10,7 @@ import { liveMoney } from "./format";
 import { ErrorLine } from "./ui";
 import { zoneFilterOf } from "./zoneFilter";
 import {
-  COLUMN_INFO, DETAIL_CHOICES, FIELD_LABEL, TABLE_FIELDS, csvFileName, optionalMoney, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices,
+  COLUMN_INFO, DETAIL_CHOICES, checkByHandCount, FIELD_LABEL, TABLE_FIELDS, csvFileName, optionalMoney, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices,
   type IncomeDetail, type IncomePage, type IncomeRow, type IncomeTotals,
 } from "./driverIncome";
 
@@ -46,6 +47,17 @@ function MoneyHead({ first }: { first: string }) {
   );
 }
 
+/** v0.18.287 (contract.json#driverIncomeYear.payee): the mark on a payee with money the server could not place with proof. */
+function CheckByHand({ check }: { check: IncomeRow["unstampedCheck"] }) {
+  if (!check) return null;
+  return (
+    <p className="di-check" data-testid="driver-income-check">
+      <b>{tr("Check by hand")}</b> · {tr("Not placed with proof: earning lines {0}, payouts {1}. Check these drivers by hand:", [check.entries, check.payouts])}{" "}
+      {check.driverIds.map((id, index) => <span key={id}>{index ? ", " : ""}<Link to={`/drivers/${encodeURIComponent(id)}`}>{id}</Link></span>)}
+    </p>
+  );
+}
+
 const reasonOf = (error: unknown) => (error instanceof ApiError ? error.reason : null);
 
 export function LiveDriverIncome() {
@@ -69,6 +81,7 @@ export function LiveDriverIncome() {
     getNextPageParam: (last) => last.nextCursor,
   });
   const rows = (list.data?.pages ?? []).flatMap((page) => page.items);
+  const toCheck = checkByHandCount(rows, Boolean(list.hasNextPage));
   const row = open ? rows.find((r) => r.payeeId === open.payee && r.currency === open.currency) : undefined;
   // All trips per day: the trips of the opened payee's month, read when a month of a payee is opened.
   const tripsKey = detail === "trips" && open?.month ? open : null;
@@ -117,6 +130,7 @@ export function LiveDriverIncome() {
       <button data-command="admin.server.driverIncome" type="button" className="link-action" onClick={() => setOpen({ payee: r.payeeId, currency: r.currency })}>{r.name || r.payeeId}</button>
       <small> · {r.kind === "company" ? tr("Company") : tr("Driver")}{r.orgNumber ? ` · ${r.orgNumber}` : ""}{r.kind === "company" ? ` · ${tr("{0} drivers", [r.driverIds.length])}` : ""}</small>
       {r.partial ? <small className="di-partial" data-testid="driver-income-partial"> · {tr("Only your zones")} <Info text={COLUMN_INFO.partial} /></small> : null}
+      <CheckByHand check={r.unstampedCheck} />
     </th>
   );
 
@@ -147,6 +161,8 @@ export function LiveDriverIncome() {
       {list.isLoading ? <p className="state-line">{tr("Loading…")}</p> : null}
       {!list.isLoading && !listError && rows.length === 0 ? <p className="state-line" data-testid="driver-income-empty">{tr("No earnings in this year.")}</p> : null}
 
+      {toCheck ? <p className="di-check" role="note" data-testid="driver-income-check-count">{toCheck}</p> : null}
+
       {!open && rows.length ? (
         <div className="table-wrap">
           <table className="data-table di-table" data-testid="driver-income-payees">
@@ -165,6 +181,7 @@ export function LiveDriverIncome() {
           <h3>{row.name || row.payeeId}</h3>
           <p>{[row.kind === "company" ? tr("Company") : tr("Driver"), row.orgNumber, row.address, row.country, row.currency].filter(Boolean).join(" · ")}<Info text={COLUMN_INFO.payee} /></p>
           {row.partial ? <p className="di-partial">{tr("Only your zones")} <Info text={COLUMN_INFO.partial} /></p> : null}
+          <CheckByHand check={row.unstampedCheck} />
           {!open.month ? (
             <table className="data-table di-table" data-testid="driver-income-months">
               <MoneyHead first={row.months ? tr("Month") : tr("Quarters")} />

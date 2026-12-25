@@ -11472,4 +11472,8 @@
 ["Repeat at {0} km: Exclusive to new drivers","Repeat at {0} km: Exclusive to new drivers"],
 ["Exclusive off","Exclusive off"],
 ["Radar and Exclusive are off: no offers go out","Radar and Exclusive are off: no offers go out"],
-["End of the search","End of the search"]]
+["End of the search","End of the search"],
+["Check by hand","Check by hand"],
+["Not placed with proof: earning lines {0}, payouts {1}. Check these drivers by hand:","Not placed with proof: earning lines {0}, payouts {1}. Check these drivers by hand:"],
+["Payees to check by hand: {0}","Payees to check by hand: {0}"],
+["Payees to check by hand so far: {0}. Load more to see the rest.","Payees to check by hand so far: {0}. Load more to see the rest."]]

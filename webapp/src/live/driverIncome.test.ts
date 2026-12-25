@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as income from "./driverIncome.ts";
 import { COLUMN_INFO, DETAIL_CHOICES, FIELD_LABEL, MONEY_FIELDS, OPTIONAL_FIELDS, TABLE_FIELDS, csvFileName, defaultYear, incomeQuery, listDetail, monthChoices, tripsNeedScope, yearChoices } from "./driverIncome.ts";
 
 // v0.18.153 P29 (contract.json#driverIncomeYear): the pure parts of Admin › Finance › Driver income (year).
@@ -58,4 +59,18 @@ test("the year list follows the server's UTC year, not the browser's local year 
   const newYorkEve = new Date("2026-01-01T01:00:00Z");
   assert.equal(yearChoices(newYorkEve)[0], 2026);
   assert.equal(defaultYear(newYorkEve), 2025);
+});
+
+// Contract v0.18.287 (driverIncomeYear.payee): money from before the server could prove the company of then carries unstampedCheck.
+test("rows to check by hand are counted once per payee, and say so far while more pages can be loaded", () => {
+  const check = { entries: 3, payouts: 1, driverIds: ["D1"] };
+  const rows = [{ payeeId: "F1", unstampedCheck: check }, { payeeId: "F1", unstampedCheck: check }, { payeeId: "D9" }, { payeeId: "F2", unstampedCheck: check }];
+  assert.equal(income.checkByHandCount(rows, false), "Payees to check by hand: 2");
+  assert.equal(income.checkByHandCount(rows, true), "Payees to check by hand so far: 2. Load more to see the rest.");
+  assert.equal(income.checkByHandCount([{ payeeId: "D9" }], true), null);
+});
+
+test("the payee help text says the company of the ride's time, not today's", () => {
+  assert.match(COLUMN_INFO.payee, /drove for at the time of the ride/);
+  assert.doesNotMatch(COLUMN_INFO.payee, /drives for/);
 });
