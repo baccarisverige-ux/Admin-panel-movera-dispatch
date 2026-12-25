@@ -27,13 +27,14 @@ const pop = (page: Page) => page.getByTestId("chat-pop");
 const box = (page: Page) => pop(page).getByLabel("Write an answer");
 const menu = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
 
-const chat = (page: Page) => page.getByTestId("live-ticket");
+const fromList = async (page: Page) => { await menu(page, "Support"); await page.getByTestId("live-ticket-list").getByRole("listitem").first().getByRole("button").click(); };
 const REPLIES = [{ id: "r1", lang: "sv", title: "Hittad", text: "Vi har hittat din telefon." }];
 const SETTINGS = { supportSettings: { country: "SE", rev: 1, agents: [], topics: [], replies: REPLIES } };
 
 test("window: Finish sends the written answer with it in ONE call, for this chat only, and the tab goes away", async ({ page }) => {
   const { posts } = await start(page);
   await openTab(page, "TKA");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await expect(pop(page).getByRole("button", { name: "Finish", exact: true })).toBeEnabled();
   await box(page).fill("You get it back today.");
   await pop(page).getByRole("button", { name: "Send and finish" }).click();
@@ -46,12 +47,14 @@ test("window: Finish sends the written answer with it in ONE call, for this chat
 test("window: Finish without words sends no text; when the server refuses, the chat and the words stay", async ({ page }) => {
   const { posts } = await start(page);
   await openTab(page, "TKB");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await pop(page).getByRole("button", { name: "Finish", exact: true }).click();
   await expect(tab(page, "TKB")).toHaveCount(0);
   expect(posts()).toEqual(["TKB/finish {}"]);
   await page.route(`${API}/api/v1/admin/tickets/TKA/finish`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_not_yours", message: "Another admin works on it.", requestId: "r1", retryable: false }) }));
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await pop(page).getByRole("button", { name: "Send and finish" }).click();
   await expect(pop(page)).toContainText("Another admin works on this ticket."); // question 45: the panel's words, not the server's English
   await expect(box(page)).toHaveValue("Keep me");
@@ -61,6 +64,7 @@ test("window: Finish without words sends no text; when the server refuses, the c
 test("window: a ready answer goes into the box after my own words, nothing is sent", async ({ page }) => {
   const { posts } = await start(page, undefined, SETTINGS);
   await openTab(page, "TKA");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await pop(page).getByRole("button", { name: /Hittad/ }).click();
   await expect(box(page)).toHaveValue("Vi har hittat din telefon.");
   await box(page).fill("Hej!");
@@ -69,14 +73,14 @@ test("window: a ready answer goes into the box after my own words, nothing is se
   expect(posts()).toEqual([]);
 });
 
-test("left chat: the list says it needs someone, the chat says who left and when; Claim takes the mark away", async ({ page }) => {
+test("left chat: the list says it is not finished and who had it; opening it takes it and the mark goes", async ({ page }) => {
   const { posts } = await start(page, [{ ...FREE(), notFinished: true, leftAt: "2026-10-27T09:32:00Z", leftReason: "auto", leftBy: { adminId: "A2", name: "Erik" }, workedBefore: ["Erik", "Sara"] }]);
   await menu(page, "Support");
-  await expect(page.getByTestId("live-ticket-unfinished")).toHaveText("Not finished · needs someone");
-  await expect(page.getByTestId("live-ticket-not-finished")).toContainText("Not finished. Erik did not answer in time, so this chat became free at");
-  await expect(chat(page)).toContainText("Before: Erik, Sara");
+  await expect(page.getByTestId("live-ticket-unfinished")).toHaveText("Not finished · before: Erik");
+  await fromList(page);
+  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await expect(pop(page)).toContainText("Before: Erik, Sara");
   if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/left.png` });
-  await chat(page).getByRole("button", { name: "Claim", exact: true }).click();
   await expect(page.getByTestId("live-ticket-unfinished")).toHaveCount(0);
   await expect(page.getByTestId("live-ticket-not-finished")).toHaveCount(0);
   expect(posts()).toEqual(["TKF/claim {}"]);
@@ -84,9 +88,10 @@ test("left chat: the list says it needs someone, the chat says who left and when
 
 test("Support page: Finish ends the chat with the written answer", async ({ page }) => {
   const { posts } = await start(page, [ANNA()]);
-  await menu(page, "Support");
-  await chat(page).getByLabel("Answer", { exact: true }).fill("All done.");
-  await chat(page).getByRole("button", { name: "Send and finish" }).click();
+  await fromList(page);
+  await box(page).fill("All done.");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "Send and finish" }).click();
   await expect(page.getByText("The chat is finished.")).toBeVisible();
   expect(posts()).toEqual(['TKA/finish {"text":"All done."}']);
 });
@@ -95,11 +100,13 @@ test("first name as the link, stars, comment and a paused rider; never a last na
   // The server never sends the last three; if one ever slipped through, the page must not show it.
   const person = { firstName: "Anna", blocked: true, lastName: "Hemlig", phone: "+46700000000", email: "anna.hemlig@example.com" };
   await start(page, [{ ...ANNA(), person, feedback: { stars: 4, text: "Quick help", at: "2026-10-27T09:40:00Z" } }], SETTINGS);
-  await menu(page, "Support");
-  await expect(chat(page).getByRole("link", { name: "Anna (rider)" })).toHaveAttribute("href", /\/riders\/R501$/);
+  await fromList(page);
+  await expect(pop(page).getByRole("link", { name: "Anna", exact: true })).toHaveAttribute("href", /\/riders\/R501$/);
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await expect(page.getByTestId("live-ticket-feedback").getByRole("img", { name: "4 of 5 stars" })).toHaveText("★★★★☆");
   await expect(page.getByTestId("live-ticket-feedback")).toContainText("Quick help");
-  await expect(page.getByTestId("live-ticket-blocked")).toContainText("This rider is paused or banned.");
+  await expect(page.getByTestId("chat-blocked")).toContainText("This rider is paused or banned.");
+  await pop(page).getByRole("button", { name: "Put the chat down" }).click();
   await openTab(page, "TKA");
   await expect(tab(page, "TKA")).toContainText("Anna · Charged twice");
   await expect(pop(page).getByRole("link", { name: "Anna", exact: true })).toHaveAttribute("href", /\/riders\/R501$/);
@@ -113,7 +120,7 @@ test("an automatic message is marked and does not take the number away", async (
   await start(page, [{ ...BERTIL(), messages: [says("b1", "driver", "I found a phone."), says("b2", "driver", "Hello?"), { messageId: "b3", from: "support", auto: "person_wrote", text: "Everybody is busy.", at: "2026-10-27T09:05:00Z" }] }]);
   await expect(tab(page, "TKB").locator(".chat-unread")).toHaveText("2");
   await openTab(page, "TKB");
-  await expect(pop(page).locator("li.us small")).toHaveText("Automatic message");
+  await expect(pop(page).locator("li.us small")).toHaveText(/^Automatic message · \d\d:\d\d$/);
 });
 
 test("390 px: the window with ready answers, Finish and the paused line stays usable", async ({ page }) => {
@@ -127,5 +134,6 @@ test("390 px: the window with ready answers, Finish and the paused line stays us
   expect((await pop(page).locator(".chat-thread").boundingBox())!.height).toBeGreaterThan(60);
   if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/person-390.png` });
   await pop(page).getByRole("button", { name: "Send", exact: true }).click({ trial: true });
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await pop(page).getByRole("button", { name: "Send and finish" }).click({ trial: true });
 });

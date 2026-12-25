@@ -1,43 +1,53 @@
-import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { tr } from "../i18n";
 import { isTerminal } from "../domain/contract";
 import { statusLabel } from "../domain/labels";
-import { tripMoney } from "./tripLive";
-import { placeText, zoneTimeLabel } from "../trips/present";
+import { appMethodName } from "../config/appPaymentMethods";
+import { placeText } from "../trips/present";
+import { rideTimeText } from "../support/chatDock/ticketState";
 import { useLiveSession } from "./LiveSessionContext";
-import { isRiderTicket } from "./supportInbox";
-import type { SupportTicket, Trip } from "./types";
+import { methodText } from "./paymentDefaults";
+import { tripMoney } from "./tripLive";
+import type { Trip } from "./types";
 import { ErrorLine } from "./ui";
 
-/**
- * Admin › Support: the ride a ticket is about, from the trip page's own read (GET /admin/trips/{tripId}, trips.read):
- * when, from, to, price, status and the first name of the other person on the ride. Nothing the trip page does not show
- * this admin; no phone and no last name. The parent shows it only to an admin with trips.read.
- */
-export function TicketRide({ ticket, tripId }: { ticket: SupportTicket; tripId: string }) {
+/** The ride of a ticket, from the trip page's own read (GET /admin/trips/{tripId}, trips.read). */
+export function useTicketRide(tripId: string) {
   const { client } = useLiveSession();
-  const ride = useQuery({
+  return useQuery({
     queryKey: ["live", "ticket-ride", tripId],
     queryFn: () => client.json<Trip>(`/admin/trips/${encodeURIComponent(tripId)}`),
     // A ride still going on is read again, so its status and driver follow.
     refetchInterval: (query) => (query.state.data && !isTerminal(query.state.data.status) ? 30_000 : false),
   });
+}
+
+export const payText = (method: string): string => appMethodName(method) ?? methodText(method);
+
+export function RideState({ status }: { status: string }) {
+  const tone = status === "completed" ? "good" : isTerminal(status) ? "bad" : "warn";
+  return <span className={`sp-chip ${tone}`}>{statusLabel(status)}</span>;
+}
+
+/** Support › a conversation: the ride it is about. The parent shows it only to an admin with trips.read. */
+export function TicketRide({ tripId, onView }: { tripId: string; onView: () => void }) {
+  const ride = useTicketRide(tripId);
   const trip = ride.data;
-  const riders = isRiderTicket(ticket);
-  const rows: [string, string][] = trip ? [
-    [tr("Date"), zoneTimeLabel(trip.scheduledAt ?? trip.createdAt, trip.zoneId)],
-    [tr("From"), placeText(trip.pickup)],
-    [tr("To"), placeText(trip.dropoff)],
-    [tr("Price"), tripMoney(trip.fare.amountMinor, trip.fare.currency)],
-    [tr("Status"), statusLabel(trip.status)],
-    riders ? [tr("Driver"), trip.driver?.firstName || tr("No driver")] : [tr("Rider"), trip.rider?.firstName || "–"],
-  ] : [];
   return (
-    <section className="sp-compose" data-testid="ticket-ride" aria-label={tr("Ride")}>
-      <b>{tr("Ride")} <Link className="link-action" to={`/trips/${tripId}`}>{tripId}</Link></b>
-      {trip ? <dl className="waybill-rows">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-        : ride.error ? <ErrorLine error={ride.error} onRetry={() => void ride.refetch()} /> : <p className="state-line">{tr("Loading.")}</p>}
+    <section className="chat-ride" data-testid="ticket-ride" aria-label={tr("Movera ride")}>
+      <div><b>{tr("Movera ride")}</b>{trip ? <RideState status={trip.status} /> : null}</div>
+      {trip ? (
+        <>
+          <small>{rideTimeText(trip.scheduledAt ?? trip.createdAt, trip.zoneId)}</small>
+          <p className="from">{placeText(trip.pickup)}</p>
+          <p className="to">{placeText(trip.dropoff)}</p>
+        </>
+      ) : ride.error ? <ErrorLine error={ride.error} onRetry={() => void ride.refetch()} /> : <p className="state-line">{tr("Loading.")}</p>}
+      <div>
+        <small>{trip ? `${tripMoney(trip.fare.amountMinor, trip.fare.currency)} · ${payText(trip.paymentMethod)}` : null}</small>
+        <button type="button" data-command="admin.ticket.view" onClick={onView}>{tr("View ride")} <ChevronRight size={15} aria-hidden="true" /></button>
+      </div>
     </section>
   );
 }

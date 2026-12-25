@@ -10,7 +10,7 @@ const PERMISSIONS = ["overview.read", "trips.read", "trips.annotate", "riders.re
 const base = { ...TICKETS[0], feedback: undefined };
 const at = (iso: string) => ({ createdAt: iso, updatedAt: iso, lastMessageAt: iso });
 const ROWS = [
-  { ...base, ticketId: "TA", subject: "Priset stämmer inte", category: "payment", status: "open", person: { firstName: "Anna" }, unreadForAdmin: true, unreadCount: 1, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001" }, lastMessage: { messageId: "M9", from: "rider", text: "The price is not right", at: "2026-10-26T09:00:00Z" }, ...at("2026-10-26T09:00:00Z") },
+  { ...base, ticketId: "TA", subject: "Priset stämmer inte", category: "payment", status: "open", person: { firstName: "Anna" }, unreadForAdmin: true, unreadCountForAdmin: 1, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001" }, lastMessage: { messageId: "M9", from: "rider", text: "The price is not right", at: "2026-10-26T09:00:00Z" }, ...at("2026-10-26T09:00:00Z") },
   { ...base, ticketId: "TK", tripId: undefined, subject: "Phone", category: "lost_item", status: "pending", openedBy: "driver", riderId: undefined, driverId: "D1001", person: { firstName: "Karim" }, late: { reply: true }, lastMessage: { messageId: "M8", from: "support", text: "We will call you", at: "2026-10-26T08:00:00Z" }, ...at("2026-10-26T08:00:00Z") },
   { ...base, ticketId: "TS", tripId: undefined, subject: "Account", category: "account", status: "resolved", person: { firstName: "Sofia" }, lastMessage: { messageId: "M7", from: "support", adminName: "Erik", text: "Done", at: "2026-10-25T08:00:00Z" }, ...at("2026-10-25T08:00:00Z") },
   { ...base, ticketId: "TL", tripId: undefined, subject: "Speed", category: "safety", status: "closed", person: { firstName: "Lina" }, ...at("2026-10-24T08:00:00Z") },
@@ -25,7 +25,11 @@ const open = async (page: Page, init: Record<string, unknown> = {}, size = { wid
 };
 const list = (page: Page) => page.getByTestId("live-ticket-list");
 const row = (page: Page, name: string) => list(page).locator("li").filter({ hasText: name });
-const talk = (page: Page) => page.getByTestId("live-ticket");
+const talk = (page: Page) => page.getByTestId("chat-pop");
+const side = (page: Page, name: "Riders" | "Drivers") => page.getByRole("group", { name: "Who wrote" }).getByRole("button", { name }).click();
+const openChat = async (page: Page, name = "Anna") => { await row(page, name).getByRole("button").click(); await expect(talk(page)).toBeVisible(); };
+const send = (page: Page) => talk(page).getByRole("button", { name: /send$/i });
+const posts = (state: { calls: { method: string; path: string; body?: unknown }[] }) => state.calls.filter((c) => c.method === "POST" && c.path.includes("/tickets/")).map((c) => `${c.path.split("/tickets/")[1]} ${JSON.stringify(c.body)}`);
 const PHONE = { width: 390, height: 844 };
 
 test("list: five chips; each asks the server for its state, in the server's order", async ({ page }) => {
@@ -33,25 +37,29 @@ test("list: five chips; each asks the server for its state, in the server's orde
   const chips = page.getByRole("group", { name: "Status" });
   await expect(chips.getByRole("button")).toHaveText(["All", "New", "Ongoing", "Solved", "Closed"]);
   await expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
-  await expect(list(page).locator("li b.sp-name")).toHaveText(["Anna", "Karim", "Sofia", "Lina"]);
+  await expect(list(page).locator("li b.sp-name")).toHaveText(["Anna", "Sofia", "Lina"]);
+  await side(page, "Drivers");
+  await expect(list(page).locator("li b.sp-name")).toHaveText(["Karim"]);
   for (const [name, code] of [["New", "open"], ["Ongoing", "pending"], ["Solved", "resolved"], ["Closed", "closed"]] as const) {
     await chips.getByRole("button", { name }).click();
     await expect.poll(() => state.calls.some((call) => call.path.includes("/admin/tickets?") && call.path.includes(`status=${code}`))).toBe(true);
   }
 });
 
-test("list: name, side, topic, last words and who wrote them, unread count, late, ride and state", async ({ page }) => {
+test("list: name, topic, last words and who wrote them, unread count, late, ride and state", async ({ page }) => {
   await open(page);
-  await expect(row(page, "Anna")).toContainText("Rider · Payment");
+  await expect(row(page, "Anna")).toContainText("Payment");
   await expect(row(page, "Anna")).toContainText("The price is not right");
   await expect(row(page, "Anna").getByTestId("ticket-unread")).toHaveText("1");
   await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride · Sun 25 Oct · 09:00");
   await expect(row(page, "Anna").getByTestId("ticket-state")).toHaveText("New");
-  await expect(row(page, "Karim")).toContainText("Driver · Lost item");
+  await side(page, "Drivers");
+  await expect(row(page, "Karim")).toContainText("Lost item");
   await expect(row(page, "Karim")).toContainText("Support: We will call you");
   await expect(row(page, "Karim")).toContainText("Late");
   await expect(row(page, "Karim").getByTestId("ticket-state")).toHaveText("Ongoing");
   await expect(row(page, "Karim").getByTestId("ticket-ride-chip")).toHaveCount(0);
+  await side(page, "Riders");
   await expect(row(page, "Sofia")).toContainText("Erik: Done");
   await expect(row(page, "Sofia").getByTestId("ticket-unread")).toHaveCount(0);
   // The server sent no last words: the subject, and nothing made up.
@@ -60,9 +68,18 @@ test("list: name, side, topic, last words and who wrote them, unread count, late
 });
 
 test("list: a ride without its time in the row, and unread without a count, say only what is known", async ({ page }) => {
-  await open(page, { tickets: [{ ...ROWS[0], trip: undefined, unreadCount: undefined }] });
+  await open(page, { tickets: [{ ...ROWS[0], trip: undefined, unreadCountForAdmin: undefined }] });
   await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride");
   await expect(row(page, "Anna").getByTestId("ticket-unread")).toHaveText("");
+});
+
+test("phone: a long last line is cut; the time and the unread number stay on the screen", async ({ page }) => {
+  await open(page, { tickets: [{ ...ROWS[0], lastMessage: { messageId: "M9", from: "rider", text: "The price is not right and I have written this many times before today", at: "2026-10-26T09:00:00Z" } }] }, PHONE);
+  const edge = (await list(page).boundingBox())!;
+  for (const part of [row(page, "Anna").locator("time"), row(page, "Anna").getByTestId("ticket-unread")]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width);
+  }
 });
 
 test("list: the other filters are behind Filters, none is lost", async ({ page }) => {
@@ -81,17 +98,17 @@ test("list: the other filters are behind Filters, none is lost", async ({ page }
 test("phone: the list first, the conversation as a full page, back to the list", async ({ page }) => {
   await open(page, {}, PHONE);
   await expect(talk(page)).toBeHidden();
-  await row(page, "Anna").getByRole("button").click();
-  await expect(talk(page)).toBeVisible();
-  await expect(list(page)).toBeHidden();
-  await talk(page).getByRole("button", { name: "Back" }).click();
+  await openChat(page);
+  expect(await talk(page).boundingBox()).toEqual({ x: 0, y: 0, ...PHONE });
+  await talk(page).getByRole("button", { name: "Put the chat down" }).click();
   await expect(list(page)).toBeVisible();
   await expect(talk(page)).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("conversation: name, state, topic, ride card, day lines, name and time under each bubble", async ({ page }) => {
-  await open(page, { ticketMessages: [{ messageId: "M1", from: "rider", text: "The price is not right", at: "2026-10-25T09:00:00Z" }, { messageId: "M2", from: "support", text: "I look at it", at: "2026-10-26T09:05:00Z", adminName: "Nora" }] });
+  await open(page, { tickets: [{ ...ROWS[0], messages: [{ messageId: "M1", from: "rider", text: "The price is not right", at: "2026-10-25T09:00:00Z" }, { messageId: "M2", from: "support", text: "I look at it", at: "2026-10-26T09:05:00Z", adminName: "Nora" }] }] });
+  await openChat(page);
   await expect(talk(page).locator("header")).toContainText("Anna");
   await expect(talk(page).locator("header")).toContainText("New");
   await expect(talk(page).locator("header")).toContainText("Rider · Payment");
@@ -108,22 +125,58 @@ test("conversation: name, state, topic, ride card, day lines, name and time unde
 
 test("every function of the ticket page is still there, under Tools", async ({ page }) => {
   await open(page, { supportSettings: { country: "SE", replies: [{ id: "r1", lang: "sv", title: "Hej", text: "Hej!" }], topics: [], agents: [{ adminId: "A2", name: "Erik" }] } });
+  await openChat(page);
+  // Under the messages stand only the field and the send button.
+  await expect(talk(page).locator("footer").locator("button, select, input, textarea")).toHaveCount(2);
   await talk(page).getByRole("button", { name: "Tools" }).click();
-  for (const name of ["Claim", "Assign", "Waiting for them", "Solve without a message", "Finish", "Open a safety case"]) await expect(talk(page).getByRole("button", { name, exact: true })).toBeVisible();
-  for (const label of ["Hand to", "Ticket topic", "Reason", "Private note", "Ready reply", "Ticket status after the answer"]) await expect(talk(page).getByLabel(label, { exact: true })).toBeVisible();
+  for (const name of ["Leave ticket", "Assign", "Waiting for them", "Solve without a message", "Finish", "Open a safety case"]) await expect(talk(page).getByRole("button", { name, exact: true })).toBeVisible();
+  for (const label of ["Hand to", "Ticket topic", "Reason", "Private note", "Ticket status after the answer"]) await expect(talk(page).getByLabel(label, { exact: true })).toBeVisible();
+  await expect(talk(page).getByRole("group", { name: "Ready answers" }).getByRole("button", { name: /Hej/ })).toBeVisible();
   await expect(talk(page).getByTestId("ticket-close")).toBeVisible();
   await expect(talk(page).getByTestId("live-ticket-desk")).toBeVisible();
 });
 
 test("an answer that also closes or solves the ticket says so beside the send button", async ({ page }) => {
   await open(page);
+  await openChat(page);
   await talk(page).getByRole("button", { name: "Tools" }).click();
   await talk(page).getByLabel("Ticket status after the answer").selectOption("closed");
   await talk(page).getByRole("button", { name: "Tools" }).click();
   await expect(talk(page).getByTestId("after-answer")).toHaveText("After the answer: Closed");
 });
 
+const refuse = (page: Page, path: string, status: number, body: Record<string, unknown>) => page.route(`**/api/v1/admin/${path}`, (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ message: "No.", requestId: "r1", retryable: false, ...body }) })));
+
+test("two quick touches send one answer", async ({ page }) => {
+  const state = await open(page);
+  await openChat(page);
+  await talk(page).getByLabel("Write an answer").fill("I look at it");
+  await send(page).evaluate((button: HTMLElement) => { button.click(); button.click(); });
+  await expect(talk(page).getByLabel("Write an answer")).toHaveValue("");
+  await page.waitForTimeout(400);
+  expect(posts(state)).toEqual(["TA/claim {}", 'TA/reply {"text":"I look at it","status":"pending"}']);
+});
+
+test("an answer that did not go out keeps the words", async ({ page }) => {
+  await open(page);
+  await openChat(page);
+  await refuse(page, "tickets/TA/reply", 500, { code: "internal" });
+  await talk(page).getByLabel("Write an answer").fill("I look at it");
+  await send(page).click();
+  await expect(talk(page).getByRole("alert")).toBeVisible();
+  await expect(talk(page).getByLabel("Write an answer")).toHaveValue("I look at it");
+});
+
+test("Close without words says what is missing and sends nothing", async ({ page }) => {
+  const state = await open(page);
+  await openChat(page);
+  await talk(page).getByTestId("ticket-close").click();
+  await expect(talk(page)).toContainText("Write a last answer first.");
+  expect(posts(state)).toEqual(["TA/claim {}"]);
+});
+
 const details = async (page: Page) => {
+  await openChat(page);
   await talk(page).getByTestId("ticket-ride").getByRole("button", { name: "View ride" }).click();
   await expect(page.getByTestId("ride-details")).toBeVisible();
   return page.getByTestId("ride-details");
@@ -137,7 +190,7 @@ test("view ride: places, people, prices and times, and the way to the trip page;
   await expect(ride.getByRole("button", { name: /refund|pay|cancel|resend|waive|unlock|flag|give/i })).toHaveCount(0);
   await ride.getByRole("button", { name: "Back" }).click();
   await expect(page.getByTestId("ride-details")).toHaveCount(0);
-  await expect(talk(page).getByLabel("Answer", { exact: true })).toBeVisible();
+  await expect(talk(page).getByLabel("Write an answer")).toBeVisible();
 });
 
 test("view ride: what the role may not read says so, and is not asked for", async ({ page }) => {
@@ -159,7 +212,6 @@ test("view ride: a part the server refuses, and a part that could not be read, s
 /** The page, with a server that refuses the calls (403) and fails on the notes (500) of the ride. */
 async function openRefusing(page: Page): Promise<void> {
   await open(page);
-  for (const [part, status] of [["calls", 403], ["notes", 500]] as const) {
-    await page.route(`**/api/v1/admin/trips/T2001/${part}`, (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: status === 403 ? "forbidden" : "internal", message: "No.", requestId: "r1", retryable: false }) })));
-  }
+  await refuse(page, "trips/T2001/calls", 403, { code: "forbidden" });
+  await refuse(page, "trips/T2001/notes", 500, { code: "internal" });
 }

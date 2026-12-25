@@ -164,3 +164,29 @@ test("the two lists: the server gives each side, newest first, with its counts",
   for (const path of asked) expect(path).toContain("order=newest");
   expect(asked.at(-1)).toContain("personKind=driver");
 });
+
+test("a chat I hold is taken over by another Super admin while my window is open: I read on, as a tab", async ({ page }) => {
+  const { state, changed } = await start(page, [ticket("T1", "Anna", { assignedTo: ME })], "super");
+  await touch(page, "Anna");
+  await expect(pop(page).locator("textarea")).toBeVisible();
+  state.tickets[0]!["assignedTo"] = ERIK;
+  changed("T1");
+  await expect(pop(page).getByTestId("chat-read-only")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("chat-tab-T1")).toHaveCount(1);
+});
+
+test("New message goes to a rider too: text only, by the server's rider call", async ({ page }) => {
+  const { state } = await start(page, [ticket("T1", "Anna")]);
+  await page.route(`${API}/api/v1/admin/riders/R501/message`, (route) => (route.request().method() === "POST" ? (state.calls.push({ method: "POST", path: "rider-message", headers: {}, body: route.request().postDataJSON() }), route.fulfill({ status: 201, headers: cors, body: JSON.stringify(ticket("T9", "Anna")) })) : route.fallback()));
+  await page.getByTestId("movera-new").click();
+  const box = page.getByTestId("movera-composer");
+  await box.getByLabel("Send to").selectOption("rider");
+  await expect(box.getByLabel("Title")).toHaveCount(0);
+  await box.getByLabel("Rider id").fill("R501");
+  await box.getByLabel("Message", { exact: true }).fill("Hello");
+  await box.getByRole("button", { name: "Next" }).click();
+  await expect(box).toContainText("One rider gets this message.");
+  await box.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Sent. The rider gets it in the app.")).toBeVisible();
+  expect(state.calls.find((c) => c.path === "rider-message")?.body).toEqual({ text: "Hello" });
+});

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ADMIN, fakeTripServer, signIn } from "./live-fake";
 
 /**
@@ -8,22 +8,31 @@ import { ADMIN, fakeTripServer, signIn } from "./live-fake";
  */
 const ALL = { admin: { permissions: [...ADMIN.permissions, "support.reply", "settings.read", "settings.edit"] } };
 
+/** The first row of the list opens the chat window; the functions are under its three dots. */
+async function openTicket(page: Page, menu = true) {
+  await page.getByTestId("live-ticket-list").getByRole("button").first().click();
+  const ticket = page.getByTestId("chat-pop");
+  if (menu) await ticket.getByRole("button", { name: "Tools" }).click();
+  return ticket;
+}
+
 test("support desk: claim, topic, waiting, solve, reopen and safety case go to the server", async ({ page }) => {
   const state = await fakeTripServer(page, ALL);
   await signIn(page);
   await page.goto("/support");
-  const ticket = page.getByTestId("live-ticket");
-  await expect(ticket).toContainText("Nobody works on it yet.");
+  const ticket = await openTicket(page);
+  // Owner 2026-12-25: opening a free one takes it.
+  await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/tickets/TK1/claim")).toBe(true);
   // Owner: the person's optional comment after solving shows on the ticket.
   await expect(ticket.getByTestId("live-ticket-feedback")).toContainText("Quick help, thanks!");
-  await ticket.getByRole("button", { name: "Claim" }).click();
-  await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/tickets/TK1/claim")).toBe(true);
   await expect(ticket).toContainText(`Works on it: ${ADMIN.name}`);
-  // Owner "Leave ticket": the claiming admin gives it back to the queue, then claims it again.
+  // Owner "Leave ticket": the claiming admin gives it back to the queue, then opens it again, which takes it.
   await ticket.getByRole("button", { name: "Leave ticket" }).click();
   await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/tickets/TK1/leave")).toBe(true);
-  await expect(ticket).toContainText("Nobody works on it yet.");
-  await ticket.getByRole("button", { name: "Claim" }).click();
+  // Leaving closes the window; the ticket waits in the list again.
+  await expect(ticket).toHaveCount(0);
+  await expect(page.getByTestId("live-ticket-unfinished")).toHaveText("Not finished · before: Nora");
+  await openTicket(page);
   await expect(ticket).toContainText(`Works on it: ${ADMIN.name}`);
   await ticket.getByLabel("Ticket topic").selectOption("payment");
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/topic")?.body).toEqual({ category: "payment" });
@@ -44,10 +53,10 @@ test("ready replies (owner \"Yes\"): an agent picks one into the answer", async 
   const state = await fakeTripServer(page, { ...ALL, supportSettings: { country: "SE", replies: [{ id: "hello-sv", lang: "sv", title: "Första svar", text: "Hej! Vi tittar på det nu." }], topics: [] } });
   await signIn(page);
   await page.goto("/support");
-  const ticket = page.getByTestId("live-ticket");
-  await ticket.getByLabel("Ready reply").selectOption("hello-sv");
-  await expect(ticket.getByLabel("Answer", { exact: true })).toHaveValue("Hej! Vi tittar på det nu.");
-  await ticket.getByRole("button", { name: "Send answer" }).click();
+  const ticket = await openTicket(page);
+  await ticket.getByRole("group", { name: "Ready answers" }).getByRole("button", { name: /Första svar/ }).click();
+  await expect(ticket.getByLabel("Write an answer")).toHaveValue("Hej! Vi tittar på det nu.");
+  await ticket.getByRole("button", { name: /send$/i }).click();
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/reply")?.body).toMatchObject({ text: "Hej! Vi tittar på det nu." });
 });
 
@@ -69,15 +78,16 @@ test("support settings: topics and time limits per country are saved on the serv
   await expect(box).toContainText("Support settings saved.");
 });
 
-test("checker MED1: another admin's claimed ticket is read-only here", async ({ page }) => {
-  const state = await fakeTripServer(page, ALL);
+test("checker MED1: another admin's claimed ticket is read-only for a Super admin (nobody else opens it)", async ({ page }) => {
+  const state = await fakeTripServer(page, { admin: { ...ALL.admin, role: "super" } });
   state.tickets[0]!["assignedTo"] = { adminId: "A2", name: "Erik Ek" };
   await signIn(page);
   await page.goto("/support");
-  const ticket = page.getByTestId("live-ticket");
-  await expect(ticket.getByTestId("live-ticket-others")).toContainText("Erik Ek works on this ticket");
+  const ticket = await openTicket(page);
+  await expect(ticket.getByTestId("chat-read-only")).toContainText("Erik Ek is on it");
   await expect(ticket.getByRole("button", { name: "Solve without a message" })).toBeDisabled();
-  await expect(ticket.getByRole("button", { name: "Send answer" })).toBeDisabled();
+  await expect(ticket.getByRole("button", { name: /send$/i })).toHaveCount(0);
+  await expect(ticket.locator("textarea")).toHaveCount(0);
 });
 
 test("owner 2026-11-03: a Super admin can take over another admin's ticket", async ({ page }) => {
@@ -85,7 +95,7 @@ test("owner 2026-11-03: a Super admin can take over another admin's ticket", asy
   state.tickets[0]!["assignedTo"] = { adminId: "A2", name: "Erik Ek" };
   await signIn(page);
   await page.goto("/support");
-  const ticket = page.getByTestId("live-ticket");
+  const ticket = await openTicket(page);
   await ticket.getByRole("button", { name: "Take over" }).click();
   await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/tickets/TK1/claim")).toBe(true);
   await expect(ticket).toContainText(`Works on it: ${ADMIN.name}`);
@@ -96,6 +106,8 @@ test("a non-super admin sees no Take over", async ({ page }) => {
   state.tickets[0]!["assignedTo"] = { adminId: "A2", name: "Erik Ek" };
   await signIn(page);
   await page.goto("/support");
-  await expect(page.getByTestId("live-ticket-others")).toBeVisible();
-  await expect(page.getByTestId("live-ticket").getByRole("button", { name: "Take over" })).toHaveCount(0);
+  await openTicket(page, false);
+  await expect(page.getByTestId("chat-held")).toHaveText("Erik Ek is on it");
+  await expect(page.getByTestId("chat-pop")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Take over" })).toHaveCount(0);
 });
