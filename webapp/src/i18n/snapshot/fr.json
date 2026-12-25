@@ -11505,4 +11505,7 @@
 ["A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.","Une modification de Virements bancaires aux chauffeurs attend dans cette zone. Un Super admin doit d’abord la publier ou l’annuler, dans Courses et arrêts."],
 ["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","D’autres modifications enregistrées attendent aussi. Annulez celle-ci, publiez les autres, puis utilisez à nouveau le réglage."],
 ["Publish this change","Publier cette modification"],
-["Undo this change","Annuler cette modification"]]
+["Undo this change","Annuler cette modification"],
+["The driver's phone holds the card back until this many minutes before the ride.","Le téléphone du chauffeur retient la carte jusqu'à ce nombre de minutes avant la course."],
+["For riders you choose which reasons are shown and their order; the words are the app's own.","Pour les passagers, vous choisissez les motifs affichés et leur ordre ; les mots sont ceux de l'application."],
+["Terms and privacy per country are edited in Content › Legal. This zone text is shown in the apps but can no longer ask users to accept again.","Les conditions et la confidentialité par pays se modifient dans Contenu › Juridique. Ce texte de zone s'affiche dans les applications mais ne peut plus exiger une nouvelle acceptation."]]

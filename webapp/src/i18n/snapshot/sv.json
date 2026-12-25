@@ -11505,4 +11505,7 @@
 ["A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.","En ändring av Bankutbetalningar till förare väntar i zonen. En Super admin måste först publicera eller ångra den, under Resor och stopp."],
 ["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","Andra sparade ändringar väntar också. Ångra den här ändringen, publicera de andra och använd sedan reglaget igen."],
 ["Publish this change","Publicera ändringen"],
-["Undo this change","Ångra ändringen"]]
+["Undo this change","Ångra ändringen"],
+["The driver's phone holds the card back until this many minutes before the ride.","Förarens telefon håller tillbaka kortet tills så här många minuter före resan."],
+["For riders you choose which reasons are shown and their order; the words are the app's own.","För resenärer väljer du vilka skäl som visas och i vilken ordning; orden är appens egna."],
+["Terms and privacy per country are edited in Content › Legal. This zone text is shown in the apps but can no longer ask users to accept again.","Villkor och integritet per land redigeras i Innehåll › Juridik. Den här zontexten visas i apparna men kan inte längre kräva nytt godkännande."]]

@@ -21,9 +21,9 @@ export function validateStudio(id:string,d:StudioText):string|undefined{
  if(d.expiresAt && (!Number.isFinite(Date.parse(d.expiresAt)) || Date.parse(d.expiresAt)<=Date.now()))return "Expiry must be a future date.";
  if(id==="app-versions")return pairError(d.riderMin,d.riderRecommended)??pairError(d.driverMin,d.driverRecommended);
 }
-/** The publish body of POST /admin/content/{slot}/publish (contract v0.10.0 §19), without zoneIds. */
+/** The publish body of POST /admin/content/{slot}/publish (contract v0.10.0 §19), without zoneIds. W1-20: "Users must accept again" is asked per country in Content › Legal, so the zone's legal text is always sent as with that switch off. */
 export function publishBody(id:string,d:StudioText){
- return {title:d.title.trim(),text:{sv:d.sv,fr:d.fr,en:d.en},...(d.image?{image:d.image}:{}),...(d.expiresAt?{expiresAt:new Date(d.expiresAt).toISOString()}:{}),...(id==="legal"?{reaccept:d.reaccept}:{}),...(id==="app-versions"?{versions:{rider:{min:d.riderMin,recommended:d.riderRecommended},driver:{min:d.driverMin,recommended:d.driverRecommended}}}:{})};
+ return {title:d.title.trim(),text:{sv:d.sv,fr:d.fr,en:d.en},...(d.image?{image:d.image}:{}),...(d.expiresAt?{expiresAt:new Date(d.expiresAt).toISOString()}:{}),...(id==="legal"?{reaccept:false}:{}),...(id==="app-versions"?{versions:{rider:{min:d.riderMin,recommended:d.riderRecommended},driver:{min:d.driverMin,recommended:d.driverRecommended}}}:{})};
 }
 export function changeStudio(book:StudioBook,id:string,draft:StudioText,action:"save"|"publish"|"rollback",actor:string):{book:StudioBook;error?:string}{
  const old=studioSlot(book,id);const error=action!=="rollback"?validateStudio(id,draft):undefined;if(error)return {book,error};

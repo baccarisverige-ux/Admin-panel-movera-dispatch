@@ -14,6 +14,7 @@ import { promotionsEnabledIn } from "../promotionForm/countrySetting";
 import { FIXTURE_RIDE_TYPES } from "../promotionForm/fixtures";
 import { promoRoleOf, promoCan } from "../promotionForm/roles";
 import { badgeTabAccess } from "./badgeLook";
+import { isHidden } from "../../dispatch/hiddenSettings";
 import { BadgesLookTab } from "./BadgesLookTab";
 import { CardsLibraryTab } from "./CardsLibraryTab";
 import { PromotionsTab } from "./PromotionsTab";
@@ -56,7 +57,10 @@ export function RidersPromotionsPage() {
   const { market } = useMarketScope();
   const [params, setParams] = useSearchParams();
   const asked = params.get("tab");
-  const tab: TabId = TABS.includes(asked as TabId) ? (asked as TabId) : "badges";
+  const wanted: TabId = TABS.includes(asked as TabId) ? (asked as TabId) : "badges";
+  // Badges & look is not shown on live (dispatch/hiddenSettings.ts): the page opens on Promotions there.
+  const noBadges = isHidden("badges-look");
+  const tab: TabId = noBadges && wanted === "badges" ? "promotions" : wanted;
   const http = useMemo<BadgeHttp>(() => (live ? live.client : demoHttp()), [live]);
   const access = agent ? badgeTabAccess(agent.role) : { visible: false, canEdit: false };
   const canEdit = live ? live.can("settings.publish") : access.canEdit;
@@ -109,7 +113,7 @@ export function RidersPromotionsPage() {
         <button data-command="admin.promo.view" type="button" role="tab" aria-selected={tab === "promotions"} className={tab === "promotions" ? "active" : undefined} onClick={() => open("promotions")}>{tr("Promotions")}</button>
         <button data-command="admin.promo.view" type="button" role="tab" aria-selected={tab === "cards"} className={tab === "cards" ? "active" : undefined} onClick={() => open("cards")}>{tr("Cards")}</button>
         <button data-command="admin.promo.groupsView" type="button" role="tab" aria-selected={tab === "groups"} className={tab === "groups" ? "active" : undefined} onClick={() => open("groups")}>{tr("Groups")}</button>
-        <button data-command="admin.promo.badgeView" type="button" role="tab" aria-selected={tab === "badges"} className={tab === "badges" ? "active" : undefined} onClick={() => open("badges")}>{tr("Badges & look")}</button>
+        {noBadges ? null : <button data-command="admin.promo.badgeView" type="button" role="tab" aria-selected={tab === "badges"} className={tab === "badges" ? "active" : undefined} onClick={() => open("badges")}>{tr("Badges & look")}</button>}
       </div>
       {tab === "badges" ? (visible ? <BadgesLookTab http={http} canEdit={canEdit} /> : noAccess) : null}
       {tab === "promotions" ? (promoVisible ? <PromotionsTab http={promoHttp} live={Boolean(live)} role={role} market={market} countryOn={countryOn} rideTypes={rideTypes} riders={riders} cardSrc={srcOf} /> : noAccess) : null}

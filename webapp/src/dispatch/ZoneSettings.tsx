@@ -39,6 +39,7 @@ import {
 } from "./rules";
 import { tr, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
+import { isHidden } from "./hiddenSettings";
 
 const EXTRA_ICON: Record<ExtraId, ReactNode> = {
   child_seat: <Baby size={15} />, pet: <PawPrint size={15} />, wheelchair: <Accessibility size={15} />, luggage: <Luggage size={15} />, long_trip: <Route size={15} />,
@@ -251,10 +252,10 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
         </Row>
       </Card>
 
-      <Card title={tr("Smart waiting")} info="dispatch.zone.smartWaiting" tone="green" icon={<Zap size={18} />} help={tr("When busy, collect requests for a few seconds and match them together for the best fit.")} off={!zone.batching.on} aside={<Switch label={tr("Smart waiting")} on={zone.batching.on} disabled={disabled} onChange={(on) => set({ batching: { ...zone.batching, on } })} />}>
+      {isHidden("smart-waiting") ? null : <Card title={tr("Smart waiting")} info="dispatch.zone.smartWaiting" tone="green" icon={<Zap size={18} />} help={tr("When busy, collect requests for a few seconds and match them together for the best fit.")} off={!zone.batching.on} aside={<Switch label={tr("Smart waiting")} on={zone.batching.on} disabled={disabled} onChange={(on) => set({ batching: { ...zone.batching, on } })} />}>
         <Row info="dispatch.zone.collectFor" label={tr("Collect for")}><Num label={tr("Smart waiting seconds")} value={zone.batching.seconds} unit="s" min={1} max={10} disabled={disabled || !zone.batching.on} onChange={(seconds) => set({ batching: { ...zone.batching, seconds } })} /></Row>
         <Row info="dispatch.zone.startsWhenBusyLevelIsAt" label={tr("Starts when busy level is at least")}><Num label={tr("Smart waiting from busy level")} value={zone.batching.fromRatio} unit="per driver" step={0.1} min={0.1} max={10} disabled={disabled || !zone.batching.on} onChange={(fromRatio) => set({ batching: { ...zone.batching, fromRatio } })} /></Row>
-      </Card>
+      </Card>}
 
       <Card title={tr("Drivers finishing a ride")} tone="orange" icon={<Route size={18} />} help={tr("A driver about to drop off a rider can get the next request, as an Exclusive offer only. Never Radar during a trip.")}>
         <Row info="dispatch.zone.onExclusive" label={tr("On Exclusive")} help={tr("Uses Exclusive while driving in Modes.")} on={zone.finishing.exclusive} disabled={disabled} onToggle={(exclusive) => set({ finishing: { ...zone.finishing, exclusive } })} />
@@ -264,7 +265,7 @@ function Best({ zone, onChange, disabled, otherZones }: Props) {
 
       <Card title={tr("Favourite drivers")} info="dispatch.zone.favouriteDrivers" tone="pink" icon={<Heart size={18} />} help={tr("Riders can mark a driver as a favourite. That driver gets the request first.")} off={!zone.favourite.on} aside={<Switch label={tr("Favourite drivers")} on={zone.favourite.on} disabled={disabled} onChange={(on) => set({ favourite: { ...zone.favourite, on } })} />}>
         <Row info="dispatch.zone.upTo" label={tr("Up to")}><Num label={tr("Favourite max distance")} value={zone.favourite.maxKm} unit="km away" step={0.5} min={0.5} max={20} disabled={disabled || !zone.favourite.on} onChange={(maxKm) => set({ favourite: { ...zone.favourite, maxKm } })} /></Row>
-        <Row info="dispatch.zone.waitForThem" label={tr("Wait for them")}><Num label={tr("Wait for favourite")} value={zone.favourite.waitSec} unit="s" min={5} max={60} disabled={disabled || !zone.favourite.on} onChange={(waitSec) => set({ favourite: { ...zone.favourite, waitSec } })} /></Row>
+        {isHidden("favourite-wait") ? null : <Row info="dispatch.zone.waitForThem" label={tr("Wait for them")}><Num label={tr("Wait for favourite")} value={zone.favourite.waitSec} unit="s" min={5} max={60} disabled={disabled || !zone.favourite.on} onChange={(waitSec) => set({ favourite: { ...zone.favourite, waitSec } })} /></Row>}
       </Card>
     </div>
   );
@@ -335,6 +336,8 @@ function Waiting({ zone, onChange, disabled }: Props) {
 
 function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName, money, waitBases, onWaitAllZones, otherZones, onCopyCancelFees, feeCategories, feeTab, onFeeTab, country, onCountry, countryName, isSuper }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
+  /* info-at: dispatch.res.longTripKm */
+  const longTripFrom = <Num label={tr("Long trip from")} before="from" value={zone.longTripKm} unit="km" min={10} max={500} disabled={disabled} onChange={(longTripKm) => set({ longTripKm })} />;
   return (
     <div className="dx-cards">
       {/* v0.18.163 (contract.json#liveTraffic.setting / recall; owner 2026-11-25 "Google trafic réel"): the one place of this setting. */}
@@ -377,18 +380,20 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
 
       <PickupWaitCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} waitBases={waitBases} onAllZones={onWaitAllZones} country={country} onCountry={onCountry} countryName={countryName} />
 
-      <Card title={tr("Special requests")} tone="purple" icon={<ListOrdered size={18} />} help={tr("Only drivers who have it get the request. The badge shows on the driver's offer and in the rider app.")}>
+      {isHidden("extras") ? <Card title={tr("Long trip from")} tone="purple" icon={<Route size={18} />}>
+        <Row info="dispatch.res.longTripKm" label={tr("Long trip from")}>{longTripFrom}</Row>
+      </Card> : <Card title={tr("Special requests")} tone="purple" icon={<ListOrdered size={18} />} help={tr("Only drivers who have it get the request. The badge shows on the driver's offer and in the rider app.")}>
         {zone.extras.map((extra) => {
           const info = EXTRAS.find((item) => item.id === extra.id)!;
           return (
             <Row key={extra.id} info={`dispatch.zone.extra.${extra.id}`} label={trx(info.label)} on={extra.on} disabled={disabled} onToggle={(on) => set({ extras: zone.extras.map((item) => (item.id === extra.id ? { ...item, on } : item)) })}>
               <span className="dx-extra-icon" aria-hidden="true">{EXTRA_ICON[extra.id]}</span>
               <Check label={tr("Badge")} on={extra.badge} disabled={disabled} onChange={(badge) => set({ extras: zone.extras.map((item) => (item.id === extra.id ? { ...item, badge } : item)) })} />
-              {extra.id === "long_trip" ? <Num label={tr("Long trip from")} before="from" value={zone.longTripKm} unit="km" min={10} max={500} disabled={disabled} onChange={(longTripKm) => set({ longTripKm })} /> : null}
+              {extra.id === "long_trip" ? longTripFrom : null}
             </Row>
           );
         })}
-      </Card>
+      </Card>}
 
       <Card title={tr("Stops")} info="dispatch.zone.stops" tone="blue" icon={<MapPin size={18} />} help={tr("Riders can add stops. The driver sees every stop before accepting.")} off={!zone.stops.on} aside={<Switch label={tr("Stops")} on={zone.stops.on} disabled={disabled} onChange={(on) => set({ stops: { ...zone.stops, on } })} />}>
         <Row info="dispatch.zone.maxStops" label={tr("Max stops")}><Num label={tr("Max stops")} value={zone.stops.max} unit="stops" min={1} max={5} disabled={disabled || !zone.stops.on} onChange={(max) => set({ stops: { ...zone.stops, max } })} /></Row>
@@ -398,7 +403,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <Row info="dispatch.zone.freeWaitAtEachStop" label={tr("Free wait at each stop")} help={tr("Waiting at a stop is charged only after these minutes. The server charges by this number.")}><Num label={tr("Free wait per stop")} value={zone.stops.freeWaitMin} unit="min" min={0} max={20} disabled={disabled || !zone.stops.on} onChange={(freeWaitMin) => set({ stops: { ...zone.stops, freeWaitMin } })} /></Row>
         {/* v0.18.9 (G7 decision 4): the price per minute at a stop is Pricing's stopWaitPerMin (one price, set there). */}
         <Row info="dispatch.zone.thenPerMinute" label={tr("Then, per minute")} help={tr("Set in Pricing for each car type. The driver gets this price; the rider pays it with the app fee.")}><Link className="dx-limit-link" to="/pricing" data-testid="stop-price-link">{stopPriceText(waitBases, money, market(countryId).minorUnits)}</Link></Row>
-        <Row info="dispatch.zone.extraFeePerStop" label={tr("Extra fee per stop")} help={tr("0 means no fee.")}><Num label={tr("Fee per stop")} value={zone.stops.perStop} unit={symbol} step={0.5} min={0} max={500} disabled={disabled || !zone.stops.on} onChange={(perStop) => set({ stops: { ...zone.stops, perStop } })} /></Row>
+        {isHidden("stop-fee") ? null : <Row info="dispatch.zone.extraFeePerStop" label={tr("Extra fee per stop")} help={tr("0 means no fee.")}><Num label={tr("Fee per stop")} value={zone.stops.perStop} unit={symbol} step={0.5} min={0} max={500} disabled={disabled || !zone.stops.on} onChange={(perStop) => set({ stops: { ...zone.stops, perStop } })} /></Row>}
         {/* v0.18.9 (G7 decision 3 + owner rule 16): DriverAppConfig.routeChange, read live by the server per zone. */}
         <Row info="dispatch.zone.riderCanChangeTheDestinationOr" label={tr("Rider can change the destination or add a stop during the trip")} on={zone.stops.changeDuring} disabled={disabled || !zone.stops.on} onToggle={(changeDuring) => set({ stops: { ...zone.stops, changeDuring } })} />
         <Row info="dispatch.zone.driverCanAcceptOrRefuseThe" label={tr("Driver can accept or refuse the change")} help={tr("Off: the change applies at once and the driver is told.")} on={zone.stops.driverCanRefuse} disabled={disabled || !zone.stops.on || !zone.stops.changeDuring} onToggle={(driverCanRefuse) => set({ stops: { ...zone.stops, driverCanRefuse } })} />
@@ -428,11 +433,11 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <Row info="dispatch.zone.pickupEntranceChipsApproximate" label={tr("Pickup entrance chips (approximate)")} help={tr("Off: no entrance chips; the pickup is the address only. Usual value: on.")} on={zone.pickupSpots?.on ?? CONFIG_DEFAULTS.pickupSpotsOn} disabled={disabled} onToggle={(on) => set({ pickupSpots: { on } })} />
       </Card>
 
-      <Card title={tr("Driver cancels after accepting")} info="dispatch.zone.driverCancelsAfterAccepting" tone="orange" icon={<UserX size={18} />} help={tr("It only counts in the driver's cancel rate, and the ride searches again.")} off={!zone.driverCancel.on} aside={<Switch label={tr("Search again")} on={zone.driverCancel.on} disabled={disabled} onChange={(on) => set({ driverCancel: { ...zone.driverCancel, on } })} />}>
+      {isHidden("driver-cancel") ? null : <Card title={tr("Driver cancels after accepting")} info="dispatch.zone.driverCancelsAfterAccepting" tone="orange" icon={<UserX size={18} />} help={tr("It only counts in the driver's cancel rate, and the ride searches again.")} off={!zone.driverCancel.on} aside={<Switch label={tr("Search again")} on={zone.driverCancel.on} disabled={disabled} onChange={(on) => set({ driverCancel: { ...zone.driverCancel, on } })} />}>
         <Row info="dispatch.zone.lowerMoveraSCommissionOnThat" label={tr("Lower Movera's commission on that ride")} help={tr("The rider pays the same. The next driver earns more, so it is taken faster.")}>
           <Num label={tr("Lower commission after a driver cancel")} value={zone.driverCancel.commissionCutPct} unit="% lower" min={0} max={30} disabled={disabled || !zone.driverCancel.on} onChange={(commissionCutPct) => set({ driverCancel: { ...zone.driverCancel, commissionCutPct } })} />
         </Row>
-      </Card>
+      </Card>}
 
       <Card title={tr("Rider cancels: smart check")} info="dispatch.zone.riderCancelsSmartCheck" tone="green" icon={<Shield size={18} />} help={tr("Checked every 30 s from accept until arrival: is the driver coming at least {0}% as close as the road allows? Not heading for {1} min in a row = the rider cancels for free.", [zone.riderCancel.headingPct, zone.riderCancel.notHeadingMinutes])} off={!zone.riderCancel.on} aside={<Switch label={tr("Smart cancel check")} on={zone.riderCancel.on} disabled={disabled} onChange={(on) => set({ riderCancel: { ...zone.riderCancel, on } })} />}>
         <p className="dx-note">{trn("{0} Free minutes and fees per car type: see Rider cancel fees ↓", <Coins size={13} aria-hidden="true" />)}</p>
@@ -443,9 +448,9 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <Row info="dispatch.zone.freeCancelWhenNotHeadingFor" label={tr("Free cancel when not heading for")} help={tr("Not heading to the pickup this many minutes in a row: the rider cancels for free and the driver gets the notice. Usual value {0} min.", [CONFIG_DEFAULTS.headingCheck.notHeadingMinutes])}>
           <Num label={tr("Not heading minutes")} value={zone.riderCancel.notHeadingMinutes} unit="min" min={HEADING_RANGE.notHeadingMinutes[0]} max={HEADING_RANGE.notHeadingMinutes[1]} disabled={disabled} onChange={(notHeadingMinutes) => set({ riderCancel: { ...zone.riderCancel, notHeadingMinutes: Math.round(notHeadingMinutes) } })} />
         </Row>
-        <Row info="dispatch.zone.driverGetsTheNextNearbyRequest" label={tr("Driver gets the next nearby request first")} on={zone.riderCancel.priority} disabled={disabled || !zone.riderCancel.on} onToggle={(priority) => set({ riderCancel: { ...zone.riderCancel, priority } })}>
+        {isHidden("rider-cancel-priority") ? null : <Row info="dispatch.zone.driverGetsTheNextNearbyRequest" label={tr("Driver gets the next nearby request first")} on={zone.riderCancel.priority} disabled={disabled || !zone.riderCancel.on} onToggle={(priority) => set({ riderCancel: { ...zone.riderCancel, priority } })}>
           <Num label={tr("Priority minutes")} value={zone.riderCancel.priorityMin} unit="min" min={1} max={60} disabled={disabled} onChange={(priorityMin) => set({ riderCancel: { ...zone.riderCancel, priorityMin } })} />
-        </Row>
+        </Row>}
         <p className="dx-note">{trn("{0} Every decision is saved with the driver's route, so you can check it by hand in Cancel checks.", <UserCheck size={13} aria-hidden="true" />)}</p>
         <Row info="dispatch.zone.driverSShareOfTheCancel" label={tr("Driver's share of the cancel fee")} help={tr("What the driver gets of a rider's cancel fee in this zone. Movera keeps the rest. Booked rides keep the share they were booked with.")}><Num label={tr("Driver's share of the cancel fee")} value={zone.riderCancel.driverSharePct ?? 100} unit="%" min={0} max={100} disabled={disabled} onChange={(driverSharePct) => set({ riderCancel: { ...zone.riderCancel, driverSharePct } })} /></Row>
       </Card>
@@ -459,7 +464,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
 
       <RiderCancelFeesCard zone={zone} onChange={onChange} disabled={disabled} symbol={symbol} money={money} countryId={countryId} otherZones={otherZones} onCopyCancelFees={onCopyCancelFees} categories={feeCategories} tab={feeTab} onTab={onFeeTab} />
 
-      <Card title={tr("Airport queue")} info="dispatch.zone.airportQueue" tone="pink" icon={<Plane size={18} />} help={airport ? tr("Drivers wait in a queue at the airport.") : tr("Use this when the zone has a waiting area, like an airport or a station.")} off={!zone.airport.on} aside={<Switch label={tr("Airport queue")} on={zone.airport.on} disabled={disabled} onChange={(on) => set({ airport: { ...zone.airport, on } })} />}>
+      {isHidden("airport-queue") ? null : <Card title={tr("Airport queue")} info="dispatch.zone.airportQueue" tone="pink" icon={<Plane size={18} />} help={airport ? tr("Drivers wait in a queue at the airport.") : tr("Use this when the zone has a waiting area, like an airport or a station.")} off={!zone.airport.on} aside={<Switch label={tr("Airport queue")} on={zone.airport.on} disabled={disabled} onChange={(on) => set({ airport: { ...zone.airport, on } })} />}>
         <Row info="dispatch.zone.whoGetsTheRide" label={tr("Who gets the ride")}>
           <Choice label={tr("Airport order")} value={zone.airport.order} disabled={disabled || !zone.airport.on} onChange={(order) => set({ airport: { ...zone.airport, order } })} options={[{ id: "fifo", label: tr("First in the queue") }, { id: "best", label: tr("Best driver by the rules") }]} />
         </Row>
@@ -471,7 +476,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
             <BonusAreaMap country={countryId} areas={zone.airport.queueAreas} onChange={(queueAreas) => set({ airport: { ...zone.airport, queueAreas } })} />
           </div>
         ) : null}
-      </Card>
+      </Card>}
     </div>
   );
 }
@@ -483,12 +488,12 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
   const fallback = zone.oneStreamFallback ?? CONFIG_DEFAULTS.driverOneStreamFallback;
   return (
     <div className="dx-cards">
-      <Card title={tr("Going home")} info="dispatch.zone.goingHome" tone="green" icon={<Home size={18} />} help={tr("Drivers can ask for rides only towards their destination.")} off={!zone.goingHome.on} aside={<Switch label={tr("Going home")} on={zone.goingHome.on} disabled={disabled} onChange={(on) => set({ goingHome: { ...zone.goingHome, on } })} />}>
+      {isHidden("going-home") ? null : <Card title={tr("Going home")} info="dispatch.zone.goingHome" tone="green" icon={<Home size={18} />} help={tr("Drivers can ask for rides only towards their destination.")} off={!zone.goingHome.on} aside={<Switch label={tr("Going home")} on={zone.goingHome.on} disabled={disabled} onChange={(on) => set({ goingHome: { ...zone.goingHome, on } })} />}>
         <Row info="dispatch.zone.timesPerDay" label={tr("Times per day")}><Num label={tr("Going home per day")} value={zone.goingHome.perDay} unit="times" min={1} max={10} disabled={disabled || !zone.goingHome.on} onChange={(perDay) => set({ goingHome: { ...zone.goingHome, perDay } })} /></Row>
         <Row info="dispatch.zone.howFarOffTheDirectionIs" label={tr("How far off the direction is OK")}><Num label={tr("Going home direction")} value={zone.goingHome.maxOffDeg} unit="degrees" min={10} max={90} disabled={disabled || !zone.goingHome.on} onChange={(maxOffDeg) => set({ goingHome: { ...zone.goingHome, maxOffDeg } })} /></Row>
-      </Card>
+      </Card>}
 
-      <Card title={tr("Fairness")} tone="blue" icon={<Users size={18} />} help={tr("Stop the same drivers from getting all the rides.")}>
+      {isHidden("fairness") ? null : <Card title={tr("Fairness")} tone="blue" icon={<Users size={18} />} help={tr("Stop the same drivers from getting all the rides.")}>
         <Row info="dispatch.zone.boostDriversWhoWaited20Min" label={tr("Boost drivers who waited 20+ min without a ride")} on={zone.fairness.idleBoost} disabled={disabled} onToggle={(idleBoost) => set({ fairness: { ...zone.fairness, idleBoost } })}>
           <Num label={tr("Boost points")} value={zone.fairness.idlePoints} unit="points" min={1} max={50} disabled={disabled} onChange={(idlePoints) => set({ fairness: { ...zone.fairness, idlePoints } })} />
         </Row>
@@ -499,7 +504,7 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
           <Num label={tr("Skips in a row")} value={zone.fairness.skips} unit="skips" min={1} max={10} disabled={disabled} onChange={(skips) => set({ fairness: { ...zone.fairness, skips } })} />
           <Num label={tr("Skip pause minutes")} value={zone.fairness.pauseMin} unit="min" min={1} max={60} disabled={disabled} onChange={(pauseMin) => set({ fairness: { ...zone.fairness, pauseMin } })} />
         </Row>
-      </Card>
+      </Card>}
 
       {/* L20 stream (owner 2026-11-17 "Yes, with switch (Rec.)"; contract v0.18.122 contract.json#driverOneStream): the driver document's realtime.oneStream, default off. */}
       <Card title={tr("Live connection")} info="dispatch.zone.liveConnection" tone="blue" icon={<Smartphone size={18} />} help={tr("What it does: one live connection per driver phone instead of two: new offers and settings updates arrive on the same connection. The trip connection during a ride does not change. Who and where: drivers of the zone picked at the top (or every zone on the Standard), after Publish; their phone switches within one settings update. Riders are not affected. Range: On or off. Default: off (turn it on per zone after the test). Example: on in one test zone: each driver phone there holds 1 connection off-trip instead of 2, so one server copy can hold about a third more phones. Extremes: off = 2 connections per phone, as before; on = 1 connection. An older driver app, or an older server, keeps using 2 connections. Turning it off is the way back without an app release.")}>
@@ -513,7 +518,7 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
         </Row>
       </Card>
 
-      <Card title={tr("Saying no")} info="dispatch.zone.sayingNo" tone="orange" icon={<UserX size={18} />} help={tr("When a driver declines or ignores an offer.")} off={!zone.decline.on} aside={<Switch label={tr("Saying no rules")} on={zone.decline.on} disabled={disabled} onChange={(on) => set({ decline: { ...zone.decline, on } })} />}>
+      {isHidden("saying-no") ? null : <Card title={tr("Saying no")} info="dispatch.zone.sayingNo" tone="orange" icon={<UserX size={18} />} help={tr("When a driver declines or ignores an offer.")} off={!zone.decline.on} aside={<Switch label={tr("Saying no rules")} on={zone.decline.on} disabled={disabled} onChange={(on) => set({ decline: { ...zone.decline, on } })} />}>
         <Row info="dispatch.zone.itLowersTheAcceptanceRate" label={tr("It lowers the acceptance rate")} help={tr("The acceptance rate counts only Exclusive and other one-driver offers. Radar trips never count.")} on={zone.decline.countsAcceptance} disabled={disabled || !zone.decline.on} onToggle={(countsAcceptance) => set({ decline: { ...zone.decline, countsAcceptance } })} />
         <Row info="dispatch.zone.pauseAfterNoSInA" label={tr("Pause after no's in a row")}>
           <Num label={tr("Pause after no's")} value={zone.decline.pauseAfter} unit="no's" min={1} max={10} disabled={disabled || !zone.decline.on} onChange={(pauseAfter) => set({ decline: { ...zone.decline, pauseAfter } })} />
@@ -523,7 +528,7 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
         <Row info="dispatch.zone.sayingNoToAFarPickup" label={tr("Saying no to a far pickup does not count")} on={zone.decline.farPickupFree} disabled={disabled || !zone.decline.on} onToggle={(farPickupFree) => set({ decline: { ...zone.decline, farPickupFree } })}>
           <Num label={tr("Far pickup from")} before="from" value={zone.decline.farPickupKm} unit="km" step={0.5} min={1} max={30} disabled={disabled} onChange={(farPickupKm) => set({ decline: { ...zone.decline, farPickupKm } })} />
         </Row>
-      </Card>
+      </Card>}
 
       <MovedCard what="Go offline automatically" testId="dx-moved-auto-offline" links={[{ label: "Radar rules", to: offersLink("radar", zone.zoneId, "Go offline automatically") }]} />
 
@@ -543,7 +548,7 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
         <Row info="dispatch.zone.blockGoingOnlineAtTheLimit" label={tr("Block going online at the limit")} help={tr("The driver sees “Rest until 04:30” and can go online again after {0} h of rest.", [country.rest.resetAfterOfflineHours])} on={country.rest.blockOnline} disabled={disabled || !country.rest.on} onToggle={(blockOnline) => onCountry({ ...country, rest: { ...country.rest, blockOnline } })} />
       </Card>}
 
-      <CancelRateCard country={country} onCountry={onCountry} countryName={countryName} disabled={disabled} />
+      {isHidden("cancel-rate") ? null : <CancelRateCard country={country} onCountry={onCountry} countryName={countryName} disabled={disabled} />}
     </div>
   );
 }
@@ -553,7 +558,7 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
   const set = (patch: Partial<ZoneDispatch["safety"]>) => onChange({ ...zone, safety: { ...safety, ...patch } });
   return (
     <div className="dx-cards">
-      <Card title={tr("Checks before a driver gets a request")} tone="red" icon={<ShieldAlert size={18} />} help={tr("Drivers whose account is not active cannot go online at all. That is checked in Drivers.")}>
+      {isHidden("checks") ? null : <Card title={tr("Checks before a driver gets a request")} tone="red" icon={<ShieldAlert size={18} />} help={tr("Drivers whose account is not active cannot go online at all. That is checked in Drivers.")}>
         <Row info="dispatch.zone.lowestRating" label={tr("Lowest rating")} help={tr("Drivers under this rating get no requests.")} on={safety.minRating} disabled={disabled} onToggle={(minRating) => set({ minRating })}>
           <Num label={tr("Lowest rating")} value={safety.ratingBelow} unit="stars" step={0.1} min={1} max={5} disabled={disabled} onChange={(ratingBelow) => set({ ratingBelow })} />
         </Row>
@@ -562,7 +567,7 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
         </Row>
         <Row info="dispatch.zone.doNotMatchList" label={tr("Do not match list")} help={tr("A rider and a driver who reported each other never meet again.")} on={safety.doNotMatch} disabled={disabled} onToggle={(doNotMatch) => set({ doNotMatch })} />
         <Row info="dispatch.zone.womenOnlyRides" label={tr("Women-only rides")} help={tr("A female rider can ask for a female driver.")} on={safety.womenOnly} disabled={disabled} onToggle={(womenOnly) => set({ womenOnly })} />
-      </Card>
+      </Card>}
       {/* v0.18.8 (G6, contract.json#arrivedWaiting.pin): DriverAppConfig.pickupPin, kept on the trip at booking. */}
       <Card title={tr("Rider PIN before Start")} info="dispatch.zone.riderPinBeforeStart" tone="purple" icon={<KeyRound size={18} />} help={tr("The driver must enter the rider’s 4-digit code before the trip starts.")} off={!zone.pickupPin.required} aside={<Switch label={tr("Rider PIN before Start")} on={zone.pickupPin.required} disabled={disabled} onChange={(required) => onChange({ ...zone, pickupPin: { ...zone.pickupPin, required } })} />}>
         <p className="fd-banner amber" data-testid="pickup-pin-compat">{tr("Only trips whose driver uses the new driver app ask for the PIN.")}</p>

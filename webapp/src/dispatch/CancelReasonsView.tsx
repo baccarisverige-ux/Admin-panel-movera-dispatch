@@ -48,7 +48,7 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
           <h3 id="dx-reasons-title">{trn("{0} Cancel reasons in {1}", <ListX size={16} aria-hidden="true" />, trx(market.name))}</h3>
           <span className="dx-lang"><Languages size={14} aria-hidden="true" />{/* info-skip: picks the language shown, not a setting */}<Choice label={tr("Language")} value={lang} onChange={setLang} options={LANGS.map((item) => ({ id: item.id, label: item.label }))} /></span>
         </div>
-        <p className="dx-modal-help">{tr("What drivers and riders choose from when they cancel. An empty language shows the English text.")}<SettingInfo id="dispatch.reasons.text" label={tr("Cancel reasons")} /></p>
+        <p className="dx-modal-help">{tr("For riders you choose which reasons are shown and their order; the words are the app's own.")}<SettingInfo id="dispatch.reasons.text" label={tr("Cancel reasons")} /></p>
         {unread ? <p className="dx-readonly" role="alert" data-testid="country-unread-reasons">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p> : null}
         {issues.length && !unread ? <ul className="dx-issues" role="alert">{issues.map((line) => <li key={line}><AlertTriangle size={13} aria-hidden="true" /> {line}</li>)}</ul> : null}
         {!canEdit ? <p className="dx-readonly" role="status">{tr("You can view the reasons. Only Super admin and Operations can change them.")}</p> : null}

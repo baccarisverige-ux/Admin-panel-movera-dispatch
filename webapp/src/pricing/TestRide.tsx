@@ -8,6 +8,7 @@ import { money, quoteRide, type CategoryDef, type QuoteInput, type ZoneBook } fr
 import { riderPerMin } from "./waitingShown";
 import { stepLabel } from "./CommissionSteps";
 import { tr, trn, trx, trSentences } from "../i18n";
+import { isHidden } from "../dispatch/hiddenSettings";
 
 type Props = {
   zoneName: string;
@@ -31,7 +32,7 @@ export function TestRide({ zoneName, currency, categories, book, liveSurge, draf
   useEscape(onClose);
   const set = (patch: Partial<QuoteInput>) => setInput((current) => ({ ...current, ...patch }));
   const quote = quoteRide(book, input);
-  const routes = book.routes.filter((route) => route.categoryId === input.categoryId);
+  const routes = isHidden("fixed-routes") ? [] : book.routes.filter((route) => route.categoryId === input.categoryId);
   const price = book.prices[input.categoryId];
   return (
     <aside className="test-ride" role="dialog" aria-label={tr("Test a ride")} data-testid="quote-preview">

@@ -17,7 +17,6 @@ import {
   History,
   Plane,
   Receipt,
-  Route,
   Save,
   Square,
   Tags,
@@ -339,13 +338,7 @@ export function PricingPage() {
                   } : undefined}
                 />
               </section>
-              <section className="dash-card" aria-labelledby="routes-title">
-                <div className="card-head">
-                  <h3 id="routes-title">{trn("{0} Fixed-price routes", <Route size={16} aria-hidden="true" />)}</h3>
-                  <span className="fine-print">{tr("A flat price instead of km and min")}</span>
-                </div>
-                <FixedRoutes currency={currency} categories={categories} routes={book.routes} problems={problems} canEdit={canPublish} zoneId={zoneId} onChange={(routes) => update((draft) => { draft.routes = routes; })} />
-              </section>
+              <FixedRoutes currency={currency} categories={categories} routes={book.routes} problems={problems} canEdit={canPublish} zoneId={zoneId} onChange={(routes) => update((draft) => { draft.routes = routes; })} />
             </>
           ) : null}
 

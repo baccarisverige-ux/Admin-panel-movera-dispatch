@@ -6,6 +6,7 @@
  * picked) and, when there is one, the card to scroll to (`card`, the card's title). A row elsewhere has a path.
  */
 import { dispatchHref } from "./section.ts";
+import { shownFeatures } from "./hiddenSettings.ts";
 export type FeatureEntry = {
   id: string;
   /** The short phrase shown in the list. */
@@ -118,7 +119,7 @@ export const FEATURE_INDEX: readonly FeatureEntry[] = [
 ];
 
 /** Rows matching every word of the search, in the phrase, the section or the keywords. */
-export function searchFeatures(query: string, list: readonly FeatureEntry[] = FEATURE_INDEX): FeatureEntry[] {
+export function searchFeatures(query: string, list: readonly FeatureEntry[] = shownFeatures(FEATURE_INDEX)): FeatureEntry[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [...list];
   return list.filter((entry) => {

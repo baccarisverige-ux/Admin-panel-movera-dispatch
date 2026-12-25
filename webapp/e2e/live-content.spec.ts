@@ -65,10 +65,16 @@ test("Content: app versions has two pairs (rider and driver app) sent as version
   await expect.poll(() => (server.sent.find((s) => s.path === "/api/v1/admin/content/app-versions/publish")?.body as { versions?: unknown } | undefined)?.versions).toEqual({ rider: { min: "1.2.0", recommended: "1.4.0" }, driver: { min: "2.0.0", recommended: "2.1.0" } });
 });
 
-test("Content: legal keeps 'users must accept again' and lists who accepted", async ({ page }) => {
-  await open(page);
+test("Content: the zone legal text cannot ask to accept again (that is in Content › Legal) and lists who accepted", async ({ page }) => {
+  const server = await open(page);
   await page.getByLabel("Innehållsplats").selectOption("legal");
-  await expect(page.getByText("Användarna måste godkänna igen").first()).toBeVisible();
+  await expect(page.getByTestId("legacy-legal-note")).toHaveText("Villkor och integritet per land redigeras i Innehåll › Juridik. Den här zontexten visas i apparna men kan inte längre kräva nytt godkännande.");
+  await expect(page.getByText("Användarna måste godkänna igen")).toHaveCount(0);
+  for (const [label, value] of [["Svenskt innehåll", "Villkor"], ["Franskt innehåll", "Conditions"], ["Engelskt innehåll", "Terms"]]) await page.getByLabel(label).fill(value);
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await confirm(page);
+  // As with the switch off before: the same key, false.
+  await expect.poll(() => (server.sent.find((s) => s.path === "/api/v1/admin/content/legal/publish")?.body as { reaccept?: unknown } | undefined)?.reaccept).toBe(false);
   const list = page.getByTestId("live-acceptances");
   await expect(list).toContainText("R1");
   await expect(list).toContainText("D1001");

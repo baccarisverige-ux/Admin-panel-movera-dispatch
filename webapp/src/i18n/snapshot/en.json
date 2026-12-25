@@ -11505,4 +11505,7 @@
 ["A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.","A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops."],
 ["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","Other saved changes wait too. Undo this change, publish the others, then use the switch again."],
 ["Publish this change","Publish this change"],
-["Undo this change","Undo this change"]]
+["Undo this change","Undo this change"],
+["The driver's phone holds the card back until this many minutes before the ride.","The driver's phone holds the card back until this many minutes before the ride."],
+["For riders you choose which reasons are shown and their order; the words are the app's own.","For riders you choose which reasons are shown and their order; the words are the app's own."],
+["Terms and privacy per country are edited in Content › Legal. This zone text is shown in the apps but can no longer ask users to accept again.","Terms and privacy per country are edited in Content › Legal. This zone text is shown in the apps but can no longer ask users to accept again."]]
