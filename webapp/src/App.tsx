@@ -20,6 +20,8 @@ import { LiveSessionProvider, useLiveSessionMaybe } from "./live/LiveSessionCont
 const LiveAdminApiProvider = lazy(() => import("./live/LiveAdminApiProvider").then((module) => ({ default: module.LiveAdminApiProvider })));
 import { TestServerBanner } from "./layout/TestServerBanner";
 import { connectionOf } from "./live/connection";
+import { pageNeedsZones, useLiveZonesFailure } from "./live/zonesFailure";
+import { ErrorLine } from "./live/ui";
 import { HeldMoneyBox } from "./live/HeldMoneyBox";
 
 // Pages load on first visit, so the sign-in screen and the shell do not wait for every page and map library.
@@ -177,6 +179,9 @@ function Shell({ page, children, forceNoAccess = false }: { page: MenuItem | und
   // Live mode asks the server's expanded permission list, not the panel's role tables.
   const allowed = (permission: string) => (live ? live.can(permission) : agent ? can(agent.role, permission) : false);
   const denied = forceNoAccess || (page && agent && !allowed(page.permission));
+  // The zones could not be read: a page that filters by them would read as empty, so it shows the failure instead.
+  const zonesFailure = useLiveZonesFailure();
+  const withoutZones = live && page && zonesFailure?.empty && pageNeedsZones(page.id) ? zonesFailure : null;
   const shown: MenuItem = page ?? {
     id: "not-found",
     path: "/404",
@@ -197,7 +202,7 @@ function Shell({ page, children, forceNoAccess = false }: { page: MenuItem | und
           {live ? <IncidentAlarm /> : null}
           {live ? <AdminLiveEvents /> : null}
           {live ? <ChunkBoundary><Suspense fallback={null}><ChatDock /></Suspense></ChunkBoundary> : null}
-          {denied ? <NoAccess /> : page ? <ChunkBoundary key={shown.id}><Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}>{children}</Suspense></ChunkBoundary> : <NotFound />}
+          {denied ? <NoAccess /> : withoutZones ? <><div className="page-heading"><div><h2>{trx(shown.label)}</h2></div></div><p className="live-not-connected" role="note">{tr("Not connected yet")}</p><ErrorLine error={withoutZones.error} onRetry={withoutZones.retry} /></> : page ? <ChunkBoundary key={shown.id}><Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}>{children}</Suspense></ChunkBoundary> : <NotFound />}
         </section>
       </AssignPanelProvider>
     </AppShell>
