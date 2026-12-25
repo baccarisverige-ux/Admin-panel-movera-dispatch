@@ -24,13 +24,23 @@ test("live Admin work: the changes of the country's zones, its standard and of n
   const table = await open(page, ["team.read"]);
   const mine = table.getByRole("row").filter({ hasText: "Nora Lind" });
   await expect(mine.getByRole("cell").nth(1)).toHaveText("Super admin");
-  await expect(mine.getByRole("cell").nth(2)).toHaveText("3");
+  // Three changes, one of them without a zone: said, so nobody reads it as a change of this country.
+  await expect(mine.getByRole("cell").nth(2)).toHaveText("3 · Zone: Not known (1)");
   const other = table.getByRole("row").filter({ hasText: "Admin adm_" });
   await expect(other.getByRole("cell").nth(1)).toHaveText("Finance");
   await expect(other.getByRole("cell").nth(2)).toHaveText("1");
   await expect(table.locator("tbody tr")).toHaveCount(2);
   await other.getByRole("button").click();
   await expect(page.locator(".rp-person-head")).toContainText("Finance");
+  await expect(page.locator(".rp-timeline")).not.toContainText("Zone: Not known");
+});
+
+test("live Admin work: a change without a zone is marked in one admin's list, the others are not", async ({ page }) => {
+  await open(page, ["team.read"]);
+  await page.goto("/reports?tab=work&period=today&admin=A1");
+  const items = page.locator(".rp-timeline li");
+  await expect(items).toHaveCount(3);
+  await expect(items.filter({ hasText: "Zone: Not known" })).toHaveCount(1);
 });
 
 test("live Admin work without the right to see the team: own name, no call for the team list", async ({ page }) => {
