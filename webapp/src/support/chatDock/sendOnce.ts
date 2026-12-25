@@ -11,11 +11,12 @@ import { finishCall } from "./ticketState.ts";
  * with another key. Kept in this tab's memory; every sign-out empties it (answerDrafts.ts clearAnswerDrafts).
  */
 type Client = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T>; json: <T>(path: string) => Promise<T> };
-type Words = { text: string; status?: string };
-const open = new Map<string, { key: string; body: Words }>();
+/** By call and words. */
+const open = new Map<string, { key: string; body: unknown }>();
+const slot = (path: string, words: string) => `${path} ${words}`;
 
 /** True while these words were sent to this call and nobody knows whether they arrived. */
-const unsure = (path: string, text: string): boolean => open.get(path)?.body.text === text;
+const unsure = (path: string, text: string): boolean => open.has(slot(path, text));
 export const forgetSends = (): void => open.clear();
 
 /** No answer at all: the server may have saved it, so the page does not say that nothing was saved. */
@@ -24,16 +25,17 @@ function unconfirmed(error: unknown): unknown {
   return new ApiError(0, TIMEOUT_MESSAGE, { ...(error.requestId ? { requestId: error.requestId } : {}), retryable: true });
 }
 
-async function postOnce(client: Client, path: string, body: Words): Promise<void> {
-  const kept = open.get(path);
-  const one = kept?.body.text === body.text ? kept : { key: newKey(), body };
-  open.set(path, one);
-  const done = () => { if (open.get(path) === one) open.delete(path); };
+/** `words`: what makes it the same message; an answer's status after it does not. */
+export async function postOnce<T>(client: Pick<Client, "post">, path: string, body: unknown, words = JSON.stringify(body)): Promise<T> {
+  const at = slot(path, words);
+  const one = open.get(at) ?? { key: newKey(), body };
+  open.set(at, one);
   try {
-    await client.post(path, one.body, one.key);
-    done();
+    const answer = await client.post<T>(path, one.body, one.key);
+    open.delete(at);
+    return answer;
   } catch (error) {
-    if (definiteAnswer(error)) done();
+    if (definiteAnswer(error)) open.delete(at);
     throw unconfirmed(error);
   }
 }
@@ -49,7 +51,7 @@ export async function sendAnswer(client: Client, id: string, words: string, stat
     const last = now.messages?.filter((message) => message.from === "support" && !message.auto).at(-1);
     if ((now.status === "resolved" || now.status === "closed") && last?.text === text) return;
   }
-  await postOnce(client, replyPath(id), { text, status });
+  await postOnce(client, replyPath(id), { text, status }, text);
 }
 
 /**
@@ -59,11 +61,11 @@ export async function sendAnswer(client: Client, id: string, words: string, stat
 export async function finishChat(client: Client, id: string, words: string, onSent: () => void, plain = finishCall(id, "")): Promise<void> {
   let text = words.trim();
   if (text && unsure(replyPath(id), text)) {
-    await postOnce(client, replyPath(id), { text });
+    await postOnce(client, replyPath(id), { text, status: "pending" }, text);
     onSent();
     text = "";
   }
-  if (text) await postOnce(client, finishCall(id, text).path, { text });
+  if (text) await postOnce(client, finishCall(id, text).path, { text }, text);
   else await client.post(plain.path, plain.body).catch((error: unknown) => { throw unconfirmed(error); });
   onSent();
 }
