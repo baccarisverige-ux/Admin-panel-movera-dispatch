@@ -90,7 +90,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
           <h3>{path ? <Link to={path}>{name}</Link> : name} {chip ? <span className={`sp-chip ${chip.tone}`} data-testid="chat-state">{chip.text}</span> : null}</h3>
           <small>{rider ? tr("Rider") : tr("Driver")} · {categoryLabel(ticket.category)}</small>
         </div>
-        {!over && !othersClaim ? <button type="button" className="chat-close" data-command="admin.ticket.finish" data-testid="ticket-close" aria-label={tr("Close ticket")} disabled={busy} onClick={finish}>{tr("Close")}</button> : null}
+        {!over && !othersClaim ? <button type="button" className="chat-close" data-command="admin.ticket.finish" data-testid="ticket-close" {...(text.trim() ? {} : { "aria-label": tr("Close ticket") })} disabled={busy} onClick={finish}>{text.trim() ? tr("Send and finish") : tr("Close")}</button> : null}
         <button type="button" data-command="admin.ticket.view" aria-label={tr("Tools")} title={tr("Tools")} aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} aria-hidden="true" /></button>
       </header>
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onLeave={onLeave} onNote={saveNote} /> : (
