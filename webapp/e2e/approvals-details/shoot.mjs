@@ -4,10 +4,10 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const OUT = "docs/gates/approvals-details-picture";
 const SHOTS = {
   "1-list": "",
-  ...Object.fromEntries(["refund", "bonus", "run"].flatMap((k, i) => [["A-under-the-row", "row"], ["B-window", "window"]].map(([n, w]) => [`${i + 2}-${k}-${n}`, `open=${k}&way=${w}`]))),
-  "5-bank-as-built-driver-page": "bank=driver",
-  "5-bank-proposal-as-request-A-under-the-row": "bank=request&open=bank&way=row",
-  "5-bank-proposal-as-request-B-window": "bank=request&open=bank&way=window",
+  ...Object.fromEntries(["refund", "bonus", "run", "adjust"].flatMap((k, i) => [["A-under-the-row", "row"], ["B-window", "window"]].map(([n, w]) => [`${i + 2}-${k === "adjust" ? "take-money" : k}-${n}`, `open=${k}&way=${w}`]))),
+  "6-add-money-A-under-the-row": "open=adjust&way=row&money=add",
+  "6-add-money-B-window": "open=adjust&way=window&money=add",
+  "7-sentences-all-kinds": "page=sentences",
 };
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 for (const [name, q] of Object.entries(SHOTS)) {
@@ -15,8 +15,13 @@ for (const [name, q] of Object.entries(SHOTS)) {
   page.on("pageerror", (e) => console.log(name, e.message));
   await page.goto(`http://127.0.0.1:4391/e2e/approvals-details/index.html?${q}`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready.then(() => document.activeElement?.blur()));
-  const inner = await page.evaluate(() => { const c = document.querySelector(".modal-card"); return c ? c.scrollHeight + 40 : 0; });
-  if (inner > 844) await page.setViewportSize({ width: 390, height: Math.ceil(inner * 1.12) });
+  // A window stands over one phone screen; the legend comes under that screen, outside the page.
+  if (q.includes("way=window")) {
+    const card = await page.evaluate(() => document.querySelector(".modal-card").scrollHeight);
+    const high = Math.max(844, Math.ceil((card + 40) * 1.12));
+    await page.setViewportSize({ width: 390, height: high });
+    await page.addStyleTag({ content: `.modal { height: ${high}px; bottom: auto; position: absolute; } #root { position: relative; } .ap-page { height: ${high - 64}px; overflow: hidden; }` });
+  }
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
   await page.close();
 }
