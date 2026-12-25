@@ -78,7 +78,7 @@ export type CommandResult = {
   /** A sentence in the admin's language the screen shows instead of its own "sent" notice (e.g. a raise reached drivers who already saw the ride). */
   notice?: string;
   /** A slice as it is after the command (live settings): the screen shows it at once, before the slice is read again. */
-  slice?: { key: string; value: unknown };
+  slice?: { key: string; value: unknown; /** The country the book is of, when the server keeps one per country. */ country?: string };
 };
 
 export type AdminApi = {
