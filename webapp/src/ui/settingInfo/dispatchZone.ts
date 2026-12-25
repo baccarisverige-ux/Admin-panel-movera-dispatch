@@ -372,11 +372,11 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Off: the driver app sends no crash report in this zone; On: every crash is sent.",
   ),
   "dispatch.zone.ridersAndDriversCanShareLiveLocation": t(
-    "From accept until pickup the rider and the driver can each turn on (opt in) Share my location in their app; the other side then sees their live dot on the map, sent every 8 s while the ride screen is open. Positions are passed on live and never saved; sharing stops at pickup, ride end or cancel.",
+    "From accept until pickup each side's phone sends its place to the other every 8 s, also with the phone locked. The driver's Share my location is on by itself, the rider is asked once and after a yes it is on by itself on every ride; each can switch it off for a ride. These positions are passed on live and never saved; sharing stops at pickup, ride end or cancel.",
     ZONE_RIDER,
     "On or off.",
     "Off (until the load test passes).",
-    "On: Sara shares her location and her driver Ali sees exactly where she stands at the station.",
+    "On: Sara said yes on her first ride; now every driver of hers sees where she stands until pickup.",
     "Off: the apps hide Share my location and the server refuses positions in this zone; On: both sides may share during the ride.",
   ),
   // v0.18.192 (owner 2026-11-30 "Ok so now build"; contract.json#searchingSheet.setting): Dispatch › Safety "Searching sheet cards".
