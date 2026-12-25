@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { COMPLETED_TRIP, TICKETS, fakeTripServer, signIn } from "./live-fake";
 
 /**
@@ -146,17 +146,24 @@ test("every function of the ticket page is still there, under Tools", async ({ p
   // Under the messages stand only the field and the send button.
   await expect(talk(page).locator("footer").locator("button, select, input, textarea")).toHaveCount(2);
   await talk(page).getByRole("button", { name: "Tools" }).click();
-  for (const name of ["Leave ticket", "Assign", "Waiting for them", "Solve without a message", "Finish", "Open a safety case"]) await expect(talk(page).getByRole("button", { name, exact: true })).toBeVisible();
-  for (const label of ["Hand to", "Ticket topic", "Reason", "Private note", "Ticket status after the answer"]) await expect(talk(page).getByLabel(label, { exact: true })).toBeVisible();
-  await expect(talk(page).getByRole("group", { name: "Ready answers" }).getByRole("button", { name: /Hej/ })).toBeVisible();
-  await expect(talk(page).getByTestId("ticket-close")).toBeVisible();
-  await expect(talk(page).getByTestId("live-ticket-desk")).toBeVisible();
+  const menu = talk(page).getByTestId("chat-menu");
+  await expect(menu.locator(".rr b")).toHaveText(["Ready answers", "Leave ticket", "Finish", "Waiting for them", "Topic", "After the answer", "Solve without a message", "Hand to a colleague", "Open a safety case"]);
+  await expect(menu.locator("input, select")).toHaveCount(0);
+  const inside: [string, string[]][] = [["topic", ["Ticket topic"]], ["after", ["Ticket status after the answer"]], ["solve", ["Private note"]], ["assign", ["Hand to", "Reason"]], ["case", ["Reason"]]];
+  for (const [id, labels] of inside) {
+    await menu.getByTestId(`menu-${id}`).click();
+    for (const label of labels) await expect(menu.getByLabel(label, { exact: true })).toBeVisible();
+    await menu.getByRole("button", { name: "Back" }).click();
+  }
+  await menu.getByTestId("menu-ready").click();
+  await expect(menu.getByRole("group", { name: "Ready answers" }).getByRole("button", { name: /Hej/ })).toBeVisible();
 });
 
 test("an answer that also closes or solves the ticket says so beside the send button", async ({ page }) => {
   await open(page);
   await openChat(page);
   await talk(page).getByRole("button", { name: "Tools" }).click();
+  await talk(page).getByTestId("menu-after").click();
   await talk(page).getByLabel("Ticket status after the answer").selectOption("closed");
   await talk(page).getByRole("button", { name: "Tools" }).click();
   await expect(talk(page).getByTestId("after-answer")).toHaveText("After the answer: Closed");
@@ -199,32 +206,63 @@ const details = async (page: Page) => {
   return page.getByTestId("ride-details");
 };
 
-test("view ride: places, people, prices and times, and the way to the trip page; no button that changes anything", async ({ page }) => {
+/** Touches one line of "View ride"; its part opens. */
+const part = async (ride: Locator, id: string) => { await ride.getByTestId(`ride-line-${id}`).click(); await expect(ride.getByTestId("ride-part")).toBeVisible(); };
+const LINES = ["Safety", "Route and map", "Rider and driver conversation", "Times", "Rider", "Driver and car", "Price", "Payment and refunds", "Calls", "Other tickets", "Reviews and notes", "History"];
+
+test("view ride: first only twelve lines, Safety on top, each with one short fact; no map, no table", async ({ page }) => {
   await open(page);
   const ride = await details(page);
-  for (const text of ["T2001", "Completed", "Sergels torg 1, Stockholm", "Arlanda Terminal 5", "Anna", "Karim", "Volvo V90 · ABC 123", "520,00 kr", "416,00 kr", "Card", "09:00", "09:01"]) await expect(ride).toContainText(text);
+  await expect(ride.locator(".rr b")).toHaveText(LINES);
+  await expect(ride.locator(".rr small")).toHaveCount(12);
+  await expect(ride.getByTestId("ride-line-times")).toContainText("09:00 – 09:31");
+  await expect(ride.getByTestId("ride-line-price")).toContainText("520,00 kr · Card");
+  await expect(ride.getByTestId("ride-line-driver")).toContainText("Karim · Volvo V90 · ABC 123");
+  await expect(ride.locator(".op-map, dl, table")).toHaveCount(0);
   await expect(ride.getByRole("link", { name: "Open the trip page" })).toHaveAttribute("href", /\/trips\/T2001$/);
-  await expect(ride.getByRole("button", { name: /refund|pay|cancel|resend|waive|unlock|flag|give/i })).toHaveCount(0);
+});
+
+test("view ride: a touch opens one part; Back goes to the lines, then to the conversation; nothing changes money", async ({ page }) => {
+  await open(page, {}, PHONE);
+  const ride = await details(page);
+  for (const [id, texts] of [["route", ["T2001", "Completed", "Sergels torg 1, Stockholm", "Arlanda Terminal 5"]], ["price", ["520,00 kr", "416,00 kr"]], ["times", ["09:00", "09:01"]]] as const) {
+    await part(ride, id);
+    for (const text of texts) await expect(ride.getByTestId("ride-part")).toContainText(text);
+    await expect(ride.getByTestId("ride-line-safety")).toBeHidden();
+    await expect(ride.getByRole("button", { name: /refund|pay|cancel|resend|waive|unlock|flag|give/i })).toHaveCount(0);
+    await ride.getByRole("button", { name: "Back" }).click();
+    await expect(ride.getByTestId("ride-part")).toHaveCount(0);
+  }
   await ride.getByRole("button", { name: "Back" }).click();
   await expect(page.getByTestId("ride-details")).toHaveCount(0);
   await expect(talk(page).getByLabel("Write an answer")).toBeVisible();
 });
 
-test("view ride: a part this role cannot be given yet says Not available yet, is not asked for, and never reads as none", async ({ page }) => {
-  const state = await open(page);
+test("view ride on a computer: the lines stay on the left, the part stands on the right", async ({ page }) => {
+  await open(page, {}, { width: 1440, height: 900 });
   const ride = await details(page);
-  for (const part of ["ride-incidents", "ride-cleaning", "ride-reviews", "ride-history"]) {
-    await expect(ride.getByTestId(part)).toContainText("Not available yet");
-    await expect(ride.getByTestId(part)).not.toContainText(/none|\b0\b/i);
-  }
-  expect(state.calls.filter((call) => /admin\/(incidents\?|cleaning-claims|ratings|audit)/.test(call.path) && call.path.includes("T2001"))).toEqual([]);
-  await expect(ride.getByTestId("ride-earlier-drivers")).toContainText("Not available yet");
+  await part(ride, "price");
+  const left = (await ride.getByTestId("ride-line-price").boundingBox())!;
+  const right = (await ride.getByTestId("ride-part").boundingBox())!;
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
 });
 
-test("view ride: a part the server refuses, and a part that could not be read, say so and never 0", async ({ page }) => {
+test("view ride: what the server does not give yet says Not available yet on its line, is not asked for, never none", async ({ page }) => {
+  const state = await open(page);
+  const ride = await details(page);
+  for (const id of ["safety", "route", "history"]) {
+    await expect(ride.getByTestId(`ride-line-${id}`)).toContainText("Not available yet");
+    await expect(ride.getByTestId(`ride-line-${id}`)).not.toContainText(/none|\b0\b/i);
+  }
+  expect(state.calls.filter((call) => /admin\/(incidents\?|cleaning-claims|ratings|audit)/.test(call.path) && call.path.includes("T2001"))).toEqual([]);
+});
+
+test("view ride: a part the server refuses, and one that could not be read, say so on the line and inside, never 0", async ({ page }) => {
   await openRefusing(page);
   const ride = await details(page);
-  await expect(ride.getByTestId("ride-calls")).toContainText("You cannot see this");
+  await expect(ride.getByTestId("ride-line-calls")).toContainText("You cannot see this");
+  await expect(ride.getByTestId("ride-line-reviews")).toContainText("Could not be read");
+  await part(ride, "reviews");
   await expect(ride.getByTestId("ride-notes")).toContainText("Could not be read");
   await expect(ride.getByTestId("ride-notes")).not.toContainText("0");
 });
@@ -249,47 +287,134 @@ const CONTEXT_RIDE = {
   routeChanges: { state: "present", items: [{ changeId: "ch1", status: "accepted", askedAt: "2026-10-25T08:15:00Z", dropoff: { address: "Arlanda Terminal 5" }, stops: [], difference: { amountMinor: 4000, currency: "SEK" } }] },
   driven: { state: "not_readable", why: "not_kept", minutes: 31 },
 };
-const giveContext = (page: Page, status: number, ride: unknown) => page.route("**/api/v1/admin/tickets/*/context", (route) => route.fulfill({ status, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify(status === 200 ? { ticketId: "TK1", at: "2026-10-26T10:00:00Z", ride, rider: NONE, driver: NONE } : { code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+const giveContext = (page: Page, status: number, ride: unknown, rider: unknown = NONE, driver: unknown = NONE) => page.route("**/api/v1/admin/tickets/*/context", (route) => route.fulfill({ status, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify(status === 200 ? { ticketId: "TK1", at: "2026-10-26T10:00:00Z", ride, rider, driver } : { code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+
+const RIDER = {
+  state: "present", riderId: "R501", firstName: "Anna", account: { state: "present", level: "warning", reason: "Late three times" },
+  rating: { state: "present", average: 4.6, count: 12 }, rides: 31, memberSince: "2025-03-02T08:00:00Z",
+  cancellations: { state: "present", cancelled: 3, noShows: 1, cancelPct: 9 }, earlierTickets: { state: "present", count: 2, lastAt: "2026-09-02T08:00:00Z" },
+  payment: { state: "present", savedCard: true, lastUsed: "card" }, credit: NONE, unpaid: { state: "present", amounts: [{ amountMinor: 5000, currency: "SEK" }] },
+};
+const DRIVER = {
+  state: "present", driverId: "D1001", firstName: "Karim", account: { state: "present", status: "active" }, rating: { state: "not_readable", why: "failed" }, rides: 840, memberSince: "2024-01-05T08:00:00Z",
+  cancellations: { state: "present", cancelled: 4, noShows: 2 }, acceptancePct: 91, earlierTickets: NONE,
+  car: { state: "present", make: "Volvo", model: "V90", plate: "ABC 123", color: "Black", year: 2022 },
+  papers: { state: "present", summary: "ends_soon", endsOn: "2027-01-10", items: [{ type: "driving_licence", status: "approved", expiresOn: "2027-01-10" }] },
+};
+const REPORTS = {
+  state: "present",
+  reports: { state: "present", count: 2, outsideZones: true, items: [
+    { kind: "low_rating", at: "2026-10-20T08:00:00Z", from: "driver", fromFirstName: "Omar", tripId: "T1900", stars: 2, words: "Shouted", outcome: "ended", hidden: true, ref: { type: "trip", id: "T1900" } },
+    { kind: "safety_ticket", at: "2026-10-19T08:00:00Z", from: "driver", fromErased: true, tripId: "T1800", words: "I was afraid", outcome: "open", ref: { type: "ticket", id: "TX" } }] },
+  warnings: { state: "present", count: 1, items: [{ kind: "warning", at: "2026-10-21T08:00:00Z", reason: "Late three times" }] },
+  rating: { state: "present", average: 4.6, count: 12, spread: { "5": 9, "4": 1, "3": 1, "2": 1, "1": 0 }, reviews: [{ stars: 5, words: "Kind", at: "2026-10-18T08:00:00Z", tripId: "T1700", firstName: "Omar" }] },
+};
+const giveReports = async (page: Page) => {
+  const asked: string[] = [];
+  await page.route("**/api/v1/admin/tickets/*/context/reports", (route) => { asked.push(route.request().url()); return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ ticketId: "TA", at: "2026-10-26T10:00:00Z", rider: REPORTS, driver: { state: "not_readable", why: "failed" } }) }); });
+  return asked;
+};
 
 test("view ride: the server's read beside the ticket fills the parts, for a normal admin too; each part says its own state", async ({ page }) => {
-  await open(page, { admin: { role: "support", permissions: PERMISSIONS } });
-  await giveContext(page, 200, CONTEXT_RIDE);
+  await open(page);
+  await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
   const ride = await details(page);
-  await expect(ride.locator("section").first().getByRole("heading")).toHaveText("Safety");
-  await expect(ride.getByTestId("ride-incidents")).toContainText("Open");
-  await expect(ride.getByTestId("ride-checks")).toContainText("Needs help");
-  await expect(ride.getByTestId("ride-cleaning")).toContainText("Could not be read");
-  await expect(ride.getByTestId("ride-refunds")).toContainText("You cannot see this");
-  await expect(ride.getByTestId("ride-reviews")).toContainText("Too fast");
-  await expect(ride.getByTestId("ride-earlier-drivers")).toContainText("Omar");
+  await expect(ride.getByTestId("ride-line-route")).toContainText("No longer kept · 31 min");
+  const into = async (id: string) => { await part(ride, id); return ride.getByTestId("ride-part"); };
+  const safety = await into("safety");
+  await expect(safety.getByTestId("ride-incidents")).toContainText("Open");
+  await expect(safety.getByTestId("ride-checks")).toContainText("Needs help");
+  await expect(safety.getByTestId("ride-cleaning")).toContainText("Could not be read");
+  const route = await into("route");
+  await expect(route.getByTestId("ride-route-changes")).toContainText("40,00 kr");
+  await expect(route.getByTestId("ride-driven")).toContainText("No longer kept");
+  await expect((await into("payment")).getByTestId("ride-refunds")).toContainText("You cannot see this");
+  await expect((await into("reviews")).getByTestId("ride-reviews")).toContainText("Too fast");
+  await expect((await into("driver")).getByTestId("ride-earlier-drivers")).toContainText("Omar");
   await expect(ride.getByTestId("ride-earlier-drivers")).toContainText("Account erased");
-  await expect(ride.getByTestId("ride-route-changes")).toContainText("40,00 kr");
-  await expect(ride.getByTestId("ride-driven")).toContainText("No longer kept");
-  await expect(ride.getByTestId("ride-driven")).toContainText("31 min");
 });
 
-test("view ride: a refused read says so in every part, never none", async ({ page }) => {
-  await open(page, { admin: { role: "support", permissions: PERMISSIONS } });
+test("view ride: a refused read says so, never none", async ({ page }) => {
+  await open(page);
   await giveContext(page, 403, null);
   const ride = await details(page);
-  for (const part of ["ride-incidents", "ride-cleaning", "ride-reviews", "ride-driven"]) await expect(ride.getByTestId(part)).toContainText("You cannot see this");
+  for (const id of ["safety", "route"]) await expect(ride.getByTestId(`ride-line-${id}`)).toContainText("You cannot see this");
+  await part(ride, "safety");
+  for (const id of ["ride-incidents", "ride-checks", "ride-cleaning"]) await expect(ride.getByTestId(id)).toContainText("You cannot see this");
+});
+
+test("the rider's page: its lines; Reports and Rating open their own pages and only then ask the server", async ({ page }) => {
+  await open(page, {}, PHONE);
+  await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
+  const asked = await giveReports(page);
+  const ride = await details(page);
+  await part(ride, "rider");
+  const person = ride.getByTestId("ride-part");
+  await expect(person.locator(".rr b")).toHaveText(["Rating", "Reports", "Warnings", "Rides", "Cancellations", "Way of paying", "Credit", "Unpaid", "Other tickets", "Joined"]);
+  for (const [id, text] of [["rating", "4.6 · 12"], ["warnings", "Late three times"], ["rides", "31"], ["cancellations", "9%"], ["unpaid", "50,00 kr"], ["credit", "None"], ["paying", "Card"]]) await expect(person.getByTestId(`person-line-${id}`)).toContainText(text!);
+  expect(asked).toEqual([]);
+  await person.getByTestId("person-line-reports").click();
+  const reports = ride.getByTestId("person-reports");
+  for (const text of ["Low rating", "Shouted", "Omar", "Hidden by staff", "Safety ticket", "I was afraid", "Account erased", "Some reports are outside your zones."]) await expect(reports).toContainText(text);
+  expect(asked).toHaveLength(1);
+  await ride.getByRole("button", { name: "Back" }).click();
+  await expect(person.getByTestId("person-line-reports")).toContainText("2");
+  await person.getByTestId("person-line-rating").click();
+  await expect(ride.getByTestId("person-rating")).toContainText("Kind");
+  expect(asked).toHaveLength(1);
+  await expect(ride).not.toContainText("+46");
+});
+
+test("the driver's page: car and papers in words; a part that failed says so, also in the second read", async ({ page }) => {
+  await open(page, {}, PHONE);
+  await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
+  await giveReports(page);
+  const ride = await details(page);
+  await part(ride, "driver");
+  const person = ride.getByTestId("ride-part");
+  await expect(person.locator(".rr b")).toHaveText(["Rating", "Reports", "Warnings", "Rides", "Cancellations", "Car", "Documents", "Other tickets", "Joined"]);
+  await expect(person.getByTestId("person-line-rating")).toContainText("Could not be read");
+  await expect(person.getByTestId("person-line-car")).toContainText("Volvo V90 · ABC 123");
+  await expect(person.getByTestId("person-line-papers")).toContainText("Ends soon");
+  await person.getByTestId("person-line-reports").click();
+  await expect(ride.getByTestId("person-reports")).toContainText("Could not be read");
+  await expect(ride.getByTestId("person-reports")).not.toContainText(/none|\b0\b/i);
 });
 
 test("view ride: messages only after Show messages; the rider's PIN and phone numbers never show", async ({ page }) => {
   const state = await open(page, { trips: [{ ...COMPLETED_TRIP, rider: { firstName: "Anna", phone: "+46702220002" }, pinRequired: true, pickupPin: "4821", pinVerified: true }] });
   await page.route("**/api/v1/trips/T2001/messages**", (route) => (route.request().method() === "GET" ? (state.calls.push({ method: "GET", path: "trip-messages", headers: {}, body: null }), route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ items: [{ messageId: "1", from: "rider", text: "I stand by the door", at: "2026-10-25T08:05:00Z" }], nextCursor: null }) })) : route.fallback()));
   const ride = await details(page);
+  await part(ride, "chat");
   await page.waitForTimeout(400);
   expect(state.calls.some((call) => call.path === "trip-messages")).toBe(false);
   await ride.getByRole("button", { name: "Show messages" }).click();
   await expect(ride.getByTestId("ride-messages")).toContainText("I stand by the door");
+  for (const id of ["route", "rider"]) { await ride.getByRole("button", { name: "Back" }).click(); await part(ride, id); }
   await expect(ride).not.toContainText("4821");
   await expect(ride).not.toContainText("+46");
 });
 
-test("view ride on a phone: a full page, nothing wider than the screen", async ({ page }) => {
+test("view ride on a phone: nothing wider than the screen, on the lines and in every part", async ({ page }) => {
   await open(page, {}, PHONE);
+  await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
   const ride = await details(page);
-  await expect(ride).toContainText("T2001");
-  expect(await ride.evaluate((node) => [...node.querySelectorAll("*")].filter((one) => one.getBoundingClientRect().right > innerWidth + 1 && !one.closest(".op-map")).length)).toBe(0);
+  const wide = () => ride.evaluate((node) => [...node.querySelectorAll("*")].filter((one) => one.getBoundingClientRect().right > innerWidth + 1 && !one.closest(".op-map")).length);
+  expect(await wide()).toBe(0);
+  for (const id of ["safety", "route", "chat", "times", "rider", "driver", "price", "payment", "calls", "tickets", "reviews", "history"]) {
+    await part(ride, id);
+    expect(await wide(), id).toBe(0);
+    await ride.getByRole("button", { name: "Back" }).click();
+  }
+});
+
+test("list: every row says its date and time, also today", async ({ page }) => {
+  await open(page);
+  for (const text of await list(page).locator("li time").allTextContents()) expect(text).toMatch(/^\d+ [A-Z][a-z]{2} · \d\d:\d\d$/);
+});
+
+test("the subject under the ride card goes when it only repeats the topic", async ({ page }) => {
+  await open(page, { tickets: [{ ...ROWS[0], subject: "Payment" }] });
+  await openChat(page);
+  await expect(talk(page).getByTestId("chat-subject")).toHaveCount(0);
 });

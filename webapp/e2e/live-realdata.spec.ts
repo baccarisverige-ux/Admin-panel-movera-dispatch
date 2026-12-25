@@ -64,6 +64,7 @@ test("support: the rider's ticket and messages from the server; the answer goes 
   await expect(ticket).toContainText("The driver took a long way.");
   await ticket.getByLabel("Write an answer").fill("We refunded 50 kr.");
   await ticket.getByRole("button", { name: "Tools" }).click();
+  await ticket.getByTestId("menu-after").click();
   await ticket.getByLabel("Ticket status after the answer").selectOption("resolved");
   await ticket.getByRole("button", { name: "Send", exact: true }).click();
   await ticket.getByRole("button", { name: "Tools" }).click();

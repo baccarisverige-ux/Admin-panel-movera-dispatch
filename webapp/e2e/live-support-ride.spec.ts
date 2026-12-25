@@ -32,6 +32,7 @@ test("point 4: after Close there is no answer box until Reopen", async ({ page }
   await expect(shown(page).getByRole("button", { name: /send$/i })).toHaveCount(0);
   await expect(shown(page).getByTestId("ticket-close")).toHaveCount(0);
   await tools(page);
+  await shown(page).getByTestId("menu-reopen").click();
   await shown(page).getByLabel("Reason").fill("They called again");
   await shown(page).getByRole("button", { name: "Reopen" }).click();
   await expect(answer(page)).toBeVisible();
@@ -55,6 +56,7 @@ for (const [code, label] of [["lost_item", "Lost item"], ["payment", "Payment"],
     await expect(page.getByTestId("live-ticket-list")).toContainText(label);
     await expect(shown(page)).toContainText(label);
     await tools(page);
+    await shown(page).getByTestId("menu-topic").click();
     await expect(shown(page).getByLabel("Ticket topic")).toHaveValue(code);
   });
 }
@@ -64,6 +66,7 @@ test("point 5: an unknown topic shows a neutral word, never its code or another 
   await expect(page.getByTestId("live-ticket-list")).toContainText("Unknown topic");
   await expect(shown(page)).toContainText("Unknown topic");
   await tools(page);
+  await shown(page).getByTestId("menu-topic").click();
   await expect(shown(page).getByLabel("Ticket topic").locator("option:checked")).toHaveText("Unknown topic");
   await expect(page.getByTestId("live-support")).not.toContainText("brand_new_topic");
 });

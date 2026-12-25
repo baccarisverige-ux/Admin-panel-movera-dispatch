@@ -65,6 +65,7 @@ test("window: a ready answer goes into the box after my own words, nothing is se
   const { posts } = await start(page, undefined, SETTINGS);
   await openTab(page, "TKA");
   await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByTestId("menu-ready").click();
   await pop(page).getByRole("button", { name: /Hittad/ }).click();
   await expect(box(page)).toHaveValue("Vi har hittat din telefon.");
   await box(page).fill("Hej!");
