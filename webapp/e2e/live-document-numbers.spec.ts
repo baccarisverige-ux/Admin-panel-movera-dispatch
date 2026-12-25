@@ -498,3 +498,23 @@ test("sv: older server dialog (no number fields)", async ({ page }) => {
   await expect(page.getByTestId("number-fields")).toHaveCount(0);
   await shotDialog(page, "p1d2-sv-older-server-dialog");
 });
+
+// Contract v0.18.297: a paper is approved only after its file was opened; the refusal says so in the dialog.
+test("a paper that was not opened yet: Approve says to open it first, and approves after that", async ({ page }) => {
+  const { sent, answers } = await numbersServer(page);
+  answers["/admin/documents/DOCP/review"] = [{ status: 409, body: { code: "conflict", message: "The server's own sentence.", requestId: "r-409o", retryable: false, reason: "not_opened" } }];
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  await page.locator('tr[data-document-type="taxi_traffic_permit"]').getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByTestId("expires-at").fill("30/06/2031");
+  await page.getByTestId("licence-number-approve").fill("TT 123-4567");
+  const approve = page.getByRole("button", { name: "Approve", exact: true }).last();
+  await approve.click();
+  await expect(page.getByText("Open it first, then approve.")).toBeVisible();
+  await expect(page.getByText("The server's own sentence.")).toHaveCount(0);
+  const reviews = () => sent.filter((call) => call.path === "/admin/documents/DOCP/review").length;
+  expect(reviews()).toBe(1);
+  await approve.click();
+  await expect.poll(reviews).toBe(2);
+  await expect(page.getByText("Open it first, then approve.")).toHaveCount(0);
+});
