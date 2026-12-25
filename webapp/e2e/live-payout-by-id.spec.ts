@@ -112,3 +112,15 @@ test("the card alert of a refused transfer opens that payout", async ({ page }) 
   await expect(detail(page)).toContainText("Bo Nord");
   await expect(detail(page).getByLabel("Why mark it paid? (how it was paid)")).toBeVisible();
 });
+
+test("without the right to change money a refused transfer's payout has no reason field either", async ({ page }) => {
+  await payoutServer(page, { edit: false, cardAlerts: [{ alertKey: "transfer_refused:card_payout:PYOLD", zoneId: "Z001", tripId: null, driverId: "D1001", title: "Transfer refused", detail: "account_closed", createdAt: "2026-12-15T09:00:00Z", closedAt: null }] });
+  const alertsRead = page.waitForResponse("**/api/v1/admin/payments/card");
+  await signIn(page);
+  await page.goto("/payouts?payout=PYOLD");
+  await expect(detail(page)).toContainText("Bo Nord");
+  await alertsRead;
+  await page.waitForLoadState("networkidle");
+  await expect(detail(page).getByTestId("payout-paid-reason")).toHaveCount(0);
+  await expect(detail(page).getByRole("button", { name: "Mark as paid" })).toHaveCount(0);
+});
