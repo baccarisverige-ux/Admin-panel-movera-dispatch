@@ -23,6 +23,7 @@ import { callLogLine, readTripCalls, type CallView } from "../../live/tripCalls"
 import { feeKindOf, feeStatusOf, formatDistance, reasonLine, tripMoney } from "../../live/tripLive";
 import type { AdminTripNote, AuditEntry, LiveMoney, Page, SupportTicket, Trip } from "../../live/types";
 import { ErrorLine } from "../../live/ui";
+import { KINDS } from "../../safety/cases";
 import { categoryLabel, moneySplit, routeOf } from "../../trips/file";
 import { cancelledBy, fareBreakdown, placeText, timelineOf } from "../../trips/present";
 import { RouteMap } from "../../trips/RouteMap";
@@ -43,6 +44,8 @@ import { clockText, rideTimeText, stageChip, starsText } from "./ticketState";
  */
 const TRIP_AUDIT_ROWS = 20;
 const SECOND_READ: readonly string[] = PERSON_PAGES.filter((page) => page !== "papers");
+/** The words of Incidents for the kind of a case. */
+const kindText = (kind: string) => trx(KINDS.find((one) => one.id === caseKind(kind))?.label ?? kind);
 const NOT_YET = () => <span className="ride-muted">{tr("Not available yet")}</span>;
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -137,7 +140,7 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
       { name: tr("Cleaning claims"), says: besides(near?.cleaningClaim), text: count(tr("Cleaning claims"), [1]) },
     ], tr("No case")), body: () => <>
         <Beside id="ride-incidents" label={tr("Safety cases")} part={near?.safetyCases} from={beside}>
-          {(part) => <ul>{part.items?.map((row) => <li key={row.incidentId}>{can("incidents.read") ? <Link to={`/incidents?case=${encodeURIComponent(row.incidentId)}`}>{trx(caseKind(row.kind))} <ChevronRight size={14} aria-hidden="true" /></Link> : trx(caseKind(row.kind))}<small>{dateTime(row.at)} · {statusLabel(row.status)}{row.raisedBy === "system" ? "" : ` · ${side(row.raisedBy)}`}</small></li>)}</ul>}
+          {(part) => <ul>{part.items?.map((row) => <li key={row.incidentId}>{can("incidents.read") ? <Link to={`/incidents?case=${encodeURIComponent(row.incidentId)}`}>{kindText(row.kind)} <ChevronRight size={14} aria-hidden="true" /></Link> : kindText(row.kind)}<small>{dateTime(row.at)} · {statusLabel(row.status)}{row.raisedBy === "system" ? "" : ` · ${side(row.raisedBy)}`}</small></li>)}</ul>}
         </Beside>
         <Beside id="ride-checks" label={tr("Ride Check")} part={near?.rideChecks} from={beside}>
           {(part) => <ul>{part.items?.map((row) => <li key={`${row.checkId}-${row.side}`}>{row.answer === "ok" ? tr("Everything is fine") : row.answer === "need_help" ? tr("Needs help") : row.answer === "waiting" ? tr("Waiting") : tr("No answer")}<small>{side(row.side)} · {dateTime(row.at)}</small></li>)}</ul>}
@@ -219,7 +222,7 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
         <dl><Line label={tr("Payment")}>{payText(trip.paymentMethod)} · {paid}</Line></dl>
         {card ? <LiveCardPaymentState state={card} title={tr("Card payment")} testId="ride-card-payment" /> : null}
         <Beside id="ride-refunds" label={tr("Refunds")} part={near?.refunds} from={beside}>
-          {(part) => <ul>{part.items?.map((row) => <li key={row.refundId}>{sum(row.amount)}<small>{statusLabel(row.status)} · {dateTime(row.at)}</small></li>)}</ul>}
+          {(part) => <ul>{part.items?.map((row) => <li key={row.refundId}>{sum(row.amount)}<small>{row.status === "done" ? tr("Done") : statusLabel(row.status)} · {dateTime(row.at)}</small></li>)}</ul>}
         </Beside>
         <Fact id="ride-invoice" label={tr("Invoice")} says={readSays(invoice, true, () => false)} retry={() => invoice.refetch()}>
           {() => ((status) => { const state = panelState(status); return <span>{state.kind === "exists" ? `${status.number ?? "—"}${status.issuedAt ? ` · ${dateTime(status.issuedAt)}` : ""} · ${tr("Credit notes: {0}", [status.creditNotes])}` : state.kind === "create" ? tr("None") : trx(state.text)}</span>; })(invoice.data!)}
