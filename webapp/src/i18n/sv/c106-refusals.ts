@@ -104,4 +104,7 @@ export const svC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "There are no invoices in this country.": "Det finns inga fakturor i det här landet.",
   "There is no card refund of this amount left to change.": "Det finns ingen kortåterbetalning på det här beloppet kvar att ändra.",
   "This fee was not paid by card, so there is no card payment to refund.": "Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala.",
+  // v0.18.297 and v0.18.296 (proposed words, shown to the owner before release).
+  "Open it first, then approve.": "Öppna den först och godkänn sedan.",
+  "Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.": "Att be alla godkänna igen görs inte längre här. Gör det per land i Innehåll › Juridik.",
 };

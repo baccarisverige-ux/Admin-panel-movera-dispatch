@@ -156,7 +156,8 @@ export function ContentPage() {
                   </>
                 ) : null}
                 {id === "legal" && live ? <p className="gr-warn" data-testid="legacy-legal-note">{tr("Only older app builds read this zone text. Terms and privacy per country are edited in Content › Legal.")}</p> : null}
-                {id === "legal" ? (
+                {/* v0.18.296: the zone switch is retired on the server (Content › Legal asks per country); only the demo still shows it. */}
+                {id === "legal" && !live ? (
                   <Row info="content.studio.usersMustAcceptAgain" label={tr("Users must accept again")} help={tr("At the next app start (never during a trip) riders and drivers see the new terms with \"I accept\". Until then the rider cannot book and the driver cannot go online.")}>
                     <Switch label={tr("Users must accept again")} on={text.reaccept} disabled={!editable} onChange={(reaccept) => patch({ reaccept })} />
                   </Row>

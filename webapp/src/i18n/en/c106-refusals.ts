@@ -102,4 +102,7 @@ export const enC106Refusals = {
   "There are no invoices in this country.": "There are no invoices in this country.",
   "There is no card refund of this amount left to change.": "There is no card refund of this amount left to change.",
   "This fee was not paid by card, so there is no card payment to refund.": "This fee was not paid by card, so there is no card payment to refund.",
+  // v0.18.297 and v0.18.296 (proposed words, shown to the owner before release).
+  "Open it first, then approve.": "Open it first, then approve.",
+  "Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.": "Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.",
 } as const;

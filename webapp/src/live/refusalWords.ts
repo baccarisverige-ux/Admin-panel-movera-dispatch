@@ -94,6 +94,9 @@ export const REFUSAL_WORDS = {
   ticket_without_trip: "This ticket has no trip.",
   // "Still to trace": card payments down (server trips/service.ts:163, riders/feeStripe.ts:86, payments/stripe.ts needStripe).
   payments_unavailable: "The server could not do this right now. Try again in a moment.",
+  // v0.18.297 approve after opening (papers, renewals, the bank paper); v0.18.296 the zone terms switch is retired.
+  not_opened: "Open it first, then approve.",
+  reaccept_retired: "Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.",
   // L-ADMIN-LANGUAGE (Rules REPORT-H2 open list, leading 05:43): the panel's existing words, not the server's English.
   server_busy: "The server could not do this right now. Try again in a moment.",
   setup_link_expired: "This link is not valid any more. Ask for a new one.",
