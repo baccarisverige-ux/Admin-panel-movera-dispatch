@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CountryDispatch, DispatchBook, TabId, ZoneDispatch } from "./rules.ts";
+import type { ZoneBook } from "../pricing/zonePricing.ts";
 
 /**
  * Owner 2026-12-25 ("hide the dead settings ... nothing deleted"): a setting that no document carries and nobody reads
@@ -18,6 +19,10 @@ type Pages = {
   tab: (tab: TabId, zone: ZoneDispatch, country: CountryDispatch) => string;
   features: () => string;
   popup: (zone: ZoneDispatch) => string;
+  routes: (book: ZoneBook) => string;
+  copyZones: () => string;
+  testRide: (book: ZoneBook) => string;
+  pricing: typeof import("../pricing/zonePricing.ts");
   rules: typeof import("./rules.ts");
   search: typeof import("./featureIndex.ts").searchFeatures;
   apps: typeof import("../config/appConfigs.ts");
@@ -34,13 +39,17 @@ async function load(): Promise<Pages> {
     stdin: {
       contents: `import { createElement as h } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { MemoryRouter } from "react-router"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ZoneSettings } from "./ZoneSettings.tsx"; import { AllFeaturesView } from "./AllFeaturesView.tsx"; import { ReservationDriverPreview } from "./Previews.tsx";
+import { FixedRoutes } from "../pricing/FeesPanel.tsx"; import { CopyZones } from "../pricing/CopyZones.tsx"; import { TestRide } from "../pricing/TestRide.tsx"; import { BUILT_IN_CATEGORIES as categories } from "../pricing/zonePricing.ts";
 export { setLiveData } from "../live/realData.ts"; export * as rules from "./rules.ts"; export { searchFeatures as search } from "./featureIndex.ts";
-export * as apps from "../config/appConfigs.ts"; export * as docs from "../live/configDocs.ts";
+export * as apps from "../config/appConfigs.ts"; export * as pricing from "../pricing/zonePricing.ts"; export * as docs from "../live/configDocs.ts";
 const page = (node) => renderToStaticMarkup(h(QueryClientProvider, { client: new QueryClient() }, h(MemoryRouter, null, node)));
 const noop = () => undefined;
 export const tab = (tab, zone, country) => page(h(ZoneSettings, { tab, zone, country, onChange: noop, onCountry: noop, countryName: "Sweden", countryId: "SE", airport: false, zoneName: "Zone", symbol: "kr", busy: 1,
   disabled: false, isSuper: true, money: (v) => v + " kr", groups: [], commission: { pct: 20, steps: [] }, sampleFare: 200, waitBases: [], onWaitAllZones: () => 0, otherZones: [], onCopyCancelFees: noop, feeCategories: [], feeTab: "live", onFeeTab: noop, onOpenCancelFees: noop }));
 export const popup = (zone) => page(h(ReservationDriverPreview, { zone, country: "SE", money: (v) => v + " kr" }));
+export const routes = (book) => page(h(FixedRoutes, { currency: "SE", categories, routes: book.routes, problems: [], canEdit: true, zoneId: "Z001", onChange: noop }));
+export const copyZones = () => page(h(CopyZones, { fromZoneId: "Z001", fromName: "Zone", allowed: () => true, onCopy: noop, onClose: noop }));
+export const testRide = (book) => page(h(TestRide, { zoneName: "Zone", currency: "SE", categories, book, liveSurge: 1, draft: false, onClose: noop }));
 export const features = () => page(h(AllFeaturesView, { zoneId: "" }));`,
       resolveDir: here, loader: "tsx",
     },
@@ -295,4 +304,48 @@ test("the Exclusive minutes, the Home popup, the Radar minutes and the choice af
   const demo = JSON.stringify(sent(book));
   assert.equal(JSON.stringify(live(() => sent(book))), demo);
   for (const words of ['"radarBeforeMin":9', '"onDriverCancel":"home"', '"exclusiveBeforeMin":', '"homePopupAfterMin":']) assert.ok(demo.includes(words), words);
+});
+
+const route = (id: string, price: number) => ({ id, from: "Airport", to: "City", categoryId: "economy", price });
+const pricingBook = (): ZoneBook => ({ ...pages.pricing.zoneBook(pages.pricing.emptyPricingStore(), ZONE), routes: [route("r1", 500)] });
+
+test("Pricing: the fixed routes are not shown on live, nor in Copy to other zones and Test a ride", () => {
+  const book = pricingBook();
+  assert.ok(pages.routes(book).includes("Add fixed route"), "the demo keeps them");
+  assert.ok(pages.copyZones().includes("Prices and fixed routes"));
+  assert.ok(pages.testRide(book).includes("Quote fixed route"));
+  live(() => {
+    assert.equal(pages.routes(book), "");
+    const copy = pages.copyZones();
+    assert.ok(!copy.includes("fixed routes"));
+    assert.ok(/<\/?[^>]*>Prices<|\/>Prices</.test(copy), "the prices can still be copied");
+    assert.ok(!pages.testRide(book).includes("Quote fixed route"));
+    assert.ok(pages.testRide(book).includes("Quote km"));
+  });
+});
+
+test("Pricing: the stored fixed routes are sent as before, and are not listed, checked, copied or changed on live", () => {
+  const { pricing, docs } = pages;
+  const published = pricingBook();
+  const store = { ...pricing.emptyPricingStore(), zones: { [ZONE]: published } };
+  const now = pricing.zoneBook(store, ZONE);
+  const other = { ...now, routes: [route("r1", 5000), route("r2", 0)] };
+  const cats = store.categories;
+  assert.equal(pricing.diffBooks(now, other, cats).length, 1, "the demo lists them");
+  assert.ok(pricing.validateZoneBook(other, cats, now).length);
+  const demo = JSON.stringify(docs.pricingDocumentOf(now, ZONE, null));
+  assert.ok(demo.includes('"fixedRoutes":[{"id":"r1"'));
+  live(() => {
+    assert.equal(JSON.stringify(docs.pricingDocumentOf(now, ZONE, null)), demo);
+    assert.deepEqual(pricing.diffBooks(now, other, cats), []);
+    assert.deepEqual(pricing.validateZoneBook(other, cats, now), []);
+    assert.deepEqual(pricing.largePriceChanges(now, other, cats), []);
+    assert.equal(pricing.publishZones(store, { [ZONE]: other }, "A1", "", "2026-12-25T10:00:00.000Z").error, "Nothing to publish.");
+    const fees = { ...other, fees: { ...other.fees, reservationFee: other.fees.reservationFee + 1 } };
+    const done = pricing.publishZones(store, { [ZONE]: fees }, "A1", "", "2026-12-25T10:00:00.000Z");
+    assert.equal(done.error, undefined);
+    assert.equal(done.changes.length, 1);
+    assert.deepEqual(pricing.zoneBook(done.store, ZONE).routes, now.routes);
+    assert.deepEqual(pricing.copyInto(other, now, ["prices"]).routes, now.routes);
+  });
 });
