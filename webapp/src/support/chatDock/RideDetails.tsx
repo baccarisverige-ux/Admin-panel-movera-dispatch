@@ -6,6 +6,7 @@ import { isTerminal } from "../../domain/contract";
 import { statusLabel } from "../../domain/labels";
 import { guestLine } from "../../dispatch/rules/guestBooking";
 import { currentLanguage, formatNumber, tr, trx, uiLocale } from "../../i18n";
+import { TICKET_CONTEXT_KEY } from "../../live/adminEvents";
 import { cardPaymentStateOf } from "../../live/cardMoney";
 import { adminLabel, auditActionText, fareLineLabel } from "../../live/format";
 import { caseKind } from "../../live/incidents";
@@ -82,9 +83,9 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
   const auditOn = can("audit.read");
   const chatOn = can("support.reply");
 
-  const beside = useQuery({ queryKey: ["live", "ticket", ticketId, "context"], retry: false, staleTime: 60_000, queryFn: () => client.json<TicketContext>(`/admin/tickets/${encodeURIComponent(ticketId)}/context`) });
+  const beside = useQuery({ queryKey: [...TICKET_CONTEXT_KEY, ticketId], retry: false, staleTime: 60_000, queryFn: () => client.json<TicketContext>(`/admin/tickets/${encodeURIComponent(ticketId)}/context`) });
   const near = beside.data?.ride;
-  const second = useQuery({ queryKey: ["live", "ticket", ticketId, "context", "reports"], enabled: SECOND_READ.includes(path[1] ?? ""), retry: false, staleTime: 60_000, queryFn: () => client.json<TicketReports>(`/admin/tickets/${encodeURIComponent(ticketId)}/context/reports`) });
+  const second = useQuery({ queryKey: [...TICKET_CONTEXT_KEY, ticketId, "reports"], enabled: SECOND_READ.includes(path[1] ?? ""), retry: false, staleTime: 60_000, queryFn: () => client.json<TicketReports>(`/admin/tickets/${encodeURIComponent(ticketId)}/context/reports`) });
   const calls = useQuery({ queryKey: ["live", "trip-calls", id], enabled: hadDriver, retry: false, queryFn: () => readTripCalls((url) => client.json<{ items: CallView[] }>(url), id) });
   const messages = useQuery({ queryKey: ["live", "trip-chat", id], enabled: shown && chatOn && hadDriver, retry: false, queryFn: () => readTripMessages((url) => client.json<Page<TripMessage>>(url), id) });
   const notes = useQuery({ queryKey: ["live", "trip-notes", id], retry: false, queryFn: () => client.json<Page<AdminTripNote>>(`${base}/notes`) });
