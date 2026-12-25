@@ -236,11 +236,43 @@ async function openRefusing(page: Page): Promise<void> {
   await refuse(page, "trips/T2001/notes", 500, { code: "internal" });
 }
 
-test("view ride: Safety stands first; with the right to read them, the cases of this ride show", async ({ page }) => {
-  await open(page, { admin: { role: "super", permissions: [...PERMISSIONS, "incidents.read"] }, incidents: [{ incidentId: "inc_7", tripId: "T2001", kind: "sos", severity: "high", status: "open", zoneId: "Z001", openedAt: "2026-10-25T08:10:00Z" }] });
+/** GET /admin/tickets/{ticketId}/context (contract v0.18.306), as the server sends it. */
+const NONE = { state: "none" };
+const CONTEXT_RIDE = {
+  state: "present", tripId: "T2001", status: "completed",
+  safetyCases: { state: "present", items: [{ incidentId: "inc_7", kind: "sos", status: "open", at: "2026-10-25T08:10:00Z", raisedBy: "rider" }] },
+  rideChecks: { state: "present", items: [{ checkId: "rc1", trigger: "long_stop", at: "2026-10-25T08:12:00Z", answer: "need_help", side: "rider" }] },
+  refunds: { state: "not_readable", why: "no_right" }, cleaningClaim: { state: "not_readable", why: "failed" },
+  reviews: { state: "present", items: [{ from: "rider", stars: 2, comment: "Too fast", hidden: false, at: "2026-10-25T08:40:00Z" }] },
+  flag: NONE, notes: NONE,
+  earlierDrivers: { state: "present", items: [{ driverId: "D9", firstName: "Omar", tookAt: "2026-10-25T08:00:10Z", leftAt: "2026-10-25T08:01:00Z" }, { driverId: "D8", erased: true }] },
+  routeChanges: { state: "present", items: [{ changeId: "ch1", status: "accepted", askedAt: "2026-10-25T08:15:00Z", dropoff: { address: "Arlanda Terminal 5" }, stops: [], difference: { amountMinor: 4000, currency: "SEK" } }] },
+  driven: { state: "not_readable", why: "not_kept", minutes: 31 },
+};
+const giveContext = (page: Page, status: number, ride: unknown) => page.route("**/api/v1/admin/tickets/*/context", (route) => route.fulfill({ status, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify(status === 200 ? { ticketId: "TK1", at: "2026-10-26T10:00:00Z", ride, rider: NONE, driver: NONE } : { code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+
+test("view ride: the server's read beside the ticket fills the parts, for a normal admin too; each part says its own state", async ({ page }) => {
+  await open(page, { admin: { role: "support", permissions: PERMISSIONS } });
+  await giveContext(page, 200, CONTEXT_RIDE);
   const ride = await details(page);
   await expect(ride.locator("section").first().getByRole("heading")).toHaveText("Safety");
-  await expect(ride.getByTestId("ride-incidents").getByRole("link")).toHaveAttribute("href", /\/incidents\?case=inc_7$/);
+  await expect(ride.getByTestId("ride-incidents")).toContainText("Open");
+  await expect(ride.getByTestId("ride-checks")).toContainText("Needs help");
+  await expect(ride.getByTestId("ride-cleaning")).toContainText("Could not be read");
+  await expect(ride.getByTestId("ride-refunds")).toContainText("You cannot see this");
+  await expect(ride.getByTestId("ride-reviews")).toContainText("Too fast");
+  await expect(ride.getByTestId("ride-earlier-drivers")).toContainText("Omar");
+  await expect(ride.getByTestId("ride-earlier-drivers")).toContainText("Account erased");
+  await expect(ride.getByTestId("ride-route-changes")).toContainText("40,00 kr");
+  await expect(ride.getByTestId("ride-driven")).toContainText("No longer kept");
+  await expect(ride.getByTestId("ride-driven")).toContainText("31 min");
+});
+
+test("view ride: a refused read says so in every part, never none", async ({ page }) => {
+  await open(page, { admin: { role: "support", permissions: PERMISSIONS } });
+  await giveContext(page, 403, null);
+  const ride = await details(page);
+  for (const part of ["ride-incidents", "ride-cleaning", "ride-reviews", "ride-driven"]) await expect(ride.getByTestId(part)).toContainText("You cannot see this");
 });
 
 test("view ride: messages only after Show messages; the rider's PIN and phone numbers never show", async ({ page }) => {

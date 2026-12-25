@@ -190,3 +190,69 @@ test("New message goes to a rider too: text only, by the server's rider call", a
   await expect(page.getByText("Sent. The rider gets it in the app.")).toBeVisible();
   expect(state.calls.find((c) => c.path === "rider-message")?.body).toEqual({ text: "Hello" });
 });
+
+test("the row says itself if it opens (canOpen): an ended one without me stays shut, says who ended it, and is not read", async ({ page }) => {
+  const { state } = await start(page, [ticket("T1", "Anna", { status: "resolved", stage: "closed", canOpen: false, workedBefore: ["Erik"], endedBy: { adminFirstName: "Erik", at: "2026-10-26T09:20:00Z" } })]);
+  await touch(page, "Anna");
+  await expect(line(page)).toHaveText("Ended by Erik");
+  await expect(pop(page)).toHaveCount(0);
+  expect(state.calls.some((call) => call.path.endsWith("/tickets/T1"))).toBe(false);
+});
+
+test("the server's refusal names who has it: that name shows", async ({ page }) => {
+  await start(page, [ticket("T1", "Anna")]);
+  await page.route(`${API}/api/v1/admin/tickets/T1`, (route) => route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", reason: "ticket_held_by_other", details: ["holder:Hussam"], message: "Another admin works on this ticket.", requestId: "r-1", retryable: false }) }));
+  await touch(page, "Anna");
+  await expect(line(page)).toHaveText("Hussam is on it");
+});
+
+const said = (messageId: string, from: string, text: string, at: string, extra = {}) => ({ messageId, from, text, at, ...extra });
+const THREE = [
+  { adminFirstName: "Anna", from: "2026-10-26T09:00:00Z", until: "2026-10-26T09:10:00Z", ended: "left" },
+  { adminFirstName: "Hussam", from: "2026-10-26T09:12:00Z", until: "2026-10-26T09:20:00Z", ended: "handed_over" },
+  { adminFirstName: "Anna", from: "2026-10-26T09:20:00Z", until: "2026-10-26T09:30:00Z", ended: "ended" },
+];
+const TALK = [
+  said("1", "rider", "first words", "2026-10-26T08:55:00Z"), said("2", "support", "Anna one", "2026-10-26T09:01:00Z", { adminName: "Anna" }),
+  said("3", "support", "Hussam has joined the conversation", "2026-10-26T09:12:00Z", { auto: "support_joined", adminName: "Hussam" }), said("4", "support", "Hussam one", "2026-10-26T09:13:00Z", { adminName: "Hussam" }),
+  said("5", "rider", "again", "2026-10-26T09:25:00Z"),
+];
+
+test("an ended conversation is cut in parts, one per time somebody had it, and says who ended it in place of the field", async ({ page }) => {
+  await start(page, [ticket("T1", "Lina", { status: "resolved", stage: "closed", canOpen: true, history: THREE, endedBy: { adminFirstName: "Anna", at: "2026-10-26T09:30:00Z" }, messages: TALK })]);
+  await touch(page, "Lina");
+  const bars = pop(page).getByTestId("chat-part");
+  await expect(bars).toHaveCount(3);
+  expect(await bars.locator("b").allTextContents()).toEqual(["Anna", "Hussam", "Anna"]);
+  await expect(bars.nth(0)).toContainText("26 Oct · 10:00 – 10:10");
+  const order = await pop(page).locator(".chat-lines > li").allTextContents();
+  const at = (words: string) => order.findIndex((text) => text.includes(words));
+  expect(at("first words")).toBeLessThan(at("10:00 – 10:10"));
+  expect(at("Anna one")).toBeLessThan(at("10:12 – 10:20"));
+  expect(at("10:12 – 10:20")).toBeLessThan(at("Hussam one"));
+  expect(at("10:20 – 10:30")).toBeLessThan(at("again"));
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Ended by Anna · 26 Oct · 10:30");
+  await expect(pop(page).locator("footer textarea")).toHaveCount(0);
+  await expect(pop(page).locator("li.joined")).toHaveText("Hussam has joined the conversation");
+});
+
+test("an old conversation: the name without a time that nobody wrote down, and an end nobody noted", async ({ page }) => {
+  await start(page, [ticket("T1", "Lina", { status: "closed", stage: "closed", canOpen: true, history: [{ adminFirstName: "Anna", ended: "unknown" }], endedBy: {}, messages: TALK.slice(0, 2) })]);
+  await touch(page, "Lina");
+  await expect(pop(page).getByTestId("chat-part")).toHaveText("Anna");
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Ended");
+});
+
+test("an open one: parts when several people had it, none when only I have", async ({ page }) => {
+  await start(page, [
+    ticket("T1", "Lina", { assignedTo: ME, stage: "ongoing", canOpen: true, history: [THREE[0], { adminFirstName: "Nora", from: "2026-10-26T09:12:00Z" }], messages: TALK }),
+    ticket("T2", "Sofia", { assignedTo: ME, stage: "ongoing", canOpen: true, history: [{ adminFirstName: "Nora", from: "2026-10-26T09:12:00Z" }], messages: TALK }),
+  ]);
+  await touch(page, "Lina");
+  await expect(pop(page).getByTestId("chat-part")).toHaveCount(2);
+  await expect(pop(page).getByTestId("chat-part").nth(1)).toContainText("since 26 Oct · 10:12");
+  await expect(pop(page).locator("footer textarea")).toBeVisible();
+  await page.getByTestId("chat-tab-T2").getByRole("button").first().click();
+  await expect(pop(page)).toContainText("Hussam one");
+  await expect(pop(page).getByTestId("chat-part")).toHaveCount(0);
+});
