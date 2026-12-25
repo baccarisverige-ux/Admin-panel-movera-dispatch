@@ -17,7 +17,8 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const ZONE_A = marketZoneIds("SE")[0]!;
 const ZONE_B = marketZoneIds("TN")[0]!;
 type Row = Record<string, unknown>;
-type Draw = (path: string, lists: Record<string, Row[]>, slices?: Record<string, unknown>) => string;
+/** `limits`: GET /admin/incidents/settings?country= per country, already read. */
+type Draw = (path: string, lists: Record<string, Row[]>, slices?: Record<string, unknown>, limits?: Record<string, unknown>) => string;
 
 async function bundle(): Promise<{ draw: Draw; done: () => void }> {
   const dir = mkdtempSync(join(tmpdir(), "safety-case-"));
@@ -26,9 +27,10 @@ async function bundle(): Promise<{ draw: Draw; done: () => void }> {
   await build({
     stdin: {
       contents: `import { createElement } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { MemoryRouter } from "react-router"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query"; import { setLiveData } from "../live/realData.ts"; import { SafetyPage } from "./SafetyPage.tsx";
-export const draw = (path, lists, slices = {}) => {
+export const draw = (path, lists, slices = {}, limits = {}) => {
   globalThis.__safety = { lists, slices }; setLiveData(true);
   const cache = new QueryClient();
+  for (const [country, settings] of Object.entries(limits)) cache.setQueryData(["slice", "incidentOps", "case", country], { rev: 1, settings });
   for (const [key, rows] of Object.entries(lists)) { const [name, zone] = key.split("|"); if (zone) cache.setQueryData(["records", name, JSON.stringify(zone), "A1"], rows); }
   try { return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(QueryClientProvider, { client: cache }, createElement(SafetyPage)))); }
   finally { setLiveData(false); }
@@ -96,6 +98,25 @@ test("a case of another country opens with its own driver, rider, trip and clock
     // 10:00 UTC in July: 11:00 in Tunis (the case), 12:00 in Stockholm (the top bar).
     assert.match(view, /opened [^<]*11:00/, "the case's own clock");
     assert.doesNotMatch(view, /12:00/);
+  } finally {
+    done();
+  }
+});
+
+test("the time limits of a case are its own country's: the level line and Late", async () => {
+  const { draw, done } = await bundle();
+  try {
+    const opened = { createdAt: new Date(Date.now() - 5 * 60_000).toISOString() };
+    const lists = { ...LISTS, "incidentById:inc_b": [{ ...CASE_B, ...opened }], openIncidents: [{ ...CASE_A, ...opened }], incidents: [{ ...CASE_A, ...opened }] };
+    const limits = (takeMin: number) => ({ limits: { critical: { takeMin, solveMin: 99 }, high: { takeMin: 200, solveMin: 300 }, low: { takeMin: 400, solveMin: 500 } } });
+    const topBar = { incidentOps: { draftRev: 1, cases: {}, calls: [], settings: limits(2) } };
+    const perCountry = { SE: limits(2), TN: limits(45) };
+    const other = article(draw("/incidents?case=inc_b", lists, topBar, perCountry));
+    assert.match(other, /Take within 45 min, solve within 99 min\./);
+    assert.doesNotMatch(other, /op-late-banner/, "5 minutes old: not late with its own country's 45 minutes");
+    const own = article(draw("/incidents?case=inc_a", lists, topBar, perCountry));
+    assert.match(own, /Take within 2 min, solve within 99 min\./);
+    assert.match(own, /op-late-banner/);
   } finally {
     done();
   }

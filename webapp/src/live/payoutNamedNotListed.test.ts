@@ -16,7 +16,8 @@ import { sv } from "../i18n/sv.ts";
  */
 const here = fileURLToPath(new URL(".", import.meta.url));
 const LINE = "This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.";
-type Draw = (search: string, items: unknown[] | null) => string;
+/** `asked`: the bank-change question that is open (LivePayouts' 8th useState), as after a refused Mark as paid. */
+type Draw = (search: string, items: unknown[] | null, asked?: { payoutId: string; text: string }) => string;
 
 async function bundle(): Promise<{ draw: Draw; done: () => void }> {
   const dir = mkdtempSync(join(tmpdir(), "payout-named-"));
@@ -25,7 +26,8 @@ async function bundle(): Promise<{ draw: Draw; done: () => void }> {
   await build({
     stdin: {
       contents: `import { createElement } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query"; import { LivePayouts } from "./LivePayouts.tsx";
-export const draw = (search, items) => {
+export const draw = (search, items, asked) => {
+  globalThis.__payoutSeeds = asked ? [, , , , , , , asked] : [];
   globalThis.window = { location: { search } };
   try {
     const cache = new QueryClient();
@@ -42,7 +44,11 @@ export const draw = (search, items) => {
     plugins: [{
       name: "payout-stubs",
       setup(b) {
+        // Only LivePayouts' own useState takes a start value; everything else gets the real React.
+        b.onResolve({ filter: /^react-real$/ }, () => ({ path: fileURLToPath(import.meta.resolve("react")) }));
+        b.onResolve({ filter: /^react$/ }, (args) => (args.importer.endsWith("LivePayouts.tsx") ? { path: "react-shim", namespace: "stub" } : undefined));
         const stubs: Record<string, string> = {
+          "react-shim": `import * as R from "react-real"; export * from "react-real"; export function useState(init) { const seed = globalThis.__payoutSeeds.shift(); return R.useState(seed === undefined ? init : seed); }`,
           LiveSessionContext: "export const useLiveSession = () => ({ client: {}, can: () => true });",
           useMarketScope: `export const useMarketScope = () => ({ effective: "Z001", market: { id: "SE", name: "Sweden" } });`,
           LivePayoutSettings: "export const LivePayoutSettings = () => null;",
@@ -113,6 +119,23 @@ test("no payout named: the first of the list, as before; a named one in the list
     assert.equal(card(named), "Driver B");
     assert.equal(ledger(named), "PYB");
     assert.ok(!named.includes(LINE));
+  } finally {
+    done();
+  }
+});
+
+test("the bank-change question belongs to one payout: it is open only on that payout's card", async () => {
+  const { draw, done } = await bundle();
+  try {
+    const asked = { payoutId: "PYA", text: "Bank changed for A. Mark paid anyway?" };
+    const own = plain(draw("?payout=PYA", LIST, asked));
+    assert.equal(card(own), "Driver A");
+    assert.match(own, /data-testid="payout-bank-hold-ask"/, "on its own payout the question stands, as before");
+    const cases: [string, string, unknown[] | null][] = [["another payout is shown", "?payout=PYB", LIST], ["the named payout is not in the list", "?payout=PYX", LIST], ["its payout left the list", "", [LIST[1]]], ["another list is being read", "?payout=PYA", null]];
+    for (const [when, search, items] of cases) {
+      const html = plain(draw(search, items, asked));
+      assert.doesNotMatch(html, /payout-bank-hold-ask|Mark paid anyway/, when);
+    }
   } finally {
     done();
   }
