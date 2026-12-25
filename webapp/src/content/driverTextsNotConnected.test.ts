@@ -27,3 +27,7 @@ test("what says 'saved' and the Save button are only on the demo page", () => {
   for (const words of ["Everything is saved", "The driver app gets the new texts the next time it opens.", 'command="admin.content.driverTexts"'])
     assert.ok(source.indexOf(words) > bar, words);
 });
+
+test("the box 'What the driver app gets' is only on the demo page", () => {
+  assert.match(source, /\{live \? null : <details className="dt-file">\s*<summary>\{tr\("What the driver app gets"\)\}/);
+});
