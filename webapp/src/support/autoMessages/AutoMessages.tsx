@@ -120,7 +120,7 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
             ))}
             {section.id === "end" ? value.messages.filter(isReopened).map((message) => <MessageBox key={message.id} message={message} lang={lang} whens={[REOPENED]} added editable={editable} onChange={(next) => changeMessage(message.id, next)} onRemove={() => change({ messages: value.messages.filter((item) => item.id !== message.id) })} />) : null}
             {section.id === "end" && !value.messages.some(isReopened) ? (
-              <div className="am-box" data-when={REOPENED} data-testid="am-reopened-off">
+              <div className="am-box" data-testid="am-reopened-off">
                 <div className="am-box-head"><b>{say(REOPENED)}</b><span className="am-box-tools">{tr("Off")}</span></div>
                 {editable && value.messages.length < MESSAGES_MAX ? <button type="button" className="am-add" data-command="admin.ticket.view" onClick={() => change({ messages: [...value.messages, REOPENED_MESSAGE] })}>+ {say("add")}</button> : null}
               </div>

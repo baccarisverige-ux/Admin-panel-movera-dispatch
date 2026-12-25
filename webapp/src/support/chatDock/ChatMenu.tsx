@@ -16,13 +16,13 @@ import { starsText } from "./ticketState";
 export type Desk = (verb: Parameters<typeof deskCall>[1], body: Record<string, unknown>, done: string) => void;
 
 /** The three dots of a conversation: a short list of lines. Closing is the button on top, the one way to end a conversation (owner 2026-12-25). */
-export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLeave }: {
+export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLeave, onNote }: {
   ticket: SupportTicket; settings: SupportSettings | undefined; othersClaim: boolean; busy: boolean; when: (iso: string) => string;
-  desk: Desk; onLeave: () => void;
+  desk: Desk; onLeave: () => void; onNote: (note: string) => void;
 }) {
   const { admin, can } = useLiveSession();
   const id = ticket.ticketId;
-  const { text, reason, assignee } = useAnswerDraft(id);
+  const { text, reason, assignee, note } = useAnswerDraft(id);
   const [part, setPart] = useState("");
   const edit = (part: Partial<AnswerDraft>) => editAnswerDraft(id, part);
   const solved = showReopen(ticket);
@@ -65,6 +65,10 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
       <button type="button" data-command="admin.support.assign" disabled={off || !(assignee && reason.trim())} title={needsReason} onClick={() => act("assign", { adminId: assignee === "-" ? null : assignee, reason: reason.trim() }, tr("Ticket handed over."))}>{tr("Assign")}</button>
     </> },
     reopen: { name: tr("Reopen"), body: () => <>{why}<button type="button" data-command="admin.ticket.reopen" disabled={off || !reason.trim()} title={needsReason} onClick={() => act("reopen", { reason: reason.trim() }, tr("Ticket opened again."))}>{tr("Reopen")}</button></> },
+    note: { name: tr("Private note"), body: () => <>
+      <label>{tr("Private note (not sent to the app)")}<input aria-label={tr("Private note")} value={note} maxLength={2000} onChange={(event) => edit({ note: event.target.value })} /></label>
+      <button type="button" data-command="admin.support.note" disabled={off || !note.trim()} onClick={() => { setPart(""); onNote(note); }}>{tr("Save")}</button>
+    </> },
     case: { name: tr("Open a safety case"), body: () => <>{why}<button type="button" className="danger" data-command="admin.ticket.case" disabled={off || !reason.trim()} title={needsReason} onClick={() => act("case", { reason: reason.trim() }, tr("Safety case opened. The safety team sees it in Incidents."))}>{tr("Open a safety case")}</button></> },
   };
   const line = (id: string, danger = false) => <RowLine testId={`menu-${id}`} name={parts[id]!.name} {...(parts[id]!.sum === undefined ? {} : { sum: parts[id]!.sum })} disabled={off} danger={danger} open={() => setPart(id)} />;
@@ -102,6 +106,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
         {line("topic")}
         {!solved ? <button type="button" className="rr" data-testid="menu-waiting" data-command="admin.ticket.waiting" disabled={off} onClick={() => desk("waiting", { waiting: ticket.status !== "pending" }, ticket.status === "pending" ? tr("Back in the queue.") : tr("Waiting for their answer."))}><RowWords name={ticket.status === "pending" ? tr("They answered") : tr("Waiting for them")} /></button> : null}
         {solved ? line("reopen") : null}
+        {ticket.notes && ticket.status !== "closed" ? line("note") : null}
         {ticket.tripId && !ticket.incidentId ? line("case", true) : null}
       </div>
     </div>

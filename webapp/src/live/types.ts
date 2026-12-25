@@ -441,7 +441,10 @@ export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "ride
   /** v0.18.308 (contract.json#supportDesk.history): each time a staff member had it, oldest first; an absent time was never written down. On the ticket only. */
   history?: TicketPart[];
   /** Who ended it and when, while it is ended; {} = not known. */
-  endedBy?: { adminFirstName?: string; at?: string } };
+  endedBy?: { adminFirstName?: string; at?: string };
+  /** v0.18.317 (contract.json#supportDesk.note): the staff's private notes, oldest first; [] = none, absent = an older server or not mine to read. */
+  notes?: TicketNote[] };
+export type TicketNote = { adminFirstName?: string; at: string; text: string };
 export type TicketPart = { adminFirstName?: string; from?: string; until?: string; ended?: "left" | "ended" | "auto_freed" | "handed_over" | "taken_over" | "unknown" };
 /** v0.18.15 GET|PUT /admin/support/settings (contract.json#supportDesk.settings). */
 export type SupportTopicSetting = { code: string; on: boolean; firstReplyMin: number; solveHours: number; assignTo?: string | undefined };

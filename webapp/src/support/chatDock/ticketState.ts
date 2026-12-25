@@ -2,7 +2,7 @@ import { tr, uiLocale } from "../../i18n/index.ts";
 import { adminLabel } from "../../live/format.ts";
 import { isRiderTicket } from "../../live/supportInbox.ts";
 import { marketOfZone } from "../../markets/markets.ts";
-import type { SupportTicket, TicketMessage, TicketPart } from "../../live/types.ts";
+import type { SupportTicket, TicketMessage, TicketNote, TicketPart } from "../../live/types.ts";
 import { ApiError } from "../../api/httpClient.ts";
 
 /** Contract v0.18.231 (contract.json#supportDesk.adminState, .finish, .feedback): what the admin sees of one chat. */
@@ -104,6 +104,15 @@ export function partsAt(ticket: SupportTicket): { part: TicketPart; at: number }
     const first = messages.findIndex((message, at) => at >= from && (part.from ? Date.parse(message.at) >= Date.parse(part.from) : Boolean(part.adminFirstName) && message.from === "support" && message.adminName === part.adminFirstName));
     from = first >= 0 ? first : part.from ? messages.length : from;
     return { part, at: from };
+  });
+}
+
+/** Where a private note stands: before the first message that came after it (messages.length = after all). */
+export function notesAt(ticket: SupportTicket): { note: TicketNote; at: number }[] {
+  const messages = ticket.messages ?? [];
+  return (ticket.notes ?? []).map((note) => {
+    const next = messages.findIndex((message) => Date.parse(message.at) > Date.parse(note.at));
+    return { note, at: next < 0 ? messages.length : next };
   });
 }
 

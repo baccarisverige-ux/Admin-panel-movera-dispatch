@@ -30,6 +30,9 @@ const REPORT_KIND: Record<ReportKind, string> = {
   get block() { return tr("Never match again"); },
   get cleaning_claim() { return tr("Cleaning claim"); },
 };
+/** Owner 2026-12-25: a rating says that it is a review; a request for help on Ride Check has no state of its own. */
+const reportState = (row: { kind: ReportKind; outcome: string }) => row.kind === "low_rating" ? tr("Reviews") : row.kind === "need_help" ? ""
+  : row.outcome === "open" ? tr("Report: open") : row.outcome === "ended" ? tr("Report: ended") : tr("No longer kept");
 const WARNING_KIND: Record<WarningKind, string> = {
   get warning() { return tr("Warning"); },
   get pause() { return tr("Paused"); },
@@ -141,7 +144,7 @@ export function PersonOne({ page, side, from, reports, zoneId }: { page: string;
       <Beside id="person-reports" part={inside(second, second?.reports)} from={reports}>
         {(part) => <><ul>{(part.items ?? []).map((row, at) => (
           <li key={`${row.kind}-${row.ref.id}-${at}`}>{link(row.ref, REPORT_KIND[row.kind])}{row.words ? <p>{row.words}</p> : null}
-            <small>{[row.stars ? starsText(row.stars) : "", row.fromErased ? tr("Account erased") : row.fromFirstName, when(row.at), row.outcome === "open" ? tr("Report: open") : row.outcome === "ended" ? tr("Report: ended") : tr("No longer kept"), row.hidden ? tr("Hidden by staff") : ""].filter(Boolean).join(" · ")}</small></li>
+            <small>{[row.stars ? starsText(row.stars) : "", row.fromErased ? tr("Account erased") : row.fromFirstName, when(row.at), reportState(row), row.hidden ? tr("Hidden by staff") : ""].filter(Boolean).join(" · ")}</small></li>
         ))}</ul>{outside}</>}
       </Beside>
       {second?.reports?.state === "none" ? outside : null}

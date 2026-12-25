@@ -12,10 +12,10 @@ import type { SupportSettings, SupportTicket, TicketMessage } from "../../live/t
 import { ErrorLine } from "../../live/ui";
 import { MARKETS } from "../../markets/markets";
 import { useMarketScope } from "../../markets/useMarketScope";
-import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
+import { answerSent, editAnswerDraft, noteSaved, useAnswerDraft } from "./answerDrafts";
 import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
-import { clockText, dayClock, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
+import { clockText, dayClock, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
 
 /** With its map: loaded when "View ride" is touched. */
 const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default: file.RideDetails })));
@@ -66,6 +66,9 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const bars = (at: number) => parts.filter((one) => one.at === at).map(({ part }, n) => <li key={`part-${at}-${n}`} className="ah" data-testid="chat-part"><b>{part.adminFirstName || tr("Support")}</b>{partTime(part, ticket.zoneId) ? <span>{partTime(part, ticket.zoneId)}</span> : null}</li>);
 
   const desk: Desk = (verb, body, done) => { const call = deskCall(id, verb, body); run(id, () => client.post(call.path, call.body), done, { verb }); };
+  const noted = notesAt(ticket);
+  const notes = (at: number) => noted.filter((one) => one.at === at).map(({ note }, n) => <li key={`note-${at}-${n}`} className="ah staff-note" data-testid="chat-staff-note"><b>{tr("Private note")}{note.adminFirstName ? ` · ${note.adminFirstName}` : ""}</b><span>{dayClock(note.at, ticket.zoneId)}</span><p>{note.text}</p></li>);
+  const saveNote = (note: string) => run(id, async () => { const call = deskCall(id, "note", { note: note.trim() }); await client.post(call.path, call.body); noteSaved(id, note); }, tr("Private note saved. It is not sent to the app."), { verb: "note" });
   const send = () => {
     if (busy || othersClaim || !text.trim()) return;
     run(id, async () => {
@@ -90,7 +93,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
         {!over && !othersClaim ? <button type="button" className="chat-close" data-command="admin.ticket.finish" data-testid="ticket-close" aria-label={tr("Close ticket")} disabled={busy} onClick={finish}>{tr("Close")}</button> : null}
         <button type="button" data-command="admin.ticket.view" aria-label={tr("Tools")} title={tr("Tools")} aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} aria-hidden="true" /></button>
       </header>
-      {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onLeave={onLeave} /> : (
+      {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onLeave={onLeave} onNote={saveNote} /> : (
         <div ref={thread} className="chat-thread" tabIndex={0} role="group" aria-label={tr("Conversation")}>
           {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} onView={() => setRide(true)} /> : null}
           {ticket.subject === categoryLabel(ticket.category) ? null : <p className="chat-day" data-testid="chat-subject">{ticket.subject}</p>}
@@ -101,11 +104,13 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
                 <Fragment key={message.messageId}>
                   {at === 0 || dayText(messages[at - 1]!.at, ticket.zoneId) !== day ? <li className="chat-day" data-testid="talk-day">{day}</li> : null}
                   {bars(at)}
+                  {notes(at)}
                   {message.auto === "support_joined" ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{message.text}</span><small>{label(message)}</small></li>}
                 </Fragment>
               );
             })}
             {bars(messages.length)}
+            {notes(messages.length)}
           </ol>
           {loadError ? <ErrorLine error={loadError} onRetry={onRetry} /> : null}
         </div>
