@@ -35,7 +35,7 @@ export const SECTIONS = [
 ] as const satisfies readonly { id: string; whens: readonly When[] }[];
 /**
  * v0.18.299 (contract.json#supportDesk.autoMessages, moment `reopened`): not one of the five standard messages. A list
- * without it sends nothing; the page offers to add it, with this id, off until staff switch it on.
+ * without it sends nothing; an added message under End can become it, with this id, off until staff switch it on.
  */
 export const REOPENED = "reopened";
 export const isReopened = (message: AutoMessage): boolean => message.when === REOPENED;
@@ -87,6 +87,16 @@ export function newMessage(id: string, when: When): AutoMessage {
 export function withWhen(message: AutoMessage, when: When): AutoMessage {
   const { minutes, ...rest } = message;
   return isTimed(when) ? { ...rest, when, minutes: minutes ?? WAIT_DEFAULT[when] } : { ...rest, when };
+}
+
+/** The choice of "when" on an added message. The reopened one has its own id and suggested texts; written words stay. */
+export function chooseWhen(message: AutoMessage, when: When, freshId: string): AutoMessage {
+  if (when === REOPENED) {
+    const text = { ...REOPENED_MESSAGE.text };
+    for (const lang of MESSAGE_LANGS) if (message.text[lang].trim()) text[lang] = message.text[lang];
+    return { ...REOPENED_MESSAGE, on: message.on, text };
+  }
+  return withWhen(isReopened(message) ? { ...message, id: freshId } : message, when);
 }
 
 /** The standard messages carry their "when" as id: switched off, never removed. Every other message can be removed. */
