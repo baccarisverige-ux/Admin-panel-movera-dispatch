@@ -15,6 +15,23 @@ const SEK = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
 const row = (extra: Record<string, unknown>) => ({ refundId: "rf_1", tripId: "T1", amount: SEK(5000), status: "done", createdAt: "2026-12-22T20:00:00Z", destination: "card", ...extra });
 const DICTIONARIES = { en, sv, fr } as unknown as Record<string, Record<string, string>>;
 
+/** Contract 0.18.293 (second check of #535): given back by hand is its own state; never "sent", never "Back to the card". */
+test("0.18.293 cardRefund given_back: its own words with the day, no place, not sent", () => {
+  const at = "2026-12-23T10:00:00Z";
+  assert.deepEqual(cardRefundOf({ state: "given_back", givenBackAt: at }), { state: "given_back", givenBackAt: at });
+  assert.equal(cardRefundOf({ state: "given_back" }), null);
+  const line = tripRefundLine(tripRefundsOf({ items: [row({ cardRefund: { state: "given_back", givenBackAt: at } })] })[0]!, (k, v) => (v ? k.replace("{0}", v[0]!) : k), (iso) => iso.slice(0, 10), "card");
+  assert.equal(line.where, null);
+  assert.equal(line.state, "Given back outside Movera 2026-12-23");
+  assert.equal(line.warn, false);
+});
+
+test("0.18.293 feeRows: the refund of a cancel or no-show fee cannot be marked as given back", () => {
+  const f = (failureId: string) => failedCardRefundsOf({ items: [{ failureId, tripId: "T1", riderId: "R1", amount: SEK(5000), createdAt: "2026-12-22T20:05:00Z", canLetChoose: false }] })[0]!;
+  assert.equal(f("fee_refund:re_1").canMarkGivenBack, false);
+  assert.equal(f("ride_refund:T1:rfd_1:pi_1").canMarkGivenBack, true);
+});
+
 test("cardRefund: the four states, sentAt only with sent, anything else is not known", () => {
   assert.deepEqual(cardRefundOf({ state: "on_its_way" }), { state: "on_its_way" });
   assert.deepEqual(cardRefundOf({ state: "sent", sentAt: "2026-12-22T21:00:00Z" }), { state: "sent", sentAt: "2026-12-22T21:00:00Z" });

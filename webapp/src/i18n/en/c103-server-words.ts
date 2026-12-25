@@ -125,4 +125,6 @@ export const enC103ServerWords = {
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.",
   "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.",
   "Only the first {0} are shown. There are more on the server.": "Only the first {0} are shown. There are more on the server.",
+  "Failed card refund marked as given back": "Failed card refund marked as given back",
+  "Given back outside Movera {0}": "Given back outside Movera {0}",
 };

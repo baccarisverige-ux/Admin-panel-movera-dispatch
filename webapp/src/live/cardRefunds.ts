@@ -4,14 +4,15 @@ import type { MessageKey } from "../i18n/index.ts";
  * Server #467 (contract 0.18.245 cardPayments.refundDestinationCardRow.cardRefund; plan job 13): the true state of a card
  * refund, as the server sends it on each refund row (GET /admin/refunds?tripId=…, Refund.cardRefund):
  * on_its_way = queued or not yet confirmed by Stripe; sent = confirmed (sentAt); failed = refused, the rider chooses
- * again; not_charged = nothing goes back to the card; no field = not known. "Sent" is only ever said for sent.
+ * again; not_charged = nothing goes back to the card; given_back (0.18.293) = marked as given back outside Movera
+ * (givenBackAt); no field = not known. "Sent" is only ever said for sent.
  * And the server's list of card refunds that failed (GET /admin/refunds/card-failed, finance.read; server main d558e1fc,
  * not yet in the contract): one line each, with its one button Let the rider choose.
  */
 export type Money = { amountMinor: number; currency: string };
-export type CardRefund = { state: "on_its_way" | "failed" | "not_charged"; amount?: Money } | { state: "sent"; sentAt: string; amount?: Money };
+export type CardRefund = { state: "on_its_way" | "failed" | "not_charged"; amount?: Money } | { state: "sent"; sentAt: string; amount?: Money } | { state: "given_back"; givenBackAt: string; amount?: Money };
 export type TripRefund = { refundId: string; amount: Money; status: string; createdAt: string; destination: string | null; cardRefund: CardRefund | null };
-export type FailedCardRefund = { failureId: string; tripId: string; riderId: string; riderName?: string; amount: Money; createdAt: string; canLetChoose: boolean };
+export type FailedCardRefund = { failureId: string; tripId: string; riderId: string; riderName?: string; amount: Money; createdAt: string; canLetChoose: boolean; canMarkGivenBack: boolean };
 
 export const CARD_REFUND_WORDS = {
   heading: "Refunds of this trip",
@@ -40,6 +41,7 @@ export const CARD_REFUND_WORDS = {
   givenBack: "It is given back",
   givenBackWhole: "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.",
   givenBackDone: "Marked as given back.",
+  givenBackState: "Given back outside Movera {0}",
 } as const satisfies Record<string, MessageKey>;
 
 const isMoney = (v: unknown): v is Money => typeof v === "object" && v !== null && Number.isInteger((v as Money).amountMinor) && typeof (v as Money).currency === "string";
@@ -50,6 +52,7 @@ export function cardRefundOf(raw: unknown): CardRefund | null {
   const r = raw as Record<string, unknown>;
   const amount = isMoney(r["amount"]) ? { amount: r["amount"] } : {};
   if (r["state"] === "sent") return str(r["sentAt"]) ? { state: "sent", sentAt: r["sentAt"], ...amount } : null;
+  if (r["state"] === "given_back") return str(r["givenBackAt"]) ? { state: "given_back", givenBackAt: r["givenBackAt"], ...amount } : null;
   if (r["state"] === "on_its_way" || r["state"] === "failed" || r["state"] === "not_charged") return { state: r["state"], ...amount };
   return null;
 }
@@ -66,10 +69,13 @@ export function tripRefundsOf(raw: unknown): TripRefund[] {
   });
 }
 
+/** 0.18.293 cardRefundFailedAdmin.feeRows: a cancel or no-show fee; the server refuses "given back" for it (404). */
+const FEE_REFUND = "fee_refund:";
+
 export function failedCardRefundsOf(raw: unknown): FailedCardRefund[] {
   return itemsOf(raw).flatMap((r) => {
     if (!str(r["failureId"]) || !str(r["tripId"]) || !str(r["riderId"]) || !isMoney(r["amount"]) || !str(r["createdAt"])) return [];
-    return [{ failureId: r["failureId"], tripId: r["tripId"], riderId: r["riderId"], ...(str(r["riderName"]) ? { riderName: r["riderName"] } : {}), amount: r["amount"], createdAt: r["createdAt"], canLetChoose: r["canLetChoose"] === true }];
+    return [{ failureId: r["failureId"], tripId: r["tripId"], riderId: r["riderId"], ...(str(r["riderName"]) ? { riderName: r["riderName"] } : {}), amount: r["amount"], createdAt: r["createdAt"], canLetChoose: r["canLetChoose"] === true, canMarkGivenBack: !r["failureId"].startsWith(FEE_REFUND) }];
   });
 }
 
@@ -121,6 +127,8 @@ export function tripRefundLine(r: TripRefund, t: T, day: (iso: string) => string
   const card = (state: string, warn = false) => ({ amount, where, state, warn, split });
   if (!c) return card(t(CARD_REFUND_WORDS.notKnown));
   if (c.state === "sent") return card(t(CARD_REFUND_WORDS.sent, [day(c.sentAt)]));
+  // Not "Back to the card": it went another way.
+  if (c.state === "given_back") return { ...card(t(CARD_REFUND_WORDS.givenBackState, [day(c.givenBackAt)])), where: null };
   if (c.state === "failed") return card(t(CARD_REFUND_WORDS.failed), true);
   if (c.state === "not_charged") return card(t(CARD_REFUND_WORDS.notCharged));
   return card(t(CARD_REFUND_WORDS.onItsWay));

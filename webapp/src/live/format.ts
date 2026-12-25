@@ -496,7 +496,7 @@ const AUDIT_ACTIONS: Record<string, MessageKey> = {
   "driver.categories": "Driver car types changed", "driver.status": "Driver status changed", "rider.status": "Rider status changed",
   "fleet.code": "Fleet code changed", "fleet.remove_driver": "Driver removed from fleet", "fleet.review": "Fleet reviewed",
   "incident.open": "Incident opened", "incident.resolve": "Incident solved",
-  "payout.create": "Payout made", "payout.paid": "Payout marked paid", "refund.paid": "Refund paid",
+  "payout.create": "Payout made", "payout.paid": "Payout marked paid", "refund.paid": "Refund paid", "refund.given_back": "Failed card refund marked as given back",
   "rating.hide": "Review hidden", "rating.restore": "Review shown again",
   "support.reply": "Support answered", "ticket.reply": "Ticket answered",
   "surge.end": "Surge ended", "surge.schedule": "Surge planned",
