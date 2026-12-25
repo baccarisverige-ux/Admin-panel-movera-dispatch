@@ -58,7 +58,6 @@ import { IncidentSettingsView } from "../safety/IncidentSettings";
 import { DEFAULT_SAFETY } from "../safety/ops";
 import { RideCheckLog } from "../safety/RideCheckLog";
 import {
-  QUESTIONS,
   RIDE_CHECK_KEY,
   alertBy,
   answerKind,
@@ -68,6 +67,7 @@ import {
   followText,
   normalizeRideCheckOps,
   openCheck,
+  questionLabel,
   reasonText,
   shiftOf,
   shifted,
@@ -78,6 +78,7 @@ import {
   type RideCheck,
   type RideCheckOps,
 } from "../safety/rideCheck";
+import { followsOf } from "../safety/rideCheckDetails";
 import { routeOf } from "../trips/file";
 import { agentName } from "../trips/TripParts";
 import { RouteMap } from "../trips/RouteMap";
@@ -410,10 +411,13 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
     }),
     ...(opened ? [{ at: Date.parse(opened.at), text: tr("Opened the alert"), who: agentName(opened.by) }] : []),
   ] : [];
+  // v0.18.285: a report (no alarm) says who reported what; its reason, answers and own words stand in the Ride check part.
+  const reported = item.rideCheck?.answer === "reported";
+  const liveFollows = !check && item.rideCheck ? followsOf(item.rideCheck, item.rideCheck.answeredAt ?? "") : [];
   const events = [
     ...rideEvents,
     ...(!check && item.rideCheck?.answeredAt && item.rideCheck.answer === "need_help" ? [{ at: Date.parse(item.rideCheck.answeredAt), text: tr("{0} answered the Ride check: {1}", [item.rideCheck.by === "rider" ? tr("The rider") : tr("The driver"), tr("I need help")]), who: "" }] : []),
-    { at: item.openedAt, text: check ? tr("Alert sent by {0}. Ride check incident opened.", [personLabel(raisedBy)]) : item.rideCheck?.answer === "no_answer" ? (answerTimeText(item.rideCheck.answerSeconds) ? tr("Movera opened the case: {0} did not answer the Ride check in {1}.", [item.rideCheck.by === "rider" ? tr("The rider") : tr("The driver"), answerTimeText(item.rideCheck.answerSeconds)!]) : tr("Movera opened the case: {0} did not answer the Ride check in 2 minutes.", [item.rideCheck.by === "rider" ? tr("The rider") : tr("The driver")])) : item.rideCheck ? `${trx(KINDS.find((kind) => kind.id === item.kind)?.label)} · ${liveAnswerLabel(item.rideCheck)}` : item.raisedBy === "system" ? tr("Movera opened the case: no car position for 30 min with the rider on board.") : tr("{0} raised the case ({1})", [item.raisedBy === "rider" ? tr("The rider") : tr("The driver"), trx(KINDS.find((kind) => kind.id === item.kind)?.label)]), who: "" },
+    { at: item.openedAt, text: check && !reported ? tr("Alert sent by {0}. Ride check incident opened.", [personLabel(raisedBy)]) : item.rideCheck?.answer === "no_answer" ? (answerTimeText(item.rideCheck.answerSeconds) ? tr("Movera opened the case: {0} did not answer the Ride check in {1}.", [item.rideCheck.by === "rider" ? tr("The rider") : tr("The driver"), answerTimeText(item.rideCheck.answerSeconds)!]) : tr("Movera opened the case: {0} did not answer the Ride check in 2 minutes.", [item.rideCheck.by === "rider" ? tr("The rider") : tr("The driver")])) : item.rideCheck ? `${trx(KINDS.find((kind) => kind.id === item.kind)?.label)} · ${liveAnswerLabel(item.rideCheck)}` : item.raisedBy === "system" ? tr("Movera opened the case: no car position for 30 min with the rider on board.") : tr("{0} raised the case ({1})", [item.raisedBy === "rider" ? tr("The rider") : tr("The driver"), trx(KINDS.find((kind) => kind.id === item.kind)?.label)]), who: "" },
     ...(item.escalatedAt ? [{ at: Date.parse(item.escalatedAt), text: tr("Nobody took it in 2 minutes: every signed-in admin is alerted."), who: "" }] : []),
     ...item.events.map((event) => ({ at: Date.parse(event.at), text: event.kind === "take" ? tr("Took the case") : event.kind === "resolve" ? `${tr("Solved")}: ${event.text}` : event.kind === "dismiss" ? `${tr("False alarm")}: ${event.text}` : tr("Contact: {0}", [event.text]), who: agentName(event.actor) })),
     ...(caseInfo?.levelAt ? [{ at: Date.parse(caseInfo.levelAt), text: tr("Level set to {0}", [trx(LEVELS.find((row) => row.id === caseInfo.level)?.label)]) + (caseInfo.levelWhy ? `: ${caseInfo.levelWhy}` : ""), who: agentName(caseInfo.levelBy ?? "") }] : []),
@@ -487,10 +491,13 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
             <div><dt>{tr("Why the app asked")}</dt><dd>{liveTriggerLabel(item.rideCheck.trigger)}</dd></div>
             <div><dt>{tr("Who was asked")}</dt><dd>{item.rideCheck.by === "rider" ? tr("The rider") : tr("The driver")}</dd></div>
             <div><dt>{tr("Answer")}</dt><dd data-answer={item.rideCheck.answer}><b>{liveAnswerLabel(item.rideCheck)}</b></dd></div>
+            {liveFollows.map((follow) => <div key={follow.q}><dt>{questionLabel(follow.q)}</dt><dd data-worry={worrying(follow) || undefined}>{trx(follow.a)}</dd></div>)}
+            {item.rideCheck.note ? <div><dt>{tr("In their own words")}</dt><dd>“{item.rideCheck.note}”</dd></div> : null}
             {item.rideCheck.shownAt ? <div><dt>{tr("Card shown")}</dt><dd>{time(Date.parse(item.rideCheck.shownAt))}</dd></div> : null}
             {item.rideCheck.answeredAt ? <div><dt>{tr("Answered")}</dt><dd>{time(Date.parse(item.rideCheck.answeredAt))}</dd></div> : null}
           </dl>
           {item.rideCheck.answer === "no_answer" && !record.alarm ? <p className="state-line">{tr("No answer: the case opened without the alarm sound.")}</p> : null}
+          {reported && !record.alarm ? <p className="state-line">{tr("The case opened without the alarm sound.")}</p> : null}
         </section>
       ) : null}
       {check ? (
@@ -630,7 +637,7 @@ function RideAnswer({ who, name, answer, clock }: { who: Person; name: string; a
       {answer?.follow?.length ? (
         <ul>
           {answer.follow.map((follow) => (
-            <li key={follow.q} className={worrying(follow) ? "worry" : undefined}><span>{trx(QUESTIONS[follow.q])}</span> <b>{trx(follow.a)}</b> <time>{clock(follow.at)}</time></li>
+            <li key={follow.q} className={worrying(follow) ? "worry" : undefined}><span>{questionLabel(follow.q)}</span> <b>{trx(follow.a)}</b> <time>{clock(follow.at)}</time></li>
           ))}
         </ul>
       ) : null}

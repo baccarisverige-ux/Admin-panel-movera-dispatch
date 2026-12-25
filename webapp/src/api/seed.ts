@@ -132,12 +132,17 @@ export type LiveRideCheck = {
   checkId: string;
   trigger: "dropped_far" | "long_stop" | "off_route" | "possible_crash" | string;
   by: "rider" | "driver";
-  answer: "need_help" | "no_answer";
+  /** v0.18.285: reported = the person gave a reason on the card (a case without the alarm). */
+  answer: "need_help" | "no_answer" | "reported";
   shownAt?: string;
   answeredAt?: string;
   lateAnswer?: "ok" | "need_help" | string;
   /** G7 live fix: the time the person had to answer (the zone's noAnswerSeconds when asked). */
   answerSeconds?: number;
+  /** v0.18.285 (contract.json#safety.rideCheck.details): what the person answered; the note is their own words. */
+  reasonCode?: string;
+  answers?: { questionId: string; optionId: string }[];
+  note?: string;
 };
 
 export type LiveRatingFacts = { tripId: string; from: "rider" | "driver"; stars: number; tags: string[]; comment: string | null; at: string; riderId: string; riderName: string | null; guestName?: string | null; driverId: string | null; driverName: string | null; zoneId: string; hidden: boolean; hiddenBy: string | null; hiddenAt: string | null; hideReason: string | null };

@@ -11472,4 +11472,10 @@
 ["Repeat at {0} km: Exclusive to new drivers","Répéter à {0} km : Exclusive aux nouveaux chauffeurs"],
 ["Exclusive off","Exclusive désactivée"],
 ["Radar and Exclusive are off: no offers go out","Radar et Exclusive sont désactivés : aucune offre ne part"],
-["End of the search","Fin de la recherche"]]
+["End of the search","Fin de la recherche"],
+["Reported: {0}","Signalé : {0}"],
+["Late answer: {0}","Réponse tardive : {0}"],
+["Me","Moi"],
+["Someone else","Quelqu’un d’autre"],
+["In their own words","Avec ses propres mots"],
+["The case opened without the alarm sound.","Le dossier s’est ouvert sans son d’alarme."]]
