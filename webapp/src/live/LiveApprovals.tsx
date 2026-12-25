@@ -5,8 +5,8 @@ import { PAYMENT_METHOD_LABEL } from "../config/countrySettings";
 import { tr, trx } from "../i18n";
 import { Modal } from "../ui/Modal";
 import {
-  APPROVALS_KEY, aboutLine, approveSentence, askedLine, askedValue, decidedEntry, decidedLine, earlierLines, mayDecide, payerText, payoutsText, readDetails, readHistory,
-  refusalText, sendDecision, signedAmount, tripIdOf, type ApprovalDetails, type ApprovalRequest,
+  APPROVALS_KEY, aboutLine, approveSentence, askedLine, askedValue, decidedEntry, decidedLine, earlierLines, mayDecide, payerText, payoutsText, periodText, readDetails, readHistory,
+  refundedText, refusalText, sendDecision, signedAmount, tripIdOf, type ApprovalDetails, type ApprovalRequest,
 } from "./approvals";
 import { useWaiting } from "./ApprovalsCount";
 import { liveMoney, shortId } from "./format";
@@ -136,7 +136,8 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
         <Line name={tr("Add or take")}>{way ? trx(way) : null}</Line>
         <Line name={tr("Reason")}>{item.reason}</Line>
         {person ? <Line name={person.type === "rider" ? tr("Rider") : tr("Driver")}>{person.firstName ?? shortId(person.id)}</Line> : null}
-        <RideLines item={item} ride={details?.ride} />
+        <RideLines item={item} details={details} />
+        <Line name={tr("Period")}>{periodText(item)}</Line>
         <PayoutLines item={item} payouts={details?.payouts} />
         <Line name={tr("Who pays")}>{payerText(details?.payer, item.reasonCode)}</Line>
         {waits ? <Line name={tr("If you approve")}>{approveSentence(item, details?.ride?.paymentMethod)}</Line> : null}
@@ -153,9 +154,9 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
   );
 }
 
-function RideLines({ item, ride }: { item: ApprovalRequest; ride: ApprovalDetails["ride"] }) {
+function RideLines({ item, details }: { item: ApprovalRequest; details: ApprovalDetails | undefined }) {
+  const ride = details?.ride;
   const tripId = ride?.tripId ?? tripIdOf(item);
-  const refunded = ride?.refunded;
   const method = (PAYMENT_METHOD_LABEL as Record<string, string>)[ride?.paymentMethod ?? ""];
   return (
     <>
@@ -163,7 +164,7 @@ function RideLines({ item, ride }: { item: ApprovalRequest; ride: ApprovalDetail
       <Line name={tr("Route")}>{ride?.pickupAddress && ride.dropoffAddress ? `${ride.pickupAddress} → ${ride.dropoffAddress}` : ride?.pickupAddress ?? ride?.dropoffAddress}</Line>
       <Line name={tr("Trip price")}>{ride?.price ? liveMoney(ride.price) : null}</Line>
       <Line name={tr("Payment method")}>{method ? trx(method) : null}</Line>
-      <Line name={tr("Refunded")} id="line-refunded">{refunded ? (refunded.amountMinor === 0 ? tr("None") : liveMoney(refunded)) : null}</Line>
+      <Line name={tr("Refunded")} id="line-refunded">{details ? refundedText(details) : null}</Line>
     </>
   );
 }

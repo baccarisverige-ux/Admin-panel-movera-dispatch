@@ -10,8 +10,8 @@ type Row = ReturnType<typeof row> & Record<string, unknown>;
 
 const WAITING: Row[] = [
   row("AP1", "trip.refund", 2500, { targetType: "refund", reason: "Price too high. A standard car came.", reasonCode: "goodwill" }),
-  row("AP2", "money.payout_run", 48200, { targetType: "payout", targetId: "SE:2026-12-21", run: { count: 5, total: [SEK(48200)] } }),
-  row("AP3", "money.payout_adjustment", 2500, { targetType: "driver", targetId: "D1001", moneyDirection: "taken" }),
+  row("AP2", "money.payout_run", 48200, { targetType: "payout", targetId: "SE:2026-12-21", country: "SE", periodStart: "2026-12-14T07:00:00Z", periodEnd: "2026-12-21T07:00:00Z", run: { count: 5, total: [SEK(48200)] } }),
+  row("AP3", "money.payout_adjustment", 2500, { targetType: "driver", targetId: "D1001", person: { type: "driver", id: "D1001", firstName: "Karim" }, moneyDirection: "taken" }),
   row("AP4", "money.driver_bonus", 2200, { requestedBy: ADMIN.adminId }),
 ];
 const DONE: Row[] = [
@@ -82,7 +82,8 @@ test("the list: + or − before each sum, no buttons on your own request; approv
   await page.goto("/approvals");
   await expect(waitingRow(page, "Payout adjustment")).toContainText(/−2.500,00.kr/);
   await expect(waitingRow(page, "Trip refund")).toContainText(/\+2.500,00.kr/);
-  await expect(waitingRow(page, "Weekly payout run")).toContainText("5 driver payouts");
+  await expect(waitingRow(page, "Weekly payout run")).toContainText("5 driver payouts · Sweden");
+  await expect(waitingRow(page, "Payout adjustment")).toContainText("Karim");
   const own = waitingRow(page, "Driver bonus on a trip");
   await expect(own).toContainText("Your own request: another admin decides.");
   await expect(own.getByRole("button", { name: "Approve" })).toHaveCount(0);
@@ -134,6 +135,7 @@ test("the weekly run: the payouts when the list is whole, else only count and to
   const box = page.getByRole("dialog", { name: "Weekly payout run" });
   await expect(box).toContainText("Karim");
   await expect(box).toContainText("41 trips");
+  await expect(box).toContainText(/Dec.* – .*Dec.* · Sweden/);
   await expect(box).not.toContainText("Who pays");
   await page.keyboard.press("Escape");
   await page.getByTestId("approvals-history").getByRole("button", { name: "Load more" }).click();

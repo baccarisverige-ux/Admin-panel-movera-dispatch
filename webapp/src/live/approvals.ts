@@ -1,4 +1,5 @@
-import { tr, uiLocale, type MessageKey } from "../i18n/index.ts";
+import { COUNTRY_LABEL } from "../i18n/countries.ts";
+import { tr, trx, uiLocale, type MessageKey } from "../i18n/index.ts";
 import type { LiveClient } from "./session.ts";
 import { liveMoney, shortId } from "./format.ts";
 import { moneyPost } from "./moneyKey.ts";
@@ -18,6 +19,10 @@ export type ApprovalRequest = ApprovalItem & {
   expiresAt?: string;
   closedBy?: "admin" | "changed";
   person?: ApprovalPerson;
+  /** Only on a weekly payout run. */
+  country?: string;
+  periodStart?: string;
+  periodEnd?: string;
 };
 export type ApprovalDetails = {
   approval: ApprovalRequest;
@@ -62,6 +67,9 @@ export function requestOf(raw: unknown): ApprovalRequest | null {
     expiresAt: text(r.expiresAt),
     closedBy: oneOf(r.closedBy, ["admin", "changed"] as const),
     person: personOf(r.person),
+    country: text(r.country),
+    periodStart: text(r.periodStart),
+    periodEnd: text(r.periodEnd),
   });
 }
 const requestsOf = (raw: unknown): ApprovalRequest[] => list(raw).map(requestOf).filter((x): x is ApprovalRequest => x !== null);
@@ -193,8 +201,14 @@ export const refusalText = (item: ApprovalRequest): string | null => (item.statu
 const ABOUT_A_RIDE: ReadonlySet<string> = new Set(["trip.refund", "rider.fee_stripe_refund", "money.driver_pay", "trip.adjust", "money.driver_bonus", "money.reverse_no_show"]);
 export const tripIdOf = (item: ApprovalRequest): string | null => (item.targetId && (item.targetType === "trip" || ABOUT_A_RIDE.has(item.action)) ? item.targetId : null);
 export const payoutsText = (count: number): string => (count === 1 ? tr("1 driver payout") : tr("{0} driver payouts", [count]));
+const countryText = (item: ApprovalRequest): string | null => (item.country ? trx((COUNTRY_LABEL as Record<string, string>)[item.country] ?? item.country) : null);
+/** The run's period and country; a country may pay every two weeks, so the start is never worked out from the end. */
+export const periodText = (item: ApprovalRequest, now = new Date()): string | null =>
+  item.periodStart && item.periodEnd ? join(`${dayText(item.periodStart, now)} – ${dayText(item.periodEnd, now)}`, countryText(item)) : null;
 /** What the row is about: the ride, the person or the number of payouts, then the asker's words. */
 export function aboutLine(item: ApprovalRequest): string {
+  const country = countryText(item);
+  if (item.run && country) return join(payoutsText(item.run.count), country);
   const trip = tripIdOf(item);
   const about = item.run ? payoutsText(item.run.count)
     : trip ? tr("Trip {0}", [shortId(trip)])
@@ -248,3 +262,16 @@ export function payerText(payer: "driver" | "movera" | undefined, reasonCode: st
 const STATUS: Record<ApprovalRequest["status"], () => string> = { pending_approval: () => tr("Waiting for a second admin"), approved: () => tr("Approved"), rejected: () => tr("Rejected"), expired: () => tr("Expired") };
 export const earlierLines = (details: ApprovalDetails, now = new Date()): string[] =>
   details.earlier.map((item) => join(signedAmount(item), dayText(item.requestedAt, now), STATUS[item.status]?.()));
+
+/**
+ * What was already given back on the ride. The server sends the sum only, and a small refund needs no approval: the date
+ * stands beside it only when one approved refund of this ride is exactly that sum.
+ */
+export function refundedText(details: ApprovalDetails, now = new Date()): string | null {
+  const refunded = details.ride?.refunded;
+  if (!refunded) return null;
+  if (refunded.amountMinor === 0) return tr("None");
+  const made = [details.approval, ...details.earlier].filter((item) => item.action === "trip.refund" && item.status === "approved" && item.targetId === details.ride!.tripId);
+  const one = made.length === 1 && made[0]!.amount?.amountMinor === refunded.amountMinor && made[0]!.amount.currency === refunded.currency ? made[0]!.decidedAt : undefined;
+  return join(liveMoney(refunded), one && dayText(one, now));
+}
