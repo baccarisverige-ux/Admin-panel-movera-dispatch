@@ -8,7 +8,7 @@ import {
   type DriverGroup, type OfferMode, type ReservationTimelineStep, type ZoneDispatch,
   radarListShown,
 } from "./rules";
-import { shownZone } from "./hiddenSettings";
+import { isHidden, shownZone } from "./hiddenSettings";
 import { tr, trn, trx, trSentences, uiLocale } from "../i18n";
 import { market } from "../markets/markets";
 import { commissionOfMajor, type CommissionRule } from "../pricing/commissionSteps";
@@ -226,7 +226,7 @@ export function ReservationDriverPreview({ zone, money, country }: { zone: ZoneD
   return (
     <figure className="dp-phone dx-phone" aria-label={tr("Driver reservation preview")}>
       <div className="dx-step-pick" role="group" aria-label={tr("Reservation screen")}>
-        {RESV_VIEWS.map((item) => {
+        {RESV_VIEWS.filter((item) => item.id !== "late" || !isHidden("running-late")).map((item) => {
           const able = item.id === "popup" ? resv.homePopup : item.id === "late" ? resv.lateWarn : true;
           return <button data-command="admin.dispatch.view" key={item.id} type="button" aria-pressed={shown === item.id} className={shown === item.id ? "on" : undefined} disabled={!able} onClick={() => setView(item.id)}>{trx(item.label)}</button>;
         })}

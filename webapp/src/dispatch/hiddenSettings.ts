@@ -35,6 +35,8 @@ export const HIDDEN_SETTINGS = [
   { id: "exclusive-switch", why: "The switch is in no document; the minutes (exclusiveBeforeMin) are sent, the driver app uses them, and they stay.", paths: ["reservation.toExclusive"] },
   { id: "radar-step", why: "The switch is in no document; the minutes (radarBeforeMin) are sent as stored, but nobody reads them.", paths: ["reservation.toRadar", "reservation.radarBeforeMin"] },
   { id: "after-driver-cancel", why: "onDriverCancel is sent as stored, but nobody reads it.", paths: ["reservation.onDriverCancel"] },
+  { id: "running-late", why: "The late warning and the arrival watch are sent as stored, but nothing acts on them. The offline minutes (lateBackupAfterMin) are read by the server and stay.", paths: ["reservation.lateWarn", "reservation.lateEta"] },
+  { id: "badges-look", why: "Riders › Promotions › Badges & look (no value of the zone's rules): not in the contract, and its two server paths do not exist.", paths: [] },
   { id: "fixed-routes", why: "Pricing's fixed routes (the pricing book, not the zone's rules): sent as stored in the pricing document, but no ride gets this price.", paths: [] },
   { id: "cancel-rate", why: "The country's cancel rate limit: in no document, used only by the checks above.", paths: [], features: ["cancel-rate"] },
 ] as const satisfies readonly HiddenSetting[];
@@ -58,6 +60,7 @@ export function isHiddenPath(path: string): boolean {
 const LIVE_WORDS: Record<string, { phrase?: string; keywords?: string; card?: string }> = {
   "special-requests": { phrase: "Long trip from", card: "Long trip from" },
   stops: { keywords: "max stops" },
+  "resv-running-late": { phrase: "Offline driver loses the ride", keywords: "offline backup leave now" },
 };
 
 /** "All features" without the rows whose setting is not shown. */
@@ -65,9 +68,9 @@ export function shownFeatures(list: readonly FeatureEntry[]): readonly FeatureEn
   if (!isLiveData()) return list;
   return list.filter((entry) => !FEATURES.has(entry.id)).map((entry) => {
     const words = LIVE_WORDS[entry.id];
-    if (!words || !("dispatch" in entry)) return entry;
+    if (!words) return entry;
     const { card, ...text } = words;
-    return { ...entry, ...text, dispatch: { ...entry.dispatch, ...(card ? { card } : {}) } };
+    return { ...entry, ...text, ...(card && "dispatch" in entry ? { dispatch: { ...entry.dispatch, card } } : {}) };
   });
 }
 
@@ -113,6 +116,6 @@ export function shownZone(zone: ZoneDispatch): ZoneDispatch {
     fairness: { ...zone.fairness, idleBoost: false, hourCap: false, skipPause: false },
     decline: { ...zone.decline, on: false },
     // The Exclusive minutes count whatever the hidden switch says; there is no Radar step.
-    reservation: { ...zone.reservation, homePopupTo: "list", popupClosedExclusive: false, toExclusive: true, toRadar: false, onDriverCancel: "byTime" },
+    reservation: { ...zone.reservation, homePopupTo: "list", popupClosedExclusive: false, toExclusive: true, toRadar: false, onDriverCancel: "byTime", lateWarn: false, lateEta: { ...zone.reservation.lateEta, on: false } },
   };
 }
