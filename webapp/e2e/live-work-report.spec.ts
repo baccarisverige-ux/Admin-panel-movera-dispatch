@@ -28,7 +28,7 @@ test("live Admin work: the changes of the country's zones, its standard and of n
   await expect(mine.getByRole("cell").nth(1)).toHaveText("Super admin");
   // Three changes, one of them without a zone: said, so nobody reads it as a change of this country.
   await expect(mine.getByRole("cell").nth(2)).toHaveText("3 · Zone: Not known (1)");
-  const other = table.getByRole("row").filter({ hasText: "Admin adm_" });
+  const other = table.getByRole("row").filter({ hasText: "Admin adm_…ABCDEF" });
   await expect(other.getByRole("cell").nth(1)).toHaveText("Finance");
   await expect(other.getByRole("cell").nth(2)).toHaveText("1");
   // A zone that is no longer in the zone list: FR-OLD is France's, Z099 does not say its country.

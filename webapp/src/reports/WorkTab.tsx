@@ -1,7 +1,6 @@
-import { tr } from "../i18n";
+import { tr, trx } from "../i18n";
 import { useQuery } from "@tanstack/react-query";
-import { standardKey } from "../live/configDocs";
-import { auditActorName } from "../live/format";
+import { auditActionText, auditActorName } from "../live/format";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useCommandHidden } from "../live/useCommandHidden";
 import { isLiveData } from "../live/realData";
@@ -9,6 +8,8 @@ import { workDemoNoteShown } from "../live/realOnly";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Bell, Download, Eye, KeyRound, LogIn, LogOut, Pencil, ShieldCheck, Timer, UserRound } from "lucide-react";
+import { MARKETS, marketZoneIds } from "../markets/markets";
+import { useMarketScope } from "../markets/useMarketScope";
 import { useAudit } from "../api/hooks";
 import { useAdminApi } from "../api/AdminApiContext";
 import { useAlertsMaybe } from "../alerts/AlertsContext";
@@ -20,7 +21,7 @@ import { commandById } from "../commands/registry";
 import { CommandButton } from "../ui/CommandButton";
 import { Check } from "../dispatch/fields";
 import { readActivity, subscribeActivity } from "./activityLog";
-import { adminSummaries, canSeeOthers, demoWork, REPORT_SETTINGS_KEY, sectionOf, workEvents, type ReportSettings, type WorkEvent, type WorkKind } from "./engine";
+import { adminSummaries, canSeeOthers, demoWork, eventsOfCountry, REPORT_SETTINGS_KEY, sectionOf, workEvents, type ReportSettings, type WorkEvent, type WorkKind } from "./engine";
 import { Bars, Cards, Notes, Panel, SortTable } from "./ui";
 import type { TabProps } from "./Tabs";
 
@@ -62,16 +63,17 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
   const zoneIds = useMemo(() => new Set(zones.map((zone) => zone.id)), [zones]);
   const history = useMemo(() => (shared ? solvedHistory(shared.book, shared.safety.value, (id) => incidents.find((row) => row.id === id)?.zoneId ?? null, (id) => incidents.find((row) => row.id === id)?.kind === "ride_check") : []), [shared?.book, shared?.safety.value, incidents]);
   const [now] = useState(() => Date.now());
+  const picked = useMarketScope().zones.length > 0;
   const events = useMemo(() => {
-    const label = (action: string) => `${sectionOf(action)}: ${commandById(action)?.label ?? action}`;
+    const label = (action: string) => (isLiveData() ? `${trx(sectionOf(action))}: ${auditActionText(action)}` : `${sectionOf(action)}: ${commandById(action)?.label ?? action}`);
+    const known = new Set(MARKETS.flatMap((item) => marketZoneIds(item.id)));
     const real = workEvents(audit.data ?? [], activity, history, label);
     const demo = api.demo ? demoWork(AGENTS.filter((item) => (item.scope.countries ? item.scope.countries.includes(market.id) : market.id === "SE") && (item.scope.zones === "all" || item.scope.zones.some((zone) => zoneIds.has(zone)))), now, zones.map((zone) => zone.id)) : [];
     // Only work in this country's zones, on its standard, or not tied to a zone, and only other people's work for those allowed to see it.
-    return [...real, ...demo]
-      .filter((event) => event.scope === "all" || event.scope === standardKey(market.id) || zoneIds.has(event.scope))
+    return eventsOfCountry([...real, ...demo], { country: market.id, shown: zoneIds, known: isLiveData() && known.size ? known : null, picked })
       .filter((event) => others || event.actorId === agent?.id)
       .sort((a, b) => b.at.localeCompare(a.at));
-  }, [audit.data, activity, history, api.demo, zoneIds, zones, others, agent?.id, now, market.id]);
+  }, [audit.data, activity, history, api.demo, zoneIds, zones, others, agent?.id, now, market.id, picked]);
   const summaries = adminSummaries(events, history.filter((row) => others || row.solvedBy === agent?.id), window.start, window.end, Date.now());
   const previous = adminSummaries(events, history, window.prevStart, window.prevEnd, Date.now());
   const selected = params.get("admin");

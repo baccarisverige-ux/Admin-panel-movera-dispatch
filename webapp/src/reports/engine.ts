@@ -223,9 +223,19 @@ const DOMAIN_LABEL: Record<string, string> = {
   config: "Settings", team: "Team", profile: "Profile", vehicle: "Vehicles", fleetOwner: "Fleet owners", report: "Reports", live: "Dispatch", growth: "Promotions",
 };
 
+/** The server's own actions ("config.publish"): the first word is the section. */
+const SERVER_LABEL: Record<string, string> = {
+  ...DOMAIN_LABEL, category: "Categories", document: "Documents", fleet: "Fleets", incident: "Incidents", legal: "Legal", rating: "Reviews", refund: "Refunds",
+  refunds: "Refunds", reviews: "Reviews", rider_group: "Rider groups", surge: "Surge", ticket: "Tickets", airport: "Airports", account: "Account", finance: "Finance",
+};
+/** The server's actions on an admin's own account. */
+const TEAM_ACTION = /^admin\.(role|first_name|language|setup_link)$/;
+
 export function sectionOf(action: string): string {
-  const domain = action.split(".")[1] ?? "";
-  return DOMAIN_LABEL[domain] ?? (domain ? domain[0].toUpperCase() + domain.slice(1) : "Other");
+  if (TEAM_ACTION.test(action)) return DOMAIN_LABEL.team;
+  const [first, second] = action.split(".");
+  const domain = (first === "admin" ? second : first) ?? "";
+  return (first === "admin" ? DOMAIN_LABEL : SERVER_LABEL)[domain] ?? (domain ? domain[0].toUpperCase() + domain.slice(1).replace(/_/g, " ") : "Other");
 }
 
 /** Where to open what was changed, when the target is a known record. */
@@ -268,6 +278,21 @@ export function workEvents(audits: readonly AuditRow[], activity: readonly Activ
   const logged: WorkEvent[] = activity.map((row) => ({ id: row.id, at: row.at, actorId: row.actorId, kind: row.kind, text: row.kind === "export" ? `Downloaded ${row.what}` : row.what, detail: "", scope: row.zone ?? "all", link: null, demo: false }));
   const solved: WorkEvent[] = alerts.map((row) => ({ id: `al-${row.id}-${row.doneAt}`, at: row.doneAt, actorId: row.solvedBy, kind: "alert", text: `Solved alert: ${row.title}`, detail: row.note && row.note !== "Solved" ? row.note : "", scope: row.zoneId ?? "all", link: "/alerts?view=history", demo: false }));
   return [...saves, ...logged, ...solved].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/**
+ * The changes shown for one country: its zones, its standard, and the changes of no zone. A zone that is no longer in
+ * the zone list (`known`) belongs to the country its id names (FR-…); an id that names none is shown in every country
+ * and marked. `known` null: no zone list to compare with. `picked`: zones are picked in the top bar, an old zone is not one of them.
+ */
+export function eventsOfCountry(events: readonly WorkEvent[], view: { country: string; shown: ReadonlySet<string>; known: ReadonlySet<string> | null; picked: boolean }): WorkEvent[] {
+  return events.flatMap((event) => {
+    if (event.scope === "all" || event.scope === `standard-${view.country}` || view.shown.has(event.scope)) return [event];
+    if (view.picked || !view.known || view.known.has(event.scope) || event.scope.startsWith("standard-")) return [];
+    const country = /^([A-Z]{2})-/.exec(event.scope)?.[1];
+    if (country) return country === view.country ? [event] : [];
+    return [{ ...event, zoneUnknown: true }];
+  });
 }
 
 function hash(text: string): number {
