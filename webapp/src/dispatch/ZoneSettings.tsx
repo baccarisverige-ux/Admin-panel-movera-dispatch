@@ -3,6 +3,7 @@ import { clampCallsPerTrip, liveTrafficOf, RECALL_RANGES, ROAD_LINES_MAX_CALLS, 
 import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
+import { TopRatedRowCard } from "./TopRatedRowCard";
 import { CardPaymentsCard } from "./CardPaymentsCard";
 import { CardDebtRetryCard } from "./CardDebtRetryCard";
 import { LongRideCard } from "./LongRideCard";
@@ -592,6 +593,8 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
       <SearchingSheetCard zone={zone} onChange={onChange} disabled={disabled} />
       {/* v0.18.200 (owner 2026-12-03 "Busy but still can book"; contract.json#busyCategory.admin): the rider document's busyLabel. */}
       <BusyLabelCard zone={zone} onChange={onChange} disabled={disabled} />
+      {/* v0.18.257 (contract.json#topRatedRow): the rider document's topRatedRow. */}
+      <TopRatedRowCard value={zone.topRatedRow} onChange={(topRatedRow) => onChange({ ...zone, topRatedRow })} disabled={disabled} />
     </div>
   );
 }

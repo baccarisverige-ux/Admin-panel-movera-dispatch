@@ -9,7 +9,7 @@ type Props = { value: unknown; onChange: (next: TopRatedRow) => void; disabled: 
 export function TopRatedRowCard({ value, onChange, disabled }: Props) {
   return (
     <Card title={tr("Top-rated drivers row")} tone="blue" icon={<Star size={18} />} help={tr("The row about top-rated drivers under the cars on Choose a ride in the rider app, and the page it opens.")}>
-      <Row label={tr("Show the top-rated drivers row")} help={tr("Off: riders see neither the row nor its page. Usual value: on.")} on={topRatedRowOf(value).on} disabled={disabled} onToggle={(on) => onChange({ on })} />
+      <Row info="dispatch.topRatedRow.on" label={tr("Show the top-rated drivers row")} help={tr("Off: riders see neither the row nor its page. Usual value: on.")} on={topRatedRowOf(value).on} disabled={disabled} onToggle={(on) => onChange({ on })} />
     </Card>
   );
 }

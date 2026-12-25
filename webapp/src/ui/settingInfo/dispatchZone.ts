@@ -413,6 +413,11 @@ export const DISPATCH_ZONE_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Upptagen / Occupé / Busy.", "Swedish: Upptagen; French: Occupé; English: Busy.",
     "Keep it to one short word: the pill is small.",
   ),
+  // v0.18.257 (contract.json#topRatedRow): Dispatch › Safety "Top-rated drivers row".
+  "dispatch.topRatedRow.on": t("The row about top-rated drivers under the cars on Choose a ride in the rider app, and the page it opens.", ZONE_RIDER, "On or off.",
+    "On.", "On: the row shows under the last car.",
+    "Off: riders see neither the row nor its page. It changes nothing about which driver gets a ride.",
+  ),
   // v0.18.223 (owner 2026-12-14; contract.json#cardPayments.zoneSwitch): Dispatch › Rides & stops "Card & Apple Pay".
   "dispatch.cardPayments.on": t("Riders in this zone can pay the ride by card or Apple Pay through Stripe, next to Pay in car. Off: only Pay in car is shown. Tunisia is cash only and stays off.", ZONE_RIDER, "On or off.",
     "Off.", "On in Stockholm: the rider sees Apple Pay, saved cards and Pay in car.",
