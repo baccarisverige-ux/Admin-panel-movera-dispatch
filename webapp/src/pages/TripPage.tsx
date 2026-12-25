@@ -220,7 +220,7 @@ export function TripPage() {
   const driverText = driver?.name ?? (trip.driverId ? own?.firstName ?? trip.driverId : tr("None assigned"));
   const carText = vehicle ? `${vehicle.plate} · ${vehicle.make ?? ""} ${vehicle.model ?? ""}` : (trip.driverId && [facts?.driver?.plate, facts?.driver?.car].filter(Boolean).join(" · ")) || tr("None assigned");
   const fare = fareBreakdown(trip);
-  const sheet = waybill(trip, trip.driverId ? driverText : "", vehicle?.plate ?? own?.plate ?? "", vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() : own?.car ?? "");
+  const sheet = waybill(trip, driver?.name ?? (trip.driverId ? own?.firstName || `${tr("Driver")} ${trip.driverId}` : ""), vehicle?.plate ?? own?.plate ?? "", vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() : own?.car ?? "");
   const payment = paymentOf(trip);
   const cancelWhy = cancelBlock(trip.status);
   const offerWhy = offerBlock(trip.status) ?? (eligible.length === 0 ? "No eligible driver with an eligible matching vehicle is free for this category." : null);
