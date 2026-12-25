@@ -16,7 +16,7 @@ import { useMarketScope } from "../../markets/useMarketScope";
 import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
 import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
-import { clockText, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, personName, stateChip, writerName } from "./ticketState";
+import { clockText, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, personName, stageChip, writerName } from "./ticketState";
 
 /** What a button did, kept per ticket by the dock: an answer that ends late says so on its own chat. */
 export type ChatResult = { busy?: boolean; notice?: string; error?: unknown };
@@ -53,8 +53,8 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const busy = Boolean(result.busy);
   const rider = isRiderTicket(ticket);
   const path = personPath(ticket);
-  const name = ticket.person?.firstName ?? `${personName(ticket)} ${(rider ? ticket.riderId : ticket.driverId) ?? ""}`.trim();
-  const chip = stateChip(ticket.status);
+  const name = ticket.personErased ? personName(ticket) : ticket.person?.firstName ?? `${personName(ticket)} ${(rider ? ticket.riderId : ticket.driverId) ?? ""}`.trim();
+  const chip = stageChip(ticket.stage);
   // A colleague's chat is here for a Super admin only, to read (owner 2026-12-25).
   const othersClaim = !isOver(ticket) && heldByOther(ticket, admin?.adminId);
 
@@ -84,7 +84,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
         {down}
         <span className={`sp-letter${rider ? "" : " driver"}`} aria-hidden="true">{letter(name)}</span>
         <div className="chat-who">
-          <h3>{path ? <Link to={path}>{name}</Link> : name} <span className={`sp-chip ${chip.tone}`} data-testid="chat-state">{chip.text}</span></h3>
+          <h3>{path ? <Link to={path}>{name}</Link> : name} {chip ? <span className={`sp-chip ${chip.tone}`} data-testid="chat-state">{chip.text}</span> : null}</h3>
           <small>{rider ? tr("Rider") : tr("Driver")} · {categoryLabel(ticket.category)}</small>
         </div>
         {ticket.status !== "closed" && !othersClaim ? <button type="button" className="chat-close" data-command="admin.support.reply" data-testid="ticket-close" aria-label={tr("Close ticket")} disabled={busy} onClick={close}>{tr("Close")}</button> : null}
@@ -116,7 +116,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       {hint ? <p className="chat-note" role="status">{hint}</p> : null}
       {othersClaim ? <footer className="chat-locked" data-testid="chat-read-only"><b>{heldText(ticket)}</b><span>{tr("Read only")}</span></footer> : ticket.status === "closed" ? <p className="chat-note">{tr("This ticket is closed.")} {tr("You can open it again under the three dots.")}</p> : (
         <footer>
-          {after !== "pending" ? <p data-testid="after-answer">{tr("After the answer: {0}", [stateChip(after).text])}</p> : null}
+          {after !== "pending" ? <p data-testid="after-answer">{tr("After the answer: {0}", [after === "closed" ? tr("Closed") : tr("Solved")])}</p> : null}
           <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={1} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />
           <button type="button" className="chat-send" data-command="admin.support.reply" aria-label={tr("Send")} title={tr("Send")} disabled={busy || !text.trim()} onClick={send}><ArrowUp size={20} aria-hidden="true" /></button>
         </footer>

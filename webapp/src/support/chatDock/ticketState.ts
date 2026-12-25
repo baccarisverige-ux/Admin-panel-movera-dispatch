@@ -36,16 +36,15 @@ export function starsText(stars: number | undefined): string | null {
   return stars ? "★".repeat(stars) + "☆".repeat(Math.max(0, 5 - stars)) : null;
 }
 
-/** The state of a conversation as its chip: New red, Ongoing amber (staff answered), Solved green, Closed grey. */
-export function stateChip(status: SupportTicket["status"]): { text: string; tone: "bad" | "warn" | "good" | "" } {
-  if (status === "open") return { text: tr("Ticket: new"), tone: "bad" };
-  if (status === "pending") return { text: tr("Ticket: ongoing"), tone: "warn" };
-  if (status === "resolved") return { text: tr("Ticket: solved"), tone: "good" };
-  return { text: tr("Ticket: closed"), tone: "" };
+/** The state of a conversation as its chip: the server's stage (contract.json#supportDesk.staffInbox.stage), never worked out here. */
+export function stageChip(stage: SupportTicket["stage"]): { text: string; tone: "bad" | "warn" | "" } | null {
+  if (stage === "new") return { text: tr("Ticket: new"), tone: "bad" };
+  if (stage === "ongoing") return { text: tr("Ticket: ongoing"), tone: "warn" };
+  return stage === "closed" ? { text: tr("Ticket: closed"), tone: "" } : null;
 }
 
-/** The first name of the person who wrote; without one (an older server, an erased account) "Rider" or "Driver". */
-export const personName = (ticket: SupportTicket): string => ticket.person?.firstName ?? (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
+/** The first name of the person who wrote; an erased account says so; else "Rider" or "Driver". */
+export const personName = (ticket: SupportTicket): string => ticket.personErased ? tr("Account erased") : ticket.person?.firstName ?? (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
 
 /** Date and time parts in the ticket's own zone, so a message and the ride it is about are read on the same clock. */
 const inZone = (iso: string, zoneId: string | undefined, options: Intl.DateTimeFormatOptions): string =>

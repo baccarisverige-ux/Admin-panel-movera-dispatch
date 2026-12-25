@@ -5,11 +5,9 @@ export const svC108SupportChatRide = {
   "Tickets: all": "Alla",
   "Tickets: new": "Nya",
   "Tickets: ongoing": "Pågår",
-  "Tickets: solved": "Lösta",
   "Tickets: closed": "Stängda",
   "Ticket: new": "Ny",
   "Ticket: ongoing": "Pågår",
-  "Ticket: solved": "Löst",
   "Ticket: closed": "Stängt",
   "Filters": "Filter",
   "Filters · {0}": "Filter · {0}",
@@ -35,4 +33,5 @@ export const svC108SupportChatRide = {
   "Sent. The rider gets it in the app.": "Skickat. Resenären får det i appen.",
   "Message from Movera": "Meddelande från Movera",
   "{0} unread": "{0} olästa",
+  "Account erased": "Kontot är raderat",
 } as const;

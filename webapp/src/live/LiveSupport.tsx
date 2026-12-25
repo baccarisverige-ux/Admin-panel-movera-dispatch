@@ -14,7 +14,7 @@ import { settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText, type InboxPage } from "./supportInbox";
-import { heldByOther, heldText, isOver, lastWords, personName, rideTimeText, rowMark, rowTime, stateChip } from "../support/chatDock/ticketState";
+import { heldByOther, heldText, isOver, lastWords, personName, rideTimeText, rowMark, rowTime, stageChip } from "../support/chatDock/ticketState";
 import "../styles/chatDock.css";
 import { openChat, sayLine, useOpenChat } from "../support/chatDock/answerDrafts";
 import { MoveraComposer } from "./MoveraComposer";
@@ -129,19 +129,20 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   );
 }
 
-const CHIPS: readonly { status: "" | SupportTicket["status"]; label: Parameters<typeof tr>[0] }[] = [
-  { status: "", label: "Tickets: all" },
-  { status: "open", label: "Tickets: new" },
-  { status: "pending", label: "Tickets: ongoing" },
-  { status: "resolved", label: "Tickets: solved" },
-  { status: "closed", label: "Tickets: closed" },
+/** The server's stages (v0.18.299); solved and closed are one state for the staff. */
+type Stage = "" | NonNullable<SupportTicket["stage"]>;
+const CHIPS: readonly { stage: Stage; label: Parameters<typeof tr>[0] }[] = [
+  { stage: "", label: "Tickets: all" },
+  { stage: "new", label: "Tickets: new" },
+  { stage: "ongoing", label: "Tickets: ongoing" },
+  { stage: "closed", label: "Tickets: closed" },
 ];
 
 /** One conversation: letter, name, topic, the last words, the time, what waits, its ride and its state. */
 function TicketRow({ item, open, me, shut, onOpen }: { item: SupportTicket; open: boolean; me: string | undefined; shut: boolean; onOpen: () => void }) {
   const rider = isRiderTicket(item);
   const name = personName(item);
-  const chip = stateChip(item.status);
+  const chip = stageChip(item.stage);
   const late = item.late?.reply || item.late?.solve || item.late?.followUp;
   const unread = Boolean(item.unreadForAdmin);
   const mark = rowMark(item);
@@ -159,7 +160,7 @@ function TicketRow({ item, open, me, shut, onOpen }: { item: SupportTicket; open
           <span className="sp-chips">
             {item.tripId ? <span className="sp-chip ride" data-testid="ticket-ride-chip">{ride ? tr("Ride · {0}", [rideTimeText(ride.startsAt, ride.zoneId ?? item.zoneId)]) : tr("Ride")}</span> : null}
             {mark ? <span className="sp-chip mark" data-testid={mark.kind === "who" ? "ticket-who" : "live-ticket-unfinished"}>{mark.text}</span> : null}
-            <span className={`sp-chip ${chip.tone}`} data-testid="ticket-state">{chip.text}</span>
+            {chip ? <span className={`sp-chip ${chip.tone}`} data-testid="ticket-state">{chip.text}</span> : null}
             {ticketTags(item).filter((tag) => tag !== "Unread reply").map((tag) => <span key={tag} className="sp-chip" data-testid="live-ticket-tag">{tr(tag as Parameters<typeof tr>[0])}</span>)}
           </span>
         </span>
@@ -174,7 +175,7 @@ export function LiveSupport() {
   const scope = useMarketScope();
   const [view, setView] = useState<"tickets" | "settings">("tickets");
   const [side, setSide] = useState<"rider" | "driver">("rider");
-  const [status, setStatus] = useState<"" | SupportTicket["status"]>("");
+  const [status, setStatus] = useState<Stage>("");
   const [assigned, setAssigned] = useState<"" | "me" | "none">("");
   // v0.18.202 (moveraSend): Movera tickets filter and the "New message" panel.
   const [origin, setOrigin] = useState<"" | "movera" | "person">("");
@@ -198,7 +199,7 @@ export function LiveSupport() {
   const list = useInfiniteQuery({
     queryKey: ["live", "tickets", status, assigned, origin, zoneQuery].concat(side),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as InboxPage) : readUncounted<InboxPage>(client, inboxPath({ status, assigned, zoneQuery, origin, side }, pageParam))),
+    queryFn: ({ pageParam }) => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as InboxPage) : readUncounted<InboxPage>(client, inboxPath({ status: "", stage: status, assigned, zoneQuery, origin, side }, pageParam))),
     getNextPageParam: (last) => last.nextCursor,
   });
   const items = joinInboxPages(list.data?.pages ?? []);
@@ -241,7 +242,7 @@ export function LiveSupport() {
             {(["rider", "driver"] as const).map((who) => <button key={who} type="button" data-command="admin.ticket.view" aria-pressed={side === who} onClick={() => setSide(who)}>{who === "rider" ? tr("Riders") : tr("Drivers")}{waiting?.[who].unread ? <b className="chat-unread" aria-label={tr("{0} unread", [String(waiting[who].unread)])}>{waiting[who].unread}</b> : null}</button>)}
           </div>
           <div className="sp-states" role="group" aria-label={tr("Status")}>
-            {CHIPS.map((chip) => <button key={chip.status} type="button" data-command="admin.ticket.view" aria-pressed={status === chip.status} onClick={() => setStatus(chip.status)}>{tr(chip.label)}</button>)}
+            {CHIPS.map((chip) => <button key={chip.stage} type="button" data-command="admin.ticket.view" aria-pressed={status === chip.stage} onClick={() => setStatus(chip.stage)}>{tr(chip.label)}</button>)}
           </div>
           {list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : null}
           {items.length ? (

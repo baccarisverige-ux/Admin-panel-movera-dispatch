@@ -423,7 +423,9 @@ export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "ride
   /** v0.18.299 (contract.json#supportDesk.staffLastWords): on the staff list, the ticket's newest message; absent from an older server. */
   lastMessage?: TicketMessage;
   /** v0.18.299 (contract.json#supportDesk.staffInbox), on the staff list: the person's messages after the last staff answer, and the ride's time. Absent = not known, never 0. */
-  unreadCountForAdmin?: number; trip?: { tripId: string; startsAt: string; zoneId?: string };
+  unreadCountForAdmin?: number;
+  /** v0.18.299 (contract.json#supportDesk.staffInbox): new = no staff member has had or answered it; ongoing; closed = solved or closed. personErased = the account is gone. */
+  stage?: "new" | "ongoing" | "closed"; personErased?: boolean; trip?: { tripId: string; startsAt: string; zoneId?: string };
   /** v0.18.15 support desk (contract.json#supportDesk.adminView). */
   assignedTo?: { adminId: string; name?: string }; solvedBy?: string; solvedAt?: string; incidentId?: string; feedback?: { /** v0.18.231: 1-5; absent = only a comment. */ stars?: number; text: string; at: string }; firstReplyAt?: string; firstReplyDueAt?: string; solveDueAt?: string; late?: { reply: boolean; solve: boolean; followUp?: boolean }; /** v0.18.188 (contract.json#deletionFollowUp.deadline): account_deletion tickets only. */ followUpDueAt?: string;
   /** v0.18.112 BQ-A04 (contract.json#supportDesk.inboxOrder.waitingSince): open + the first rider / driver message with no support answer after it. */

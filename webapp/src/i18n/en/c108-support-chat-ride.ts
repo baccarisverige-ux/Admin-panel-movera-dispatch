@@ -5,11 +5,9 @@ export const enC108SupportChatRide = {
   "Tickets: all": "All",
   "Tickets: new": "New",
   "Tickets: ongoing": "Ongoing",
-  "Tickets: solved": "Solved",
   "Tickets: closed": "Closed",
   "Ticket: new": "New",
   "Ticket: ongoing": "Ongoing",
-  "Ticket: solved": "Solved",
   "Ticket: closed": "Closed",
   "Filters": "Filters",
   "Filters · {0}": "Filters · {0}",
@@ -35,4 +33,5 @@ export const enC108SupportChatRide = {
   "Sent. The rider gets it in the app.": "Sent. The rider gets it in the app.",
   "Message from Movera": "Message from Movera",
   "{0} unread": "{0} unread",
+  "Account erased": "Account erased",
 } as const;
