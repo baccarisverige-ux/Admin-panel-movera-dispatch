@@ -31,6 +31,10 @@ export const HIDDEN_SETTINGS = [
   { id: "going-home", why: "In no document; Destination mode is the real one.", paths: ["goingHome"], features: ["going-home"] },
   { id: "fairness", why: "Boost, cap per hour and pause after skips: in no document.", paths: ["fairness"], features: ["fairness"] },
   { id: "saying-no", why: "Counting and pause after a no: in no document. Go offline automatically (autoOffline) is the real one.", paths: ["decline"], features: ["saying-no"] },
+  { id: "home-popup-choices", why: "Who sees the Home popup and what a closed popup does: in no document. The popup and its minutes are sent and stay.", paths: ["reservation.homePopupTo", "reservation.popupClosedExclusive"] },
+  { id: "exclusive-switch", why: "The switch is in no document; the minutes (exclusiveBeforeMin) are sent, the driver app uses them, and they stay.", paths: ["reservation.toExclusive"] },
+  { id: "radar-step", why: "The switch is in no document; the minutes (radarBeforeMin) are sent as stored, but nobody reads them.", paths: ["reservation.toRadar", "reservation.radarBeforeMin"] },
+  { id: "after-driver-cancel", why: "onDriverCancel is sent as stored, but nobody reads it.", paths: ["reservation.onDriverCancel"] },
   { id: "cancel-rate", why: "The country's cancel rate limit: in no document, used only by the checks above.", paths: [], features: ["cancel-rate"] },
 ] as const satisfies readonly HiddenSetting[];
 
@@ -107,5 +111,7 @@ export function shownZone(zone: ZoneDispatch): ZoneDispatch {
     goingHome: { ...zone.goingHome, on: false },
     fairness: { ...zone.fairness, idleBoost: false, hourCap: false, skipPause: false },
     decline: { ...zone.decline, on: false },
+    // The Exclusive minutes count whatever the hidden switch says; there is no Radar step.
+    reservation: { ...zone.reservation, homePopupTo: "list", popupClosedExclusive: false, toExclusive: true, toRadar: false, onDriverCancel: "byTime" },
   };
 }

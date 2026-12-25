@@ -11472,4 +11472,5 @@
 ["Repeat at {0} km: Exclusive to new drivers","Upprepa på {0} km: Exklusiv till nya förare"],
 ["Exclusive off","Exklusiv av"],
 ["Radar and Exclusive are off: no offers go out","Radar och Exklusiv är av: inga erbjudanden skickas"],
-["End of the search","Sökningen slutar"]]
+["End of the search","Sökningen slutar"],
+["The driver's phone holds the card back until this many minutes before the ride.","Förarens telefon håller tillbaka kortet tills så här många minuter före resan."]]

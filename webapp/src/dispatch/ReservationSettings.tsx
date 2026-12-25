@@ -12,6 +12,7 @@ import {
 } from "./rules";
 import { tr, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
+import { isHidden } from "./hiddenSettings";
 import { MAX_AHEAD_WARNING, maxAheadWarning } from "./maxAheadWarning";
 
 type Props = {
@@ -122,25 +123,27 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
         <Row info="dispatch.res.alsoShowAsTheHomePopup" label={tr("Also show as the Home popup")} help={tr("Example: booked at 07:00, nobody took it by 07:10 → it also pops up on Home.")} on={resv.homePopup} disabled={off} onToggle={(homePopup) => setResv({ homePopup })}>
           <Num label={tr("Home popup after booking")} value={resv.homePopupAfterMin} unit="min after booking" min={1} max={1440} disabled={disabled} onChange={(homePopupAfterMin) => setResv({ homePopupAfterMin })} />
         </Row>
-        <Row info="dispatch.res.whoSeesTheHomePopup" label={tr("Who sees the Home popup")} help={trx(HOME_POPUP_TO.find((item) => item.id === resv.homePopupTo)?.help)}>
+        {isHidden("home-popup-choices") ? null : <Row info="dispatch.res.whoSeesTheHomePopup" label={tr("Who sees the Home popup")} help={trx(HOME_POPUP_TO.find((item) => item.id === resv.homePopupTo)?.help)}>
           <Choice label={tr("Home popup goes to")} value={resv.homePopupTo} disabled={off || !resv.homePopup} onChange={(homePopupTo) => setResv({ homePopupTo })} options={HOME_POPUP_TO.map((item) => ({ id: item.id, label: item.label, hint: item.help }))} />
-        </Row>
-        <Row info="dispatch.res.closedWithComesBackAsExclusive" label={tr("Closed with ×: comes back as Exclusive if nobody took it")} help={tr("A driver who closes the Home popup can get the ride again as an Exclusive offer, when it reaches the Exclusive step.")} on={resv.popupClosedExclusive} disabled={off || !resv.homePopup} onToggle={(popupClosedExclusive) => setResv({ popupClosedExclusive })} />
+        </Row>}
+        {isHidden("home-popup-choices") ? null : <Row info="dispatch.res.closedWithComesBackAsExclusive" label={tr("Closed with ×: comes back as Exclusive if nobody took it")} help={tr("A driver who closes the Home popup can get the ride again as an Exclusive offer, when it reaches the Exclusive step.")} on={resv.popupClosedExclusive} disabled={off || !resv.homePopup} onToggle={(popupClosedExclusive) => setResv({ popupClosedExclusive })} />}
       </Card>
 
       <Card title={tr("4 · 30 min before — the search")} tone="orange" icon={<Timer size={18} />} help={tr("Nobody took it: the server sends it out like a normal ride, best-placed drivers first.")} off={!resv.on}>
         <Row info="dispatch.res.startLookingForADriver" label={tr("Start looking for a driver")} help={tr("Example: pickup 10:00 → at 09:30 the search starts: first drivers who can be there by 09:50, then by 10:00, then any near driver.")}>
           <Num label={tr("Reservation search starts")} value={resv.searchBeforeMin} unit="min before" min={5} max={240} disabled={off} onChange={(searchBeforeMin) => setResv({ searchBeforeMin })} />
         </Row>
-        <Row info="dispatch.res.becomesAnExclusiveTrip" label={tr("Becomes an Exclusive trip")} help={tr("Example: still free at 09:40 → offered as Exclusive, one driver at a time.")} on={resv.toExclusive} disabled={off} onToggle={(toExclusive) => setResv({ toExclusive })}>
+        {isHidden("exclusive-switch") ? <Row info="dispatch.res.exclusiveMinutes" label={tr("Becomes an Exclusive trip")} help={tr("The driver's phone holds the card back until this many minutes before the ride.")}>
+          <Num label={tr("Exclusive before pickup")} value={resv.exclusiveBeforeMin} unit="min before" min={1} max={180} disabled={off} onChange={(exclusiveBeforeMin) => setResv({ exclusiveBeforeMin })} />
+        </Row> : <Row info="dispatch.res.becomesAnExclusiveTrip" label={tr("Becomes an Exclusive trip")} help={tr("Example: still free at 09:40 → offered as Exclusive, one driver at a time.")} on={resv.toExclusive} disabled={off} onToggle={(toExclusive) => setResv({ toExclusive })}>
           <Num label={tr("Exclusive before pickup")} value={resv.exclusiveBeforeMin} unit="min before" min={1} max={180} disabled={disabled} onChange={(exclusiveBeforeMin) => setResv({ exclusiveBeforeMin })} />
-        </Row>
-        <Row info="dispatch.res.alsoGoesToRadarTrips" label={tr("Also goes to Radar trips")} help={tr("Example: still free at 09:45 → also in Radar on Home and in the Live list, with the Booked ride badge.")} on={resv.toRadar} disabled={off} onToggle={(toRadar) => setResv({ toRadar })}>
+        </Row>}
+        {isHidden("radar-step") ? null : <Row info="dispatch.res.alsoGoesToRadarTrips" label={tr("Also goes to Radar trips")} help={tr("Example: still free at 09:45 → also in Radar on Home and in the Live list, with the Booked ride badge.")} on={resv.toRadar} disabled={off} onToggle={(toRadar) => setResv({ toRadar })}>
           <Num label={tr("Radar trips before pickup")} value={resv.radarBeforeMin} unit="min before" min={1} max={180} disabled={disabled} onChange={(radarBeforeMin) => setResv({ radarBeforeMin })} />
-        </Row>
-        <Row info="dispatch.res.ifTheDriverWhoTookIt" label={tr("If the driver who took it cancels")} help={`${RESERVATION_CANCEL_TO.find((item) => item.id === resv.onDriverCancel)?.help ?? ""}${resv.onDriverCancel === "byTime" ? "" : " A step closer to pickup always wins."}`}>
+        </Row>}
+        {isHidden("after-driver-cancel") ? null : <Row info="dispatch.res.ifTheDriverWhoTookIt" label={tr("If the driver who took it cancels")} help={`${RESERVATION_CANCEL_TO.find((item) => item.id === resv.onDriverCancel)?.help ?? ""}${resv.onDriverCancel === "byTime" ? "" : " A step closer to pickup always wins."}`}>
           <Choice label={tr("After a driver cancels")} value={resv.onDriverCancel} disabled={off} onChange={(onDriverCancel) => setResv({ onDriverCancel })} options={RESERVATION_CANCEL_TO.map((item) => ({ id: item.id, label: item.label, hint: item.help }))} />
-        </Row>
+        </Row>}
         <p className="dx-note dx-resv-tie"><Users size={13} aria-hidden="true" /> <span>{tr("Two drivers take it at the same time → the first tap wins; exact same moment → the system picks one at random.")}</span></p>
         <ReservationTimelinePreview zone={zone} groups={groups} />
       </Card>

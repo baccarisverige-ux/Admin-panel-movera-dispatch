@@ -255,9 +255,9 @@ test("reservations: the Radar step, the choice after a driver cancels and the tw
     assert.ok(html.includes("The driver&#x27;s phone holds the card back until this many minutes before the ride."));
     assert.ok(!html.includes("Becomes an Exclusive trip on"), "no switch");
     assert.ok(/<input[^>]*aria-label="Home popup after booking"/.test(html));
-    assert.ok(!html.includes("Radar trips"), "the step by step has no Radar step");
+    assert.ok(!html.includes("<b>Radar trips</b>"), "the step by step has no Radar step");
   }
-  assert.ok(pages.tab("reservations", zoneNow(), country()).includes("Radar trips"), "the demo keeps the step");
+  assert.ok(pages.tab("reservations", zoneNow(), country()).includes("<b>Radar trips</b>"), "the demo keeps the step");
 });
 
 test("reservations: the driver's phone preview on live says nothing about the hidden choices", () => {

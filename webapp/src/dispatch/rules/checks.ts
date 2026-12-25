@@ -89,7 +89,7 @@ export function zoneIssues(stored: ZoneDispatch, categories: readonly FeeCategor
   if (waits.some((step) => step.afterMin < 0 || step.afterMin > 30)) issues.push("Rider waiting: each step must start between 0 and 30 minutes.");
   if (waits.some((step) => !step.message.trim())) issues.push("Rider waiting: each step that is on needs a message.");
   if (zone.reservation.on && (zone.reservation.searchBeforeMin < 5 || zone.reservation.searchBeforeMin > 240)) issues.push("Reservations: start looking 5 to 240 minutes before pickup.");
-  if (zone.reservation.on && zone.reservation.toExclusive && zone.reservation.exclusiveBeforeMin >= zone.reservation.searchBeforeMin) issues.push("Reservations: the switch to Exclusive must come after the search starts (a smaller number of minutes).");
+  if (zone.reservation.on && stored.reservation.toExclusive && zone.reservation.exclusiveBeforeMin >= zone.reservation.searchBeforeMin) issues.push("Reservations: the switch to Exclusive must come after the search starts (a smaller number of minutes).");
   issues.push(...reservationIssues(zone.reservation, zone.zoneId, categories));
   if (zone.driverCancel.on && (zone.driverCancel.commissionCutPct < 0 || zone.driverCancel.commissionCutPct > 30)) issues.push("Driver cancels: lower commission must be 0 to 30%.");
   if (zone.riderCancel.on) issues.push(...cancelFeeIssues(zone.riderCancel.fees, "live", categories));
@@ -232,7 +232,8 @@ function activeUrgent(zone: ZoneDispatch): { exclusive: boolean; radar: boolean 
  * What happens to a reservation nobody takes, booked this many minutes before pickup:
  * Scheduled rides → Home popup → Exclusive → Radar trips → pickup. Steps that are off or come too late are marked skipped.
  */
-export function reservationTimeline(zone: ZoneDispatch, bookedBeforeMin: number, groups: readonly DriverGroup[] = []): ReservationTimelineStep[] {
+export function reservationTimeline(stored: ZoneDispatch, bookedBeforeMin: number, groups: readonly DriverGroup[] = []): ReservationTimelineStep[] {
+  const zone = shownZone(stored);
   const resv = zone.reservation;
   const lead = Math.max(0, Math.round(bookedBeforeMin));
   const urgent = activeUrgent(zone);
@@ -248,17 +249,19 @@ export function reservationTimeline(zone: ZoneDispatch, bookedBeforeMin: number,
       : resv.homePopupAfterMin >= lead ? tr("Skipped: pickup comes first.")
         : null;
   const modeSkip = (setting: boolean, mode: OfferMode) => (!setting ? tr("Off.") : !zone[mode].on ? tr("Skipped: {0} is off in this zone.", [trx(modeLabel(mode))]) : null);
-  return [
+  const steps = [
     step("list", RESERVATION_STEP_LABEL.list, resv.listTo !== "all" && resv.listOpenAll ? tr("{0} see it in Scheduled rides. Still untaken after {1} min: every driver in the zone sees it.", [listWho(resv, groups), resv.listOpenAllAfterMin]) : tr("{0} see it in Scheduled rides.", [listWho(resv, groups)]), 0, null),
     step("home", RESERVATION_STEP_LABEL.home, [resv.homePopupTo === "zone" || resv.listTo === "all" ? tr("Nobody took it yet, so it also pops up on Home for every online driver in the zone. It stays in Scheduled rides.") : tr("Nobody took it yet, so it also pops up on Home for the same drivers as the list. It stays in Scheduled rides."), resv.popupClosedExclusive && (resv.toExclusive && zone.exclusive.on) ? tr("A driver who closes it with × can get it back as an Exclusive if nobody took it.") : ""].filter(Boolean).join(" "), resv.homePopupAfterMin, homeSkip),
     step("exclusive", RESERVATION_STEP_LABEL.exclusive, lead <= resv.exclusiveBeforeMin ? tr("Booked this close to pickup, so it is an Exclusive offer at once.") : tr("Close to pickup it becomes an Exclusive offer, like today's Exclusive."), lead - resv.exclusiveBeforeMin, modeSkip(resv.toExclusive, "exclusive")),
     step("radar", RESERVATION_STEP_LABEL.radar, tr("It also comes into Radar trips (Home deck and Live list) as a normal trip that needs a driver soon. Never labelled Exclusive there."), lead - resv.radarBeforeMin, modeSkip(resv.toRadar, "radar")),
     step("pickup", "Pickup", tr("Pickup time."), lead, null),
   ];
+  return isHidden("radar-step") ? steps.filter((item) => item.id !== "radar") : steps;
 }
 
 /** Rides booked with less time than this before pickup skip the Home popup: Exclusive or Radar comes first. Null when the popup is off. */
-export function homePopupSkippedBelowMin(zone: ZoneDispatch): number | null {
+export function homePopupSkippedBelowMin(stored: ZoneDispatch): number | null {
+  const zone = shownZone(stored);
   const resv = zone.reservation;
   if (!resv.homePopup) return null;
   const urgent = activeUrgent(zone);
@@ -269,7 +272,8 @@ export function homePopupSkippedBelowMin(zone: ZoneDispatch): number | null {
 const STEP_ORDER: ReservationStep[] = ["list", "home", "exclusive", "radar"];
 
 /** Where an untaken reservation is at a moment: minutes since the rider booked and minutes left before pickup. */
-export function reservationStepAt(zone: ZoneDispatch, sinceBookedMin: number, beforePickupMin: number): ReservationStep {
+export function reservationStepAt(stored: ZoneDispatch, sinceBookedMin: number, beforePickupMin: number): ReservationStep {
+  const zone = shownZone(stored);
   const resv = zone.reservation;
   const urgent = activeUrgent(zone);
   if (urgent.radar && beforePickupMin <= resv.radarBeforeMin) return "radar";
@@ -279,7 +283,8 @@ export function reservationStepAt(zone: ZoneDispatch, sinceBookedMin: number, be
 }
 
 /** Where it goes back when the driver who took it cancels. A step closer to pickup always wins over the chosen one. */
-export function stepAfterDriverCancel(zone: ZoneDispatch, sinceBookedMin: number, beforePickupMin: number): ReservationStep {
+export function stepAfterDriverCancel(stored: ZoneDispatch, sinceBookedMin: number, beforePickupMin: number): ReservationStep {
+  const zone = shownZone(stored);
   const resv = zone.reservation;
   const byTime = reservationStepAt(zone, sinceBookedMin, beforePickupMin);
   if (resv.onDriverCancel === "byTime") return byTime;

@@ -213,7 +213,7 @@ const RESV_VIEWS: { id: ResvView; label: string }[] = [
 /** A scheduled ride on the driver's phone: the Home popup, a ride given by Movera, Leave now and the late warning. */
 export function ReservationDriverPreview({ zone, money, country }: { zone: ZoneDispatch; money: (value: number) => string; country: MarketId }) {
   const sample = SAMPLE[country];
-  const resv = zone.reservation;
+  const resv = shownZone(zone).reservation;
   const [view, setView] = useState<ResvView>("popup");
   const shown: ResvView = view === "popup" && !resv.homePopup ? "assigned" : view === "late" && !resv.lateWarn ? "assigned" : view;
   const spare = resv.types.normal.spareMin;
