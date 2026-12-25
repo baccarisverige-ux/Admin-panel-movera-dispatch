@@ -588,3 +588,36 @@ test("private note: when the server refuses it, the words stay in the field", as
   await noteLine(page).click();
   await expect(talk(page).getByRole("textbox", { name: "Private note" })).toHaveValue("Rider called us.");
 });
+
+test("view ride: a change of another conversation does not read the ride's details again; a change of this one does", async ({ page }) => {
+  const queue: string[] = [];
+  let sequence = 100;
+  await open(page);
+  const reads = { context: 0, reports: 0 };
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET") return;
+    if (path.endsWith("/admin/tickets/TA/context")) reads.context += 1;
+    if (path.endsWith("/admin/tickets/TA/context/reports")) reads.reports += 1;
+  });
+  await page.route("**/api/v1/admin/events**", (route) => {
+    const events = queue.splice(0).map((entityId) => ({ sequence: ++sequence, type: "ticket.changed", entityId, zoneId: "Z001", occurredAt: "2026-10-27T10:00:00Z", serverTime: "2026-10-27T10:00:00Z" }));
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: `: open\n\n${events.map((e) => `id: ${e.sequence}\ndata: ${JSON.stringify(e)}\n\n`).join("")}` });
+  });
+  await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
+  await giveReports(page);
+  const ride = await details(page);
+  await part(ride, "rider");
+  await ride.getByTestId("person-line-reports").click();
+  await expect.poll(() => reads).toEqual({ context: 1, reports: 1 });
+  const listRead = () => page.waitForRequest((request) => request.method() === "GET" && /\/admin\/tickets\?/.test(request.url()), { timeout: 60_000 });
+  let again = listRead();
+  queue.push("TK");
+  await again;
+  await page.waitForTimeout(1500);
+  expect(reads).toEqual({ context: 1, reports: 1 });
+  again = listRead();
+  queue.push("TA");
+  await again;
+  await expect.poll(() => reads).toEqual({ context: 2, reports: 2 });
+});

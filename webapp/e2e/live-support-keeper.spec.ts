@@ -287,3 +287,36 @@ for (const [details, says] of [[["holder"], "A colleague is on it"], [["ended"],
     await expect(pop(page)).toHaveCount(0);
   });
 }
+
+test("an ended conversation is not handed to a colleague: the line is not in its menu", async ({ page }) => {
+  await start(page, [
+    ticket("T1", "Lina", { status: "resolved", stage: "closed", canOpen: true, endedBy: { adminFirstName: "Nora" } }),
+    ticket("T2", "Karin", { status: "closed", stage: "closed", canOpen: true, endedBy: { adminFirstName: "Nora" } }),
+    ticket("T3", "Sofia", { assignedTo: ME, stage: "ongoing", canOpen: true }),
+  ]);
+  for (const [name, lines] of [["Lina", 0], ["Karin", 0], ["Sofia", 1]] as const) {
+    await touch(page, name);
+    await expect(pop(page)).toContainText(`Hello from ${name}`);
+    await pop(page).getByRole("button", { name: "Tools" }).click();
+    await expect(pop(page).getByTestId("menu-topic")).toBeVisible();
+    await expect(pop(page).getByTestId("menu-assign")).toHaveCount(lines);
+    await pop(page).getByRole("button", { name: "Tools" }).click();
+  }
+});
+
+for (const [details, says] of [[["holder:Hussam"], "Hussam is on it"], [["holder"], "A colleague is on it"]] as const) {
+  test(`New message to somebody a colleague already helps (${details[0]}) says who has it, not that the role cannot`, async ({ page }) => {
+    await start(page, [ticket("T1", "Anna")]);
+    await page.route(`${API}/api/v1/admin/riders/R501/message`, (route) => (route.request().method() === "POST" ? route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", reason: "ticket_held_by_other", details, message: "Another admin works on this ticket.", requestId: "r1", retryable: false }) }) : route.fallback()));
+    await page.getByTestId("movera-new").click();
+    const box = page.getByTestId("movera-composer");
+    await box.getByLabel("Send to").selectOption("rider");
+    await box.getByLabel("Rider id").fill("R501");
+    await box.getByLabel("Message", { exact: true }).fill("Hello");
+    await box.getByRole("button", { name: "Next" }).click();
+    await box.getByRole("button", { name: "Send" }).click();
+    await expect(box).toContainText(says);
+    await expect(box).not.toContainText("Your role cannot do that.");
+    await expect(box.getByLabel("Message", { exact: true })).toHaveValue("Hello");
+  });
+}
