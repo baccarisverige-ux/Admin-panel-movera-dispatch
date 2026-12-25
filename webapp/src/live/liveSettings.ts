@@ -722,6 +722,8 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       // MONEY: a document made new here never carries pickup pay: no admin set it (Pricing › Pickup pay does).
       // The same for the country's rules (Dispatch reads them first): only a country publish sets them.
       if (!current) for (const name of ["pickupPay", "drivingLimits", "cancelReasons"]) delete written[name];
+      // The feature switches (the rider's wallet) too: only Settings › Features sets them. The server serves features.pin itself.
+      if (!current && !keys.includes("features")) delete written["features"];
       if (!current && doc === "driver_app_config") delete (written["waiting"] as Doc | undefined)?.["driverSharePct"];
       const document = current && keys.includes("longRide") && JSON.stringify(written["longRide"]) !== JSON.stringify(current.document["longRide"]) ? { ...written, longRide: { ...(written["longRide"] as Doc), ...(built["longRide"] as Doc) } } : written;
       const live = current ? await liveDocumentOf(http, doc, id) : null;
