@@ -134,11 +134,14 @@ const Details = ({ item, full = false }: { item: Item; full?: boolean }) => (
   </dl>
 );
 
+/** On the history page both lists carry the sign: + = the person gets the money, − = it is taken. */
+const signed = (amount: string) => (query.get("page") === "history" && !/^[+−]/.test(amount) ? `+${amount}` : amount);
+
 function Row({ item }: { item: Item }) {
   const here = way === "row" && open === item.id;
   return (
     <li>
-      <div className="ap-head"><strong>{item.title}</strong>{item.amount ? <b>{item.amount}</b> : null}</div>
+      <div className="ap-head"><strong>{item.title}</strong>{item.amount ? <b>{signed(item.amount)}</b> : null}</div>
       <p>Demandé par {item.asked}<br />{item.about}</p>
       {here ? <Details item={item} /> : null}
       <Buttons />
@@ -155,15 +158,18 @@ const Legend = () => (clean ? null : (
 ));
 
 /** Finished requests, newest decision first. + = the person gets the money, − = it is taken, as on the waiting row "Ajustement". */
-type Done = { id: string; title: string; amount: string; asked: [string, string]; yes: boolean; by: [string, string]; why?: string };
+type Done = { id: string; title: string; amount: string; asked: [string, string]; end: "yes" | "no" | "expired"; by: [string, string]; why?: string };
 const DONE: Done[] = [
-  { id: "d1", title: tr("Payout adjustment"), amount: `−${kr(2300)}`, asked: ["Erik", "25 déc. · 07:55"], yes: true, by: ["Sara", "25 déc. · 08:10"] },
-  { id: "d2", title: tr("Rider wallet credit"), amount: `+${kr(3000)}`, asked: ["Sara", "24 déc. · 16:05"], yes: true, by: ["Erik", "24 déc. · 17:10"] },
-  { id: "done", title: tr("Trip refund"), amount: `+${kr(2600)}`, asked: ["Sara", "24 déc. · 11:30"], yes: false, by: ["Erik", "24 déc. · 12:05"], why: "Le prix est juste : le passager a ajouté un arrêt pendant la course." },
-  { id: "d4", title: tr("Driver bonus on a trip"), amount: `+${kr(2200)}`, asked: ["Erik", "23 déc. · 19:40"], yes: true, by: ["Lena", "23 déc. · 20:02"] },
-  { id: "d5", title: tr("Weekly payout run"), amount: `+${kr(45900)}`, asked: ["Sara", "21 déc. · 09:15"], yes: true, by: ["Erik", "21 déc. · 09:40"] },
+  { id: "d1", title: tr("Payout adjustment"), amount: `−${kr(2300)}`, asked: ["Erik", "25 déc. · 07:55"], end: "yes", by: ["Sara", "25 déc. · 08:10"] },
+  { id: "late", title: tr("Payout made by hand"), amount: `+${kr(2400)}`, asked: ["Erik", "23 déc. · 21:15"], end: "expired", by: ["", "24 déc. · 21:15"] },
+  // Run at once by the admin with his own code: the same name twice.
+  { id: "own", title: tr("Trip refund"), amount: `+${kr(2100)}`, asked: ["Sara", "24 déc. · 18:30"], end: "yes", by: ["Sara", "24 déc. · 18:30"] },
+  { id: "d2", title: tr("Rider wallet credit"), amount: `+${kr(3000)}`, asked: ["Sara", "24 déc. · 16:05"], end: "yes", by: ["Erik", "24 déc. · 17:10"] },
+  { id: "done", title: tr("Trip refund"), amount: `+${kr(2600)}`, asked: ["Sara", "24 déc. · 11:30"], end: "no", by: ["Erik", "24 déc. · 12:05"], why: "Le prix est juste : le passager a ajouté un arrêt pendant la course." },
+  { id: "d4", title: tr("Driver bonus on a trip"), amount: `+${kr(2200)}`, asked: ["Erik", "23 déc. · 19:40"], end: "yes", by: ["Lena", "23 déc. · 20:02"] },
+  { id: "d5", title: tr("Weekly payout run"), amount: `+${kr(45900)}`, asked: ["Sara", "21 déc. · 09:15"], end: "yes", by: ["Erik", "21 déc. · 09:40"] },
 ];
-const decided = (done: Done) => `${done.yes ? tr("Approved by {0}", [done.by[0]]) : `Refusé par ${done.by[0]}`} · ${done.by[1]}`;
+const decided = (done: Done) => `${done.end === "yes" ? tr("Approved by {0}", [done.by[0]]) : done.end === "no" ? `Refusé par ${done.by[0]}` : tr("Expired")} · ${done.by[1]}`;
 
 const History = () => (
   <section className="ap-history">
@@ -191,6 +197,7 @@ const DoneWindow = ({ done }: { done: Done }) => (
       <Line name={tr("Rider")}>Anna</Line>
       <Ride id="T1987" back={tr("None")} />
       <Line name="Qui paie">{tr("Goodwill: Movera pays")}</Line>
+      <Line name="Demandes précédentes, même personne">+{kr(2300)} · 12 déc. · {tr("Approved")}<br />+{kr(2200)} · 3 déc. · {tr("Rejected")}</Line>
       <Line name="Refusé par">{done.by.join(" · ")}</Line>
       <Line name="Motif du refus">{done.why}</Line>
     </dl>
