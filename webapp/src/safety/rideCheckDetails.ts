@@ -1,5 +1,5 @@
-import type { Answer, ChoiceId, FollowUp, Person, QuestionId } from "./rideCheck.ts";
-import { choiceLabel } from "./rideCheck.ts";
+import type { Answer, ChoiceId, FollowUp, Person, QuestionId, RideCheck } from "./rideCheck.ts";
+import { answerKind, choiceLabel } from "./rideCheck.ts";
 
 /**
  * Contract v0.18.285 (contract.json#safety.rideCheck.details): what the person answered on the Ride check card, as the
@@ -41,4 +41,14 @@ export function answerWith(details: RideCheckDetails, help: boolean, at: string)
   if (!reasonCode) return { at, choice: help ? "unsafe" : "ok", ...extra };
   const choice = known(REASONS, reasonCode);
   return { at, choice: choice ?? "other", alert: help, ...(choice ? {} : { code: reasonCode }), ...extra };
+}
+
+/** What else was reported on the trip, next to a case's own answer: a trip has one open case, a second report is only in the Ride checks list. */
+export function otherReports(checks: readonly RideCheck[], tripId: string, own: { by: Person; checkId: string }): { who: Person; answer: Answer }[] {
+  return checks.filter((check) => check.tripId === tripId).flatMap((check) => (["driver", "rider"] as const).flatMap((who) => {
+    const answer = check[who];
+    const kind = answerKind(answer);
+    if (!answer || kind === "ok" || (who === own.by && check.id === `${tripId}~${own.checkId}`)) return [];
+    return [{ who, answer }];
+  })).sort((a, b) => a.answer.at.localeCompare(b.answer.at));
 }

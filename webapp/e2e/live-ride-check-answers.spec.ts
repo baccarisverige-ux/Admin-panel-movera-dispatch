@@ -58,6 +58,10 @@ test("a reported case: what was reported, never No answer, no alarm; the own wor
   await expect(part).toContainText(NOTE);
   await expect(part.locator("dd b", { hasText: "We stand" })).toHaveCount(0);
   await expect(part).toContainText("The case opened without the alarm sound.");
+  // The driver reported too: a trip has one case, so that answer is named here with the way to the list.
+  const other = page.getByTestId("other-report");
+  await expect(other).toHaveText("The driver answered the Ride check: Traffic or road works · Ride checks");
+  await expect(other.getByRole("link", { name: "Ride checks" })).toHaveAttribute("href", "/incidents?view=ridechecks");
   await expect(page.locator(".op-case-view")).not.toContainText("No answer");
   await expect(page.locator(".incident-ring")).toHaveCount(0);
 });
