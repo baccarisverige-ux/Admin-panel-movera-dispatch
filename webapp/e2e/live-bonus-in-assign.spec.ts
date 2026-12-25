@@ -125,7 +125,7 @@ test("the only admin: changed money or a closed panel drops the refused send, an
   await expect(self).toHaveCount(0);
   await assign(page, panel, "Bo");
   await expect(self).toBeVisible();
-  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
   await expect(panel).toHaveCount(0);
   await page.getByRole("button", { name: /^Nearby drivers for / }).first().click();
   await amount.fill("50");

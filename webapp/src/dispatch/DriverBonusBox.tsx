@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeDollarSign, Pencil } from "lucide-react";
@@ -12,6 +12,8 @@ import { formatMoney, market, marketOfCurrency, marketOfZone, MARKETS, type Mark
 import { countryOf } from "../trips/file";
 import { CommandButton } from "../ui/CommandButton";
 import { SelfApproveCode } from "../live/LiveSecondApproval"; // v0.18.226 Part B
+import { clearSecondFactorAsk, needsOwnCode } from "../live/secondApproval";
+import type { CommandResult } from "../api/create";
 import { BONUS_SCOPES, bonusBoxSplit, bonusInScope, bonusIssue, bonusOf, canAssign, scopeCovers, waitingMoney, type AdminOffer, type BonusIssue, type BonusScope } from "./assign";
 import { tr, trn, trSentences, trx } from "../i18n";
 import { moneyPost } from "../live/moneyKey.ts";
@@ -94,6 +96,32 @@ function seesAmount(money: { seesMinor: number | null; bonusMinor: number; plusP
   return money.plusPickupPay ? `${base} ${tr("+ pickup pay")}` : base;
 }
 
+/** What the page says after a send whose bonus may wait (contract 0.18.298 bonusInside): the send, then the waiting words. */
+export function sentWords(text: string, result: CommandResult | undefined): string {
+  return result?.status === "pending_approval" ? `${text} ${tr("Over the limit: waiting for a second admin.")}` : text;
+}
+
+/** An Exclusive or Radar send with money that the server refused until the only admin's own code (nothing went out). */
+type RefusedSend = { command: "admin.trip.assign" | "admin.trip.radarGroup"; value: Record<string, unknown>; finish: (result?: CommandResult) => string };
+
+/**
+ * The refused send of one panel: the code field in the money box repeats exactly THAT send. It is dropped, and the
+ * code field with it, when the money changes, when the money went out, and when the panel closes.
+ */
+export function useRefusedSend() {
+  const [send, setSend] = useState<RefusedSend | null>(null);
+  const held = useRef(false);
+  useEffect(() => () => { if (held.current) { held.current = false; clearSecondFactorAsk(); } }, []);
+  return {
+    send,
+    note(error: unknown, refused: RefusedSend) { if (needsOwnCode(error)) { held.current = true; setSend(refused); } },
+    drop() { if (held.current) { held.current = false; setSend(null); clearSecondFactorAsk(); } },
+    /** The Add money button itself was refused: the code is now for that button's own call. */
+    yield() { held.current = false; setSend(null); },
+  };
+}
+export type RefusedSends = ReturnType<typeof useRefusedSend>;
+
 /** "driver sees 103,00 kr (+50,00 kr)" for a send button. */
 export function seesLabel(money: { seesMinor: number | null; bonusMinor: number; plusPickupPay?: boolean }, zoneId: string): string {
   const amount = seesAmount(money, zoneId);
@@ -113,7 +141,7 @@ export function seesSentence(money: { seesMinor: number | null; bonusMinor: numb
  * Movera pays it from its commission, and may pay more than its commission; the rider never pays it. The total per
  * trip may not pass the country's limit from Pricing › Tips & limits.
  */
-export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, draft: controlled, onDraft }: { trip: { id: string; zoneId: string; status: string }; view: TripOffersView; canAct: boolean; onDone?: (text: string) => void; compact?: boolean; draft?: MoneyDraft; onDraft?: (draft: MoneyDraft) => void }) {
+export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, draft: controlled, onDraft, refused }: { trip: { id: string; zoneId: string; status: string }; view: TripOffersView; canAct: boolean; onDone?: (text: string) => void; compact?: boolean; draft?: MoneyDraft; onDraft?: (draft: MoneyDraft) => void; refused?: RefusedSends }) {
   // Checker round 2 (M2): a zone the panel does not know takes its country from the trip's currency.
   const country = marketOfZone(trip.zoneId)?.id ?? (MARKETS.some((item) => item.currency === view.currency) ? marketOfCurrency(view.currency as Market["currency"]) : countryOf(trip.zoneId));
   const place = market(country);
@@ -126,7 +154,12 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
   const limitsKnown = view.limitsKnown !== false;
   const [own, setOwn] = useState<MoneyDraft>(EMPTY_MONEY);
   const draft = controlled ?? own;
-  const set = (patch: Partial<MoneyDraft>) => (onDraft ? onDraft({ ...draft, ...patch }) : setOwn({ ...draft, ...patch }));
+  const api = useAdminApi();
+  const set = (patch: Partial<MoneyDraft>) => {
+    refused?.drop();
+    if (onDraft) onDraft({ ...draft, ...patch });
+    else setOwn({ ...draft, ...patch });
+  };
   const { addMinor, issue } = draftMoney(draft, view, trip.zoneId);
   const open = canAssign(trip.status);
   const queryClient = useQueryClient();
@@ -182,9 +215,16 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
           title={!open ? tr("Money can be added only while the trip is requested, searching or offered.") : issue?.message ?? tr("Adds it now to the offers already out, and keeps it for the next sends.")}
           summary={<>{trn("Add {0} for the driver on {1} ({2}). Movera pays it; the rider’s price does not change.", <b>{money(addMinor)}</b>, trip.id, trx(SCOPE_LABEL[draft.scope]))}</>}
           onDone={(result) => { set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] }); if (result?.status === "pending_approval") { onDone?.(tr("Over the limit: waiting for a second admin.")); return; } onDone?.(result?.notice ? `${tr("{0} added for the driver.", [money(addMinor)])} ${result.notice}` : outNow ? tr("{0} added for the driver.", [money(addMinor)]) : `${tr("{0} added for the driver.", [money(addMinor)])} ${draft.scope === "exclusive" ? tr("No Exclusive offer is out now: it goes with the next Exclusive offer.") : draft.scope === "radar" ? tr("No Radar offer is out now: it goes with the next Radar offer.") : tr("No offer is out now: it goes with the next offer.")}`); }}
+          onError={(error) => { if (needsOwnCode(error)) refused?.yield(); }}
         >{tr("Add money")}</CommandButton>
         {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves a bonus over the maximum with their own code. */}
-        <SelfApproveCode withReason disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)} doneText={tr("{0} added for the driver.", [money(addMinor)])} send={async (secondFactor, reason) => {
+        <SelfApproveCode withReason disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)} doneText={(answer) => (typeof (answer as { said?: unknown } | null)?.said === "string" ? (answer as { said: string }).said : tr("{0} added for the driver.", [money(addMinor)]))} send={async (secondFactor, reason) => {
+          const again = refused?.send;
+          if (again) {
+            const result = await api.command({ action: again.command, targetId: trip.id, scope: trip.zoneId, before: "", after: "", reason, value: { ...again.value, secondFactor } });
+            void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
+            return { said: again.finish(result) };
+          }
           const now = await liveSession!.client.json<{ tripId: string; version: number; fare: { currency: string } }>(`/admin/trips/${encodeURIComponent(trip.id)}`);
           const answer = await moneyPost(liveSession!.client, `driver-bonus:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/driver-bonus`, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
           set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });

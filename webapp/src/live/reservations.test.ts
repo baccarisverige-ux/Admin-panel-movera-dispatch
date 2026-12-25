@@ -60,8 +60,8 @@ test("each button is the server's call, with the version and the admin's reason"
   assert.deepEqual(reservationCall("dispatchNow", trip()), { path: "/admin/trips/trp_1/reservation/dispatch-now", body: { expectedVersion: 4 } });
   assert.deepEqual(reservationCall("unassign", trip({ status: "accepted" }), { reason: " Driver ill " }), { path: "/admin/trips/trp_1/reservation/unassign", body: { expectedVersion: 4, reason: "Driver ill" } });
   assert.throws(() => reservationCall("unassign", trip(), {}), /why/);
-  assert.deepEqual(reservationCall("assign", trip(), { driverId: "drv_9" }), { path: "/admin/trips/trp_1/assign", body: { expectedVersion: 4, driverId: "drv_9" } });
-  assert.deepEqual(reservationCall("cancel", trip(), { reason: "Rider asked" }), { path: "/admin/trips/trp_1/cancel", body: { expectedVersion: 4, reasonCode: "admin_other", note: "Rider asked" } });
+  assert.deepEqual(reservationCall("assign", trip(), { driverId: "drv_9" }), { path: "/admin/trips/trp_1/assign", body: { expectedVersion: 4, driverId: "drv_9", approvalAware: true } });
+  assert.deepEqual(reservationCall("cancel", trip(), { reason: "Rider asked" }), { path: "/admin/trips/trp_1/cancel", body: { expectedVersion: 4, reasonCode: "admin_other", note: "Rider asked", approvalAware: true } });
 });
 
 test("soonest pickup first, ended rides last", () => {
@@ -78,7 +78,7 @@ test("owner BL-Q6/Q7: the keep question and the overdue alert show", async () =>
 
 test("checker: every demo action the server can do works on live (offer, raise, no-show, contact) and the not-started alert", async () => {
   const { notStarted } = await import("./reservations.ts");
-  assert.deepEqual(reservationCall("offer", trip(), { driverId: "drv_1, drv_2" }), { path: "/admin/trips/trp_1/radar-group", body: { expectedVersion: 4, driverIds: ["drv_1", "drv_2"] } });
+  assert.deepEqual(reservationCall("offer", trip(), { driverId: "drv_1, drv_2" }), { path: "/admin/trips/trp_1/radar-group", body: { expectedVersion: 4, driverIds: ["drv_1", "drv_2"], approvalAware: true } });
   assert.deepEqual(reservationCall("raise", trip({ fare: { amountMinor: 24200, currency: "EUR" } }), { amountMinor: 500 }), { path: "/admin/trips/trp_1/driver-bonus", body: { approvalAware: true, expectedVersion: 4, amount: { amountMinor: 500, currency: "EUR" } } });
   assert.throws(() => reservationCall("raise", trip(), {}), /how much/);
   assert.deepEqual(reservationCall("noShow", trip({ status: "arrived" }), { reason: "Not there" }), { path: "/admin/trips/trp_1/no-show", body: { expectedVersion: 4, note: "Not there" } });

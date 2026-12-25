@@ -122,12 +122,12 @@ export function reservationCall(action: Exclude<ReservationAction, "open">, trip
   if (action === "assign") {
     const driverId = (input.driverId ?? "").trim();
     if (!driverId) throw new Error("Pick a driver.");
-    return { path: `/admin/trips/${id}/assign`, body: { expectedVersion: trip.version, driverId, ...(reason ? { note: reason } : {}) } };
+    return { path: `/admin/trips/${id}/assign`, body: { expectedVersion: trip.version, driverId, ...(reason ? { note: reason } : {}), approvalAware: true } }; // contract 0.18.298 bonusInside
   }
   if (action === "offer") {
     const ids = (input.driverId ?? "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean).slice(0, 10);
     if (!ids.length) throw new Error("Pick a driver.");
-    return { path: `/admin/trips/${id}/radar-group`, body: { expectedVersion: trip.version, driverIds: ids, ...(reason ? { note: reason } : {}) } };
+    return { path: `/admin/trips/${id}/radar-group`, body: { expectedVersion: trip.version, driverIds: ids, ...(reason ? { note: reason } : {}), approvalAware: true } };
   }
   if (action === "raise") {
     const amount = input.amountMinor ?? 0;
@@ -145,7 +145,7 @@ export function reservationCall(action: Exclude<ReservationAction, "open">, trip
     return { path: `/admin/trips/${id}/notes`, body: { text: reason } };
   }
   if (!reason) throw new Error("Write why the ride is cancelled.");
-  return { path: `/admin/trips/${id}/cancel`, body: { expectedVersion: trip.version, reasonCode: "admin_other", note: reason } };
+  return { path: `/admin/trips/${id}/cancel`, body: { expectedVersion: trip.version, reasonCode: "admin_other", note: reason, approvalAware: true } };
 }
 
 /** The list's query: every booked ride of the admin's zones (contract.json#adminListFilters, kind=scheduled). */
