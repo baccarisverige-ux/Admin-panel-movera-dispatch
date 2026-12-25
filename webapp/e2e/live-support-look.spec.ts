@@ -508,3 +508,64 @@ test("view ride: the kind of a case and the state of a refund stand in words", a
   await part(ride, "payment");
   await expect(ride.getByTestId("ride-refunds")).toContainText("Done");
 });
+
+test("reports: a rating says that it is a review, a request for help on Ride Check has no state", async ({ page }) => {
+  await open(page);
+  const from = { from: "rider", fromFirstName: "Anna", outcome: "not_kept", ref: { type: "trip", id: "T2001" }, tripId: "T2001" };
+  const reports = { state: "present", count: 2, items: [
+    { kind: "low_rating", at: "2026-10-20T08:00:00Z", stars: 2, words: "Too fast", ...from }, { kind: "need_help", at: "2026-10-19T08:00:00Z", ...from }] };
+  await giveContext(page, 200, CONTEXT_RIDE);
+  await page.route("**/admin/tickets/*/context/reports**", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ driver: { state: "present", reports, warnings: { state: "none" }, rating: { state: "none" } } }) }));
+  const ride = await details(page);
+  await part(ride, "driver");
+  await ride.getByTestId("person-line-reports").click();
+  const rows = ride.getByTestId("person-reports").getByRole("listitem");
+  await expect(rows.nth(0)).toContainText("Reviews");
+  await expect(rows.nth(1)).toContainText("Asked for help on Ride Check");
+  await expect(ride.getByTestId("person-reports")).not.toContainText("No longer kept");
+});
+
+const NOTED = (status = "open") => ({ tickets: ROWS.map((t) => ({ ...t, notes: [], ...(t.ticketId === "TA" ? { status, assignedTo: { adminId: "A1", name: "Nora" } } : {}) })) });
+const noteLine = (page: Page) => talk(page).getByTestId("menu-note");
+const tools = (page: Page) => talk(page).getByRole("button", { name: "Tools" }).click();
+
+test("private note: saved on its own, the conversation stays open, and staff read it in the conversation", async ({ page }) => {
+  const state = await open(page, NOTED());
+  await openChat(page);
+  await tools(page);
+  await noteLine(page).click();
+  const save = talk(page).getByRole("button", { name: "Save" });
+  await expect(save).toBeDisabled();
+  await talk(page).getByRole("textbox", { name: "Private note" }).fill("  Rider called us.  ");
+  await save.click();
+  await expect(talk(page)).toContainText("Private note saved. It is not sent to the app.");
+  expect(posts(state).filter((line) => !line.startsWith("TA/claim"))).toEqual(['TA/note {"note":"Rider called us."}']);
+  await tools(page);
+  await expect(talk(page).getByTestId("chat-staff-note")).toContainText("Rider called us.");
+  await expect(talk(page).getByTestId("chat-staff-note")).toContainText("Nora");
+  await expect(talk(page).getByTestId("ticket-close")).toBeVisible();
+  await tools(page);
+  await noteLine(page).click();
+  await expect(talk(page).getByRole("textbox", { name: "Private note" })).toHaveValue("");
+});
+
+test("private note: an older server sends no notes, so the line is not there", async ({ page }) => {
+  await open(page);
+  await openChat(page);
+  await tools(page);
+  await expect(talk(page).getByTestId("menu-topic")).toBeVisible();
+  await expect(noteLine(page)).toHaveCount(0);
+});
+
+test("private note: when the server refuses it, the words stay in the field", async ({ page }) => {
+  await open(page, NOTED());
+  await page.route("**/admin/tickets/TA/note", (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "invalid_transition", reason: "ticket_closed", message: "This ticket is closed.", requestId: "r", retryable: false }) }));
+  await openChat(page);
+  await tools(page);
+  await noteLine(page).click();
+  await talk(page).getByRole("textbox", { name: "Private note" }).fill("Rider called us.");
+  await talk(page).getByRole("button", { name: "Save" }).click();
+  await expect(talk(page).getByRole("alert")).toBeVisible();
+  await noteLine(page).click();
+  await expect(talk(page).getByRole("textbox", { name: "Private note" })).toHaveValue("Rider called us.");
+});

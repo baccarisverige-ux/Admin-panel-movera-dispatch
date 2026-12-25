@@ -561,7 +561,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       const country = url.searchParams.get("country") ?? "SE";
       return json(route, 200, state.supportSettings && state.supportSettings["country"] === country ? state.supportSettings : { country, rev: 1, agents: [{ adminId: "A2", name: "Erik Ek" }], topics: ["ride_dispute", "help", "lost_item", "payment", "account", "safety", "other"].map((code) => ({ code, on: true, firstReplyMin: code === "safety" ? 5 : 60, solveHours: 24 })) });
     }
-    const deskVerb = /^\/api\/v1\/admin\/tickets\/([^/]+)\/(claim|leave|assign|topic|waiting|solve|finish|reopen|case)$/.exec(p);
+    const deskVerb = /^\/api\/v1\/admin\/tickets\/([^/]+)\/(claim|leave|assign|topic|waiting|solve|finish|reopen|case|note)$/.exec(p);
     if (deskVerb) {
       const item = state.tickets.find((row) => row["ticketId"] === deskVerb[1]);
       if (!item) return json(route, 404, { code: "not_found", message: "No such ticket.", requestId: "r-404k", retryable: false });
@@ -574,6 +574,8 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       if (verb === "waiting") item["status"] = body.waiting ? "pending" : "open";
       if (verb === "solve") item["status"] = "resolved";
       if (verb === "reopen") item["status"] = "open";
+      // Contract 0.18.317 (contract.json#supportDesk.note): a note changes nothing else of the conversation.
+      if (verb === "note") (item["notes"] as unknown[]).push({ adminFirstName: "Nora", at: "2026-10-27T10:15:00Z", text: body.note });
       if (verb === "case") item["incidentId"] = "inc_CASE1";
       return json(route, 200, { ...staged([item])[0], messages: item["messages"] ?? state.ticketMessages });
     }
