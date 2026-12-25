@@ -577,7 +577,7 @@ export const DISPATCH_OFFERS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Premium and XL 150 kr live, 300 kr reservations.", "15% of a 1 500 kr trip is 225 kr, so 150 kr is charged.",
     "Empty: no highest fee; 0: percent fees are always 0.",
   ),
-  "dispatch.reasons.text": t("The cancel reasons drivers choose from, per language; an empty language shows the English text. For riders you choose which reasons are shown and their order; the words are the app's own.", "Dispatch › Cancel reasons, for one country. Rider and driver apps.", "Reason up to 60 characters, second line up to 90; English is needed; each group keeps at least one reason.",
+  "dispatch.reasons.text": t("The cancel reasons of each group, per language. For riders you choose which reasons are shown and their order; the words are the app's own.", "Dispatch › Cancel reasons, for one country. Rider and driver apps.", "Reason up to 60 characters, second line up to 90; English is needed; each group keeps at least one reason.",
     "The built-in reasons for each group.", "\"Rider asked to cancel\" in English, Swedish and French.",
     "One reason: the only choice; English empty cannot be saved.",
   ),
