@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { tr } from "../../i18n";
+import { heldRefusalText } from "../../live/format";
 import { useLiveSession } from "../../live/LiveSessionContext";
 import { ApiError } from "../../api/httpClient";
 import { ErrorLine } from "../../live/ui";
@@ -9,7 +10,7 @@ import { readUncounted } from "../../live/listTotalParam";
 import { deskCall, deskRefusal } from "../../live/supportDesk";
 import type { Page, SupportTicket } from "../../live/types";
 import { ChatWindow, type ChatResult, type RunChat } from "./ChatWindow";
-import { heldByOther, heldText, isOver, personName, refusalText } from "./ticketState";
+import { heldByOther, heldText, isOver, personName } from "./ticketState";
 import { openChat, openNow, readingNow, sayLine, setReading, useLine, useOpenChat, useReading } from "./answerDrafts";
 import "../../styles/chatDock.css";
 import { MY_CHATS_PATH, myChats, refreshEvery, unreadCount } from "./dock";
@@ -79,7 +80,7 @@ export function ChatDock() {
       setAdmitted(id);
     } catch (failure) {
       if (openNow() !== id) return;
-      if (denied(failure)) away(refusalText(failure));
+      if (denied(failure)) away(heldRefusalText(failure));
       else setRefused(failure);
     } finally {
       if (opening.current === id) opening.current = "";
@@ -95,7 +96,7 @@ export function ChatDock() {
   }, [on, openId]);
   // While it is open: handed to, or taken over by, a colleague. Then it is his, and my window goes; my words are kept.
   const gone = isIn ? read[wanted.indexOf(openId)]?.error : null;
-  const lost = open && !superAdmin && !isOver(open) && heldByOther(open, me) ? heldText(open) : denied(gone) ? refusalText(gone) : "";
+  const lost = open && !superAdmin && !isOver(open) && heldByOther(open, me) ? heldText(open) : denied(gone) ? heldRefusalText(gone) : "";
   useEffect(() => { if (lost) { openChat(""); sayLine(lost); } }, [lost]);
   // A Super admin's window stays, to read: then it is a tab of this device.
   const watched = Boolean(open && superAdmin && !isOver(open) && heldByOther(open, me));

@@ -179,6 +179,13 @@ export function ruleProblemText(detail: string): string {
   return `${name}: ${what}`;
 }
 
+/** The server's refusal in words: details ["holder:<first name>"] names who has it, ["holder"] has no name, ["ended"] = closed without me. */
+export function heldRefusalText(failure: ApiError): string {
+  const holder = failure.details.find((one) => one === "holder" || one.startsWith("holder:"));
+  if (holder) return holder.length > "holder:".length ? tr("{0} is on it", [adminLabel(holder.slice("holder:".length))]) : tr("A colleague is on it");
+  return tr(failure.details.includes("ended") ? "Closed by a colleague" : "You cannot open this conversation.");
+}
+
 /** The text a screen shows for a failed call: plain for the known cases, with the request id for the unexpected ones. */
 export function errorText(error: unknown): string {
   if (!(error instanceof ApiError)) return error instanceof Error && error.message ? trx(error.message) : tr("Something failed.");
@@ -186,6 +193,8 @@ export function errorText(error: unknown): string {
   if (error.status === 403 && error.reason === "zone_out_of_scope") return tr("This is outside your zones.");
   // v0.18.226 P1 step 4 (contract.json#adminApproval.errorTexts): over the limit says what to do, never "Your role…".
   const approval = approvalErrorText(error); if (approval) return approval;
+  // A conversation a colleague has (server support/access.ts), e.g. "New message" to that person: who has it.
+  if (error.reason === "ticket_held_by_other") return heldRefusalText(error);
   // L-ADMIN-ENGLISH-REFUSAL: the reason's own words, also under a 403 (they say more than "Your role…").
   const words = error.reason ? (REFUSAL_WORDS as Partial<Record<string, MessageKey>>)[error.reason] : undefined;
   if (words) return tr(words);

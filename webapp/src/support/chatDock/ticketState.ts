@@ -3,7 +3,6 @@ import { adminLabel } from "../../live/format.ts";
 import { isRiderTicket } from "../../live/supportInbox.ts";
 import { marketOfZone } from "../../markets/markets.ts";
 import type { SupportTicket, TicketMessage, TicketNote, TicketPart } from "../../live/types.ts";
-import { ApiError } from "../../api/httpClient.ts";
 
 /** Contract v0.18.231 (contract.json#supportDesk.adminState, .finish, .feedback): what the admin sees of one chat. */
 
@@ -72,12 +71,6 @@ export const isShut = (ticket: SupportTicket, adminId: string | undefined, super
 export function shutText(ticket: SupportTicket): string {
   if (!isOver(ticket) && ticket.assignedTo) return heldText(ticket);
   return ticket.endedBy?.adminFirstName ? tr("Ended by {0}", [adminLabel(ticket.endedBy.adminFirstName)]) : tr("You cannot open this conversation.");
-}
-/** The server's refusal in words: details ["holder:<first name>"] names who has it, ["holder"] has no name, ["ended"] = closed without me. */
-export function refusalText(failure: ApiError): string {
-  const holder = failure.details.find((one) => one === "holder" || one.startsWith("holder:"));
-  if (holder) return holder.length > "holder:".length ? tr("{0} is on it", [adminLabel(holder.slice("holder:".length))]) : tr("A colleague is on it");
-  return tr(failure.details.includes("ended") ? "Closed by a colleague" : "You cannot open this conversation.");
 }
 
 const shortDay = (iso: string, zoneId?: string) => inZone(iso, zoneId, { day: "numeric", month: "short" });
