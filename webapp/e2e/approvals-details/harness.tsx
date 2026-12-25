@@ -3,6 +3,7 @@
  * the app; people, rides and amounts are made up. P = a word that is not in the French dictionary yet, M = the server
  * cannot give it to every approver today; the legend under the page says so.
  * ?open=refund|bonus|run|adjust  &way=row|window  &money=add  &page=sentences
+ * ?page=history  &open=done (a finished row opened)  &clean=1 (no P / M marks, no legend)
  */
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -29,8 +30,9 @@ const way = query.get("way") ?? "row";
 const adding = query.get("money") === "add";
 const kr = (major: number) => liveMoney({ amountMinor: major * 100, currency: "SEK" });
 
-const P = () => <em className="tag new">P</em>;
-const M = () => <em className="tag miss">M</em>;
+const clean = query.get("clean") === "1";
+const P = () => (clean ? null : <em className="tag new">P</em>);
+const M = () => (clean ? null : <em className="tag miss">M</em>);
 const New = ({ children }: { children: ReactNode }) => <span>{children} <P /></span>;
 const Mis = ({ children }: { children: ReactNode }) => <span>{children} <M /></span>;
 const Line = ({ name, children }: { name: ReactNode; children: ReactNode }) => <div className="line"><dt>{name}</dt><dd>{children}</dd></div>;
@@ -144,12 +146,55 @@ function Row({ item }: { item: Item }) {
   );
 }
 
-const Legend = () => (
+const Legend = () => (clean ? null : (
   <aside className="legend">
     <p><P /> proposition : un mot nouveau.</p>
     <p><M /> manque aujourd’hui : le serveur ne peut pas donner cette ligne à chaque personne qui approuve.</p>
     <p>Cette légende et ces marques ne font pas partie de la page. Personnes et montants inventés.</p>
   </aside>
+));
+
+/** Finished requests, newest decision first. + = the person gets the money, − = it is taken, as on the waiting row "Ajustement". */
+type Done = { id: string; title: string; amount: string; asked: [string, string]; yes: boolean; by: [string, string]; why?: string };
+const DONE: Done[] = [
+  { id: "d1", title: tr("Payout adjustment"), amount: `−${kr(2300)}`, asked: ["Erik", "25 déc. · 07:55"], yes: true, by: ["Sara", "25 déc. · 08:10"] },
+  { id: "d2", title: tr("Rider wallet credit"), amount: `+${kr(3000)}`, asked: ["Sara", "24 déc. · 16:05"], yes: true, by: ["Erik", "24 déc. · 17:10"] },
+  { id: "done", title: tr("Trip refund"), amount: `+${kr(2600)}`, asked: ["Sara", "24 déc. · 11:30"], yes: false, by: ["Erik", "24 déc. · 12:05"], why: "Le prix est juste : le passager a ajouté un arrêt pendant la course." },
+  { id: "d4", title: tr("Driver bonus on a trip"), amount: `+${kr(2200)}`, asked: ["Erik", "23 déc. · 19:40"], yes: true, by: ["Lena", "23 déc. · 20:02"] },
+  { id: "d5", title: tr("Weekly payout run"), amount: `+${kr(45900)}`, asked: ["Sara", "21 déc. · 09:15"], yes: true, by: ["Erik", "21 déc. · 09:40"] },
+];
+const decided = (done: Done) => `${done.yes ? tr("Approved by {0}", [done.by[0]]) : `Refusé par ${done.by[0]}`} · ${done.by[1]}`;
+
+const History = () => (
+  <section className="ap-history">
+    <h2>{tr("History")}</h2>
+    <ul className="ap-list">
+      {DONE.map((done) => (
+        <li key={done.id}>
+          <div className="ap-head"><strong>{done.title}</strong><b>{done.amount}</b></div>
+          <p>{tr("Asked by {0} · {1}{2}", [done.asked[0], done.asked[1], ""])}<br />{decided(done)}</p>
+          {done.why ? <p className="ink">{done.why}</p> : null}
+        </li>
+      ))}
+    </ul>
+    <button type="button" className="ap-more">{tr("Load more")}</button>
+  </section>
+);
+
+/** The window of the refused refund: the lines of 2-refund-B-window, then the decision; no buttons. */
+const DoneWindow = ({ done }: { done: Done }) => (
+  <Modal open title={done.title} onClose={() => undefined}>
+    <dl className="details">
+      <Line name={tr("Amount")}><b>{done.amount}</b></Line>
+      <Line name="Demandé par">{done.asked.join(" · ")}</Line>
+      <Line name={tr("Reason")}>Prix trop élevé. Le passager dit que le prix a changé pendant la course.</Line>
+      <Line name={tr("Rider")}>Anna</Line>
+      <Ride id="T1987" back={tr("None")} />
+      <Line name="Qui paie">{tr("Goodwill: Movera pays")}</Line>
+      <Line name="Refusé par">{done.by.join(" · ")}</Line>
+      <Line name="Motif du refus">{done.why}</Line>
+    </dl>
+  </Modal>
 );
 
 function Page() {
@@ -161,6 +206,7 @@ function Page() {
       <Legend />
     </main>
   );
+  const history = query.get("page") === "history";
   const shown = way === "window" ? ITEMS.find((i) => i.id === open) : undefined;
   return (
     <>
@@ -169,8 +215,10 @@ function Page() {
         <h1>{tr("Approvals")}</h1>
         <p className="ap-sub">{ITEMS.length} en attente d’un second administrateur</p>
         <ul className="ap-list">{ITEMS.map((item) => <Row key={item.id} item={item} />)}</ul>
+        {history ? <History /> : null}
       </main>
       {shown ? <Modal open title={shown.title} onClose={() => undefined}><Details item={shown} full /><Buttons /></Modal> : null}
+      {history && open === "done" ? <DoneWindow done={DONE.find((done) => done.id === "done")!} /> : null}
       {open ? <Legend /> : null}
     </>
   );

@@ -1,4 +1,4 @@
-// Picture only: node e2e/approvals-details/shoot.mjs, with `npx vite --port 4391` running.
+// Picture only: node e2e/approvals-details/shoot.mjs [names], with `npx vite --port 4391` running.
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const OUT = "docs/gates/approvals-details-picture";
@@ -8,9 +8,14 @@ const SHOTS = {
   "6-add-money-A-under-the-row": "open=adjust&way=row&money=add",
   "6-add-money-B-window": "open=adjust&way=window&money=add",
   "7-sentences-all-kinds": "page=sentences",
+  "history": "page=history&clean=1",
+  "history-window": "page=history&open=done&way=window&clean=1",
+  "sentences-clean": "page=sentences&clean=1",
 };
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+const only = process.argv.slice(2);
 for (const [name, q] of Object.entries(SHOTS)) {
+  if (only.length && !only.includes(name)) continue;
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "fr-FR" });
   page.on("pageerror", (e) => console.log(name, e.message));
   await page.goto(`http://127.0.0.1:4391/e2e/approvals-details/index.html?${q}`, { waitUntil: "networkidle" });
