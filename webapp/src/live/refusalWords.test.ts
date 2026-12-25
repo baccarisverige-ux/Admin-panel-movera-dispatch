@@ -128,7 +128,7 @@ test("a paper that was not opened, and the retired zone terms switch: plain word
     const error = await refusal(status, code, reason);
     return (["en", "sv", "fr"] as const).map((language) => { setLanguage(language); return errorText(error); });
   };
-  assert.deepEqual(await said(409, "conflict", "not_opened"), ["Open it first, then approve.", "Öppna den först och godkänn sedan.", "Ouvrez-le d'abord, puis approuvez."]);
+  assert.deepEqual(await said(409, "conflict", "not_opened"), ["Open the file before you approve it.", "Öppna filen innan du godkänner den.", "Ouvrez le fichier avant de l'approuver."]);
   assert.deepEqual(await said(400, "invalid_request", "reaccept_retired"), [
     "Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.",
     "Att be alla godkänna igen görs inte längre här. Gör det per land i Innehåll › Juridik.",

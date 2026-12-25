@@ -72,12 +72,16 @@ test("Content: legal has no 'users must accept again', publishes without it, and
   await expect(page.getByLabel("Svenskt innehåll")).toHaveValue("Villkor v1");
   await expect(page.getByTestId("legacy-legal-note")).toBeVisible();
   await expect(page.getByText("Användarna måste godkänna igen")).toHaveCount(0);
+  // The stored text was published with the old ask: the page says it still asks, until the next publish.
+  await expect(page.getByTestId("zone-terms-still-asking")).toHaveText("Zontexten för Stockholm län ber fortfarande alla att godkänna den. Det upphör när du publicerar den igen.");
   await page.getByLabel("Svenskt innehåll").fill("Villkor v2");
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await confirm(page);
   await expect.poll(() => server.sent.filter((s) => s.path === "/api/v1/admin/content/legal/publish").map((s) => s.body)).toEqual([
     { zoneIds: ["Z001"], title: "Villkor", text: { sv: "Villkor v2", fr: "Conditions v1", en: "Terms v1" } },
   ]);
+  await expect(page.getByTestId("live-content-history")).toContainText("v2");
+  await expect(page.getByTestId("zone-terms-still-asking")).toHaveCount(0);
   const list = page.getByTestId("live-acceptances");
   await expect(list).toContainText("R1");
   await expect(list).toContainText("D1001");
