@@ -362,13 +362,15 @@ export function ticketRecord(ticket: SupportTicket): DemoRecord {
 
 export function auditRow(entry: AuditEntry): AuditRow {
   const after = entry.after ?? {};
-  const zone = typeof after["zoneId"] === "string" ? (after["zoneId"] as string) : "";
+  // v0.18.294 (contract.json#auditZone): the row says its zone; an older server has it only in some changes.
+  const zone = entry.zoneId ?? (typeof after["zoneId"] === "string" ? (after["zoneId"] as string) : "");
   return {
     id: entry.auditId,
     operationId: entry.requestId,
     at: entry.at,
     actorId: entry.actorId,
     ...(entry.actor === "rider" || entry.actor === "driver" || entry.actor === "admin" || entry.actor === "system" ? { actor: entry.actor } : {}),
+    ...(entry.actorRole ? { actorRole: entry.actorRole } : {}),
     action: entry.action,
     targetId: entry.targetId,
     scope: zone,

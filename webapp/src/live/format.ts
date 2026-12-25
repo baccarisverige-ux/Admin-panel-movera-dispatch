@@ -487,6 +487,7 @@ const AUDIT_ACTIONS: Record<string, MessageKey> = {
   "category.archive": "Car type archived", "category.create": "Car type added", "category.edit": "Car type changed", "category.restore": "Car type restored",
   "config.draft": "Settings draft saved", "config.publish": "Settings published", "config.use_standard": "Zone set back to the standard",
   "content.publish": "Texts published", "content.rollback": "Texts rolled back", "legal.publish": "Legal text published",
+  "dispatch.control": "Pause a zone or switch its mode",
   "dispatch.event.create": "Event added", "dispatch.event.delete": "Event removed", "dispatch.event.update": "Event changed",
   "dispatch.group.create": "Driver group added", "dispatch.group.delete": "Driver group removed", "dispatch.group.update": "Driver group changed",
   "dispatch.preset.create": "Preset added", "dispatch.preset.delete": "Preset removed", "dispatch.preset.update": "Preset changed",

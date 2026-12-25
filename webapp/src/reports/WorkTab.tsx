@@ -1,30 +1,38 @@
-import { tr } from "../i18n";
+import { tr, trx } from "../i18n";
+import { useQuery } from "@tanstack/react-query";
+import { auditActionText, auditActorName } from "../live/format";
+import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useCommandHidden } from "../live/useCommandHidden";
 import { isLiveData } from "../live/realData";
 import { workDemoNoteShown } from "../live/realOnly";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Bell, Download, Eye, KeyRound, LogIn, LogOut, Pencil, ShieldCheck, Timer, UserRound } from "lucide-react";
+import { MARKETS, marketZoneIds } from "../markets/markets";
+import { useMarketScope } from "../markets/useMarketScope";
 import { useAudit } from "../api/hooks";
 import { useAdminApi } from "../api/AdminApiContext";
 import { useAlertsMaybe } from "../alerts/AlertsContext";
 import { useAlertIncidents } from "../alerts/useOnDemand";
 import { solvedHistory } from "../alerts/history";
-import { AGENTS, ROLE_LABELS, type Role } from "../auth/permissions";
+import { AGENTS, ROLE_LABELS, roleLabelOf, type Role } from "../auth/permissions";
 import { useSession } from "../auth/SessionContext";
 import { commandById } from "../commands/registry";
 import { CommandButton } from "../ui/CommandButton";
 import { Check } from "../dispatch/fields";
 import { readActivity, subscribeActivity } from "./activityLog";
-import { adminSummaries, canSeeOthers, demoWork, REPORT_SETTINGS_KEY, sectionOf, workEvents, type ReportSettings, type WorkEvent, type WorkKind } from "./engine";
+import { adminSummaries, canSeeOthers, demoWork, eventsOfCountry, REPORT_SETTINGS_KEY, sectionOf, workEvents, type ReportSettings, type WorkEvent, type WorkKind } from "./engine";
 import { Bars, Cards, Notes, Panel, SortTable } from "./ui";
 import type { TabProps } from "./Tabs";
 
 const KIND_ICON: Record<WorkKind, typeof Pencil> = { save: Pencil, signin: LogIn, signout: LogOut, view: Eye, export: Download, alert: Bell };
 const KIND_LABEL: Record<WorkKind, string> = { save: "Change", signin: "Sign in", signout: "Sign out", view: "Private data", export: "Download", alert: "Alert solved" };
 
-function nameOf(id: string): string {
-  return AGENTS.find((agent) => agent.id === id)?.name ?? id;
+/** Live: the names of the team, for an admin who may see the team (else the names come from their own account only). */
+function useLiveTeam(): { id: string; name: string }[] {
+  const live = useLiveSessionMaybe();
+  const team = useQuery({ queryKey: ["live", "agents"], queryFn: () => live!.client.json<{ items: { adminId: string; firstName?: string | null }[] }>("/admin/agents"), enabled: Boolean(live?.can("team.read")) });
+  return useMemo(() => [...(team.data?.items ?? []), ...(live?.admin ? [live.admin] : [])].map((item) => ({ id: item.adminId, name: item.firstName ?? "" })), [team.data, live?.admin]);
 }
 
 function hours(minutes: number): string {
@@ -36,6 +44,14 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
   const { agent } = useSession();
   const [params, setParams] = useSearchParams();
   const audit = useAudit(30_000);
+  const team = useLiveTeam();
+  const nameOf = (id: string): string => (isLiveData() ? auditActorName(id, team) : AGENTS.find((item) => item.id === id)?.name ?? id);
+  /** Live: the role the server wrote on the admin's newest row; an unknown role is a dash, never a guess. */
+  const roles = useMemo(() => new Map((audit.data ?? []).filter((row) => row.actorRole).sort((a, b) => a.at.localeCompare(b.at)).map((row) => [row.actorId, row.actorRole!])), [audit.data]);
+  const roleOf = (id: string): string => {
+    if (isLiveData()) return roles.has(id) ? roleLabelOf(roles.get(id)!) : "–";
+    return ROLE_LABELS[(AGENTS.find((item) => item.id === id)?.role ?? "viewer") as Role];
+  };
   // C10 (A16 D10): live cannot save "who sees other admins' work" yet (its Save is hidden): hide the card.
   const accessHidden = useCommandHidden("admin.reports.access");
   const shared = useAlertsMaybe();
@@ -47,16 +63,17 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
   const zoneIds = useMemo(() => new Set(zones.map((zone) => zone.id)), [zones]);
   const history = useMemo(() => (shared ? solvedHistory(shared.book, shared.safety.value, (id) => incidents.find((row) => row.id === id)?.zoneId ?? null, (id) => incidents.find((row) => row.id === id)?.kind === "ride_check") : []), [shared?.book, shared?.safety.value, incidents]);
   const [now] = useState(() => Date.now());
+  const picked = useMarketScope().zones.length > 0;
   const events = useMemo(() => {
-    const label = (action: string) => `${sectionOf(action)}: ${commandById(action)?.label ?? action}`;
+    const label = (action: string) => (isLiveData() ? `${trx(sectionOf(action))}: ${auditActionText(action)}` : `${sectionOf(action)}: ${commandById(action)?.label ?? action}`);
+    const known = new Set(MARKETS.flatMap((item) => marketZoneIds(item.id)));
     const real = workEvents(audit.data ?? [], activity, history, label);
     const demo = api.demo ? demoWork(AGENTS.filter((item) => (item.scope.countries ? item.scope.countries.includes(market.id) : market.id === "SE") && (item.scope.zones === "all" || item.scope.zones.some((zone) => zoneIds.has(zone)))), now, zones.map((zone) => zone.id)) : [];
-    // Only work in this country's zones (or not tied to a zone), and only other people's work for those allowed to see it.
-    return [...real, ...demo]
-      .filter((event) => event.scope === "all" || zoneIds.has(event.scope))
+    // Only work in this country's zones, on its standard, or not tied to a zone, and only other people's work for those allowed to see it.
+    return eventsOfCountry([...real, ...demo], { country: market.id, shown: zoneIds, known: isLiveData() && known.size ? known : null, picked })
       .filter((event) => others || event.actorId === agent?.id)
       .sort((a, b) => b.at.localeCompare(a.at));
-  }, [audit.data, activity, history, api.demo, zoneIds, zones, others, agent?.id, now, market.id]);
+  }, [audit.data, activity, history, api.demo, zoneIds, zones, others, agent?.id, now, market.id, picked]);
   const summaries = adminSummaries(events, history.filter((row) => others || row.solvedBy === agent?.id), window.start, window.end, Date.now());
   const previous = adminSummaries(events, history, window.prevStart, window.prevEnd, Date.now());
   const selected = params.get("admin");
@@ -71,7 +88,7 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
     { id: "views", label: "Private data opened", value: total("views"), previous: total("views", previous), format: "count" as const, info: "Phone numbers or documents revealed, with the reason given." },
     { id: "exports", label: "Downloads", value: total("exports"), previous: total("exports", previous), format: "count" as const, info: "Reports, lists and files downloaded from the panel." },
   ];
-  const csvRows = summaries.map((row) => [nameOf(row.actorId), ROLE_LABELS[(AGENTS.find((item) => item.id === row.actorId)?.role ?? "viewer") as Role], row.actions, row.alertsSolved, row.avgSolveMin, Math.round(row.onlineMin / 60 * 10) / 10, row.views, row.exports]);
+  const csvRows = summaries.map((row) => [nameOf(row.actorId), roleOf(row.actorId), row.actions, row.alertsSolved, row.avgSolveMin, Math.round(row.onlineMin / 60 * 10) / 10, row.views, row.exports]);
   const csvKey = JSON.stringify(csvRows);
   useEffect(() => onCsv({ name: "admin-work", head: ["Admin", "Role", "Changes", "Alerts solved", "Minutes to solve", "Hours online", "Private data opened", "Downloads"], rows: JSON.parse(csvKey) as (string | number)[][] }), [csvKey, onCsv]);
 
@@ -89,7 +106,7 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
         <header className="rp-person-head">
           <button data-command="admin.reports.view" type="button" className="dash-btn small ghost" onClick={() => { const next = new URLSearchParams(params); next.delete("admin"); setParams(next, { replace: true }); }}><ArrowLeft size={14} aria-hidden="true" /> {tr("All admins")}</button>
           <span className="rp-avatar" aria-hidden="true">{nameOf(selected).slice(0, 2).toUpperCase()}</span>
-          <span><h3>{nameOf(selected)}</h3><small>{person ? ROLE_LABELS[person.role] : ""} · {window.label}</small></span>
+          <span><h3>{nameOf(selected)}</h3><small>{isLiveData() ? roleOf(selected) : person ? ROLE_LABELS[person.role] : ""} · {window.label}</small></span>
         </header>
         <Cards fmt={fmt} compare={false} compareLabel="" cards={[
           { id: "a", label: "Changes saved", value: summary?.actions ?? 0, previous: null, format: "count", info: "Saves in the period." },
@@ -118,6 +135,7 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
                         <span className="rp-time">{time(event.at)}</span>
                         <span className="rp-kind" aria-hidden="true"><Icon size={13} /></span>
                         <span className="rp-what"><b>{event.text}</b>{event.detail ? <small>{event.detail}</small> : null}</span>
+                        {event.zoneUnknown ? <span className="rp-tag demo">{tr("Zone: {0}", [tr("Not known")])}</span> : null}
                         {event.demo ? <span className="rp-tag demo">{tr("Demo")}</span> : null}
                         {event.link ? <Link className="link-action" to={event.link}>{tr("Open")}</Link> : null}
                       </li>
@@ -144,8 +162,8 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
         <Panel title={tr("Admins")} icon={<UserRound size={16} aria-hidden="true" />} wide>
           <SortTable label={tr("Admin work")} rows={summaries} rowKey={(row) => row.actorId} initial="actions" columns={[
             { id: "name", label: "Admin", value: (row) => nameOf(row.actorId), show: (row) => <button data-command="admin.reports.view" type="button" className="link-action" onClick={() => open(row.actorId)}>{nameOf(row.actorId)}</button> },
-            { id: "role", label: "Role", value: (row) => ROLE_LABELS[(AGENTS.find((item) => item.id === row.actorId)?.role ?? "viewer") as Role] },
-            { id: "actions", label: "Changes", value: (row) => row.actions, numeric: true },
+            { id: "role", label: "Role", value: (row) => roleOf(row.actorId) },
+            { id: "actions", label: "Changes", value: (row) => row.actions, show: (row) => <>{row.actions}{row.zoneUnknown ? <small className="rp-sub"> · {tr("Zone: {0}", [tr("Not known")])} ({row.zoneUnknown})</small> : null}</>, numeric: true },
             { id: "alerts", label: "Alerts solved", value: (row) => row.alertsSolved, show: (row) => liveData ? tr("Not connected yet") : <>{row.alertsSolved}{row.alertsSolved ? <small className="rp-sub"> · {row.avgSolveMin} min</small> : null}</>, numeric: true },
             { id: "online", label: "Online", value: (row) => row.onlineMin, show: (row) => liveData ? tr("Not connected yet") : hours(row.onlineMin), numeric: true },
             { id: "views", label: "Private data", value: (row) => row.views, show: (row) => liveData ? tr("Not connected yet") : row.views, numeric: true },
