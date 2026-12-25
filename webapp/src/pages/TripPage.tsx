@@ -91,7 +91,7 @@ import { isLiveData, liveTripOf } from "../live/realData";
 import { RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNames";
 import { INCIDENTS_OF_TRIP_LIST } from "../live/incidents";
 import { useOpenTrip } from "../live/useOpenTrip";
-import { agedEtaSeconds, legOutOfDate, approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, reasonLine, tripMoney } from "../live/tripLive";
+import { agedEtaSeconds, legOutOfDate, approachOf, canWaiveFee, driverPointOf, etaIsStale, etaLine, etaMinutes, feeKindOf, feeStatusOf, formatDistance, isLiveWithDriver, silentForMinutes, reasonLine, tripMoney } from "../live/tripLive";
 import { LiveTripInvoice } from "../live/LiveTripInvoice"; // v0.18.226 P1b
 
 type TimelineEvent = { at: string; text: string; tone: "status" | "good" | "muted" | "call" | "check" | "alert"; link?: { to: string; label: string } };
@@ -221,6 +221,8 @@ export function TripPage() {
   const cancelWhy = cancelBlock(trip.status);
   const offerWhy = offerBlock(trip.status) ?? (eligible.length === 0 ? "No eligible driver with an eligible matching vehicle is free for this category." : null);
   const reassignWhy = reassignBlock(trip.status);
+  // v0.18.303 (contract.json#silentOnRide.mark): the server's mark of a silent driver phone, before pickup and on the trip.
+  const silentMinutes = facts && isLiveWithDriver(trip.status, trip.driverId, facts.kind) ? silentForMinutes(facts.driverSilentAlert, clock) : null;
   const noShowWhy = noShowBlock(trip.status, { kind: facts?.kind, pickupAt: trip.pickupAt, noShowAfterMin: facts?.terms?.noShowAfterMin, noShowAt: facts?.waiting?.noShowAt }, clock);
   const completeWhy = completeBlock(trip.status);
   // Admin cancel reasons: contract admin_* codes, texts from Dispatch › Cancel reasons (the one editor).
@@ -308,6 +310,7 @@ export function TripPage() {
           <p>
             <StatusDot tone={tone}>{statusLabel(trip.status)}</StatusDot>
             {bookedNowLive(trip.status, facts?.kind) ? <span className="op-status scheduled" data-testid="trip-booked-now-live">{tr("Booked ride · now live")}</span> : null}
+            {silentMinutes !== null ? <span className="op-status problem" data-testid="trip-driver-silent">{tr("No position for {0} min", [silentMinutes])}</span> : null}
             {" "}{trip.name} · {zone?.name ?? trip.zoneId} · {trx(categoryOf(trip.id).label)} · {zoneTimeLabel(startedAt(trip.id), trip.zoneId)}
             {flagged ? <span className="op-status problem">{trn("{0} Flagged", <Flag size={11} aria-hidden="true" />)}</span> : null}
           </p>

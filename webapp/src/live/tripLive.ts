@@ -286,3 +286,9 @@ export function agedEtaSeconds(eta: { etaSeconds: number; at: string }, nowMs: n
   // jumps back to the value as sent.
   return Math.max(0, Math.round(eta.etaSeconds - Math.min(age, 120)));
 }
+
+/** Whole minutes without a position from the driver, of the server's TripProjection.driverSilentAlert; null = no mark. */
+export function silentForMinutes(alert: Record<string, unknown> | null | undefined, now: number): number | null {
+  const since = typeof alert?.["silentSince"] === "string" ? Date.parse(alert["silentSince"]) : NaN;
+  return Number.isFinite(since) ? Math.max(0, Math.floor((now - since) / 60_000)) : null;
+}
