@@ -4,7 +4,7 @@ import { UsersRound } from "lucide-react";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney, shortDateTime } from "./format";
-import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
+import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, directionLabel, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
 import { loadTotpState } from "./twoFactor";
 import { ErrorLine } from "./ui";
 import { refundReasonLabel } from "./refundReasons";
@@ -96,10 +96,11 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
       setBusy(false);
     }
   };
+  const direction = directionLabel(item);
   return (
     <li className="op-inline wrap" data-testid="approval-row">
       <span>
-        {trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
+        {trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"}{direction ? <> · <b data-testid="approval-direction">{trx(direction)}</b></> : null} · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
         {item.run ? <> · <span data-testid="approval-run">{tr("{0} payouts", [item.run.count])}: {item.run.total.map(liveMoney).join(" + ")}</span></> : null}
         {item.reasonCode ? <> · <b data-testid="approval-reason">{refundReasonLabel(item.reasonCode)}</b></> : null}
         {item.decisionNote ? <> · {tr("Reason")}: {item.decisionNote}</> : null}
