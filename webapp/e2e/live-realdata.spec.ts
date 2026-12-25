@@ -63,12 +63,8 @@ test("support: the rider's ticket and messages from the server; the answer goes 
   await expect(ticket).toContainText("Ride dispute");
   await expect(ticket).toContainText("The driver took a long way.");
   await ticket.getByLabel("Write an answer").fill("We refunded 50 kr.");
-  await ticket.getByRole("button", { name: "Tools" }).click();
-  await ticket.getByTestId("menu-after").click();
-  await ticket.getByLabel("Ticket status after the answer").selectOption("resolved");
   await ticket.getByRole("button", { name: "Send", exact: true }).click();
-  await ticket.getByRole("button", { name: "Tools" }).click();
-  await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/reply")?.body).toEqual({ text: "We refunded 50 kr.", status: "resolved" });
+  await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/reply")?.body).toEqual({ text: "We refunded 50 kr.", status: "pending" });
   await expect(ticket).toContainText("We refunded 50 kr.");
 });
 

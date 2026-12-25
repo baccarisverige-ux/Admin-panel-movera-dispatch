@@ -140,16 +140,16 @@ test("conversation: name, state, topic, ride card, day lines, name and time unde
   await expect(talk(page).getByRole("list", { name: "Messages" })).toContainText("Nora · 10:05");
 });
 
-test("every function of the ticket page is still there, under Tools", async ({ page }) => {
+test("the three dots: a short list of lines, each its own small step; no second way to end", async ({ page }) => {
   await open(page, { supportSettings: { country: "SE", replies: [{ id: "r1", lang: "sv", title: "Hej", text: "Hej!" }], topics: [], agents: [{ adminId: "A2", name: "Erik" }] } });
   await openChat(page);
   // Under the messages stand only the field and the send button.
   await expect(talk(page).locator("footer").locator("button, select, input, textarea")).toHaveCount(2);
   await talk(page).getByRole("button", { name: "Tools" }).click();
   const menu = talk(page).getByTestId("chat-menu");
-  await expect(menu.locator(".rr b")).toHaveText(["Ready answers", "Leave ticket", "Finish", "Waiting for them", "Topic", "After the answer", "Solve without a message", "Hand to a colleague", "Open a safety case"]);
+  await expect(menu.locator(".rr b")).toHaveText(["Ready answers", "Leave ticket", "Hand to a colleague", "Topic", "Waiting for them", "Open a safety case"]);
   await expect(menu.locator("input, select")).toHaveCount(0);
-  const inside: [string, string[]][] = [["topic", ["Ticket topic"]], ["after", ["Ticket status after the answer"]], ["solve", ["Private note"]], ["assign", ["Hand to", "Reason"]], ["case", ["Reason"]]];
+  const inside: [string, string[]][] = [["topic", ["Ticket topic"]], ["assign", ["Hand to", "Reason"]], ["case", ["Reason"]]];
   for (const [id, labels] of inside) {
     await menu.getByTestId(`menu-${id}`).click();
     for (const label of labels) await expect(menu.getByLabel(label, { exact: true })).toBeVisible();
@@ -159,14 +159,13 @@ test("every function of the ticket page is still there, under Tools", async ({ p
   await expect(menu.getByRole("group", { name: "Ready answers" }).getByRole("button", { name: /Hej/ })).toBeVisible();
 });
 
-test("an answer that also closes or solves the ticket says so beside the send button", async ({ page }) => {
-  await open(page);
+test("an answer always leaves the chat waiting for the person", async ({ page }) => {
+  const state = await open(page);
   await openChat(page);
-  await talk(page).getByRole("button", { name: "Tools" }).click();
-  await talk(page).getByTestId("menu-after").click();
-  await talk(page).getByLabel("Ticket status after the answer").selectOption("closed");
-  await talk(page).getByRole("button", { name: "Tools" }).click();
-  await expect(talk(page).getByTestId("after-answer")).toHaveText("After the answer: Closed");
+  await talk(page).getByLabel("Write an answer").fill("I look at it");
+  await send(page).click();
+  await expect.poll(() => posts(state)).toEqual(["TA/claim {}", 'TA/reply {"text":"I look at it","status":"pending"}']);
+  await expect(talk(page).getByTestId("after-answer")).toHaveCount(0);
 });
 
 const refuse = (page: Page, path: string, status: number, body: Record<string, unknown>) => page.route(`**/api/v1/admin/${path}`, (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ message: "No.", requestId: "r1", retryable: false, ...body }) })));
@@ -191,12 +190,12 @@ test("an answer that did not go out keeps the words", async ({ page }) => {
   await expect(talk(page).getByLabel("Write an answer")).toHaveValue("I look at it");
 });
 
-test("Close without words says what is missing and sends nothing", async ({ page }) => {
+test("Close without words ends the chat and sends no text", async ({ page }) => {
   const state = await open(page);
   await openChat(page);
   await talk(page).getByTestId("ticket-close").click();
-  await expect(talk(page)).toContainText("Write a last answer first.");
-  expect(posts(state)).toEqual(["TA/claim {}"]);
+  await expect(talk(page)).toHaveCount(0);
+  expect(posts(state)).toEqual(["TA/claim {}", "TA/finish {}"]);
 });
 
 const details = async (page: Page) => {
@@ -426,4 +425,68 @@ test("the subject under the ride card goes when it only repeats the topic", asyn
   await openChat(page);
   await expect(talk(page).getByRole("list", { name: "Messages" }).locator("li").first()).toBeVisible();
   await expect(talk(page).getByTestId("chat-subject")).toHaveCount(0);
+});
+
+test("list: a row of another year says its year", async ({ page }) => {
+  await open(page, { tickets: [{ ...ROWS[0], lastMessage: undefined, lastMessageAt: "2024-12-21T20:52:00Z", updatedAt: "2024-12-21T20:52:00Z" }] });
+  await expect(page.getByTestId("live-ticket-list").locator("time")).toHaveText("21 Dec 2024 · 21:52");
+});
+
+test("list: the side I looked at last is there again after a reload, for me only", async ({ page }) => {
+  await open(page);
+  await side(page, "Drivers");
+  await page.reload();
+  await expect(page.locator(".sp-sides button").nth(1)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("list: safety stands first, as the server sorts it", async ({ page }) => {
+  await open(page, { tickets: [ROWS[0]!, { ...ROWS[0], ticketId: "TZ", category: "safety", status: "open", person: { firstName: "Lina" } }] });
+  await expect(page.getByTestId("live-ticket-list").getByRole("listitem").first()).toContainText("Lina");
+});
+
+test("a server from before the two lists: the page works in the old order and says so", async ({ page }) => {
+  await open(page);
+  await page.route("**/api/v1/admin/tickets?**", (route) => (/personKind|stage|counts|order/.test(route.request().url()) ? route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "invalid_request", reason: "unknown_filter", message: "No", requestId: "r-1", retryable: false }) }) : route.fallback()));
+  await page.reload();
+  await expect(page.getByTestId("live-ticket-list").getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByTestId("support-one-list")).toHaveText("Riders and drivers in two lists: not available yet.");
+  await expect(page.locator(".sp-sides")).toHaveCount(0);
+});
+
+test("safety: the one who has the chat sees the cases and the Ride Check; where the server says no right the line says so", async ({ page }) => {
+  await open(page);
+  await giveContext(page, 200, CONTEXT_RIDE);
+  const ride = await details(page);
+  await expect(ride.getByTestId("ride-line-safety")).toContainText("Safety cases: 1");
+  await expect(ride.getByTestId("ride-line-safety")).not.toContainText("You cannot see this");
+  const shut = { state: "not_readable", why: "no_right" };
+  await giveContext(page, 200, { ...CONTEXT_RIDE, safetyCases: shut, rideChecks: shut, cleaningClaim: NONE });
+  await page.reload();
+  await openChat(page);
+  const again = await details(page);
+  await expect(again.getByTestId("ride-line-safety")).toHaveText(/You cannot see this\.$/);
+  await expect(again.getByTestId("ride-line-safety")).not.toContainText(/No case|\d/);
+});
+
+test("reports: when the server keeps the safety kinds back, the line and the page say so, never none", async ({ page }) => {
+  await open(page, {}, PHONE);
+  await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
+  await page.route("**/api/v1/admin/tickets/*/context/reports", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ ticketId: "TA", at: "2026-10-26T10:00:00Z", rider: { ...REPORTS, reports: { state: "none", safetyHidden: true } }, driver: { ...REPORTS, reports: { ...REPORTS.reports, count: 2, safetyHidden: true } } }) }));
+  const ride = await details(page);
+  await part(ride, "rider");
+  await ride.getByTestId("person-line-reports").click();
+  await expect(ride.getByTestId("person-reports-safety")).toHaveText("Safety: You cannot see this.");
+  await ride.getByRole("button", { name: "Back" }).click();
+  await expect(ride.getByTestId("person-line-reports")).toContainText("None · Safety: You cannot see this.");
+  await ride.getByRole("button", { name: "Back" }).click();
+  await part(ride, "driver");
+  await expect(ride.getByTestId("person-line-reports")).toContainText("2 · Safety: You cannot see this.");
+});
+
+test("the trip page names the driver and the car of the ride itself when this role cannot read the drivers", async ({ page }) => {
+  await open(page);
+  for (const path of ["drivers", "vehicles"]) await page.route(`**/api/v1/admin/${path}?**`, (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+  await page.goto("/trips/T2001");
+  await expect(page.locator(".op-person.driver")).toContainText("Karim");
+  await expect(page.locator(".op-facts-list").first()).not.toContainText("None assigned");
 });

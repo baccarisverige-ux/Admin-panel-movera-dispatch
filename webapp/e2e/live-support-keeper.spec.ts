@@ -29,6 +29,8 @@ const list = (page: Page) => page.getByTestId("live-ticket-list");
 const row = (page: Page, name: string) => list(page).locator("li").filter({ hasText: name });
 const touch = (page: Page, name: string) => row(page, name).getByRole("button").click();
 const pop = (page: Page) => page.getByTestId("chat-pop");
+/** A link inside the panel, here the one on the person's own page: the router moves, the page does not load again. */
+const inApp = async (page: Page, from: string, id: string) => { await page.goto(from); await page.locator(`a[href$="/tickets/${id}"]`).first().click(); };
 const line = (page: Page) => page.getByTestId("chat-held");
 
 test("opening a free conversation takes it: one claim call, and it goes down as my tab", async ({ page }) => {
@@ -47,9 +49,28 @@ test("opening a free conversation takes it: one claim call, and it goes down as 
 
 test("a link to a free conversation takes it too", async ({ page }) => {
   const { posts } = await start(page, [ticket("T1", "Anna")]);
-  await page.goto("/tickets/T1");
+  await inApp(page, "/riders/R501?tab=support", "T1");
   await expect(page.getByTestId("chat-tab-T1")).toHaveCount(1);
   expect(posts()).toEqual(["T1/claim"]);
+});
+
+test("a saved link or a reload opens nothing and takes nothing", async ({ page }) => {
+  const { posts } = await start(page, [ticket("T1", "Anna")]);
+  await page.goto("/tickets/T1");
+  await expect(list(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(pop(page)).toHaveCount(0);
+  await page.reload();
+  await expect(list(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(posts()).toEqual([]);
+});
+
+test("a link to a driver's conversation shows the drivers' side", async ({ page }) => {
+  await start(page, [ticket("T1", "Anna"), ticket("T2", "Karim", { openedBy: "driver", riderId: undefined, driverId: "D1001" })]);
+  await inApp(page, "/drivers/D1001?tab=activity", "T2");
+  await expect(row(page, "Karim")).toBeVisible();
+  await expect(row(page, "Anna")).toHaveCount(0);
 });
 
 for (const [what, extra] of [["my own", { assignedTo: ME, status: "pending" }], ["a solved", { status: "resolved" }], ["a closed", { status: "closed" }]] as const) {
@@ -103,7 +124,7 @@ test("the server refuses to open one (403): its line, no window, also from a lin
   await touch(page, "Anna");
   await expect(line(page)).toHaveText("You cannot open this conversation.");
   await expect(pop(page)).toHaveCount(0);
-  await page.goto("/tickets/T1");
+  await inApp(page, "/riders/R501?tab=support", "T1");
   await expect(line(page)).toHaveText("You cannot open this conversation.");
 });
 
@@ -231,7 +252,7 @@ test("an ended conversation is cut in parts, one per time somebody had it, and s
   expect(at("Anna one")).toBeLessThan(at("10:12 – 10:20"));
   expect(at("10:12 – 10:20")).toBeLessThan(at("Hussam one"));
   expect(at("10:20 – 10:30")).toBeLessThan(at("again"));
-  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Ended by Anna · 26 Oct · 10:30");
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("This conversation is closed.Ended by Anna · 26 Oct · 10:30");
   await expect(pop(page).locator("footer textarea")).toHaveCount(0);
   await expect(pop(page).locator("li.joined")).toHaveText("Hussam has joined the conversation");
 });
@@ -240,7 +261,7 @@ test("an old conversation: the name without a time that nobody wrote down, and a
   await start(page, [ticket("T1", "Lina", { status: "closed", stage: "closed", canOpen: true, history: [{ adminFirstName: "Anna", ended: "unknown" }], endedBy: {}, messages: TALK.slice(0, 2) })]);
   await touch(page, "Lina");
   await expect(pop(page).getByTestId("chat-part")).toHaveText("Anna");
-  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Conversation ended");
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("This conversation is closed.");
 });
 
 test("an open one: parts when several people had it, none when only I have", async ({ page }) => {
@@ -256,3 +277,13 @@ test("an open one: parts when several people had it, none when only I have", asy
   await expect(pop(page)).toContainText("Hussam one");
   await expect(pop(page).getByTestId("chat-part")).toHaveCount(0);
 });
+
+for (const [details, says] of [[["holder"], "A colleague is on it"], [["ended"], "Closed by a colleague"]] as const) {
+  test(`the server's refusal without a name (${details[0]}) has its own words`, async ({ page }) => {
+    await start(page, [ticket("T1", "Anna", { canOpen: true })]);
+    await page.route(`${API}/api/v1/admin/tickets/T1`, (route) => (route.request().method() === "GET" ? route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", reason: "ticket_held_by_other", details, message: "No.", requestId: "r1", retryable: false }) }) : route.fallback()));
+    await touch(page, "Anna");
+    await expect(line(page)).toHaveText(says);
+    await expect(pop(page)).toHaveCount(0);
+  });
+}

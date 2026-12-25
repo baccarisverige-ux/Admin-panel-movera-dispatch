@@ -31,31 +31,27 @@ const fromList = async (page: Page) => { await menu(page, "Support"); await page
 const REPLIES = [{ id: "r1", lang: "sv", title: "Hittad", text: "Vi har hittat din telefon." }];
 const SETTINGS = { supportSettings: { country: "SE", rev: 1, agents: [], topics: [], replies: REPLIES } };
 
-test("window: Finish sends the written answer with it in ONE call, for this chat only, and the tab goes away", async ({ page }) => {
+test("window: Close sends the written answer with it in ONE call, for this chat only, and the tab goes away", async ({ page }) => {
   const { posts } = await start(page);
   await openTab(page, "TKA");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
-  await expect(pop(page).getByRole("button", { name: "Finish", exact: true })).toBeEnabled();
   await box(page).fill("You get it back today.");
-  await pop(page).getByRole("button", { name: "Send and finish" }).click();
+  await pop(page).getByTestId("ticket-close").click();
   await expect(tab(page, "TKA")).toHaveCount(0);
   await expect(pop(page)).toHaveCount(0);
   await expect(tab(page, "TKB")).toBeVisible();
   expect(posts()).toEqual(['TKA/finish {"text":"You get it back today."}']);
 });
 
-test("window: Finish without words sends no text; when the server refuses, the chat and the words stay", async ({ page }) => {
+test("window: Close without words sends no text; when the server refuses, the chat and the words stay", async ({ page }) => {
   const { posts } = await start(page);
   await openTab(page, "TKB");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
-  await pop(page).getByRole("button", { name: "Finish", exact: true }).click();
+  await pop(page).getByTestId("ticket-close").click();
   await expect(tab(page, "TKB")).toHaveCount(0);
   expect(posts()).toEqual(["TKB/finish {}"]);
   await page.route(`${API}/api/v1/admin/tickets/TKA/finish`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_not_yours", message: "Another admin works on it.", requestId: "r1", retryable: false }) }));
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
-  await pop(page).getByRole("button", { name: "Send and finish" }).click();
+  await pop(page).getByTestId("ticket-close").click();
   await expect(pop(page)).toContainText("Another admin works on this ticket."); // question 45: the panel's words, not the server's English
   await expect(box(page)).toHaveValue("Keep me");
   await expect(tab(page, "TKA")).toBeVisible();
@@ -87,12 +83,11 @@ test("left chat: the list says it is not finished and who had it; opening it tak
   expect(posts()).toEqual(["TKF/claim {}"]);
 });
 
-test("Support page: Finish ends the chat with the written answer", async ({ page }) => {
+test("Support page: Close ends the chat with the written answer", async ({ page }) => {
   const { posts } = await start(page, [ANNA()]);
   await fromList(page);
   await box(page).fill("All done.");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
-  await pop(page).getByRole("button", { name: "Send and finish" }).click();
+  await pop(page).getByTestId("ticket-close").click();
   await expect(page.getByText("The chat is finished.")).toBeVisible();
   expect(posts()).toEqual(['TKA/finish {"text":"All done."}']);
 });
@@ -124,7 +119,7 @@ test("an automatic message is marked and does not take the number away", async (
   await expect(pop(page).locator("li.us small")).toHaveText(/^Automatic message · \d\d:\d\d$/);
 });
 
-test("390 px: the window with ready answers, Finish and the paused line stays usable", async ({ page }) => {
+test("390 px: the window with ready answers, Close and the paused line stays usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await start(page, [{ ...ANNA(), person: { firstName: "Anna", blocked: true } }], SETTINGS);
   await openTab(page, "TKA");
@@ -135,6 +130,5 @@ test("390 px: the window with ready answers, Finish and the paused line stays us
   expect((await pop(page).locator(".chat-thread").boundingBox())!.height).toBeGreaterThan(60);
   if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/person-390.png` });
   await pop(page).getByRole("button", { name: "Send", exact: true }).click({ trial: true });
-  await pop(page).getByRole("button", { name: "Tools" }).click();
-  await pop(page).getByRole("button", { name: "Send and finish" }).click({ trial: true });
+  await pop(page).getByTestId("ticket-close").click({ trial: true });
 });

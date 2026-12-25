@@ -90,3 +90,19 @@ test("somebody else saved first: nothing is sent; Tickets and back keeps what wa
   await expect(text).toHaveValue("Mine");
   expect(puts).toEqual([]);
 });
+
+test("a list from before the reopened message shows it as off, offers to add it, and keeps every other message as it was", async ({ page }) => {
+  const { box, puts } = await openSettings(page, "super");
+  const off = box.getByTestId("am-reopened-off");
+  await expect(off).toContainText("When support opens the conversation again");
+  await expect(off).toContainText("Off");
+  await off.getByRole("button", { name: "Add a message" }).click();
+  await expect(off).toHaveCount(0);
+  await expect(box.getByRole("switch", { name: "When support opens the conversation again" })).not.toBeChecked();
+  await box.getByRole("switch", { name: "When support opens the conversation again" }).check();
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("status")).toHaveText("Saved.");
+  const sent = puts[0]!["autoMessages"] as Record<string, unknown>[];
+  expect(JSON.stringify(sent.slice(0, 5))).toBe(JSON.stringify(start().autoMessages));
+  expect(sent.slice(5)).toEqual([{ id: "reopened", when: "reopened", on: true, text: { en: "Support opened your conversation again.", sv: "Supporten har öppnat ditt ärende igen.", fr: "L'assistance a rouvert votre conversation." } }]);
+});

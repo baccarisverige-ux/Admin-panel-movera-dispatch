@@ -84,21 +84,15 @@ test("3. I write to Anna, then click Bertil's ticket: Anna's text must not stand
   await expect(answer(page)).toHaveValue(SECRET);
 });
 
-test("4. the private note and the reason also stay when I click another ticket", async ({ page }) => {
+test("4. the reason also stays when I click another ticket", async ({ page }) => {
   await open(page, [A, B]);
   await list(page).getByRole("button", { name: /Anna/ }).click();
   await tools(page);
-  await page.getByTestId("menu-solve").click();
-  await page.getByLabel("Private note").fill("Note about Anna");
-  await page.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
   await page.getByTestId("menu-assign").click();
   await page.getByLabel("Reason", { exact: true }).fill("Reason about Anna");
   await list(page).getByRole("button", { name: /Bertil/ }).click();
   await expect(page.getByTestId("chat-pop").getByTestId("chat-subject")).toContainText("Bertil");
   await tools(page);
-  await page.getByTestId("menu-solve").click();
-  await expect.soft(page.getByLabel("Private note")).toHaveValue("");
-  await page.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
   await page.getByTestId("menu-assign").click();
   await expect.soft(page.getByLabel("Reason", { exact: true })).toHaveValue("");
 });
@@ -161,16 +155,25 @@ test("9. another country closes the ticket; the half-written text stays with it"
   await expect(answer(page)).toHaveValue(SECRET);
 });
 
+/** The link on the person's own page: a touch, not a page that loads again. */
+const linkOnPerson = async (page: Page, id: string, before: () => void = () => undefined) => {
+  await page.goto("/riders/R501?tab=support");
+  const link = page.locator(`a[href$="/tickets/${id}"]`);
+  await expect(link).toBeVisible();
+  before();
+  await link.click();
+};
+
 test("10. a ticket that is not in the list and cannot be read shows the error, not an empty panel", async ({ page }) => {
-  await open(page, [B]);
-  await page.goto("/tickets/TKX");
+  const { state } = await open(page, [B, A]);
+  await linkOnPerson(page, "TKA", () => state.tickets.splice(1, 1));
   await expect(page.getByTestId("chat-pop")).toContainText("No such ticket.");
   await expect(answer(page)).toHaveCount(0);
 });
 
 test("11. a link to one ticket (an alert, a person's page) opens that ticket, not the first of the list", async ({ page }) => {
   const { state } = await open(page, [B, A]);
-  await page.goto("/tickets/TKA");
+  await linkOnPerson(page, "TKA");
   await expect(page.getByTestId("chat-pop").getByTestId("chat-subject")).toContainText("Anna");
   await answer(page).fill(SECRET);
   await send(page);

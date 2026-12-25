@@ -16,7 +16,7 @@ async function openTicket(page: Page, menu = true) {
   return ticket;
 }
 
-test("support desk: claim, topic, waiting, solve, reopen and safety case go to the server", async ({ page }) => {
+test("support desk: claim, topic, waiting, close, reopen and safety case go to the server", async ({ page }) => {
   const state = await fakeTripServer(page, ALL);
   await signIn(page);
   await page.goto("/support");
@@ -39,10 +39,11 @@ test("support desk: claim, topic, waiting, solve, reopen and safety case go to t
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/topic")?.body).toEqual({ category: "payment" });
   await ticket.getByRole("button", { name: "Waiting for them", exact: true }).click();
   await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/waiting")?.body).toEqual({ waiting: true });
-  await ticket.getByTestId("menu-solve").click();
-  await ticket.getByLabel("Private note").fill("Refund given");
-  await ticket.getByRole("button", { name: "Solve without a message" }).click();
-  await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/solve")?.body).toEqual({ note: "Refund given" });
+  // Owner 2026-12-25: Close is the one way to end; it is the server's finish. The window goes; the row opens it again to read.
+  await ticket.getByTestId("ticket-close").click();
+  await expect.poll(() => state.calls.find((call) => call.path === "/api/v1/admin/tickets/TK1/finish")?.body).toEqual({});
+  await expect(ticket).toHaveCount(0);
+  await openTicket(page);
   await ticket.getByTestId("menu-reopen").click();
   await expect(ticket.getByRole("button", { name: "Reopen" })).toBeDisabled();
   await ticket.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
@@ -92,7 +93,7 @@ test("checker MED1: another admin's claimed ticket is read-only for a Super admi
   await page.goto("/support");
   const ticket = await openTicket(page);
   await expect(ticket.getByTestId("chat-read-only")).toContainText("Erik Ek is on it");
-  await expect(ticket.getByRole("button", { name: "Solve without a message" })).toBeDisabled();
+  await expect(ticket.getByTestId("ticket-close")).toHaveCount(0);
   await expect(ticket.getByRole("button", { name: /send$/i })).toHaveCount(0);
   await expect(ticket.locator("textarea")).toHaveCount(0);
 });
