@@ -306,7 +306,7 @@ export function LivePayouts() {
           <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
           {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
               required reason (5-500 characters, how it was paid), and so is fleet money the admin paid the fleet; every other payout's Mark as paid sends {} as before. */}
-          {needsReason ? (
+          {needsReason && canEdit ? (
             <label className="po-paid-reason" data-testid="payout-paid-reason">{tr(PAID_REASON_LABEL)}
               <textarea aria-label={tr(PAID_REASON_LABEL)} required minLength={5} maxLength={PAID_REASON_MAX} rows={2} value={paidReason} onChange={(event) => setPaidReason(event.target.value)} />
               {fleet ? <small className="op-help" data-testid="payout-paid-reason-fleet">{tr("This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.", [fleet])}</small> : null}
