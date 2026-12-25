@@ -65,11 +65,11 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const over = isOver(ticket);
   // Who had it, one head bar per time, where that time began.
   const parts = partsAt(ticket);
-  const bars = (at: number) => parts.filter((one) => one.at === at).map(({ part }, n) => <li key={`part-${at}-${n}`} className="ah" data-testid="chat-part"><b>{part.adminFirstName || tr("Support")}</b>{partTime(part, ticket.zoneId) ? <span>{partTime(part, ticket.zoneId)}</span> : null}</li>);
+  const bars = (at: number) => parts.filter((one) => one.at === at).map(({ part }, n) => <li key={`part-${at}-${n}`} className="ah" data-testid="chat-part"><b>{part.adminFirstName || tr("Support")}</b>{partTime(part, ticket) ? <span>{partTime(part, ticket)}</span> : null}</li>);
 
   const desk: Desk = (verb, body, done) => { const call = deskCall(id, verb, body); run(id, () => client.post(call.path, call.body), done, { verb }); };
   const noted = notesAt(ticket);
-  const notes = (at: number) => noted.filter((one) => one.at === at).map(({ note }, n) => <li key={`note-${at}-${n}`} className="ah staff-note" data-testid="chat-staff-note"><b>{tr("Private note")}{note.adminFirstName ? ` · ${note.adminFirstName}` : ""}</b><span>{dayClock(note.at, ticket.zoneId)}</span><p>{note.text}</p></li>);
+  const notes = (at: number) => noted.filter((one) => one.at === at).map(({ note }, n) => <li key={`note-${at}-${n}`} className="ah staff-note" data-testid="chat-staff-note"><b>{tr("Private note")}{note.adminFirstName ? ` · ${note.adminFirstName}` : ""}</b><span>{dayClock(note.at, ticket)}</span><p>{note.text}</p></li>);
   const saveNote = (note: string) => run(id, async () => { const call = deskCall(id, "note", { note: note.trim() }); await client.post(call.path, call.body); noteSaved(id, note); }, tr("Private note saved. It is not sent to the app."), { verb: "note" });
   const answer = { path: `/admin/tickets/${encodeURIComponent(id)}/reply`, body: { text: text.trim(), status: "pending" } };
   const send = () => {
@@ -99,11 +99,11 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
     else { const plain = isMoveraTicket(ticket) ? closeCall(ticket, "") ?? call : call; await client.post(plain.path, plain.body).catch((error: unknown) => { throw unconfirmed(error); }); }
     answerSent(id, text);
   }, tr("The chat is finished."), { closes: true });
-  const label = (message: TicketMessage) => `${message.from === "support" ? writerName(message) : personName(ticket)} · ${clockText(message.at, ticket.zoneId)}`;
+  const label = (message: TicketMessage) => `${message.from === "support" ? writerName(message) : personName(ticket)} · ${clockText(message.at, ticket)}`;
 
   return (
     <section className="chat-pop" role="dialog" aria-label={`${name} · ${ticket.subject}`} data-testid="chat-pop" onKeyDown={(event) => { if (event.key === "Escape") onDown(); }}>
-      {ride && ticket.tripId ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><RideDetails tripId={ticket.tripId} ticketId={id} onBack={() => setRide(false)} /></Suspense> : <>
+      {ride && ticket.tripId ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><RideDetails tripId={ticket.tripId} ticket={ticket} onBack={() => setRide(false)} /></Suspense> : <>
       <header>
         {down}
         <span className={`sp-letter${rider ? "" : " driver"}`} aria-hidden="true">{letter(name)}</span>
@@ -116,14 +116,14 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       </header>
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onLeave={onLeave} onNote={saveNote} /> : (
         <div ref={thread} className="chat-thread" tabIndex={0} role="group" aria-label={tr("Conversation")}>
-          {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} onView={() => setRide(true)} /> : null}
+          {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} place={ticket} onView={() => setRide(true)} /> : null}
           {ticket.subject === categoryLabel(ticket.category) ? null : <p className="chat-day" data-testid="chat-subject">{ticket.subject}</p>}
           <ol className="chat-lines" aria-label={tr("Messages")}>
             {messages.map((message, at) => {
-              const day = dayText(message.at, ticket.zoneId);
+              const day = dayText(message.at, ticket);
               return (
                 <Fragment key={message.messageId}>
-                  {at === 0 || dayText(messages[at - 1]!.at, ticket.zoneId) !== day ? <li className="chat-day" data-testid="talk-day">{day}</li> : null}
+                  {at === 0 || dayText(messages[at - 1]!.at, ticket) !== day ? <li className="chat-day" data-testid="talk-day">{day}</li> : null}
                   {bars(at)}
                   {notes(at)}
                   {message.auto === "support_joined" ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{message.text}</span><small>{label(message)}</small></li>}
@@ -142,7 +142,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       {result.error ? <ErrorLine error={result.error} /> : null}
       {leaveError ? <div className="chat-note" data-testid="chat-leave-error">{leaveError}</div> : null}
       {othersClaim ? <footer className="chat-locked" data-testid="chat-read-only"><b>{heldText(ticket)}</b><span>{tr("Read only")}</span></footer> : over ? (
-        <footer className="chat-locked" data-testid="chat-ended"><b>{tr("This conversation is closed.")}</b>{ticket.endedBy?.adminFirstName ? <span>{trn("Ended by {0}", <b>{ticket.endedBy.adminFirstName}</b>)}{ticket.endedBy.at ? ` · ${dayClock(ticket.endedBy.at, ticket.zoneId)}` : ""}</span> : null}</footer>
+        <footer className="chat-locked" data-testid="chat-ended"><b>{tr("This conversation is closed.")}</b>{ticket.endedBy?.adminFirstName ? <span>{trn("Ended by {0}", <b>{ticket.endedBy.adminFirstName}</b>)}{ticket.endedBy.at ? ` · ${dayClock(ticket.endedBy.at, ticket)}` : ""}</span> : null}</footer>
       ) : (
         <footer>
           <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={1} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />

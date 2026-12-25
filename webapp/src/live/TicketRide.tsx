@@ -5,7 +5,7 @@ import { isTerminal } from "../domain/contract";
 import { statusLabel } from "../domain/labels";
 import { appMethodName } from "../config/appPaymentMethods";
 import { placeText } from "../trips/present";
-import { rideTimeText } from "../support/chatDock/ticketState";
+import { ridePlace, rideTimeText, type Place } from "../support/chatDock/ticketState";
 import { useLiveSession } from "./LiveSessionContext";
 import { methodText } from "./paymentDefaults";
 import { tripMoney } from "./tripLive";
@@ -31,7 +31,7 @@ export function RideState({ status }: { status: string }) {
 }
 
 /** Support › a conversation: the ride it is about. The parent shows it only to an admin with trips.read. */
-export function TicketRide({ tripId, onView }: { tripId: string; onView: () => void }) {
+export function TicketRide({ tripId, place, onView }: { tripId: string; place: Place; onView: () => void }) {
   const ride = useTicketRide(tripId);
   const trip = ride.data;
   return (
@@ -39,7 +39,7 @@ export function TicketRide({ tripId, onView }: { tripId: string; onView: () => v
       <div><b>{tr("Movera ride")}</b>{trip ? <RideState status={trip.status} /> : null}</div>
       {trip ? (
         <>
-          <small>{rideTimeText(trip.scheduledAt ?? trip.createdAt, trip.zoneId)}</small>
+          <small>{rideTimeText(trip.scheduledAt ?? trip.createdAt, ridePlace(trip, place))}</small>
           <p className="from">{placeText(trip.pickup)}</p>
           <p className="to">{placeText(trip.dropoff)}</p>
         </>

@@ -47,17 +47,25 @@ export function stageChip(stage: SupportTicket["stage"]): { text: string; tone: 
 /** The first name of the person who wrote; an erased account says so; else "Rider" or "Driver". */
 export const personName = (ticket: SupportTicket): string => ticket.personErased ? tr("Account erased") : ticket.person?.firstName ?? (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
 
-/** Date and time parts in the ticket's own zone, so a message and the ride it is about are read on the same clock. */
-const inZone = (iso: string, zoneId: string | undefined, options: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat(uiLocale(), { ...options, ...(zoneId ? { timeZone: marketOfZone(zoneId)?.timeZone } : {}) }).format(new Date(iso));
-export const clockText = (iso: string, zoneId?: string): string => inZone(iso, zoneId, { hour: "2-digit", minute: "2-digit" });
-export const dayText = (iso: string, zoneId?: string): string => inZone(iso, zoneId, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+/**
+ * Whose clock a time is read on: a ticket or a ride. The server's own word comes first, because not every role may read
+ * the zone list; then the zone list's; without either the computer's.
+ */
+export type Place = { zoneId?: string | undefined; timeZone?: string | undefined };
+/** The ride's clock where only the ride's zone is known (the trip read): the ticket's, when they are of one zone. */
+export const ridePlace = (trip: { zoneId?: string | undefined }, ticket: Place): Place => (trip.zoneId === ticket.zoneId ? { zoneId: trip.zoneId, timeZone: ticket.timeZone } : { zoneId: trip.zoneId });
+
+/** Date and time parts on the place's own clock, so a message and the ride it is about are read on the same clock. */
+const inZone = (iso: string, place: Place | undefined, options: Intl.DateTimeFormatOptions): string =>
+  new Intl.DateTimeFormat(uiLocale(), { ...options, timeZone: place?.timeZone ?? (place?.zoneId ? marketOfZone(place.zoneId)?.timeZone : undefined) }).format(new Date(iso));
+export const clockText = (iso: string, place?: Place): string => inZone(iso, place, { hour: "2-digit", minute: "2-digit" });
+export const dayText = (iso: string, place?: Place): string => inZone(iso, place, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
 /** "Sun 25 Oct · 09:00": when a ride was, on its row and its card. */
-export const rideTimeText = (iso: string, zoneId?: string): string => `${inZone(iso, zoneId, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")} · ${clockText(iso, zoneId)}`;
+export const rideTimeText = (iso: string, place?: Place): string => `${inZone(iso, place, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")} · ${clockText(iso, place)}`;
 /** "25 Oct · 09:00": when a row last changed, always the date and the clock, also today; another year says its year. */
-export function rowTime(iso: string, zoneId?: string, now = new Date().toISOString()): string {
-  const year = (one: string) => inZone(one, zoneId, { year: "numeric" });
-  return `${inZone(iso, zoneId, { day: "numeric", month: "short", ...(year(iso) === year(now) ? {} : { year: "numeric" }) })} · ${clockText(iso, zoneId)}`;
+export function rowTime(iso: string, place?: Place, now = new Date().toISOString()): string {
+  const year = (one: string) => inZone(one, place, { year: "numeric" });
+  return `${inZone(iso, place, { day: "numeric", month: "short", ...(year(iso) === year(now) ? {} : { year: "numeric" }) })} · ${clockText(iso, place)}`;
 }
 
 /** Somebody else has it: nobody but a Super admin opens it, and only to read. */
@@ -74,15 +82,15 @@ export function shutText(ticket: SupportTicket): string {
   return ticket.endedBy?.adminFirstName ? tr("Ended by {0}", [adminLabel(ticket.endedBy.adminFirstName)]) : tr("You cannot open this conversation.");
 }
 
-const shortDay = (iso: string, zoneId?: string) => inZone(iso, zoneId, { day: "numeric", month: "short" });
-export const dayClock = (iso: string, zoneId?: string): string => `${shortDay(iso, zoneId)} · ${clockText(iso, zoneId)}`;
+const shortDay = (iso: string, place?: Place) => inZone(iso, place, { day: "numeric", month: "short" });
+export const dayClock = (iso: string, place?: Place): string => `${shortDay(iso, place)} · ${clockText(iso, place)}`;
 
 /** "21 Dec · 16:02 – 16:20". Only the times that were written down; "" without any. */
-export function partTime(part: TicketPart, zoneId?: string): string {
-  if (!part.from) return part.until ? tr("until {0}", [dayClock(part.until, zoneId)]) : "";
-  const from = dayClock(part.from, zoneId);
+export function partTime(part: TicketPart, place?: Place): string {
+  if (!part.from) return part.until ? tr("until {0}", [dayClock(part.until, place)]) : "";
+  const from = dayClock(part.from, place);
   if (!part.until) return tr("since {0}", [from]);
-  return `${from} – ${shortDay(part.from, zoneId) === shortDay(part.until, zoneId) ? clockText(part.until, zoneId) : dayClock(part.until, zoneId)}`;
+  return `${from} – ${shortDay(part.from, place) === shortDay(part.until, place) ? clockText(part.until, place) : dayClock(part.until, place)}`;
 }
 
 /**

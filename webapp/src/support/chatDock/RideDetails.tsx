@@ -37,7 +37,7 @@ import { PERSON_PAGES, PersonLines, PersonOne, personSum } from "./PersonPage";
 import { inside, partSays, type TicketContext, type TicketReports } from "./rideContext";
 import { useTripTrace } from "../../trips/useTripTrace";
 import { zoneById } from "../../markets/markets";
-import { clockText, rideTimeText, stageChip, starsText } from "./ticketState";
+import { clockText, ridePlace, rideTimeText, stageChip, starsText, type Place } from "./ticketState";
 
 /**
  * Support › a conversation › "View ride" (owner's picture, 2026-12-25): twelve simple lines, a name and one short fact
@@ -61,7 +61,7 @@ function CutNote({ page }: { page: Parameters<typeof moreNote>[0] }) {
   return more ? <p className="ride-muted" role="status" data-testid="list-more-note">{trx(more.text, more.args)}</p> : null;
 }
 
-export function RideDetails({ tripId, ticketId, onBack }: { tripId: string; ticketId: string; onBack: () => void }) {
+export function RideDetails({ tripId, ticket, onBack }: { tripId: string; ticket: SupportTicket; onBack: () => void }) {
   const ride = useTicketRide(tripId);
   const trip = ride.data;
   /** The part that is open, and for a person the page inside it: ["rider", "reports"]. */
@@ -70,16 +70,16 @@ export function RideDetails({ tripId, ticketId, onBack }: { tripId: string; tick
     <div className={path.length ? "ride-details opened" : "ride-details"} data-testid="ride-details">
       <header>
         <BackButton onClick={() => (path.length ? setPath(path.slice(0, -1)) : onBack())} />
-        <div className="chat-who"><h3>{trip ? tr("Ride · {0}", [rideTimeText(trip.scheduledAt ?? trip.createdAt, trip.zoneId)]) : tr("Ride details")}</h3></div>
+        <div className="chat-who"><h3>{trip ? tr("Ride · {0}", [rideTimeText(trip.scheduledAt ?? trip.createdAt, ridePlace(trip, ticket))]) : tr("Ride details")}</h3></div>
         {trip ? <RideState status={trip.status} /> : null}
       </header>
-      {trip ? <Facts trip={trip} ticketId={ticketId} path={path} setPath={setPath} /> : <div className="ride-scroll">{ride.error ? <ErrorLine error={ride.error} onRetry={() => void ride.refetch()} /> : <p className="state-line">{tr("Loading.")}</p>}</div>}
+      {trip ? <Facts trip={trip} ticketId={ticket.ticketId} place={ridePlace(trip, ticket)} path={path} setPath={setPath} /> : <div className="ride-scroll">{ride.error ? <ErrorLine error={ride.error} onRetry={() => void ride.refetch()} /> : <p className="state-line">{tr("Loading.")}</p>}</div>}
       <footer><Link className="ride-open" to={`/trips/${encodeURIComponent(tripId)}`}>{tr("Open the trip page")}</Link></footer>
     </div>
   );
 }
 
-function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string; path: string[]; setPath: (path: string[]) => void }) {
+function Facts({ trip, ticketId, place, path, setPath }: { trip: Trip; ticketId: string; place: Place; path: string[]; setPath: (path: string[]) => void }) {
   const { client, can } = useLiveSession();
   const [shown, setShown] = useState(false);
   const id = trip.tripId;
@@ -104,8 +104,8 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
   const record = tripRecord(trip);
   const facts = record.liveTrip!;
   const money = (minor: number) => tripMoney(minor, trip.fare.currency);
-  const time = (iso: string) => clockText(iso, trip.zoneId);
-  const dateTime = (iso: string) => rideTimeText(iso, trip.zoneId);
+  const time = (iso: string) => clockText(iso, place);
+  const dateTime = (iso: string) => rideTimeText(iso, place);
   const fare = fareBreakdown(record);
   const route = routeOf(record);
   const card = cardPaymentStateOf((trip as { cardPayment?: unknown }).cardPayment);
@@ -204,10 +204,10 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
       </> },
     { id: "rider", name: tr("Rider"), sum: personSum("rider", riderName, beside), body: () => <>
         {trip.guestName ? <p>{guestLine(trip.guestName)}</p> : null}
-        <PersonLines side="rider" from={beside} reports={second} zoneId={trip.zoneId} here={path[1] ?? ""} open={(page) => setPath(["rider", page])} />
+        <PersonLines side="rider" from={beside} reports={second} place={place} here={path[1] ?? ""} open={(page) => setPath(["rider", page])} />
       </> },
     { id: "driver", name: tr("Driver and car"), sum: hadDriver ? personSum("driver", driverName, beside, carText) : tr("None assigned"), body: () => <>
-        {hadDriver ? <PersonLines side="driver" from={beside} reports={second} zoneId={trip.zoneId} here={path[1] ?? ""} open={(page) => setPath(["driver", page])} /> : <p className="ride-muted">{tr("None assigned")}</p>}
+        {hadDriver ? <PersonLines side="driver" from={beside} reports={second} place={place} here={path[1] ?? ""} open={(page) => setPath(["driver", page])} /> : <p className="ride-muted">{tr("None assigned")}</p>}
         <Beside id="ride-earlier-drivers" label={tr("Earlier drivers")} part={near?.earlierDrivers} from={beside}>
           {(part) => <ul>{part.items?.map((row, at) => <li key={`${row.driverId}-${at}`}>{row.erased ? tr("Account erased") : <Link to={`/drivers/${encodeURIComponent(row.driverId)}`}>{row.firstName || tr("Driver")}</Link>}<small>{[row.tookAt ? time(row.tookAt) : "", row.leftAt ? time(row.leftAt) : ""].filter(Boolean).join(" – ")}{row.leftReason ? ` · ${reasonLine(row.leftReason, null, currentLanguage())}` : ""}</small></li>)}</ul>}
         </Beside>
@@ -277,7 +277,7 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
       {open ? (
         <section className="ride-part" data-testid="ride-part" key={path.join("/")}>
           <h4>{page ? `${open.id === "rider" ? riderName : driverName} · ${pageName}` : open.name}</h4>
-          {page && (open.id === "rider" || open.id === "driver") ? <PersonOne page={page} side={open.id} from={beside} reports={second} zoneId={trip.zoneId} /> : open.body()}
+          {page && (open.id === "rider" || open.id === "driver") ? <PersonOne page={page} side={open.id} from={beside} reports={second} place={place} /> : open.body()}
         </section>
       ) : null}
     </div>

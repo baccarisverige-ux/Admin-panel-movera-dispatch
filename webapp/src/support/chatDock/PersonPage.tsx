@@ -9,7 +9,7 @@ import type { LiveMoney } from "../../live/types";
 import { Beside, RowLine, saysText, type Read } from "./ChatLines";
 import { inside, partSays, type DriverContext, type PartState, type ReportKind, type RiderContext, type TicketContext, type TicketReports, type WarningKind } from "./rideContext";
 import { openChat } from "./answerDrafts";
-import { dayClock, starsText } from "./ticketState";
+import { dayClock, starsText, type Place } from "./ticketState";
 
 /**
  * Support › a conversation › View ride › Rider, or Driver and car: the person as lines (contract v0.18.306). First name
@@ -54,11 +54,11 @@ function fact<T extends PartState>(from: Read<unknown>, whole: PartState | undef
   return says === "show" ? text(one!) || saysText("not_yet") : saysText(says);
 }
 
-function accountText(side: Side, person: RiderContext | DriverContext, zoneId: string | undefined): string {
+function accountText(side: Side, person: RiderContext | DriverContext, place: Place | undefined): string {
   if (side === "driver") { const { status, note } = (person as DriverContext).account ?? {}; return [status ? statusLabel(status, "driverAccountStatus") : "", note].filter(Boolean).join(" · "); }
   const { level, reason, until } = (person as RiderContext).account ?? {};
   const words = level === "active" ? tr("Active") : level === "warning" ? tr("Warning") : level === "paused" ? tr("Paused") : level === "banned" ? tr("Banned") : level === "blocked" ? tr("Blocked") : "";
-  return [words, until ? tr("until {0}", [dayClock(until, zoneId)]) : "", reason].filter(Boolean).join(" · ");
+  return [words, until ? tr("until {0}", [dayClock(until, place)]) : "", reason].filter(Boolean).join(" · ");
 }
 
 /** The safety reports are kept from this admin: said beside the others, so that the list is not read as whole. */
@@ -73,7 +73,7 @@ export function personSum(side: Side, name: string, from: Read<TicketContext>, m
   return [name, more, state].filter(Boolean).join(" · ");
 }
 
-export function PersonLines({ side, from, reports, zoneId, here, open }: { side: Side; from: Read<TicketContext>; reports: Read<TicketReports>; zoneId: string | undefined; here: string; open: (page: string) => void }) {
+export function PersonLines({ side, from, reports, place, here, open }: { side: Side; from: Read<TicketContext>; reports: Read<TicketReports>; place: Place; here: string; open: (page: string) => void }) {
   const person = from.data?.[side];
   const rider = from.data?.rider;
   const driver = from.data?.driver;
@@ -88,7 +88,7 @@ export function PersonLines({ side, from, reports, zoneId, here, open }: { side:
     <div className="rr-list">
       {page("rating", tr("Rating"), fact(from, person, person?.rating, average))}
       {page("reports", tr("Reports about them"), reported)}
-      {page("warnings", tr("Warnings"), fact(from, person, person?.account as PartState | undefined, () => tr("Account: {0}", [accountText(side, person!, zoneId)])))}
+      {page("warnings", tr("Warnings"), fact(from, person, person?.account as PartState | undefined, () => tr("Account: {0}", [accountText(side, person!, place)])))}
       {plain("rides", tr("Rides"), person?.rides === undefined ? undefined : formatNumber(person.rides))}
       {line("cancellations", tr("Cancellations"), person?.cancellations, (part) => [
         part.cancelled === undefined ? "" : tr("{0} cancelled", [formatNumber(part.cancelled)]),
@@ -104,7 +104,7 @@ export function PersonLines({ side, from, reports, zoneId, here, open }: { side:
         {line("car", tr("Car"), driver?.car, (part) => [`${part.make ?? ""} ${part.model ?? ""}`.trim(), part.plate, part.color, part.year].filter(Boolean).join(" · "))}
         {page("papers", tr("Documents"), fact(from, driver, driver?.papers, (part) => [part.summary ? PAPERS[part.summary] : "", part.endsOn ? shortDate(part.endsOn, uiLocale()) : ""].filter(Boolean).join(" · ")))}
       </>}
-      {line("tickets", tr("Other tickets"), person?.earlierTickets, (part) => [part.count === undefined ? "" : formatNumber(part.count), part.lastAt ? dayClock(part.lastAt, zoneId) : ""].filter(Boolean).join(" · "))}
+      {line("tickets", tr("Other tickets"), person?.earlierTickets, (part) => [part.count === undefined ? "" : formatNumber(part.count), part.lastAt ? dayClock(part.lastAt, place) : ""].filter(Boolean).join(" · "))}
       {plain("joined", tr("Joined"), person?.memberSince ? shortDate(person.memberSince, uiLocale()) : undefined)}
       {profile ? <p><Link to={profile}>{side === "rider" ? tr("Open the rider's page") : tr("Open the driver's page")}</Link></p> : null}
     </div>
@@ -112,10 +112,10 @@ export function PersonLines({ side, from, reports, zoneId, here, open }: { side:
 }
 
 /** Reports, Warnings, Rating or Documents of one person. */
-export function PersonOne({ page, side, from, reports, zoneId }: { page: string; side: Side; from: Read<TicketContext>; reports: Read<TicketReports>; zoneId: string | undefined }) {
+export function PersonOne({ page, side, from, reports, place }: { page: string; side: Side; from: Read<TicketContext>; reports: Read<TicketReports>; place: Place }) {
   const { can } = useLiveSession();
   const second = reports.data?.[side];
-  const when = (iso: string) => dayClock(iso, zoneId);
+  const when = (iso: string) => dayClock(iso, place);
   if (page === "papers") return (
     <Beside id="person-papers" part={inside(from.data?.driver, from.data?.driver?.papers)} from={from}>
       {(part) => <ul>{(part.items ?? []).map((row, at) => <li key={`${row.type}-${at}`}>{documentTypeName(row.type)}<small>{[statusLabel(row.status), row.expiresOn ? tr("until {0}", [shortDate(row.expiresOn, uiLocale())]) : ""].filter(Boolean).join(" · ")}</small></li>)}</ul>}
