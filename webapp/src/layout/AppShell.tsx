@@ -9,6 +9,7 @@ import {
   CalendarClock,
   Building2,
   Car,
+  CircleCheck,
   ClipboardList,
   Images,
   LayoutDashboard,
@@ -40,6 +41,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { can, canUseZone } from "../auth/permissions";
+import { ApprovalsCount } from "../live/ApprovalsCount";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { IDENTITY_REVIEWS_KEY, menuShows, readReviews } from "../live/identityCheck";
 import { useSession } from "../auth/SessionContext";
@@ -49,7 +51,7 @@ import { PANEL_OPS_KEY, emptyPanelOps, normalizePanelOps, showInMenu, type Panel
 import { AlertsProvider, useAlertsData } from "../alerts/AlertsContext";
 import { AlertBell } from "../alerts/AlertBell";
 import { RideCheckBanner } from "../alerts/RideCheckBanner";
-import { LIVE_HIDDEN_PAGES, MENU, MENU_GROUPS, type MenuItem, type NavIcon } from "../nav";
+import { LIVE_HIDDEN_PAGES, MENU, MENU_GROUPS, opensPage, type MenuItem, type NavIcon } from "../nav";
 import { CommandButton } from "../ui/CommandButton";
 import { useMarketScope } from "../markets/useMarketScope";
 import { MarketBar } from "./MarketBar";
@@ -93,6 +95,7 @@ const ICONS: Record<NavIcon, typeof Menu> = {
   Radar,
   Bell,
   Bug,
+  CircleCheck,
 };
 
 type AppShellProps = {
@@ -134,7 +137,7 @@ function ShellInner({ page, children }: AppShellProps) {
   // Job 33: "Identity checks" is in the menu only while the server has the list (not off, not an older server); its page stays.
   const identity = useQuery({ queryKey: [...IDENTITY_REVIEWS_KEY, "menu"], queryFn: () => readReviews(live!.client, null), enabled: Boolean(live?.can("documents.approve")), retry: false });
   const identityHidden = Boolean(live) && !menuShows({ answered: identity.data !== undefined, error: identity.error });
-  const visible = MENU.filter((item) => (!agent || (live ? live.can(item.permission) : can(agent.role, item.permission))) && showInMenu(item.id, agent?.role, panel) && !(live && LIVE_HIDDEN_PAGES.has(item.id)) && !(item.id === "identity-checks" && identityHidden));
+  const visible = MENU.filter((item) => (!agent || opensPage(item, (permission) => (live ? live.can(permission) : can(agent.role, permission)))) && showInMenu(item.id, agent?.role, panel) && !(live && LIVE_HIDDEN_PAGES.has(item.id)) && !(item.id === "identity-checks" && identityHidden));
   const groups = MENU_GROUPS.filter((group) => visible.some((item) => item.group === group));
   const env = api.kind === "http" ? "live" : import.meta.env.VITE_DATA || "demo";
   const scope = params.get("scope") ?? "";
@@ -262,6 +265,7 @@ function ShellInner({ page, children }: AppShellProps) {
                     >
                       <Icon className="nav-icon" size={16} aria-hidden="true" />
                       <span>{trx(item.label)}</span>
+                      {live && item.id === "approvals" ? <ApprovalsCount /> : null}
                     </Link>
                   );
                 })}

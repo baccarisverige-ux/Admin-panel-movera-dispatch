@@ -147,6 +147,8 @@ textarea {
   box-shadow: 0 5px 16px rgba(45, 93, 245, .28);
 }
 
+.nav-count { margin-left:auto; padding:0 6px; border-radius:9px; background:#c62828; color:#fff; font-size:11px; line-height:16px }
+
 .nav-icon {
   width:18px;
   text-align:center;

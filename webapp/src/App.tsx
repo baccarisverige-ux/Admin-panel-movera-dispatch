@@ -7,7 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "
 import { can, canUseZone } from "./auth/permissions";
 import { SessionProvider, useSession } from "./auth/SessionContext";
 import { AppShell } from "./layout/AppShell";
-import { LIVE_HIDDEN_PAGES, MENU, menuItem, pageForPath, redirectTarget, type MenuItem } from "./nav";
+import { LIVE_HIDDEN_PAGES, MENU, menuItem, opensPage, pageForPath, redirectTarget, type MenuItem } from "./nav";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundRecord } from "./ui/NotFoundRecord";
 import { ChunkBoundary } from "./ui/ChunkBoundary";
@@ -56,6 +56,7 @@ const PaymentsPage = lazyPage(() => import("./pages/PaymentsPage"), "PaymentsPag
 const PaymentPage = lazyPage(() => import("./pages/PaymentPage"), "PaymentPage");
 const PayoutsPage = lazyPage(() => import("./pages/PayoutsPage"), "PayoutsPage");
 const DriverIncomePage = lazyPage(() => import("./pages/DriverIncomePage"), "DriverIncomePage");
+const ApprovalsPage = lazyPage(() => import("./pages/ApprovalsPage"), "ApprovalsPage");
 const CleaningClaimsPage = lazyPage(() => import("./pages/CleaningClaimsPage"), "CleaningClaimsPage");
 const CreditPairsPage = lazyPage(() => import("./pages/CreditPairsPage"), "CreditPairsPage");
 const IdentityReviewsPage = lazyPage(() => import("./pages/IdentityReviewsPage"), "IdentityReviewsPage");
@@ -118,6 +119,7 @@ function Screen({ id }: { id: string }) {
   if (id === "payments") return <PaymentsPage />;
   if (id === "payouts") return <PayoutsPage />;
   if (id === "driver-income") return <DriverIncomePage />;
+  if (id === "approvals") return <ApprovalsPage />;
   if (id === "cleaning-claims") return <CleaningClaimsPage />;
   if (id === "credit-pairs") return <CreditPairsPage />;
   if (id === "identity-checks") return <IdentityReviewsPage />;
@@ -176,7 +178,7 @@ function Shell({ page, children, forceNoAccess = false }: { page: MenuItem | und
   // Default deny: a route with no page entry (and so no permission) never renders its screen.
   // Live mode asks the server's expanded permission list, not the panel's role tables.
   const allowed = (permission: string) => (live ? live.can(permission) : agent ? can(agent.role, permission) : false);
-  const denied = forceNoAccess || (page && agent && !allowed(page.permission));
+  const denied = forceNoAccess || (page && agent && !opensPage(page, allowed));
   const shown: MenuItem = page ?? {
     id: "not-found",
     path: "/404",
@@ -268,6 +270,7 @@ function Authed() {
         <Route path="payments/:id" element={<ById param="id"><PaymentPage /></ById>} />
         <Route path="payouts" element={<Screen id="payouts" />} />
         <Route path="driver-income" element={<Screen id="driver-income" />} />
+        <Route path="approvals" element={<Screen id="approvals" />} />
         <Route path="cleaning-claims" element={<Screen id="cleaning-claims" />} />
         <Route path="credit-pairs" element={<Screen id="credit-pairs" />} />
         <Route path="identity-checks" element={<Screen id="identity-checks" />} />

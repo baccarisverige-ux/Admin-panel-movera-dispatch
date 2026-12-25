@@ -1,0 +1,35 @@
+/* The Approvals page: sizes and colours of the approved pictures (docs/gates/approvals-picture, approvals-details-picture). */
+.ap-title { margin: 0; font-size: 25px; line-height: 1.2; }
+.fn-page:has(> .ap-page) { gap: 6px; }
+.ap-page { max-width: 820px; }
+.ap-sub { margin: 0 0 24px; font-size: 16px; color: #69707d; }
+.ap-list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 16px; }
+.ap-list > li { padding: 14px 16px; }
+.ap-list > li + li { border-top: 1px solid var(--line); }
+.ap-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ap-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 4px; font-size: 15px; line-height: 19px; }
+.ap-head strong, .ap-head b { font-weight: 600; }
+.ap-head b { white-space: nowrap; }
+.ap-line { display: block; font-size: 13px; line-height: 16px; color: #69707d; overflow-wrap: anywhere; }
+.ap-line.ink { margin-top: 4px; color: var(--text); }
+.ap-cut { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ap-own { margin: 8px 0 0; font-size: 13px; line-height: 16px; color: #7a5200; }
+.ap-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ap-buttons button { height: 38px; padding: 0 18px; border: 1px solid #d8dbdd; border-radius: 19px; background: #fff; color: #b3261e; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ap-buttons input { flex: 1 0 100%; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid #d8dbdd; border-radius: 12px; font-size: 16px; }
+.ap-buttons .ap-yes { border-color: #111614; background: #111614; color: #fff; }
+.ap-buttons button:disabled { opacity: .55; cursor: default; }
+.ap-history h2 { margin: 28px 0 12px; font-size: 20px; line-height: 1.2; }
+.ap-history .live-load-more button { width: 100%; height: 42px; margin: 0; border: 1px solid #d8dbdd; border-radius: 21px; background: #fff; color: #111614; font-size: 16px; font-weight: 600; }
+.modal-card:has(.ap-details) h3 { padding-right: 28px; }
+.ap-details { margin: 0; border-top: 1px solid var(--line); }
+.ap-detail { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 17px; }
+.ap-detail.wide { display: block; }
+.ap-detail dt { color: #69707d; }
+.ap-detail dd { margin: 0; overflow-wrap: anywhere; }
+.ap-row { display: block; }
+.ap-payouts { list-style: none; margin: 6px 0 0; padding: 0; }
+.ap-payouts li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.ap-payouts li + li { border-top: 1px solid var(--line); }
+.ap-payouts b { font-weight: 600; }
+.ap-payouts small { margin-left: 8px; color: #69707d; font-size: 12px; }
