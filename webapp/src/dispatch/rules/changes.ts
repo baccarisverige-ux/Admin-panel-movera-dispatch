@@ -4,6 +4,7 @@ import { rulesOfDispatch } from "../../live/dispatchDoc.ts";
 import { DEFAULT_FEE_CATEGORIES, cancelFeeDefaults, feeRow, type CancelFeeTable } from "../cancelFees.ts";
 import { EXCLUSIVE_REASONS as EXCLUSIVE_REASON_LIST, WAIT_FIELDS as WAIT_FIELD_LIST, cancelReasonLines } from "../offers.ts";
 import { TRIP_RULE_LABELS } from "../tripRules.ts";
+import { isHiddenPath, keepHidden } from "../hiddenSettings.ts";
 import { CARD_DEBT_RETRY_LABELS } from "../cardDebtRetry.ts";
 import { copiedLongRide, LONG_RIDE_LABELS, LONG_RIDE_MODE_WORDS, longRideOf, type LongRideMode } from "../longRide.ts";
 import { tr, trx } from "../../i18n/core.ts";
@@ -190,7 +191,7 @@ export function changeLines(before: ZoneDispatch, after: ZoneDispatch, shown = f
   const b = flat(withFees(after, before));
   const lines: string[] = [];
   for (const [path, value] of b) {
-    if (path === "zoneId" || a.get(path) === value) continue;
+    if (path === "zoneId" || a.get(path) === value || isHiddenPath(path)) continue;
     const english = LABELS[path] ?? feeLabel(path) ?? path;
     const label = shown ? trx(english) : english;
     const listChanged = path === "searchingSheet.popupImage" || (path !== "longRide.neverCategories" && Array.isArray(JSON.parse(value)) && !(JSON.parse(value) as unknown[]).every((item) => typeof item === "number"));
@@ -265,7 +266,8 @@ export function publish(
   const now = changes.filter((change) => options.direct || !change.big);
   const later = changes.filter((change) => !options.direct && change.big);
   const nextLive = { ...book.live };
-  for (const change of now) nextLive[change.zoneId] = clone(working[change.zoneId] ?? draftRules(book, change.zoneId));
+  // A setting the page does not show is never published as a change nobody saw: it stays as it is live.
+  for (const change of now) nextLive[change.zoneId] = keepHidden(clone(working[change.zoneId] ?? draftRules(book, change.zoneId)), liveRules(book, change.zoneId));
   const nextCountries = { ...book.liveCountries, ...clone(countries) };
   const draft = { ...book.draft };
   for (const change of now) delete draft[change.zoneId];
@@ -362,10 +364,14 @@ export function copyParts(from: ZoneDispatch, to: ZoneDispatch, parts: readonly 
   for (const part of parts) for (const key of PART_KEYS[part]) if (from[key] === undefined) delete next[key]; else next[key] = clone(from[key]);
   const longRide = withLongRide && parts.includes("rides") ? copiedLongRide(from.longRide, to.longRide) : to.longRide;
   if (longRide) next["longRide"] = clone(longRide);
-  return next as unknown as ZoneDispatch;
+  return keepHidden(next as unknown as ZoneDispatch, to);
 }
 
 export function applyPreset(zone: ZoneDispatch, preset: Preset, country: MarketId): ZoneDispatch {
+  return keepHidden(presetRules(zone, preset, country), zone);
+}
+
+function presetRules(zone: ZoneDispatch, preset: Preset, country: MarketId): ZoneDispatch {
   // G4-F2: a preset saved on the server holds a dispatch document's parts; only those parts of the zone change.
   // Job 34: a preset without "Coming back to a driver" leaves the zone's own.
   if (preset.doc) return { ...rulesOfDispatch(preset.doc, null, zone), ...("reoffer" in preset.doc ? {} : { reoffer: clone(zone.reoffer) }) };

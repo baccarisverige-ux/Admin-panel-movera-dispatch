@@ -15,11 +15,14 @@ import { HEADING_RANGE } from "../../config/zoneDefaults.ts";
 import { livePickupEtaProblems } from "./livePickupEta.ts";
 import { oldPositionSecondsIssues } from "../oldPosition.ts";
 import { silentIssues } from "../silent.ts";
+import { shownZone } from "../hiddenSettings.ts";
 
 /** Dispatch rules, part: Save checks and the reservation timeline (was rules.ts lines 957–1206). rules.ts re-exports everything; import from "../rules.ts" as before. */
 /** Problems that stop a save. Empty means the rules are fine. */
 /** categories: the car types Pricing lists for the zone; the cancel fee rows are checked for these. */
-export function zoneIssues(zone: ZoneDispatch, categories: readonly FeeCategory[] = DEFAULT_FEE_CATEGORIES): string[] {
+export function zoneIssues(stored: ZoneDispatch, categories: readonly FeeCategory[] = DEFAULT_FEE_CATEGORIES): string[] {
+  // A setting the live page does not show cannot stop a publish: there is no field to repair it in.
+  const zone = shownZone(stored);
   const issues: string[] = [];
   if (!zone.radar.on && !zone.exclusive.on) issues.push("Switch on Radar or Exclusive, or both. A zone needs a way to offer rides.");
   if (zone.radar.on && (zone.radar.drivers < 1 || zone.radar.drivers > 30)) issues.push("Radar: drivers who see a request must be 1 to 30.");

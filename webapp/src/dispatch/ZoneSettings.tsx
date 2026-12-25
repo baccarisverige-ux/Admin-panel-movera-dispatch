@@ -38,6 +38,7 @@ import {
 } from "./rules";
 import { tr, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
+import { isHidden } from "./hiddenSettings";
 
 const EXTRA_ICON: Record<ExtraId, ReactNode> = {
   child_seat: <Baby size={15} />, pet: <PawPrint size={15} />, wheelchair: <Accessibility size={15} />, luggage: <Luggage size={15} />, long_trip: <Route size={15} />,
@@ -549,7 +550,7 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
   const set = (patch: Partial<ZoneDispatch["safety"]>) => onChange({ ...zone, safety: { ...safety, ...patch } });
   return (
     <div className="dx-cards">
-      <Card title={tr("Checks before a driver gets a request")} tone="red" icon={<ShieldAlert size={18} />} help={tr("Drivers whose account is not active cannot go online at all. That is checked in Drivers.")}>
+      {isHidden("checks") ? null : <Card title={tr("Checks before a driver gets a request")} tone="red" icon={<ShieldAlert size={18} />} help={tr("Drivers whose account is not active cannot go online at all. That is checked in Drivers.")}>
         <Row info="dispatch.zone.lowestRating" label={tr("Lowest rating")} help={tr("Drivers under this rating get no requests.")} on={safety.minRating} disabled={disabled} onToggle={(minRating) => set({ minRating })}>
           <Num label={tr("Lowest rating")} value={safety.ratingBelow} unit="stars" step={0.1} min={1} max={5} disabled={disabled} onChange={(ratingBelow) => set({ ratingBelow })} />
         </Row>
@@ -558,7 +559,7 @@ function Safety({ zone, onChange, disabled, country, countryName }: Props) {
         </Row>
         <Row info="dispatch.zone.doNotMatchList" label={tr("Do not match list")} help={tr("A rider and a driver who reported each other never meet again.")} on={safety.doNotMatch} disabled={disabled} onToggle={(doNotMatch) => set({ doNotMatch })} />
         <Row info="dispatch.zone.womenOnlyRides" label={tr("Women-only rides")} help={tr("A female rider can ask for a female driver.")} on={safety.womenOnly} disabled={disabled} onToggle={(womenOnly) => set({ womenOnly })} />
-      </Card>
+      </Card>}
       {/* v0.18.8 (G6, contract.json#arrivedWaiting.pin): DriverAppConfig.pickupPin, kept on the trip at booking. */}
       <Card title={tr("Rider PIN before Start")} info="dispatch.zone.riderPinBeforeStart" tone="purple" icon={<KeyRound size={18} />} help={tr("The driver must enter the rider’s 4-digit code before the trip starts.")} off={!zone.pickupPin.required} aside={<Switch label={tr("Rider PIN before Start")} on={zone.pickupPin.required} disabled={disabled} onChange={(required) => onChange({ ...zone, pickupPin: { ...zone.pickupPin, required } })} />}>
         <p className="fd-banner amber" data-testid="pickup-pin-compat">{tr("Only trips whose driver uses the new driver app ask for the PIN.")}</p>
