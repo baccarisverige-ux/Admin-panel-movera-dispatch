@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Info, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
 import { change, type Card, type Format, type Note } from "./engine";
 import { tr, trx } from "../i18n";
 
 export type Fmt = (value: number, format: Format) => string;
+
+/** A sum too long for its box goes on to the next line after a group of digits, never inside one (the spaces of a sum do not break by themselves). */
+const wrappable = (text: string): ReactNode => text.split(/(?<=\s)/).map((part, index) => <Fragment key={index}>{index ? <wbr /> : null}{part}</Fragment>);
 
 /** One number with what it means, and the change against the compare period. */
 export function Cards({ cards, fmt, compareLabel, compare }: { cards: readonly Card[]; fmt: Fmt; compareLabel: string; compare: boolean }) {
@@ -19,7 +22,7 @@ export function Cards({ cards, fmt, compareLabel, compare }: { cards: readonly C
               <small>{trx(card.label)}</small>
               <button data-command="admin.reports.view" type="button" className="rp-info" aria-label={tr("What is {0}?", [trx(card.label)])} aria-expanded={open === card.id} onClick={() => setOpen(open === card.id ? null : card.id)}><Info size={12} aria-hidden="true" /></button>
             </span>
-            <b className={Number.isFinite(card.value) ? undefined : "rp-card-text"}>{fmt(card.value, card.format)}</b>
+            <b className={Number.isFinite(card.value) ? undefined : "rp-card-text"}>{wrappable(fmt(card.value, card.format))}</b>
             {diff !== null ? (
               <span className={good ? "rp-change good" : "rp-change bad"}>{diff >= 0 ? <TrendingUp size={11} aria-hidden="true" /> : <TrendingDown size={11} aria-hidden="true" />} {diff > 0 ? "+" : ""}{diff}% <em>{compareLabel}</em></span>
             ) : <span className="rp-change none">{!compare ? "" : card.previous === null ? tr("Right now") : tr("No earlier number")}</span>}
