@@ -1,3 +1,4 @@
+import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
 import type { Page, SupportTicket } from "./types.ts";
 
@@ -34,4 +35,25 @@ export const isRiderTicket = (item: SupportTicket): boolean => (item.openedBy ==
 /** "Waiting since <time>" while the person waits for an answer (SupportTicket.waitingSince); else null. */
 export function waitingSinceText(ticket: SupportTicket, when: (iso: string) => string): string | null {
   return ticket.waitingSince ? tr("Waiting since {0}", [when(ticket.waitingSince)]) : null;
+}
+
+/** A server from before v0.18.299: 400 unknown_filter to personKind, stage, order and counts. */
+export const oldInbox = (failure: unknown): boolean => failure instanceof ApiError && failure.status === 400 && failure.reason === "unknown_filter";
+
+/** The side each staff member looked at last, in this browser (as markets/countryMemory.ts does for the country). */
+const SIDE_KEY = "movera-admin-support-side";
+export function rememberedSide(adminId: string | undefined): "rider" | "driver" {
+  try {
+    return adminId && localStorage.getItem(`${SIDE_KEY}:${adminId}`) === "driver" ? "driver" : "rider";
+  } catch {
+    return "rider";
+  }
+}
+export function rememberSide(adminId: string | undefined, side: "rider" | "driver"): void {
+  if (!adminId) return;
+  try {
+    localStorage.setItem(`${SIDE_KEY}:${adminId}`, side);
+  } catch {
+    // Remembering is a convenience.
+  }
 }

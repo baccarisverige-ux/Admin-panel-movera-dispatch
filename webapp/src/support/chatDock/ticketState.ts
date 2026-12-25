@@ -54,8 +54,11 @@ export const clockText = (iso: string, zoneId?: string): string => inZone(iso, z
 export const dayText = (iso: string, zoneId?: string): string => inZone(iso, zoneId, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
 /** "Sun 25 Oct · 09:00": when a ride was, on its row and its card. */
 export const rideTimeText = (iso: string, zoneId?: string): string => `${inZone(iso, zoneId, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")} · ${clockText(iso, zoneId)}`;
-/** "25 Oct · 09:00": when a row last changed, always the date and the clock, also today. */
-export const rowTime = (iso: string, zoneId?: string): string => `${inZone(iso, zoneId, { day: "numeric", month: "short" })} · ${clockText(iso, zoneId)}`;
+/** "25 Oct · 09:00": when a row last changed, always the date and the clock, also today; another year says its year. */
+export function rowTime(iso: string, zoneId?: string, now = new Date().toISOString()): string {
+  const year = (one: string) => inZone(one, zoneId, { year: "numeric" });
+  return `${inZone(iso, zoneId, { day: "numeric", month: "short", ...(year(iso) === year(now) ? {} : { year: "numeric" }) })} · ${clockText(iso, zoneId)}`;
+}
 
 /** Somebody else has it: nobody but a Super admin opens it, and only to read. */
 export const heldByOther = (ticket: SupportTicket, adminId: string | undefined): boolean => Boolean(ticket.assignedTo && ticket.assignedTo.adminId !== adminId);
@@ -70,10 +73,11 @@ export function shutText(ticket: SupportTicket): string {
   if (!isOver(ticket) && ticket.assignedTo) return heldText(ticket);
   return ticket.endedBy?.adminFirstName ? tr("Ended by {0}", [adminLabel(ticket.endedBy.adminFirstName)]) : tr("You cannot open this conversation.");
 }
-/** The server's refusal in words: details ["holder:<first name>"] names who has it. */
+/** The server's refusal in words: details ["holder:<first name>"] names who has it, ["holder"] has no name, ["ended"] = closed without me. */
 export function refusalText(failure: ApiError): string {
   const holder = failure.details.find((one) => one === "holder" || one.startsWith("holder:"));
-  return holder ? tr("{0} is on it", [adminLabel(holder.slice("holder:".length))]) : tr("You cannot open this conversation.");
+  if (holder) return holder.length > "holder:".length ? tr("{0} is on it", [adminLabel(holder.slice("holder:".length))]) : tr("A colleague is on it");
+  return tr(failure.details.includes("ended") ? "Closed by a colleague" : "You cannot open this conversation.");
 }
 
 const shortDay = (iso: string, zoneId?: string) => inZone(iso, zoneId, { day: "numeric", month: "short" });

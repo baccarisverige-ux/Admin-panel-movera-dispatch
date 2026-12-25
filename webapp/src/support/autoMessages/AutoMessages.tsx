@@ -1,10 +1,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { currentLanguage } from "../../i18n";
+import { currentLanguage, tr } from "../../i18n";
 import { ErrorLine } from "../../live/ui";
 import { draftKey, draftOf, draftSaved, setDraft, subscribeDrafts } from "./drafts";
 import {
-  AutoMessagesConflict, FREE_AFTER_PRESETS, FREE_LIMITS, MESSAGES_MAX, MESSAGE_LANGS, SECTIONS, TEXT_MAX, WAIT_LIMITS, isAdded, isTimed, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, withWhen,
+  AutoMessagesConflict, FREE_AFTER_PRESETS, FREE_LIMITS, MESSAGES_MAX, MESSAGE_LANGS, REOPENED, REOPENED_MESSAGE, SECTIONS, TEXT_MAX, WAIT_LIMITS, isAdded, isReopened, isTimed, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, withWhen,
   type AutoMessage, type AutoMessagesAdapter, type AutoMessagesValue, type Country, type Issue, type Limits, type MessageLang, type Time, type Unit, type When,
 } from "./model";
 import { LANG_NAMES, say, timeText, whenText } from "./texts";
@@ -118,6 +118,13 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
                 onRemove={() => change({ messages: value.messages.filter((item) => item.id !== message.id) })}
               />
             ))}
+            {section.id === "end" ? value.messages.filter(isReopened).map((message) => <MessageBox key={message.id} message={message} lang={lang} whens={[REOPENED]} added editable={editable} onChange={(next) => changeMessage(message.id, next)} onRemove={() => change({ messages: value.messages.filter((item) => item.id !== message.id) })} />) : null}
+            {section.id === "end" && !value.messages.some(isReopened) ? (
+              <div className="am-box" data-when={REOPENED} data-testid="am-reopened-off">
+                <div className="am-box-head"><b>{say(REOPENED)}</b><span className="am-box-tools">{tr("Off")}</span></div>
+                {editable && value.messages.length < MESSAGES_MAX ? <button type="button" className="am-add" data-command="admin.ticket.view" onClick={() => change({ messages: [...value.messages, REOPENED_MESSAGE] })}>+ {say("add")}</button> : null}
+              </div>
+            ) : null}
             {editable && value.messages.length >= MESSAGES_MAX ? <p className="am-intro">{say("full", { n: String(MESSAGES_MAX) })}</p> : null}
             {editable && value.messages.length < MESSAGES_MAX ? <button type="button" className="am-add" data-command="admin.ticket.view" onClick={() => change({ messages: [...value.messages, newMessage(`new-${Date.now().toString(36)}-${value.messages.length}`, section.whens[0])] })}>+ {say("add")}</button> : null}
           </div>

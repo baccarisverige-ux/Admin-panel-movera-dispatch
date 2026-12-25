@@ -58,6 +58,9 @@ function accountText(side: Side, person: RiderContext | DriverContext, zoneId: s
   return [words, until ? tr("until {0}", [dayClock(until, zoneId)]) : "", reason].filter(Boolean).join(" · ");
 }
 
+/** The safety reports are kept from this admin: said beside the others, so that the list is not read as whole. */
+const noSafety = () => tr("{0}: {1}", [tr("Safety"), saysText("no_right")]);
+
 /** The one fact of the person's line on the ride's page. */
 export function personSum(side: Side, name: string, from: Read<TicketContext>, more = ""): string {
   const person = from.data?.[side];
@@ -75,7 +78,7 @@ export function PersonLines({ side, from, reports, zoneId, here, open }: { side:
   const page = (id: string, name: string, sum: string) => <RowLine testId={`person-line-${id}`} name={name} sum={sum} on={here === id} open={() => open(id)} />;
   const plain = (id: string, name: string, value: string | undefined) => line(id, name, person?.state === "present" ? (value === undefined ? undefined : { state: "present" as const }) : person, () => value ?? "");
   const second = reports.data?.[side];
-  const reported = second || reports.error ? fact(reports, second, second?.reports, (part) => formatNumber(part.count ?? part.items?.length ?? 0)) : tr("Open to read");
+  const reported = second || reports.error ? [fact(reports, second, second?.reports, (part) => formatNumber(part.count ?? part.items?.length ?? 0)), second?.reports?.safetyHidden ? noSafety() : ""].filter(Boolean).join(" · ") : tr("Open to read");
   const amounts = (part: { amounts?: LiveMoney[] }) => (part.amounts ?? []).map(money).join(" · ");
   const profile = side === "rider" ? rider?.riderId && `/riders/${encodeURIComponent(rider.riderId)}` : driver?.driverId && `/drivers/${encodeURIComponent(driver.driverId)}`;
   return (
@@ -142,6 +145,7 @@ export function PersonOne({ page, side, from, reports, zoneId }: { page: string;
         ))}</ul>{outside}</>}
       </Beside>
       {second?.reports?.state === "none" ? outside : null}
+      {second?.reports?.safetyHidden ? <p className="ride-muted" data-testid="person-reports-safety">{noSafety()}</p> : null}
     </>
   );
 }

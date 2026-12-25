@@ -215,6 +215,9 @@ export function TripPage() {
   const legacyMoney = (minor: number) => formatTripMoney({ amountMinor: minor, currency: (trip.liveTrip?.currency as typeof place.currency | undefined) ?? place.currency });
   const driver = drivers.data?.find((item) => item.id === trip.driverId);
   const vehicle = vehicles.data?.find((item) => item.driverId === trip.driverId);
+  // A role without the lists of drivers and cars reads them on the ride itself; an assigned ride never says "None assigned".
+  const driverText = driver?.name ?? (trip.driverId ? facts?.driver?.firstName ?? trip.driverId : tr("None assigned"));
+  const carText = vehicle ? `${vehicle.plate} · ${vehicle.make ?? ""} ${vehicle.model ?? ""}` : (trip.driverId && [facts?.driver?.plate, facts?.driver?.car].filter(Boolean).join(" · ")) || tr("None assigned");
   const fare = fareBreakdown(trip);
   const sheet = waybill(trip, driver?.name ?? "", vehicle?.plate ?? "", vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() : "");
   const payment = paymentOf(trip);
@@ -371,13 +374,13 @@ export function TripPage() {
             </div>
             <div className="op-person driver">
               <small>{tr("Driver")}</small>
-              {driver ? <Link to={`/drivers/${driver.id}`}><b>{driver.name}</b></Link> : <b>{tr("None assigned")}</b>}
+              {driver ? <Link to={`/drivers/${driver.id}`}><b>{driver.name}</b></Link> : <b>{driverText}</b>}
               <span>{driver ? (allowed ? phone(driver.phone) : <>{trn("{0} Number hidden", <Lock size={11} aria-hidden="true" />)}</>) : "–"}</span>
             </div>
           </div>
           <div className="op-facts-list">
-            <p>{trn("Driver {0}", driver ? <><Link to={`/drivers/${driver.id}`}>{driver.name}</Link> · {driver.id}</> : tr("None assigned"))}</p>
-            <p>{trn("{0} Vehicle {1}", <Car size={13} aria-hidden="true" />, vehicle ? `${vehicle.plate} · ${vehicle.make ?? ""} ${vehicle.model ?? ""}` : tr("None assigned"))}</p>
+            <p>{trn("Driver {0}", driver ? <><Link to={`/drivers/${driver.id}`}>{driver.name}</Link> · {driver.id}</> : driverText)}</p>
+            <p>{trn("{0} Vehicle {1}", <Car size={13} aria-hidden="true" />, carText)}</p>
             <p data-testid="trip-payment">{trn("{0} Payment {1} · {2}", <Banknote size={13} aria-hidden="true" />, statusLabel(payment), cashTrip ? tr("Cash") : tr("In the app"))}</p>
             <p data-testid="trip-rating">{trn("{0} Rating {1}", <Star size={13} aria-hidden="true" />, ratingLabel(trip))}</p>
             <p data-testid="trip-pin">{trn("PIN verified {0}", facts?.pin ? (facts.pin.verified ? tr("Yes") : tr("Not yet")) : live ? tr("No PIN for this trip") : pinVerified(trip.id))}</p>

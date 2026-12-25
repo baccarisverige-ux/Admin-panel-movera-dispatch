@@ -5,8 +5,8 @@ import { useSyncExternalStore } from "react";
  * The Support page and the chat pop-up share it, so half-typed words stay when a chat is put down or opened in full.
  * Only in this tab's memory; every sign-out empties it.
  */
-export type AnswerDraft = { text: string; after: "pending" | "resolved" | "closed"; reason: string; note: string; assignee: string };
-export const EMPTY_DRAFT: AnswerDraft = { text: "", after: "pending", reason: "", note: "", assignee: "" };
+export type AnswerDraft = { text: string; reason: string; assignee: string };
+export const EMPTY_DRAFT: AnswerDraft = { text: "", reason: "", assignee: "" };
 
 let drafts: Readonly<Record<string, AnswerDraft>> = {};
 const listeners = new Set<() => void>();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Settings, SquarePen } from "lucide-react";
 import "../styles/support.css";
-import { useParams } from "react-router";
+import { useLocation, useNavigationType, useParams } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
@@ -13,7 +13,7 @@ import { zoneFilterOf } from "./zoneFilter";
 import { settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
-import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText, type InboxPage } from "./supportInbox";
+import { inboxPath, isRiderTicket, joinInboxPages, oldInbox, rememberSide, rememberedSide, waitingSinceText, type InboxPage } from "./supportInbox";
 import { isShut, lastWords, personName, rideTimeText, rowMark, rowTime, shutText, stageChip } from "../support/chatDock/ticketState";
 import "../styles/chatDock.css";
 import { openChat, sayLine, useOpenChat } from "../support/chatDock/answerDrafts";
@@ -174,7 +174,8 @@ export function LiveSupport() {
   const queryClient = useQueryClient();
   const scope = useMarketScope();
   const [view, setView] = useState<"tickets" | "settings">("tickets");
-  const [side, setSide] = useState<"rider" | "driver">("rider");
+  const [side, setSide] = useState<"rider" | "driver">(() => rememberedSide(admin?.adminId));
+  const pickSide = (who: "rider" | "driver") => { setSide(who); rememberSide(admin?.adminId, who); };
   const [status, setStatus] = useState<Stage>("");
   const [assigned, setAssigned] = useState<"" | "me" | "none">("");
   // v0.18.202 (moveraSend): Movera tickets filter and the "New message" panel.
@@ -183,10 +184,16 @@ export function LiveSupport() {
   const [composing, setComposing] = useState(false);
   const [composed, setComposed] = useState("");
   // The conversation is the chat window of every page (ChatDock); a click here, or /tickets/<id> (an alert, a person's
-  // page), opens it. Nothing opens by itself.
+  // page), opens it. Nothing opens by itself: a reload, a saved link or Back is no touch.
   const linked = useParams()["id"] ?? "";
+  const touched = useNavigationType() !== "POP";
+  const { key: visit } = useLocation();
   const openId = useOpenChat();
-  useEffect(() => { if (linked) openChat(linked); }, [linked]);
+  useEffect(() => { if (linked && touched) openChat(linked); }, [linked, touched, visit]);
+  // The list shows the side of the linked conversation, once the window has read it.
+  const linkedTicket = useQuery<SupportTicket>({ queryKey: ["live", "ticket", linked], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(linked)}`), enabled: false }).data;
+  const linkedSide = linkedTicket ? (isRiderTicket(linkedTicket) ? "rider" : "driver") : null;
+  useEffect(() => { if (linkedSide) setSide(linkedSide); }, [linkedSide]);
   // v0.17.2: the tickets of the country and zones picked in the top bar.
   const zoneFilter = zoneFilterOf(scope.effective);
   const zoneQuery = new URLSearchParams(zoneFilter.params).toString();
@@ -196,12 +203,17 @@ export function LiveSupport() {
   useEffect(() => { if (shownCountry.current !== country) { shownCountry.current = country; openChat(""); } }, [country]);
   // BQ-A04 (owner item 109): 50 at a time with "Load more", in the server's order; the panel never sorts. v0.18.299
   // (contract.json#supportDesk.staffInbox): riders and drivers are two lists, the newest message first.
+  const [older, setOlder] = useState(false);
   const list = useInfiniteQuery({
-    queryKey: ["live", "tickets", status, assigned, origin, zoneQuery].concat(side),
+    queryKey: ["live", "tickets", status, assigned, origin, zoneQuery].concat(older ? "older" : side),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as InboxPage) : readUncounted<InboxPage>(client, inboxPath({ status: "", stage: status, assigned, zoneQuery, origin, side }, pageParam))),
+    queryFn: ({ pageParam }) => (zoneFilter.denied ? Promise.resolve({ items: [], nextCursor: null } as InboxPage) : readUncounted<InboxPage>(client, inboxPath({ status: "", assigned, zoneQuery, origin, ...(older ? {} : { stage: status, side }) }, pageParam))),
+    retry: (count, failure) => !oldInbox(failure) && count < 1,
     getNextPageParam: (last) => last.nextCursor,
   });
+  // A server from before the two lists refuses the new filters: then today's one list, and the page says so.
+  const refusedOld = oldInbox(list.error);
+  useEffect(() => { if (refusedOld) setOlder(true); }, [refusedOld]);
   const items = joinInboxPages(list.data?.pages ?? []);
   const waiting = list.data?.pages[0]?.counts;
   // A colleague's chat stands in the list and does not open; only a Super admin reads it (the server enforces it).
@@ -238,13 +250,14 @@ export function LiveSupport() {
               </label>
             </div>
           ) : null}
+          {older ? <p className="op-help" data-testid="support-one-list">{tr("Riders and drivers in two lists: not available yet.")}</p> : <>
           <div className="sp-sides" role="group" aria-label={tr("Who wrote")}>
-            {(["rider", "driver"] as const).map((who) => <button key={who} type="button" data-command="admin.ticket.view" aria-pressed={side === who} onClick={() => setSide(who)}>{who === "rider" ? tr("Riders") : tr("Drivers")}{waiting?.[who].unread ? <b className="chat-unread" aria-label={tr("{0} unread", [String(waiting[who].unread)])}>{waiting[who].unread}</b> : null}</button>)}
+            {(["rider", "driver"] as const).map((who) => <button key={who} type="button" data-command="admin.ticket.view" aria-pressed={side === who} onClick={() => pickSide(who)}>{who === "rider" ? tr("Riders") : tr("Drivers")}{waiting?.[who].unread ? <b className="chat-unread" aria-label={tr("{0} unread", [String(waiting[who].unread)])}>{waiting[who].unread}</b> : null}</button>)}
           </div>
           <div className="sp-states" role="group" aria-label={tr("Status")}>
             {CHIPS.map((chip) => <button key={chip.stage} type="button" data-command="admin.ticket.view" aria-pressed={status === chip.stage} onClick={() => setStatus(chip.stage)}>{tr(chip.label)}</button>)}
-          </div>
-          {list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : null}
+          </div></>}
+          {list.error && !refusedOld ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : null}
           {items.length ? (
             <ul className="sp-rows" aria-label={tr("Tickets")} data-testid="live-ticket-list">
               {items.map((item) => <TicketRow key={item.ticketId} item={item} open={item.ticketId === openId} me={admin?.firstName} shut={shut(item)} onOpen={() => { if (shut(item)) sayLine(shutText(item)); else openChat(item.ticketId); }} />)}

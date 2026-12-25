@@ -15,14 +15,14 @@ import { starsText } from "./ticketState";
 
 export type Desk = (verb: Parameters<typeof deskCall>[1], body: Record<string, unknown>, done: string) => void;
 
-/** The three dots of a conversation: every function besides reading, answering and closing. */
-export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onFinish, onLeave }: {
+/** The three dots of a conversation: a short list of lines. Closing is the button on top, the one way to end a conversation (owner 2026-12-25). */
+export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLeave }: {
   ticket: SupportTicket; settings: SupportSettings | undefined; othersClaim: boolean; busy: boolean; when: (iso: string) => string;
-  desk: Desk; onFinish: () => void; onLeave: () => void;
+  desk: Desk; onLeave: () => void;
 }) {
   const { admin, can } = useLiveSession();
   const id = ticket.ticketId;
-  const { text, after, reason, note, assignee } = useAnswerDraft(id);
+  const { text, reason, assignee } = useAnswerDraft(id);
   const [part, setPart] = useState("");
   const edit = (part: Partial<AnswerDraft>) => editAnswerDraft(id, part);
   const solved = showReopen(ticket);
@@ -38,7 +38,6 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onFi
   const needsReason = !reason.trim() ? tr("Write a reason first.") : undefined;
 
   const act: Desk = (verb, body, done) => { setPart(""); desk(verb, body, done); };
-  const status = after === "closed" ? tr("Closed") : after === "resolved" ? tr("Solved") : tr("Waiting for them");
   const why = <label>{tr("Reason")}<input value={reason} maxLength={500} onChange={(event) => edit({ reason: event.target.value })} /></label>;
 
   /** The functions that need more than one touch: each its own small page. */
@@ -54,17 +53,6 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onFi
         {TOPIC_CODES.map((code) => <option key={code} value={code}>{categoryLabel(code)}</option>)}
       </select>
     ) },
-    after: { name: tr("After the answer"), sum: status, body: () => (
-      <select aria-label={tr("Ticket status after the answer")} value={after} onChange={(event) => edit({ after: event.target.value as AnswerDraft["after"] })}>
-        <option value="pending">{tr("Waiting for them")}</option>
-        <option value="resolved">{tr("Solved")}</option>
-        <option value="closed">{tr("Closed")}</option>
-      </select>
-    ) },
-    solve: { name: tr("Solve without a message"), body: () => <>
-      <label>{tr("Private note (not sent to the app)")}<input aria-label={tr("Private note")} value={note} maxLength={2000} onChange={(event) => edit({ note: event.target.value })} /></label>
-      <button type="button" data-command="admin.ticket.solve" disabled={off} onClick={() => act("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Solve without a message")}</button>
-    </> },
     assign: { name: tr("Hand to a colleague"), body: () => <>
       <label>{tr("Hand to")}
         <select aria-label={tr("Hand to")} value={assignee} onChange={(event) => edit({ assignee: event.target.value })}>
@@ -110,13 +98,10 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onFi
         {!solved && !mine && !othersClaim ? <button type="button" className="rr" data-testid="menu-claim" data-command="admin.support.claim" disabled={busy} onClick={() => desk("claim", {}, tr("Claimed. Other admins see that you work on it."))}><RowWords name={tr("Claim")} /></button> : null}
         {othersClaim && admin?.role === "super" && !solved ? <button type="button" className="rr" data-testid="menu-over" data-command="admin.support.claim" disabled={busy} onClick={() => desk("claim", {}, tr("You took over this ticket. It is written in the audit log."))}><RowWords name={tr("Take over")} /></button> : null}
         {mine && !solved ? <button type="button" className="rr" data-testid="menu-leave" data-command="admin.support.claim" disabled={busy} onClick={onLeave}><RowWords name={tr("Leave ticket")} /></button> : null}
-        {!solved ? <button type="button" className="rr" data-testid="menu-finish" data-command="admin.ticket.finish" disabled={off} onClick={onFinish}><RowWords name={text.trim() ? tr("Send and finish") : tr("Finish chat")} /></button> : null}
-        {!solved ? <button type="button" className="rr" data-testid="menu-waiting" data-command="admin.ticket.waiting" disabled={off} onClick={() => desk("waiting", { waiting: ticket.status !== "pending" }, ticket.status === "pending" ? tr("Back in the queue.") : tr("Waiting for their answer."))}><RowWords name={ticket.status === "pending" ? tr("They answered") : tr("Waiting for them")} /></button> : null}
-        {line("topic")}
-        {!solved ? line("after") : null}
-        {!solved ? line("solve") : null}
-        {solved ? line("reopen") : null}
         {line("assign")}
+        {line("topic")}
+        {!solved ? <button type="button" className="rr" data-testid="menu-waiting" data-command="admin.ticket.waiting" disabled={off} onClick={() => desk("waiting", { waiting: ticket.status !== "pending" }, ticket.status === "pending" ? tr("Back in the queue.") : tr("Waiting for their answer."))}><RowWords name={ticket.status === "pending" ? tr("They answered") : tr("Waiting for them")} /></button> : null}
+        {solved ? line("reopen") : null}
         {ticket.tripId && !ticket.incidentId ? line("case", true) : null}
       </div>
     </div>

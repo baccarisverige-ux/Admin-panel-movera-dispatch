@@ -38,7 +38,7 @@ export type TicketContext = { ride: RideContext; rider: RiderContext; driver: Dr
 export type ReportKind = "ride_dispute" | "safety_ticket" | "safety_case" | "need_help" | "low_rating" | "block" | "cleaning_claim";
 export type WarningKind = "warning" | "pause" | "ban" | "blocked" | "low_rating";
 export type PersonReports = PartState & {
-  reports?: PartState & { count?: number; outsideZones?: boolean; items?: { kind: ReportKind; at: string; from: "rider" | "driver"; fromFirstName?: string; fromErased?: boolean; tripId: string; stars?: number; words?: string; outcome: "open" | "ended" | "not_kept"; hidden?: boolean; ref: { type: string; id: string } }[] };
+  reports?: PartState & { count?: number; outsideZones?: boolean; /** This admin is not shown the safety kinds; it does not say that there is one. */ safetyHidden?: boolean; items?: { kind: ReportKind; at: string; from: "rider" | "driver"; fromFirstName?: string; fromErased?: boolean; tripId: string; stars?: number; words?: string; outcome: "open" | "ended" | "not_kept"; hidden?: boolean; ref: { type: string; id: string } }[] };
   warnings?: PartState & { count?: number; items?: { kind: WarningKind; at: string; until?: string; reason?: string }[] };
   rating?: Rated & { spread?: Record<"5" | "4" | "3" | "2" | "1", number>; reviews?: { stars: number; words: string; at: string; tripId: string; firstName?: string; erased?: boolean }[] };
 };

@@ -105,4 +105,8 @@ export const frC108SupportChatRide = {
   "{0} cancelled": "{0} annulées",
   "{0} not there": "{0} absences",
   "Account: {0}": "Compte : {0}",
+  "This conversation is closed.": "Conversation terminée.",
+  "A colleague is on it": "Un collègue s'en occupe",
+  "Closed by a colleague": "Conversation fermée par un collègue",
+  "Riders and drivers in two lists: not available yet.": "Passagers et chauffeurs en deux listes : pas encore disponible.",
 } as const;
