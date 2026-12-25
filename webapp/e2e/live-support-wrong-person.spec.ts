@@ -84,15 +84,22 @@ test("3. I write to Anna, then click Bertil's ticket: Anna's text must not stand
   await expect(answer(page)).toHaveValue(SECRET);
 });
 
-test("4. the reason also stays when I click another ticket", async ({ page }) => {
-  await open(page, [A, B]);
+const note = (page: Page) => page.getByRole("textbox", { name: "Private note" });
+test("4. the private note and the reason also stay when I click another ticket", async ({ page }) => {
+  await open(page, [{ ...A, notes: [] }, { ...B, notes: [] }]);
   await list(page).getByRole("button", { name: /Anna/ }).click();
   await tools(page);
+  await page.getByTestId("menu-note").click();
+  await note(page).fill("Note about Anna");
+  await page.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
   await page.getByTestId("menu-assign").click();
   await page.getByLabel("Reason", { exact: true }).fill("Reason about Anna");
   await list(page).getByRole("button", { name: /Bertil/ }).click();
   await expect(page.getByTestId("chat-pop").getByTestId("chat-subject")).toContainText("Bertil");
   await tools(page);
+  await page.getByTestId("menu-note").click();
+  await expect.soft(note(page)).toHaveValue("");
+  await page.getByTestId("chat-menu").getByRole("button", { name: "Back" }).click();
   await page.getByTestId("menu-assign").click();
   await expect.soft(page.getByLabel("Reason", { exact: true })).toHaveValue("");
 });

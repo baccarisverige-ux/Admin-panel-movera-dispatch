@@ -61,7 +61,7 @@ test("the page is the approved picture: sections, texts, switches, times and the
     expect(await box.getByRole("switch", { name }).boundingBox()).toMatchObject({ width: 38, height: 22 });
     await expect(box.getByLabel(`${name} (English)`)).toHaveValue(text);
   }
-  await expect(box.getByRole("button", { name: "+ Add a message" })).toHaveCount(4); // three parts, and the message for a conversation that is opened again
+  await expect(box.getByRole("button", { name: "+ Add a message" })).toHaveCount(3);
   await expect(box.getByTestId("free-after").getByRole("combobox")).toHaveValue("60");
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("status")).toHaveText("Everything is saved.");

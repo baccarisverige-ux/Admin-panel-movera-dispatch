@@ -91,13 +91,17 @@ test("somebody else saved first: nothing is sent; Tickets and back keeps what wa
   expect(puts).toEqual([]);
 });
 
-test("a list from before the reopened message shows it as off, offers to add it, and keeps every other message as it was", async ({ page }) => {
+test("a list from before the reopened message offers it in the choice of an added message under End, and keeps every other message as it was", async ({ page }) => {
   const { box, puts } = await openSettings(page, "super");
-  const off = box.getByTestId("am-reopened-off");
-  await expect(off).toContainText("When support opens the conversation again");
-  await expect(off).toContainText("Off");
-  await off.getByRole("button", { name: "Add a message" }).click();
-  await expect(off).toHaveCount(0);
+  const end = box.getByRole("group", { name: "End", exact: true });
+  await expect(box).not.toContainText("When support opens the conversation again");
+  await end.getByRole("button", { name: "Add a message" }).click();
+  await end.getByRole("combobox").selectOption({ label: "When support opens the conversation again" });
+  await expect(end.getByLabel("When support opens the conversation again (English)")).toHaveValue("Support opened your conversation again.");
+  // There is one such message: a second added one cannot be the same.
+  await end.getByRole("button", { name: "Add a message" }).click();
+  await expect(end.getByRole("combobox")).toHaveCount(1);
+  await end.getByRole("button", { name: "Remove" }).last().click();
   await expect(box.getByRole("switch", { name: "When support opens the conversation again" })).not.toBeChecked();
   await box.getByRole("switch", { name: "When support opens the conversation again" }).check();
   await box.getByRole("button", { name: "Save" }).click();
