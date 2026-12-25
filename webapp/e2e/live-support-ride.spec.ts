@@ -65,23 +65,22 @@ const TRIP = { ...COMPLETED_TRIP, rider: { firstName: "Ida" }, driver: { ...COMP
 
 test("point 1: a rider's ticket shows the ride and the driver's first name", async ({ page }) => {
   await open(page, [ticket()], { trips: [TRIP] });
-  await expect(ride(page)).toContainText("Oct 25, 2026");
+  await expect(ride(page)).toContainText("25 Oct 2026, 09:00");
   await expect(ride(page)).toContainText("Sergels torg 1, Stockholm");
   await expect(ride(page)).toContainText("Arlanda Terminal 5");
-  await expect(ride(page)).toContainText("520 kr");
+  await expect(ride(page)).toContainText("520,00 kr");
   await expect(ride(page)).toContainText("Completed");
   await expect(ride(page)).toContainText("Anna");
   await expect(ride(page)).not.toContainText("Berg");
   await expect(ride(page)).not.toContainText("+46");
   await expect(ride(page).getByRole("link")).toHaveAttribute("href", /\/trips\/T2001$/);
-  if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/support-ride-en.png`, fullPage: true });
 });
 
 test("point 1: a driver's ticket shows the rider's first name; a booked ride its own time", async ({ page }) => {
   await open(page, [ticket({ openedBy: "driver", riderId: undefined, driverId: "D1001" })], { trips: [{ ...TRIP, kind: "scheduled", scheduledAt: "2026-10-28T16:30:00Z" }] });
   await expect(ride(page)).toContainText("Rider");
   await expect(ride(page)).toContainText("Ida");
-  await expect(ride(page)).toContainText("Oct 28, 2026");
+  await expect(ride(page)).toContainText("28 Oct 2026, 17:30");
 });
 
 test("point 1: a ride nobody took says so; a ticket without a ride has no ride box", async ({ page }) => {

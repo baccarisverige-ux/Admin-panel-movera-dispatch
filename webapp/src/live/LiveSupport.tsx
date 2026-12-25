@@ -6,6 +6,8 @@ import { tr, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { readUncounted } from "./listTotalParam";
 import { ErrorLine, LoadMore } from "./ui";
+import { ApiError } from "../api/httpClient";
+import { TicketRide } from "./TicketRide";
 import type { Page, ReadyReply, SupportSettings, SupportTicket } from "./types";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
@@ -43,8 +45,9 @@ const STATUS_LABEL: Record<SupportTicket["status"], string> = { open: "New", pen
 export function categoryLabel(code: string): string {
   // v0.18.188 (contract.json#deletionFollowUp.adminTicket): the server-only follow-up topic, never in TOPIC_CODES.
   if (isDeletionTicket(code)) return tr("Account deleted");
-  const label = CATEGORY_LABEL[code];
-  return label ? tr(label as Parameters<typeof tr>[0]) : code;
+  // A topic this page does not know yet (a newer server): a neutral word, never the code nor another topic.
+  const label = CATEGORY_LABEL[code] ?? "Unknown topic";
+  return tr(label as Parameters<typeof tr>[0]);
 }
 
 /** v0.18.188: the red "Account deleted" mark with the open-since age (deletion follow-up tickets). */
@@ -152,7 +155,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
 }
 
 export function LiveSupport() {
-  const { client, admin } = useLiveSession();
+  const { client, admin, can } = useLiveSession();
   const queryClient = useQueryClient();
   const scope = useMarketScope();
   const [view, setView] = useState<"tickets" | "settings">("tickets");
@@ -222,6 +225,8 @@ export function LiveSupport() {
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
       void queryClient.invalidateQueries({ queryKey: ["live", "ticket", ticketId] });
     } catch (failure) {
+      // A colleague closed it meanwhile: read it again, so the page stops offering an answer.
+      if (failure instanceof ApiError && failure.reason === "ticket_closed") void queryClient.invalidateQueries({ queryKey: ["live", "ticket", ticketId] });
       setResult(ticketId, { error: verb ? deskRefusal(verb, failure) : failure });
     } finally {
       setBusy(false);
@@ -306,8 +311,9 @@ export function LiveSupport() {
                   {isDeletionTicket(ticket.category) ? <p className="op-help"><DeletionMark createdAt={ticket.createdAt} />{followUpText(ticket, when) ? <><br /><b className={ticket.late?.followUp ? "danger-text" : undefined} data-testid="ticket-follow-up">{followUpText(ticket, when)}</b></> : null}<br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
                   <p className="op-help">
                     {categoryLabel(ticket.category)} · {isRiderTicket(ticket) && ticket.riderId ? <Link className="link-action" to={`/riders/${ticket.riderId}`}>{ticket.person?.firstName ? tr("{0} (rider)", [ticket.person.firstName]) : <>{tr("Rider")} {ticket.riderId}</>}</Link> : ticket.driverId ? <Link className="link-action" to={`/drivers/${ticket.driverId}`}>{ticket.person?.firstName ? tr("{0} (driver)", [ticket.person.firstName]) : <>{tr("Driver")} {ticket.driverId}</>}</Link> : null}
-                    {ticket.tripId ? <> · <Link className="link-action" to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
+                    {ticket.tripId && !can("trips.read") ? <> · <Link className="link-action" to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null} · {tr(STATUS_LABEL[ticket.status] as Parameters<typeof tr>[0])}
                   </p>
+                  {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} ticket={ticket} tripId={ticket.tripId} /> : null}
                   {ticket.notFinished ? <p className="chat-unfinished" role="status" data-testid="live-ticket-not-finished">{notFinishedText(ticket, when)}</p> : null}
                   {ticket.person?.blocked ? <p className="op-help" data-testid="live-ticket-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
                   <p className="op-help" data-testid="live-ticket-desk">
@@ -344,7 +350,7 @@ export function LiveSupport() {
                     <button type="button" className="dash-btn ghost" data-command="admin.support.assign" disabled={othersClaim || busy || !assignee || !reason.trim()} title={!reason.trim() ? tr("Write a reason first.") : undefined} onClick={() => desk("assign", { adminId: assignee === "-" ? null : assignee, reason: reason.trim() }, tr("Ticket handed over."))}>{tr("Assign")}</button>
                     <label className="sp-inline">{tr("Topic")}
                       <select aria-label={tr("Ticket topic")} value={ticket.category} disabled={othersClaim || busy} onChange={(event) => desk("topic", { category: event.target.value }, tr("Topic changed to {0}.", [categoryLabel(event.target.value)]))} data-command="admin.ticket.topic">
-                        {isDeletionTicket(ticket.category) ? <option value={ticket.category}>{categoryLabel(ticket.category)}</option> : null}
+                        {!TOPIC_CODES.includes(ticket.category) ? <option value={ticket.category}>{categoryLabel(ticket.category)}</option> : null}
                         {TOPIC_CODES.map((code) => <option key={code} value={code}>{categoryLabel(code)}</option>)}
                       </select>
                     </label>
