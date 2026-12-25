@@ -210,10 +210,13 @@ test("view ride: places, people, prices and times, and the way to the trip page;
   await expect(talk(page).getByLabel("Write an answer")).toBeVisible();
 });
 
-test("view ride: what the role may not read says so, and is not asked for", async ({ page }) => {
+test("view ride: a part this role cannot be given yet says Not available yet, is not asked for, and never reads as none", async ({ page }) => {
   const state = await open(page);
   const ride = await details(page);
-  for (const part of ["ride-incidents", "ride-cleaning", "ride-reviews", "ride-history"]) await expect(ride.getByTestId(part)).toContainText("You cannot see this");
+  for (const part of ["ride-incidents", "ride-cleaning", "ride-reviews", "ride-history"]) {
+    await expect(ride.getByTestId(part)).toContainText("Not available yet");
+    await expect(ride.getByTestId(part)).not.toContainText(/none|\b0\b/i);
+  }
   expect(state.calls.filter((call) => /admin\/(incidents\?|cleaning-claims|ratings|audit)/.test(call.path) && call.path.includes("T2001"))).toEqual([]);
   await expect(ride.getByTestId("ride-earlier-drivers")).toContainText("Not available yet");
 });
@@ -232,3 +235,29 @@ async function openRefusing(page: Page): Promise<void> {
   await refuse(page, "trips/T2001/calls", 403, { code: "forbidden" });
   await refuse(page, "trips/T2001/notes", 500, { code: "internal" });
 }
+
+test("view ride: Safety stands first; with the right to read them, the cases of this ride show", async ({ page }) => {
+  await open(page, { admin: { role: "super", permissions: [...PERMISSIONS, "incidents.read"] }, incidents: [{ incidentId: "inc_7", tripId: "T2001", kind: "sos", severity: "high", status: "open", zoneId: "Z001", openedAt: "2026-10-25T08:10:00Z" }] });
+  const ride = await details(page);
+  await expect(ride.locator("section").first().getByRole("heading")).toHaveText("Safety");
+  await expect(ride.getByTestId("ride-incidents").getByRole("link")).toHaveAttribute("href", /\/incidents\?case=inc_7$/);
+});
+
+test("view ride: messages only after Show messages; the rider's PIN and phone numbers never show", async ({ page }) => {
+  const state = await open(page, { trips: [{ ...COMPLETED_TRIP, rider: { firstName: "Anna", phone: "+46702220002" }, pinRequired: true, pickupPin: "4821", pinVerified: true }] });
+  await page.route("**/api/v1/trips/T2001/messages**", (route) => (route.request().method() === "GET" ? (state.calls.push({ method: "GET", path: "trip-messages", headers: {}, body: null }), route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ items: [{ messageId: "1", from: "rider", text: "I stand by the door", at: "2026-10-25T08:05:00Z" }], nextCursor: null }) })) : route.fallback()));
+  const ride = await details(page);
+  await page.waitForTimeout(400);
+  expect(state.calls.some((call) => call.path === "trip-messages")).toBe(false);
+  await ride.getByRole("button", { name: "Show messages" }).click();
+  await expect(ride.getByTestId("ride-messages")).toContainText("I stand by the door");
+  await expect(ride).not.toContainText("4821");
+  await expect(ride).not.toContainText("+46");
+});
+
+test("view ride on a phone: a full page, nothing wider than the screen", async ({ page }) => {
+  await open(page, {}, PHONE);
+  const ride = await details(page);
+  await expect(ride).toContainText("T2001");
+  expect(await ride.evaluate((node) => [...node.querySelectorAll("*")].filter((one) => one.getBoundingClientRect().right > innerWidth + 1 && !one.closest(".op-map")).length)).toBe(0);
+});
