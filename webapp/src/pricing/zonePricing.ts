@@ -6,6 +6,7 @@ import { PICKUP_LOCK, pickupLockProblem, type PickupLockState } from "./pickupLo
 import { tr } from "../i18n/core.ts";
 import { appFeeHalfUp, baseMinorOf, convertSteps, resultLines, sameSteps, splitRidePart, STEPS_CONTRACT, validateSteps, type CommissionStep } from "./commissionSteps.ts";
 import { DEFAULT_CLEANING_CLAIMS, cleaningClaimsIssue, type CleaningClaims } from "./cleaningClaims.ts";
+import { isHidden } from "../dispatch/hiddenSettings.ts";
 
 /**
  * Prices, fees, surge settings, commission and driver pickup pay, one full set per zone.
@@ -572,7 +573,8 @@ export function validateZoneBook(book: ZoneBook, categories: readonly CategoryDe
   }
   if (!book.fees.tips.length || book.fees.tips.some((tip) => !Number.isFinite(tip) || tip <= 0)) add("fees.tips", "Tip presets need at least one amount above 0.");
   else if (book.fees.tips.some((tip) => tip > tipMax(currency))) add("fees.tips", `Tip presets can be at most ${short(tipMax(currency))} ${currencySymbol(currency)}.`);
-  for (const route of book.routes) {
+  // Routes the live page does not show cannot stop a publish and are never a change (dispatch/hiddenSettings.ts).
+  for (const route of isHidden("fixed-routes") ? [] : book.routes) {
     if (!route.from.trim() || !route.to.trim()) add(`routes.${route.id}`, "A fixed route needs a from and a to place.");
     if (!(route.price > 0)) add(`routes.${route.id}`, `Fixed route ${route.from} → ${route.to} needs a price above 0.`);
     else if (route.price > routeMax(currency)) add(`routes.${route.id}`, `Fixed route ${route.from} → ${route.to} can cost at most ${short(routeMax(currency))} ${currencySymbol(currency)}.`);
@@ -648,7 +650,7 @@ export function largePriceChanges(published: ZoneBook, draft: ZoneBook, categori
   for (const [key, label] of [["airportPickup", "Airport pickup fee"], ["airportDropoff", "Airport drop-off fee"], ["reservationFee", "Reservation fee"], ["cleaningFee", "Cleaning fee"]] as const) {
     if (isLargePriceChange(published.fees[key], draft.fees[key])) lines.push(changeText(`${where}${label}`, published.fees[key], draft.fees[key], money));
   }
-  for (const route of draft.routes) {
+  for (const route of isHidden("fixed-routes") ? [] : draft.routes) {
     const before = published.routes.find((item) => item.id === route.id);
     if (before && isLargePriceChange(before.price, route.price)) lines.push(changeText(`${where}Fixed route ${route.from} → ${route.to}`, before.price, route.price, money));
   }
@@ -712,7 +714,7 @@ export function diffBooks(before: ZoneBook, after: ZoneBook, categories: readonl
     if (before.fees[key] !== after.fees[key]) lines.push(`${feeLabels[key]} ${String(before.fees[key])} → ${String(after.fees[key])}`);
   }
   if (before.fees.tips.join(",") !== after.fees.tips.join(",")) lines.push(`Tip presets ${before.fees.tips.join(", ")} → ${after.fees.tips.join(", ")}`);
-  if (JSON.stringify(before.routes) !== JSON.stringify(after.routes)) lines.push(`Fixed routes: ${after.routes.length} route${after.routes.length === 1 ? "" : "s"}`);
+  if (!isHidden("fixed-routes") && JSON.stringify(before.routes) !== JSON.stringify(after.routes)) lines.push(`Fixed routes: ${after.routes.length} route${after.routes.length === 1 ? "" : "s"}`);
   if (JSON.stringify(before.smart) !== JSON.stringify(after.smart)) lines.push(before.smart.enabled !== after.smart.enabled ? `Smart surge turned ${after.smart.enabled ? "on" : "off"}` : "Smart surge settings changed");
   if (JSON.stringify(before.scheduled) !== JSON.stringify(after.scheduled)) lines.push(`Scheduled surges: ${after.scheduled.length}`);
   lines.push(...diffPickupPay(before.pickupPay, after.pickupPay, categories));
@@ -725,7 +727,8 @@ function zoneName(zoneId: string): string {
 
 /** Publish every changed zone draft as one new revision. */
 export function publishZones(store: PricingStore, drafts: Record<string, ZoneBook>, actorId: string, reason: string, at: string): { store: PricingStore; error?: string; changes: string[] } {
-  const changed = Object.values(drafts).filter((draft) => JSON.stringify(draft) !== JSON.stringify(zoneBook(store, draft.zoneId)));
+  const own = (draft: ZoneBook): ZoneBook => (isHidden("fixed-routes") ? { ...draft, routes: zoneBook(store, draft.zoneId).routes } : draft);
+  const changed = Object.values(drafts).map(own).filter((draft) => JSON.stringify(draft) !== JSON.stringify(zoneBook(store, draft.zoneId)));
   if (!changed.length) return { store, error: "Nothing to publish.", changes: [] };
   for (const draft of changed) {
     const problems = validateZoneBook(draft, store.categories, zoneBook(store, draft.zoneId));
@@ -786,7 +789,7 @@ export function copyInto(source: ZoneBook, target: ZoneBook, parts: readonly Cop
       for (const field of MONEY_FIELDS) copy[field] = convert(price[field]);
       return [id, copy];
     }));
-    next.routes = from === to ? structuredClone(source.routes) : next.routes;
+    next.routes = from === to && !isHidden("fixed-routes") ? structuredClone(source.routes) : next.routes;
   }
   if (parts.includes("fees")) {
     next.fees = { ...source.fees, airportPickup: convert(source.fees.airportPickup), airportDropoff: convert(source.fees.airportDropoff), reservationFee: convert(source.fees.reservationFee), cleaningFee: convert(source.fees.cleaningFee), tips: source.fees.tips.map(convert), rounding: from === to ? source.fees.rounding : step };

@@ -35,6 +35,7 @@ export const HIDDEN_SETTINGS = [
   { id: "exclusive-switch", why: "The switch is in no document; the minutes (exclusiveBeforeMin) are sent, the driver app uses them, and they stay.", paths: ["reservation.toExclusive"] },
   { id: "radar-step", why: "The switch is in no document; the minutes (radarBeforeMin) are sent as stored, but nobody reads them.", paths: ["reservation.toRadar", "reservation.radarBeforeMin"] },
   { id: "after-driver-cancel", why: "onDriverCancel is sent as stored, but nobody reads it.", paths: ["reservation.onDriverCancel"] },
+  { id: "fixed-routes", why: "Pricing's fixed routes (the pricing book, not the zone's rules): sent as stored in the pricing document, but no ride gets this price.", paths: [] },
   { id: "cancel-rate", why: "The country's cancel rate limit: in no document, used only by the checks above.", paths: [], features: ["cancel-rate"] },
 ] as const satisfies readonly HiddenSetting[];
 
