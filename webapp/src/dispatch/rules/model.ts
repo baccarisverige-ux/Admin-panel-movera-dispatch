@@ -572,6 +572,8 @@ export type ZoneDispatch = {
    * Optional so rules saved before it still load (the defaults then).
    */
   busyLabel?: import("../busyLabel.ts").BusyLabel;
+  /** v0.18.257 (contract.json#topRatedRow): the top-rated drivers row on Choose a ride. Sent as the rider document's topRatedRow. */
+  topRatedRow?: import("../topRatedRow.ts").TopRatedRow;
   /**
    * v0.18.223 (owner 2026-12-14; contract.json#cardPayments): card + Apple Pay for ride fares in the zone (default OFF) and
    * the extra % held at booking (default 20). Dispatch › Rides & stops. Sent as the rider and driver documents' cardPayments.

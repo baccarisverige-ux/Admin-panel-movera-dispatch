@@ -217,6 +217,9 @@
       "en": "Busy"
     }
   },
+  "topRatedRow": {
+    "on": true
+  },
   "cardPayments": {
     "on": false,
     "holdPercent": 20

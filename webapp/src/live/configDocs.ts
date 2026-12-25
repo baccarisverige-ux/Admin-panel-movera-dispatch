@@ -280,7 +280,7 @@ export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./disp
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {
-  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "cardPayments", "cardDebtRetry"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports", "longRide"] },
+  dispatch: { rider: ["booking", "cancelFees", "cancelCheck", "cancelReasons", "shareTrip", "liveLocation", "driverProfile", "crashReports", "searchingSheet", "busyLabel", "topRatedRow", "cardPayments", "cardDebtRetry"], driver: ["booking", "cardPayments", "offers", "cancelFees", "waiting", "pickupPin", "destinationMode", "nextTrips", "reservations", "cancelReasons", "drivingLimits", "rideCheck", "routeChange", "headingCheck", "realtime", "crashReports", "longRide"] },
   settings: { rider: ["features", "appUpdate"], driver: ["features", "appUpdate"] },
   content: { rider: [], driver: ["texts", "notices"] },
 };
@@ -324,7 +324,7 @@ export function writePaths(document: Doc, built: Doc, paths: readonly string[]):
  * it is written to neither document (the driver document never gets the browser's default).
  */
 export function dispatchOwnedFor(riderRead: boolean): OwnedParts {
-  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "cardPayments" && key !== "cardDebtRetry" && key !== "driverProfile" && key !== "crashReports"), driver: OWNED.dispatch.driver.filter((key) => key !== "cardPayments"), riderServerKeeps: ["booking.pickupSpots"] };
+  return riderRead ? { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS] } : { ...OWNED.dispatch, riderAlways: [...RIDER_ALWAYS], rider: OWNED.dispatch.rider.filter((key) => key !== "shareTrip" && key !== "liveLocation" && key !== "searchingSheet" && key !== "busyLabel" && key !== "topRatedRow" && key !== "cardPayments" && key !== "cardDebtRetry" && key !== "driverProfile" && key !== "crashReports"), driver: OWNED.dispatch.driver.filter((key) => key !== "cardPayments"), riderServerKeeps: ["booking.pickupSpots"] };
 }
 
 /**

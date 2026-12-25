@@ -192,9 +192,9 @@ const ENTRIES: Entry[] = [
       "features.guestBooking",
       // v0.18.229 (contract.json#promotions.vouchers.riderConfig): served by GET /rider/config from the country's promotions switch; the admin never writes it.
       "vouchersEnabled",
-      // v0.18.257 (decision 180): built on claude/acct2-b-walk-toprated (Dispatch › Safety). On this branch the admin does not
-      // build them, so a served value is kept as is.
-      "walkToPickup", "walkToPickup.maxMeters", "topRatedRow",
+      // v0.18.257 (decision 180): the way to walk is built on claude/acct2-b-walk-toprated. On this branch the admin does not
+      // build it, so a served value is kept as is. topRatedRow is written by Dispatch › Safety.
+      "walkToPickup", "walkToPickup.maxMeters",
       "currency", "timeZone", "country", "catalog", "catalog.categories", "tips", "raiseSteps", "promoCap", "pickupFee", "pickupFee.byCategory",
       "booking.reservationsOn", "cancelFees.driverSharePct", "cancelFees.earlyEnd", "waiting", "waiting.freeWaitMin", "waiting.perMin",
       "waiting.noShowAfterMin", "waiting.noShowFee", "waiting.byCategory", "waiting.cancelAfterArrivedIsNoShow", "waiting.farPickup",
