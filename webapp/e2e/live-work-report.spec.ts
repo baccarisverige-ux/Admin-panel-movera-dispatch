@@ -10,6 +10,8 @@ const ROWS = [
   row("w3", "A1", { actorRole: "super" }),
   row("w4", "A1", { actorRole: "super", zoneId: "standard-FR" }),
   row("w5", "adm_01JXYZABCDEF", { actorRole: "finance", zoneId: "Z002" }),
+  row("w7", "adm_01JXYZZZZZZZ", { actorRole: "ops", zoneId: "FR-OLD" }),
+  row("w8", "adm_01JXYZZZZZZZ", { actorRole: "ops", zoneId: "Z099" }),
   row("w6", "system", { actor: "system" }),
 ];
 
@@ -29,7 +31,9 @@ test("live Admin work: the changes of the country's zones, its standard and of n
   const other = table.getByRole("row").filter({ hasText: "Admin adm_" });
   await expect(other.getByRole("cell").nth(1)).toHaveText("Finance");
   await expect(other.getByRole("cell").nth(2)).toHaveText("1");
-  await expect(table.locator("tbody tr")).toHaveCount(2);
+  // A zone that is no longer in the zone list: FR-OLD is France's, Z099 does not say its country.
+  await expect(table.getByRole("row").filter({ hasText: "Operations" }).getByRole("cell").nth(2)).toHaveText("1 · Zone: Not known (1)");
+  await expect(table.locator("tbody tr")).toHaveCount(3);
   await other.getByRole("button").click();
   await expect(page.locator(".rp-person-head")).toContainText("Finance");
   await expect(page.locator(".rp-timeline")).not.toContainText("Zone: Not known");
@@ -41,6 +45,14 @@ test("live Admin work: a change without a zone is marked in one admin's list, th
   const items = page.locator(".rp-timeline li");
   await expect(items).toHaveCount(3);
   await expect(items.filter({ hasText: "Zone: Not known" })).toHaveCount(1);
+  await expect(items.first().locator(".rp-what b")).toHaveText("Settings: Settings published");
+});
+
+test("live Admin work for France: the old zone of France is there, without a mark", async ({ page }) => {
+  await open(page, ["team.read"]);
+  await page.goto("/reports?tab=work&period=today&country=FR");
+  const mine = page.getByRole("table", { name: "Admin work" }).getByRole("row").filter({ hasText: "Operations" });
+  await expect(mine.getByRole("cell").nth(2)).toHaveText("2 · Zone: Not known (1)");
 });
 
 test("live Admin work without the right to see the team: own name, no call for the team list", async ({ page }) => {
