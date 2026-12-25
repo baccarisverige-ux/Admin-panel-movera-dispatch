@@ -34,4 +34,5 @@ export const svC95SecondApprover: Record<keyof typeof enC95SecondApprover, strin
   "Driver bonus on a trip": "Förarbonus på en resa",
   "No-show reversal": "Återkallat uteblivande",
   "{0} payouts": "{0} utbetalningar",
+  "You cannot see money requests.": "Du kan inte se penningförfrågningar.",
 };

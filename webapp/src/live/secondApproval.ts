@@ -118,6 +118,17 @@ export async function loadApprovals(client: LiveClient, status: ApprovalItem["st
   const body = (await client.json(`/admin/approvals?status=${status}&limit=50`)) as { items?: unknown[] };
   return (body?.items ?? []).map(approvalItemOf).filter((x): x is ApprovalItem => x !== null);
 }
+/** Every request that waits, page after page (the count of the page To confirm). */
+export async function loadAllPendingApprovals(client: LiveClient): Promise<ApprovalItem[]> {
+  const all: ApprovalItem[] = [];
+  let cursor: string | null = null;
+  do {
+    const page = (await client.json(`/admin/approvals?status=pending_approval&limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)) as { items?: unknown[]; nextCursor?: string | null };
+    all.push(...(page?.items ?? []).map(approvalItemOf).filter((x): x is ApprovalItem => x !== null));
+    cursor = page?.nextCursor || null;
+  } while (cursor);
+  return all;
+}
 export async function decide(client: LiveClient, approvalId: string, decision: "approve" | "reject", note: string): Promise<void> {
   const text = note.trim();
   await moneyPost(client, `approval:${approvalId}`, `/admin/approvals/${encodeURIComponent(approvalId)}/${decision}`, text ? { note: text.slice(0, 500) } : {});

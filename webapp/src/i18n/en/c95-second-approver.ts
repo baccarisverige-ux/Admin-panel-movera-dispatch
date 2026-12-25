@@ -32,4 +32,5 @@ export const enC95SecondApprover = {
   "Driver bonus on a trip": "Driver bonus on a trip",
   "No-show reversal": "No-show reversal",
   "{0} payouts": "{0} payouts",
+  "You cannot see money requests.": "You cannot see money requests.",
 } as const;

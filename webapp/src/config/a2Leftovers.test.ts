@@ -33,7 +33,7 @@ test("Q2: the payments page has no wallet voucher issue", () => {
 
 test("Q1: the audit page and the alerts make no approvals call", () => {
   assert.equal(/export function useApprovals/.test(src("api/hooks.ts")), false, "useApprovals is gone");
-  for (const file of ["pages/AuditPage.tsx", "alerts/useAlerts.ts", "pages/PaymentPage.tsx", "pages/ConfirmPage.tsx", "pages/DashboardPage.tsx"]) {
+  for (const file of ["pages/AuditPage.tsx", "alerts/useAlerts.ts", "pages/PaymentPage.tsx", "pages/DashboardPage.tsx"]) {
     const text = src(file);
     assert.equal(/useApprovals|api\.approvals\(/.test(text), false, `${file} still reads approvals`);
   }

@@ -34,4 +34,5 @@ export const frC95SecondApprover: Record<keyof typeof enC95SecondApprover, strin
   "Driver bonus on a trip": "Bonus chauffeur sur une course",
   "No-show reversal": "Annulation de non-présentation",
   "{0} payouts": "{0} paiements",
+  "You cannot see money requests.": "Vous ne pouvez pas voir les demandes d'argent.",
 };

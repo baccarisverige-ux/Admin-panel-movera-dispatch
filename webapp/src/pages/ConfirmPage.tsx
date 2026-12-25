@@ -10,7 +10,12 @@ import { OPEN_VALUES } from "../config/confirm";
 import { CONFIRM_OPS_KEY, decisionError, emptyConfirmOps, inboxItems, normalizeConfirmOps, type ConfirmOps, type InboxKind } from "../platform/inbox";
 import { Cards } from "../reports/ui";
 import { CommandButton } from "../ui/CommandButton";
-import { tr, trn, trx } from "../i18n";
+import { tr, trn, trx, uiLocale } from "../i18n";
+import { useLiveSessionMaybe } from "../live/LiveSessionContext";
+import { liveMoney, shortDateTime } from "../live/format";
+import { useWaitingApprovals } from "../live/liveApprovalsWaiting";
+import { ACTION_LABEL } from "../live/secondApproval";
+import { ErrorLine } from "../live/ui";
 
 const KIND_LABEL: Record<InboxKind, string> = { money: "Money", settings: "Settings", value: "Product value" };
 
@@ -30,7 +35,13 @@ export function ConfirmPage() {
   const me = agent?.id ?? "";
   const canDecide = Boolean(agent && can(agent.role, "approval.decide"));
   // A decider must also be allowed to do the action itself (the server checks it too).
-  // A2 leftovers (owner Q1 "One admin always"): no second-admin approvals are read, so no money item waits here.
+  // Live (contract 0.18.226): a second admin approves money above the limit. The requests are the server's; they are
+  // decided in Payments › Rules. The demo has no such requests.
+  const live = useLiveSessionMaybe();
+  const waiting = useWaitingApprovals();
+  const requests = waiting.state === "known" ? waiting.items.filter((item) => item.amount !== undefined) : [];
+  const moneyShown = kind === "all" || kind === "money";
+  const nothingWaits = waiting.state === "off" || (waiting.state === "known" && waiting.items.length === 0);
   const canDo = (approvalId: string) => {
     const action = NO_APPROVALS.find((row) => row.id === approvalId)?.action;
     return Boolean(agent && action && can(agent.role, commandById(action)?.permission ?? "*"));
@@ -39,6 +50,11 @@ export function ConfirmPage() {
   const items = inboxItems({ approvals: NO_APPROVALS, config, values: OPEN_VALUES, decisions: ops.values, me, money: formatCurrencyMoney });
   const work = items.filter((item) => item.kind !== "value");
   const shown = (kind === "all" ? work : items.filter((item) => item.kind === kind));
+  // Not a number until the server's requests are known: then the page shows "—", never 0.
+  const moneyCount = waiting.state === "off" ? items.filter((item) => item.kind === "money").length : waiting.state === "known" ? requests.length : NaN;
+  const countText = (n: number) => (Number.isFinite(n) ? String(n) : "—");
+  const chipCount = (id: InboxKind | "all") =>
+    countText(id === "money" ? moneyCount : id === "all" ? work.filter((item) => item.kind !== "money").length + moneyCount : items.filter((item) => item.kind === id).length);
   const confirmed = OPEN_VALUES.filter((item) => ops.values[item.id] || item.readOnly).length;
   const error = editing ? decisionError(value) : null;
 
@@ -64,9 +80,9 @@ export function ConfirmPage() {
       <Cards
         compare={false}
         compareLabel=""
-        fmt={(n) => String(n)}
+        fmt={countText}
         cards={[
-          { id: "money", label: "Money to approve", value: items.filter((item) => item.kind === "money").length, previous: null, format: "count", info: "Refunds and other money actions that need a second admin." },
+          { id: "money", label: "Money to approve", value: moneyCount, previous: null, format: "count", info: "Refunds and other money actions that need a second admin." },
           { id: "settings", label: "Settings to approve", value: items.filter((item) => item.kind === "settings").length, previous: null, format: "count", info: "A settings draft waiting for approval or publishing." },
           { id: "open", label: "Values to confirm", value: OPEN_VALUES.length - confirmed, previous: null, format: "count", info: "Product values nobody has confirmed yet." },
           { id: "done", label: "Values confirmed", value: confirmed, previous: null, format: "count", info: "Values a product owner has confirmed, with who and when." },
@@ -76,8 +92,22 @@ export function ConfirmPage() {
       <section className="panel pl-inbox" aria-label={tr("Waiting for you")}>
         <h3><ClipboardList size={15} aria-hidden="true" />{" "}{tr("Waiting for a decision")}</h3>
         <div className="pl-chips" role="group" aria-label={tr("Kind")}>
-          {(["all", "money", "settings", "value"] as const).map((id) => <button data-command="admin.inbox.view" key={id} type="button" aria-pressed={kind === id} className={kind === id ? "pl-chip on" : "pl-chip"} onClick={() => setKind(id)}>{id === "all" ? tr("Approvals") : KIND_LABEL[id]} <small>{id === "all" ? work.length : items.filter((item) => item.kind === id).length}</small></button>)}
+          {(["all", "money", "settings", "value"] as const).map((id) => <button data-command="admin.inbox.view" key={id} type="button" aria-pressed={kind === id} className={kind === id ? "pl-chip on" : "pl-chip"} onClick={() => setKind(id)}>{id === "all" ? tr("Approvals") : KIND_LABEL[id]} <small>{chipCount(id)}</small></button>)}
         </div>
+        {moneyShown && waiting.state === "loading" ? <p className="state-line">{tr("Loading.")}</p> : null}
+        {moneyShown && waiting.state === "failed" ? <ErrorLine error={waiting.error} /> : null}
+        {moneyShown && waiting.state === "no_right" ? <p className="dx-calm">{tr("You cannot see money requests.")}</p> : null}
+        {moneyShown && requests.length ? (
+          <ul className="pl-inbox-list" aria-label={tr("Money to approve")}>
+            {requests.map((item) => (
+              <li key={item.approvalId} className="pl-inbox-row money">
+                <span className="pl-inbox-icon" aria-hidden="true"><Banknote size={15} /></span>
+                <span className="pl-inbox-text"><b>{trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"}</b><small>{item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}</small></span>
+                {live?.can("finance.read") ? <span className="actions"><Link className="dash-btn small ghost" to="/payments?tab=rules">{tr("Open")}</Link></span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {shown.length ? (
           <ul className="pl-inbox-list" aria-label={tr("Inbox")}>
             {shown.map((item) => (
@@ -97,7 +127,7 @@ export function ConfirmPage() {
               </li>
             ))}
           </ul>
-        ) : <p className="dx-calm">{tr("Nothing is waiting. Good work.")}</p>}
+        ) : nothingWaits ? <p className="dx-calm">{tr("Nothing is waiting. Good work.")}</p> : !moneyShown ? <p className="dx-calm">{tr("None")}</p> : null}
       </section>
 
       <section className="panel pl-values" aria-label={tr("Product values")}>
