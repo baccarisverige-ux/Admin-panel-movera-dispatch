@@ -98,6 +98,21 @@ test("the row names the ride by the kind of request, with the short number the o
   assert.equal(aboutLine(item({ action: "money.payout_run", targetType: "payout", targetId: "SE:x", run: { count: 2, total: [SEK(100)] } })), "2 driver payouts");
 });
 
+test("the row names the person by the first name when the server sends one, else by the short number", () => {
+  const id = "drv_01MAQ3G1X8W7K5TMA17H0VEJVD";
+  const adjust = { action: "money.payout_adjustment", targetType: "driver", targetId: id, reason: "Paid twice" };
+  assert.equal(aboutLine(item({ ...adjust, person: { type: "driver", id, firstName: "Karim" } })), "Karim · Paid twice");
+  assert.equal(aboutLine(item({ ...adjust, person: { type: "driver", id } })), `Driver ${shortId(id)} · Paid twice`);
+  // A request about a ride names the ride, as in the picture; the person stands in the window.
+  assert.equal(aboutLine(item({ targetType: "refund", person: { type: "rider", id: "R1", firstName: "Anna" } })), "Trip T2001");
+});
+
+test("a weekly run of one payout is said in the singular", () => {
+  const one = item({ action: "money.payout_run", targetType: "payout", run: { count: 1, total: [SEK(100)] } });
+  assert.equal(aboutLine(one), "1 driver payout");
+  assert.equal(approveSentence(one), "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.");
+});
+
 test("the reason of a refusal; a run that had changed says so in plain words, not in the server's code", () => {
   assert.equal(refusalText(item({ status: "rejected", decisionNote: "The price is right." })), "The price is right.");
   assert.equal(refusalText(item({ status: "rejected" })), null);
