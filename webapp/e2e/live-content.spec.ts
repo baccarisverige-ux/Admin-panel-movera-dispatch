@@ -84,3 +84,14 @@ test("Content: legal keeps 'users must accept again' and lists who accepted", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   if (SHOTS) await list.screenshot({ path: `${SHOTS}/admin-content-legal-acceptances-390-sv.png` });
 });
+
+test("Content › Driver app texts is not connected: the notice, fields off, nothing says saved and there is no Save", async ({ page }) => {
+  const server = await open(page, "view=driver-texts");
+  await expect(page.locator(".dt-list input").first()).toBeVisible();
+  await expect(page.locator(".dt-list input:enabled")).toHaveCount(0);
+  await expect(page.locator(".dt-main").getByTestId("value-not-connected")).toHaveText("Inte kopplad än");
+  await expect(page.locator(".dt-layout .dx-publish")).toHaveCount(0);
+  await expect(page.locator(".dt-layout").getByText(/Allt är sparat|Förarappen får de nya texterna nästa gång den öppnas/)).toHaveCount(0);
+  await expect(page.locator(".dt-layout").getByRole("button", { name: /^Spara/ })).toHaveCount(0);
+  expect(server.sent).toEqual([]);
+});
