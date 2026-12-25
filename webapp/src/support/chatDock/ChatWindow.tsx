@@ -7,6 +7,7 @@ import { useLiveSession } from "../../live/LiveSessionContext";
 import { TicketRide } from "../../live/TicketRide";
 import { categoryLabel } from "../../live/ticketTopics";
 import { deskCall } from "../../live/supportDesk";
+import { closeCall, isMoveraTicket } from "../../live/moveraMessages";
 import { isRiderTicket } from "../../live/supportInbox";
 import type { SupportSettings, SupportTicket, TicketMessage } from "../../live/types";
 import { ErrorLine } from "../../live/ui";
@@ -76,8 +77,8 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       answerSent(id, text);
     }, tr("Answer sent. It shows in their app."));
   };
-  /** The one way to end (owner 2026-12-25): the server's finish, with the written words if there are any. */
-  const finish = () => run(id, async () => { const call = finishCall(id, text); await client.post(call.path, call.body); answerSent(id, text); }, tr("The chat is finished."), { closes: true });
+  /** The one way to end (owner 2026-12-25): the server's finish, with the written words if there are any. A ticket from Movera without words: its own close, which sends the driver nothing. */
+  const finish = () => run(id, async () => { const call = (isMoveraTicket(ticket) && !text.trim() ? closeCall(ticket, text) : null) ?? finishCall(id, text); await client.post(call.path, call.body); answerSent(id, text); }, tr("The chat is finished."), { closes: true });
   const label = (message: TicketMessage) => `${message.from === "support" ? writerName(message) : personName(ticket)} · ${clockText(message.at, ticket.zoneId)}`;
 
   return (
