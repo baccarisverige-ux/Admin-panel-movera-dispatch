@@ -1,12 +1,60 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Info, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
 import { change, type Card, type Format, type Note } from "./engine";
 import { tr, trx } from "../i18n";
 
 export type Fmt = (value: number, format: Format) => string;
 
-/** A sum too long for its box goes on to the next line after a group of digits, never inside one (the spaces of a sum do not break by themselves). */
-const wrappable = (text: string): ReactNode => text.split(/(?<=\s)/).map((part, index) => <Fragment key={index}>{index ? <wbr /> : null}{part}</Fragment>);
+/** The smallest letters of a long sum: the size this box already uses for words (reports.css .rp-card-text). */
+const SMALLEST_PX = 15;
+
+/** Where a sum may break when it is too long even at the smallest size: between groups of digits, never before the currency. */
+const wrappable = (text: string): ReactNode => text.split(/(?<=\d\s)(?=\d)/).map((part, index) => <Fragment key={index}>{index ? <wbr /> : null}{part}</Fragment>);
+
+/** The number of a box on one line: a long one gets smaller letters until it fits its box; a short one keeps its size. */
+function CardNumber({ text }: { text: string }) {
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const fit = () => {
+      node.style.fontSize = "";
+      const room = node.getBoundingClientRect().width;
+      const normal = Number.parseFloat(getComputedStyle(node).fontSize);
+      const line = document.createRange();
+      line.selectNodeContents(node);
+      const tooWide = () => line.getBoundingClientRect().width > room;
+      node.classList.add("rp-measure");
+      if (room > 0 && tooWide()) {
+        let size = Math.max(SMALLEST_PX, Math.floor((normal * room * 10) / line.getBoundingClientRect().width) / 10);
+        node.style.fontSize = `${size}px`;
+        while (size > SMALLEST_PX && tooWide()) node.style.fontSize = `${(size = Math.max(SMALLEST_PX, Math.round(size * 10 - 1) / 10))}px`;
+      }
+      node.classList.remove("rp-measure");
+    };
+    fit();
+    // Again when the box gets another width or the font arrives; in the next frame, as the top bar does (AppShell).
+    let frame = 0;
+    let width = node.clientWidth;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (node.clientWidth === width) return;
+      width = node.clientWidth;
+      later();
+    });
+    observer?.observe(node);
+    document.fonts?.addEventListener("loadingdone", later);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      document.fonts?.removeEventListener("loadingdone", later);
+    };
+  }, [text]);
+  return <b ref={box}>{wrappable(text)}</b>;
+}
 
 /** One number with what it means, and the change against the compare period. */
 export function Cards({ cards, fmt, compareLabel, compare }: { cards: readonly Card[]; fmt: Fmt; compareLabel: string; compare: boolean }) {
@@ -22,7 +70,7 @@ export function Cards({ cards, fmt, compareLabel, compare }: { cards: readonly C
               <small>{trx(card.label)}</small>
               <button data-command="admin.reports.view" type="button" className="rp-info" aria-label={tr("What is {0}?", [trx(card.label)])} aria-expanded={open === card.id} onClick={() => setOpen(open === card.id ? null : card.id)}><Info size={12} aria-hidden="true" /></button>
             </span>
-            <b className={Number.isFinite(card.value) ? undefined : "rp-card-text"}>{wrappable(fmt(card.value, card.format))}</b>
+            {Number.isFinite(card.value) ? <CardNumber text={fmt(card.value, card.format)} /> : <b className="rp-card-text">{fmt(card.value, card.format)}</b>}
             {diff !== null ? (
               <span className={good ? "rp-change good" : "rp-change bad"}>{diff >= 0 ? <TrendingUp size={11} aria-hidden="true" /> : <TrendingDown size={11} aria-hidden="true" />} {diff > 0 ? "+" : ""}{diff}% <em>{compareLabel}</em></span>
             ) : <span className="rp-change none">{!compare ? "" : card.previous === null ? tr("Right now") : tr("No earlier number")}</span>}
