@@ -32,6 +32,18 @@ const send = (page: Page) => talk(page).getByRole("button", { name: /send$/i });
 const posts = (state: { calls: { method: string; path: string; body?: unknown }[] }) => state.calls.filter((c) => c.method === "POST" && c.path.includes("/tickets/")).map((c) => `${c.path.split("/tickets/")[1]} ${JSON.stringify(c.body)}`);
 const PHONE = { width: 390, height: 844 };
 
+test("list: a message sent with a ride shows the rider's words, not the ride's lines; only the lines show as they are", async ({ page }) => {
+  const lines = "Resetyp: Movera\nDatum och tid: I dag, 25 okt. · 09:00\nFrån: Sveavägen 1\nTill: Arlanda\nPris: 259,00 kr\nBetalning: Betala i bilen";
+  const said = (text: string) => ({ messageId: "M9", from: "rider", text, at: "2026-10-26T09:00:00Z" });
+  await open(page, { tickets: [
+    { ...ROWS[0]!, lastMessage: said(`${lines}\n\nJag glömde min väska i bilen.`) },
+    { ...ROWS[0]!, ticketId: "TB", person: { firstName: "Berit" }, lastMessage: said(lines) },
+  ] });
+  await expect(row(page, "Anna").locator(".sp-words")).toHaveText("Jag glömde min väska i bilen.");
+  await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toBeVisible();
+  await expect(row(page, "Berit").locator(".sp-words")).toContainText("Resetyp: Movera");
+});
+
 test("list: four chips; each asks the server for its stage (solved and closed are one state for the staff), in the server's order", async ({ page }) => {
   const state = await open(page);
   const chips = page.getByRole("group", { name: "Status" });
