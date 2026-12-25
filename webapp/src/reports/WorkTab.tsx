@@ -133,6 +133,7 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
                         <span className="rp-time">{time(event.at)}</span>
                         <span className="rp-kind" aria-hidden="true"><Icon size={13} /></span>
                         <span className="rp-what"><b>{event.text}</b>{event.detail ? <small>{event.detail}</small> : null}</span>
+                        {event.zoneUnknown ? <span className="rp-tag demo">{tr("Zone: {0}", [tr("Not known")])}</span> : null}
                         {event.demo ? <span className="rp-tag demo">{tr("Demo")}</span> : null}
                         {event.link ? <Link className="link-action" to={event.link}>{tr("Open")}</Link> : null}
                       </li>
@@ -160,7 +161,7 @@ export function WorkTab({ market, zones, window, compare, fmt, onCsv, settings }
           <SortTable label={tr("Admin work")} rows={summaries} rowKey={(row) => row.actorId} initial="actions" columns={[
             { id: "name", label: "Admin", value: (row) => nameOf(row.actorId), show: (row) => <button data-command="admin.reports.view" type="button" className="link-action" onClick={() => open(row.actorId)}>{nameOf(row.actorId)}</button> },
             { id: "role", label: "Role", value: (row) => roleOf(row.actorId) },
-            { id: "actions", label: "Changes", value: (row) => row.actions, numeric: true },
+            { id: "actions", label: "Changes", value: (row) => row.actions, show: (row) => <>{row.actions}{row.zoneUnknown ? <small className="rp-sub"> · {tr("Zone: {0}", [tr("Not known")])} ({row.zoneUnknown})</small> : null}</>, numeric: true },
             { id: "alerts", label: "Alerts solved", value: (row) => row.alertsSolved, show: (row) => liveData ? tr("Not connected yet") : <>{row.alertsSolved}{row.alertsSolved ? <small className="rp-sub"> · {row.avgSolveMin} min</small> : null}</>, numeric: true },
             { id: "online", label: "Online", value: (row) => row.onlineMin, show: (row) => liveData ? tr("Not connected yet") : hours(row.onlineMin), numeric: true },
             { id: "views", label: "Private data", value: (row) => row.views, show: (row) => liveData ? tr("Not connected yet") : row.views, numeric: true },

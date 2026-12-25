@@ -213,7 +213,9 @@ export function alertsData(rows: readonly HistoryRow[], window: PeriodWindow, op
 /* Admin work ---------------------------------------------------------------------------------- */
 
 export type WorkKind = "save" | "signin" | "signout" | "view" | "export" | "alert";
-export type WorkEvent = { id: string; at: string; actorId: string; kind: WorkKind; text: string; detail: string; scope: string; link: string | null; demo: boolean };
+export type WorkEvent = { id: string; at: string; actorId: string; kind: WorkKind; text: string; detail: string; scope: string; link: string | null; demo: boolean;
+  /** A change whose row names no zone: shown in every country, and marked. */
+  zoneUnknown?: boolean };
 
 const DOMAIN_LABEL: Record<string, string> = {
   dispatch: "Dispatch", alerts: "Alerts", zone: "Zones", pricing: "Pricing", drivers: "Drivers", driver: "Drivers", rider: "Riders", riders: "Riders",
@@ -259,6 +261,7 @@ export function workEvents(audits: readonly AuditRow[], activity: readonly Activ
     detail: [row.targetId, row.before || row.after ? `${row.before || "–"} → ${row.after || "–"}` : "", row.reason && row.reason !== "No person affected" ? `why: ${row.reason}` : ""].filter(Boolean).join(" · "),
     // A change that is not tied to one zone.
     scope: row.scope || "all",
+    ...(row.scope ? {} : { zoneUnknown: true }),
     link: linkFor(row.targetId, row.action),
     demo: false,
   }));
@@ -315,7 +318,7 @@ export function demoWork(agents: readonly { id: string; role: string; active: bo
   return out;
 }
 
-export type AdminSummary = { actorId: string; actions: number; sections: { section: string; count: number }[]; alertsSolved: number; avgSolveMin: number; sessions: number; onlineMin: number; views: number; exports: number; lastAt: string | null };
+export type AdminSummary = { actorId: string; actions: number; /** Of these changes, the ones without a zone. */ zoneUnknown: number; sections: { section: string; count: number }[]; alertsSolved: number; avgSolveMin: number; sessions: number; onlineMin: number; views: number; exports: number; lastAt: string | null };
 
 /** Sign-in and sign-out pairs, with time online. A session still open counts until its last action. */
 export function sessions(events: readonly WorkEvent[], actorId: string, now: number): { from: number; to: number; open: boolean }[] {
@@ -350,6 +353,7 @@ export function adminSummaries(events: readonly WorkEvent[], solved: readonly Hi
     return {
       actorId,
       actions: saves.length,
+      zoneUnknown: saves.filter((event) => event.zoneUnknown).length,
       sections: [...sections.entries()].map(([section, count]) => ({ section, count })).sort((a, b) => b.count - a.count),
       alertsSolved: done.length,
       avgSolveMin: done.length ? Math.round(done.reduce((sum, row) => sum + row.solveMin, 0) / done.length) : 0,
