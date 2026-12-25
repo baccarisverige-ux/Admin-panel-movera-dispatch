@@ -328,7 +328,7 @@ export type TripRouteChange = { changeId: string; status: "pending" | "accepted"
 export type AdminTripFlag = { flagged: boolean; reason?: string; by?: string; at?: string };
 export type AdminTripNote = { noteId: string; tripId: string; text: string; adminId: string; adminName?: string; at: string };
 /** GET /admin/ride-checks rows (contract.json#onTrip.rideCheck.adminList). */
-export type RideCheckRow = { tripId: string; zoneId?: string; checkId: string; side: "rider" | "driver"; trigger: string; origin: "server" | "app"; shownAt?: string; answer?: "ok" | "need_help" | "no_answer"; answeredAt?: string; incidentId?: string; [key: string]: unknown };
+export type RideCheckRow = { tripId: string; zoneId?: string; checkId: string; side: "rider" | "driver"; trigger: string; origin: "server" | "app"; shownAt?: string; answer?: "ok" | "need_help" | "no_answer"; answeredAt?: string; incidentId?: string; /** v0.18.285 (safety.rideCheck.details): what the person answered. */ reasonCode?: string; answers?: { questionId: string; optionId: string }[]; note?: string; [key: string]: unknown };
 
 /** contract Offer (GET /admin/trips/{tripId}/offers). */
 export type TripOffer = { offerId: string; driverId?: string; kind: string; status: string; expiresAt: string; fare: LiveMoney; driverEarnings?: LiveMoney; pickupPay?: LiveMoney; driverBonus?: LiveMoney; priority?: boolean; groupId?: string; source?: string };

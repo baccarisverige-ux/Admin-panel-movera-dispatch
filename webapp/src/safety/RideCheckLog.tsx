@@ -41,11 +41,10 @@ type Props = {
 
 function AnswerCell({ who, answer }: { who: Person; answer: Answer | null }) {
   const kind = answerKind(answer);
-  const worries = (answer?.follow ?? []).filter(worrying);
   return (
     <span className={`rc-cell ${kind}`}>
       <b>{answerLabel(who, answer)}</b>
-      {worries.map((follow) => <small key={follow.q} className="worry">{followText(follow)}</small>)}
+      {(answer?.follow ?? []).map((follow) => <small key={follow.q} className={worrying(follow) ? "worry" : undefined}>{followText(follow)}</small>)}
       {answer?.text ? <small>“{answer.text}”</small> : null}
     </span>
   );

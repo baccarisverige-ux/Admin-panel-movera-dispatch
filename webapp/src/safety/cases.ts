@@ -1,3 +1,4 @@
+import { reasonLabel } from "./rideCheckDetails.ts";
 import type { DemoRecord, LiveRideCheck } from "../api/seed.ts";
 import type { ContactsSms } from "../config/sosContactsSms.ts";
 import { sameRider } from "../riders/match.ts";
@@ -327,14 +328,19 @@ export function answerTimeText(seconds: number | undefined): string | null {
   return seconds % 60 === 0 ? tr("{0} min", [seconds / 60]) : tr("{0} s", [Math.round(seconds)]);
 }
 
-/** What the Ride check said: "I need help", "No answer in 150 s" (the zone's time), and a late answer when one came. */
+/**
+ * What the Ride check said: "I need help", "Reported: The car broke down", "No answer in 150 s" (the zone's time), and
+ * a late answer when one came. Never the person's own words (the note): those are only in the case itself.
+ */
 export function liveAnswerLabel(check: LiveRideCheck): string {
   const seconds = check.answerSeconds;
+  const reason = reasonLabel(check.by, check.reasonCode);
+  if (check.answer === "reported") return reason ? tr("Reported: {0}", [reason]) : tr("Reported");
   const answer = check.answer === "need_help"
-    ? tr("I need help")
+    ? [tr("I need help"), reason].filter(Boolean).join(" · ")
     : seconds !== undefined && seconds > 0
       ? seconds % 60 === 0 ? tr("No answer in {0} min", [seconds / 60]) : tr("No answer in {0} s", [Math.round(seconds)])
       : tr("No answer in 2 minutes");
   if (!check.lateAnswer) return answer;
-  return `${answer} · ${check.lateAnswer === "ok" ? tr("Late answer: I'm OK") : tr("Late answer: I need help")}`;
+  return `${answer} · ${check.lateAnswer === "ok" ? (reason ? tr("Late answer: {0}", [reason]) : tr("Late answer: I'm OK")) : tr("Late answer: I need help")}`;
 }
