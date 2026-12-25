@@ -116,6 +116,7 @@ import { enC93BankHold } from "./en/c93-bank-hold.ts";
 import { enC94TwoFactor } from "./en/c94-two-factor.ts";
 import { enC95SecondApprover } from "./en/c95-second-approver.ts";
 import { enC106Refusals } from "./en/c106-refusals.ts";
+import { enC109ServerSettings } from "./en/c109-server-settings.ts";
 import { enC99RefundReasons } from "./en/c99-refund-reasons.ts";
 import { enC92BookMaxSix } from "./en/c92-book-max-six.ts";
 import { enC95PayInTheApp } from "./en/c95-pay-in-the-app.ts";
@@ -272,6 +273,7 @@ export const en = {
   ...enC95SecondApprover,
   ...enC99RefundReasons,
   ...enC106Refusals,
+  ...enC109ServerSettings,
   ...enC97DocumentNumbers,
   ...enC98MoveraFee,
   ...enC92BookMaxSix,

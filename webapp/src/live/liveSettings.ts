@@ -17,7 +17,10 @@ import { staleFixMinutesOf } from "../config/staleFix.ts";
 import { SMS_OTHER_HOME, smsOtherOf, smsSignInOf } from "../config/smsSignIn.ts";
 import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
-import { normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
+import { patchPickupPay, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
+import { appReader, changeOf, notSaved, scopeName, UNREAD, writeChange, type AppChange } from "./appDocs.ts";
+import { noPickupPay, withDriverSide, type PickupPay } from "../pricing/pickupPay.ts";
+import { defaultZoneBook, normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
 import { catalogChanges, explainCleaningFee, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
 import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
 import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
@@ -231,10 +234,74 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     surgeVersions = extras.surgeVersions;
     // Launch fix 2026-11-20: zones with no published prices, so Start surge is off with the reason (not a 503 after).
     const noPrices = unpublishedPriceZones(readMarkets(), (id) => drafts.get(key("pricing", id)), (country) => standardZoneId(country as MarketId));
-    const next: PricingStore = { ...extras.store, noPrices };
+    const next: PricingStore = await withPickupPay({ ...extras.store, noPrices });
     slices.set(PRICING_KEY, next);
     baseline.pricing = next;
     return next;
+  }
+
+  /**
+   * MONEY: the driver side of Pickup pay is the driver document's (DriverAppConfig.pickupPay), read as drivers are
+   * served it. A zone whose document could not be read or understood is marked (pickupRead null) and shows no amounts.
+   */
+  async function withPickupPay(store: PricingStore): Promise<PricingStore> {
+    const served = appReader(http);
+    const zones = { ...store.zones };
+    const ids = store.categories.map((category) => category.id);
+    const read = new Map<string, PickupPay | null>();
+    await Promise.all(readScopes().map(async (id) => {
+      const facts = zoneFacts(id);
+      const pay = unknownZones.has(id) ? null : await served("driver_app_config", id).then(({ live }) => pickupPayOf(live, ids, facts.currency, facts.factor)).catch(() => null);
+      read.set(id, pay);
+      const book = zoneBook(store, id);
+      zones[id] = { ...book, pickupPay: withDriverSide(book.pickupPay, pay ?? noPickupPay(ids)), pickupRead: pay };
+    }));
+    // History keeps the price versions only: a row never shows another pickup pay than the one drivers get now.
+    const history = store.history.map((row) => ({ ...row, books: Object.fromEntries(Object.entries(row.books).map(([id, book]) => [id, read.has(id) ? { ...book, pickupPay: withDriverSide(book.pickupPay, read.get(id) ?? noPickupPay(ids)), pickupRead: read.get(id) } : book])) }));
+    return { ...store, zones, history };
+  }
+
+  /**
+   * MONEY: the driver documents a Pricing publish writes: only the zones whose pickup pay the admin changed against
+   * what was read. Everything is read and checked first; a zone that was not read stops the publish before any write.
+   */
+  async function pickupChanges(store: PricingStore, zoneIds: readonly string[]): Promise<{ changed: Set<string>; writes: AppChange[]; viaStandard: string[] }> {
+    const readOf = (id: string) => zoneBook(store, id).pickupRead;
+    const nowOf = (id: string) => zoneBook(store, id).pickupPay;
+    const start = (id: string) => (readOf(id) === undefined ? defaultZoneBook(id, store.categories).pickupPay : readOf(id) ?? noPickupPay(Object.keys(nowOf(id).rates)));
+    const changed = new Set(zoneIds.filter((id) => !samePickupPay(start(id), nowOf(id))));
+    for (const id of changed) if (!readOf(id)) throw new Error(`${scopeName(id)} · ${tr("Pickup pay")}: ${tr(UNREAD)}`);
+    const served = appReader(http);
+    const writes: AppChange[] = [];
+    const viaStandard: string[] = [];
+    for (const id of standardsFirst([...changed])) {
+      const found = await served("driver_app_config", id).catch((error: unknown) => { throw new Error(`${scopeName(id)} · ${tr("Pickup pay")}: ${tr(UNREAD)}`, { cause: error }); });
+      const standardId = standardKey(marketOfZone(id)?.id ?? "");
+      if (id !== standardId && found.current.usesStandard && changed.has(standardId) && samePickupPay(nowOf(id), nowOf(standardId))) {
+        viaStandard.push(id);
+        continue;
+      }
+      const change = changeOf("driver_app_config", id, found, (doc) => patchPickupPay(doc, readOf(id)!, nowOf(id), zoneFacts(id).currency));
+      if (change) writes.push(change);
+    }
+    return { changed, writes, viaStandard };
+  }
+
+  const standardsFirst = (ids: readonly string[]) => [...ids.filter((id) => countryOfStandard(id)), ...ids.filter((id) => !countryOfStandard(id))];
+
+  /** Writes checked app document changes one by one; `part` names them when one fails. */
+  async function writeAppChanges(changes: readonly AppChange[], part: string, alsoMissing: readonly string[] = []): Promise<void> {
+    for (const [index, change] of changes.entries()) {
+      try {
+        await writeChange(http, change);
+      } catch (error) {
+        throw notSaved(error, [...new Set([...changes.slice(index).map((item) => `${part} · ${scopeName(item.id)}`), ...alsoMissing])]);
+      } finally {
+        drafts.delete(key(change.doc, change.id));
+      }
+      unpublishedMarks.set(change.doc, change.id, countryOfStandard(change.id) ? undefined : []);
+      if (change.current.usesStandard) standardMarks.set(change.doc, change.id, false);
+    }
   }
 
   /** History rows of the Dispatch page (rev) → the zone, its server version and the version before it there. */
@@ -577,6 +644,8 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       const always = doc === "rider_app_config" ? owned.riderAlways ?? [] : [];
       const written = current && always.length ? writePaths(patched, built, always) : patched;
       // Job 21: a changed long ride goes out whole, as the server reads it (a stored raise above 50 is refused on a save).
+      // MONEY: a document made new here never carries pickup pay: no admin set it (Pricing › Pickup pay does).
+      if (!current) delete written["pickupPay"];
       const document = current && keys.includes("longRide") && JSON.stringify(written["longRide"]) !== JSON.stringify(current.document["longRide"]) ? { ...written, longRide: { ...(written["longRide"] as Doc), ...(built["longRide"] as Doc) } } : written;
       const live = current ? await liveDocumentOf(http, doc, id) : null;
       await savePublishLive(http, doc, id, current, document, live, save?.saveId ? saveNote(save.saveId, current?.usesStandard === true) : undefined);
@@ -611,7 +680,9 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     const zoneIds = store.history[0]?.rev === store.draftRev ? store.history[0].zoneIds : [];
     // Live sweep 2026-11-02: only what the admin changed since the server read goes over the server's document.
     const prior = baseline.pricing ?? (await readPricing(null));
-    for (const id of zoneIds) {
+    const pickup = await pickupChanges(store, zoneIds);
+    const pickupParts = pickup.writes.map((change) => `${tr("Pickup pay")} · ${scopeName(change.id)}`);
+    for (const [index, id] of zoneIds.entries()) {
       const current = await draft("pricing", id, true);
       const built = pricingDocumentOf(zoneBook(store, id), id, current?.document ?? null);
       // v0.18.222 (contract.json#pickupLock): the served pickupLock (with its source) is never sent back as is; it is
@@ -621,15 +692,23 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       // v0.18.259: once any part of fees.cleaningClaims is written, the whole object goes (on, chargeOn, askWithinHours),
       // never a half object; untouched, nothing is added (an older server keeps its document as it is).
       wholeCleaningClaims(merged, built);
+      // Only the pickup pay changed: the zone's prices are not published again (a zone on the Standard gets no copy).
+      if (pickup.changed.has(id) && JSON.stringify(pricingDocumentOf(zoneBook(prior, id), id, current?.document ?? null)) === JSON.stringify(built)) continue;
       // B10: a cleaning fee above the maximum is refused (400 invalid_document); the panel says so in its own words.
       await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys)
-        .catch((error: unknown) => { throw explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee); });
+        .catch((error: unknown) => {
+          const own = explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee);
+          const left = [...zoneIds.slice(index).map((zone) => `${tr("Prices")} · ${scopeName(zone)}`), ...pickupParts];
+          throw left.length > 1 ? notSaved(own, left) : own;
+        });
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
       drafts.delete(key("pricing", id));
     }
+    await writeAppChanges(pickup.writes, tr("Pickup pay"));
     slices.set(PRICING_KEY, store);
     baseline.pricing = store;
+    if (pickup.viaStandard.length) return tr("Published. These zones use the Standard and got it through the Standard, with no copy of their own: {0}.", [pickup.viaStandard.map(scopeName).join(", ")]);
     return "Published.";
   }
 

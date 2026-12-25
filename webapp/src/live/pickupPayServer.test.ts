@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { emptyPricingStore, normalizeStore, publishZones, SLICE_KEY, zoneBook, type PricingStore, type ZoneBook } from "../pricing/zonePricing.ts";
-import { pricingDocumentOf, type ConfigHttp, type Doc } from "./configDocs.ts";
+import { DISPATCH_KEY, draftRules, emptyDispatchBook, liveRules, normalizeDispatchBook, publish as publishRules } from "../dispatch/rules.ts";
+import { dispatchDocumentOf, pricingDocumentOf, type ConfigHttp, type Doc } from "./configDocs.ts";
 import { fakeConfigServer } from "./fakeConfigServer.ts";
 import { createLiveSettings } from "./liveSettings.ts";
 
@@ -18,9 +19,10 @@ const PAY = {
   offers: { radar: true, exclusive: false, exclusiveReservation: true, assigned: true, nextTrip: true },
   byCategory: { economy: rate(777), comfort: rate(888, { maxPerRide: sek(12300), keptByServer: 7 }) },
 };
+const NOTHING = "nothing set yet";
 const driver = (pickupPay: unknown = PAY): Doc => {
   const doc: Doc = { ...sample("driver_app_config"), pickupPay };
-  if (pickupPay === undefined) delete doc["pickupPay"];
+  if (pickupPay === NOTHING) delete doc["pickupPay"];
   return doc;
 };
 const prices = (id: string) => pricingDocumentOf(zoneBook(emptyPricingStore(), id), id, null);
@@ -134,7 +136,7 @@ test("R2: a zone without a driver document is unread", async () => {
 });
 
 test("R2: nothing set yet: every category and offer is shown off with 0, and only what the admin typed is written", async () => {
-  const at = open(seed(driver(undefined)));
+  const at = open(seed(driver(NOTHING)));
   const store = await at.read();
   assert.notEqual(readState(store, "Z002"), null);
   const book = zoneBook(store, "Z002");
@@ -192,4 +194,16 @@ test("the Standard's pickup pay reaches a zone on the Standard without a copy of
   assert.deepEqual(driverWrites(at), ["PUT /admin/config/driver_app_config country=SE", "POST /admin/config/driver_app_config/publish country=SE"]);
   assert.equal(at.server.live("driver_app_config:Z001"), 0);
   assert.equal(at.server.live("pricing:Z001"), 0);
+});
+
+test("R2: a driver document made new by another page holds no pickup pay (never the built-in amounts)", async () => {
+  const at = open({ "dispatch:standard-SE": { liveVersion: 1, document: dispatchDocumentOf(liveRules(emptyDispatchBook(), "standard-SE"), "standard-SE", null) } });
+  const book = normalizeDispatchBook(await at.settings.readSlice(DISPATCH_KEY, emptyDispatchBook()));
+  const zone = structuredClone(draftRules(book, "standard-SE"));
+  zone.radar.drivers += 1;
+  const next = publishRules(book, { "standard-SE": zone }, {}, ["standard-SE"], "adm_1", "2026-12-25T10:00:00Z", "", { direct: true });
+  await at.settings.command("admin.dispatch.publish", { targetId: "dispatch rules", value: next.book });
+  const made = at.server.liveDocument("driver_app_config:standard-SE");
+  assert.ok(made?.["offers"], "the document is made");
+  assert.equal(made["pickupPay"], undefined);
 });

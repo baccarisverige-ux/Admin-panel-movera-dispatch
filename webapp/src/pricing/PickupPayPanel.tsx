@@ -103,6 +103,8 @@ function PickupRanges({ categoryLabel, rate, old, symbol, step, locked, bad, pat
 /** Driver pickup pay (paid by Movera, tiered ranges and a maximum) and the rider's fixed pickup fee, for one zone. */
 export function PickupPayPanel({ zoneName, currency, categories, book, published, problems, canEdit, onChange, onUseInAllZones, onCopy }: Props) {
   const pay = book.pickupPay;
+  // MONEY: the driver side could not be read from the server: no amounts are shown and nothing of it can be edited.
+  const unread = book.pickupRead === null;
   const before = published.pickupPay;
   const bad = new Set(problems.map((problem) => problem.path));
   const symbol = currencySymbol(currency);
@@ -135,8 +137,8 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
     <div className="pp-layout">
       <div className="pp-main">
         <div className="pp-zone-tools">
-          <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" disabled={!canEdit} onClick={onUseInAllZones}>{trn("{0} Use in all zones", <Layers size={14} aria-hidden="true" />)}</button>
-          <button data-command="admin.pricing.copyZones" type="button" className="dash-btn small ghost" disabled={!canEdit} onClick={onCopy}>{trn("{0} Copy to…", <Copy size={14} aria-hidden="true" />)}</button>
+          <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" disabled={!canEdit || unread} onClick={onUseInAllZones}>{trn("{0} Use in all zones", <Layers size={14} aria-hidden="true" />)}</button>
+          <button data-command="admin.pricing.copyZones" type="button" className="dash-btn small ghost" disabled={!canEdit || unread} onClick={onCopy}>{trn("{0} Copy to…", <Copy size={14} aria-hidden="true" />)}</button>
         </div>
 
         <section className="dash-card pp-card" aria-labelledby="pickup-title">
@@ -147,6 +149,8 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
               <p>{tr("Two separate sides. The driver gets pickup pay from Movera for the drive to the pickup, worked out from their live location each time an offer shows; the driver only sees the total. The rider pays a fixed pickup fee set here, the same whoever the driver is. Movera keeps the difference, and covers it when the driver came from far.")}</p>
             </div>
           </header>
+
+          {unread ? <p className="pricing-notice" role="alert" data-testid="pickup-unread">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p> : null}
 
           <div className="pp-section">
             <h4>{trn("Per category · {0}", zoneName)}</h4>
@@ -160,7 +164,8 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
                 const locked = !canEdit || off;
                 const maxOn = item.maxPerRide !== null;
                 return (
-                  <article key={category.id} className={off ? "pp-cat off" : "pp-cat"} aria-label={label} data-testid={`pickup-cat-${category.id}`}>
+                  <article key={category.id} className={off && !unread ? "pp-cat off" : "pp-cat"} aria-label={label} data-testid={`pickup-cat-${category.id}`}>
+                    {unread ? <div className="pp-cat-head"><h5>{label}</h5></div> : <>
                     <div className="pp-cat-head">
                       <Switch info="pricing.pickup.on" label={tr("{0} pickup pay", [label])} checked={item.enabled} disabled={!canEdit} onChange={(enabled) => setRate(category.id, { enabled })} />
                       <h5>{label}</h5>
@@ -174,6 +179,7 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
                       </div>
                     </div>
                     <PickupRanges categoryLabel={category.label} rate={item} old={old} symbol={symbol} step={step} locked={locked} bad={bad} pathPrefix={`pickup.${category.id}`} onChange={(ranges) => setRate(category.id, { ranges })} />
+                    </>}
                     <div className="pp-rider" role="group" aria-label={tr("{0} rider pickup fee", [label])}>
                       <span className="pp-rider-title"><UserRound size={14} aria-hidden="true" /> {tr("Rider pays")}</span>
                       {([["live", tr("Live rides (Radar & Exclusive)")], ["reservation", tr("Reservations")]] as const).map(([side, sideLabel]) => {
@@ -196,7 +202,7 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
             <p className="fine-print">{tr("Rider side: a fixed amount in the price, with no ranges. One for live rides (Radar and Exclusive) and one for reservations; when it is off the rider pays nothing for the pickup.")}</p>
           </div>
 
-          <div className="pp-section">
+          {unread ? null : <div className="pp-section">
             <h4>{tr("Which offers get pickup pay")}</h4>
             <ul className="pp-offers">
               {PICKUP_OFFERS.map((item) => (
@@ -218,11 +224,11 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
             </ul>
             <p className="pp-note">{trn("{0} Reservations taken from the Scheduled rides list never get driver pickup pay. The rider's reservation pickup fee, when on, is paid either way.", <Info size={15} aria-hidden="true" />)}</p>
             <p className="pp-note">{trn("{0} How Radar, Exclusive and reservation offers work is set in {1}.", <Info size={15} aria-hidden="true" />, <Link to="/offers">{tr("Radar · Exclusive · Reservations")}</Link>)}</p>
-          </div>
+          </div>}
         </section>
       </div>
 
-      <div className="pp-side">
+      {unread ? null : <div className="pp-side">
         <section className="dash-card pp-card" aria-labelledby="pickup-example-title" data-testid="pickup-example">
           <header className="pp-head green">
             <span className="pp-icon green"><Wallet size={20} aria-hidden="true" /></span>
@@ -286,7 +292,7 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
             </div>
           </div>
         </section>
-      </div>
+      </div>}
     </div>
   );
 }
