@@ -2,6 +2,8 @@ import { statusLabel } from "../domain/labels.ts";
 import { trx } from "../i18n/core.ts";
 import { marketOfZone } from "../markets/markets.ts";
 import { parseMinor } from "./format.ts";
+import { readAllPages } from "./allPages.ts";
+import type { LiveClient } from "./session.ts";
 
 /**
  * v0.18.17 Book later on live (contract.json#bookLater.admin; owner 2026-11-03): Admin › Reservations reads the server's
@@ -161,6 +163,17 @@ export function reservationsPath(filter: { params: readonly (readonly [string, s
   if (filter.denied) return null;
   const query = new URLSearchParams(filter.params as [string, string][]).toString();
   return query ? `${RESERVATIONS_PATH}&${query}` : RESERVATIONS_PATH;
+}
+
+/**
+ * The page's one read: every booked ride of `path` (reservationsPath), page after page to the server's last. A ride
+ * that moved to another page between two calls is one row (its newest). `cut` = the server had more than the read's
+ * upper bound (allPages.ts: 20 pages of 200), and the page says so. `null` path = nothing is read.
+ */
+export async function readReservations(client: LiveClient, path: string | null): Promise<{ items: ServerReservation[]; cut: boolean }> {
+  if (!path) return { items: [], cut: false };
+  const { items, cut } = await readAllPages<ServerReservation>(client, path);
+  return { items: [...new Map(items.map((trip) => [trip.tripId, trip])).values()], cut };
 }
 
 /** Owner BL-Q7: the pickup time passed with no driver; an admin handles it (it keeps going out as Exclusive). */
