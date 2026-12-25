@@ -3,6 +3,7 @@ import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
 import { BROADCAST_PERMISSION, allConfirmed, countCall, recipientModes, moveraCall, parseDriverIds, recipientCount, sendIssue, type Recipients } from "./moveraMessages";
+import { sendMovera } from "./moveraSend";
 
 /**
  * v0.18.202 job 4 step 3 (contract.json#driverNoticeGroups.moveraSend; Fable 2026-12-05): Admin › Support "New message"
@@ -48,7 +49,7 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
     setError(null);
     try {
       const call = moveraCall(mode, ids, title.trim(), body.trim());
-      const answer = await client.post(call.path, call.body) as { queued?: number } | undefined;
+      const answer = await sendMovera<{ queued?: number } | undefined>(client, call);
       onSent(tr("Sent. {0} drivers will get it.", [String(answer?.queued ?? count)]));
       setConfirming(false); setTyped(""); setTitle(""); setBody(""); setIdsText("");
     } catch (failure) {
