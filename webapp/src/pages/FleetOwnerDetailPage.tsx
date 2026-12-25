@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { LiveFleetPanel } from "../live/LiveFleetPanel";
 import { LiveLicenceNumber } from "../live/LiveLicenceNumber";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
+import { useOneRecord } from "../live/oneRecord";
+import { ErrorLine } from "../live/ui";
 import { Link, useParams, useSearchParams } from "react-router";
 import { AlertTriangle, ArrowLeft, Building2, Car, Hash, Mail, MessageSquare, Phone, StickyNote, Users } from "lucide-react";
 import { useAudit, useRecords, useSlice } from "../api/hooks";
@@ -78,14 +80,17 @@ export function FleetOwnerDetailPage() {
   const [privateNote, setPrivateNote] = useState("");
   const [notice, setNotice] = useState("");
   const [now] = useState(() => Date.now());
-  const owner = owners.data?.find((item) => item.id === ownerId);
+  const listed = owners.data?.find((item) => item.id === ownerId);
+  // An owner outside the loaded fleets is read by id, with their fleet and their own account.
+  const byId = useOneRecord("owner", ownerId, !owners.isLoading && !listed);
+  const owner = listed ?? byId.one?.record;
   const country = owner ? marketOfZone(owner.zoneId)?.id ?? "SE" : "SE";
   const market = marketById(country);
   const periodSearch = params.toString();
   const span = useMemo(() => periodWindow(parsePeriodOr(new URLSearchParams(periodSearch), { kind: "month" }), now, market.timeZone, uiLocale()), [periodSearch, now, market]);
   const period = parsePeriodOr(params, { kind: "month" });
 
-  const ownFleets = useMemo(() => (fleets.data ?? []).filter((fleet) => fleet.ownerId === ownerId), [fleets.data, ownerId]);
+  const ownFleets = useMemo(() => { const own = (fleets.data ?? []).filter((fleet) => fleet.ownerId === ownerId); return own.length || !byId.one?.fleet ? own : [byId.one.fleet]; }, [fleets.data, ownerId, byId.one]);
   const crew = useMemo(() => {
     const ids = new Set(ownFleets.map((fleet) => fleet.id));
     return (drivers.data ?? []).filter((driver) => driver.fleetId && ids.has(driver.fleetId));
@@ -109,8 +114,9 @@ export function FleetOwnerDetailPage() {
     return { driver, counts: countHealth(docs, now, warnDaysFor(driver.zoneId)), total: docs.length, perf: report.current, prev: report.previous, rating: report.current.rating || null };
   }), [crew, driverStore.value, span, now, warnDaysFor, live]);
 
-  if (owners.isLoading || store.loading) return <p className="state-line">{tr("Loading fleet owner.")}</p>;
+  if (owners.isLoading || store.loading || byId.loading) return <p className="state-line">{tr("Loading fleet owner.")}</p>;
   if (!owner) {
+    if (byId.error) return <ErrorLine error={byId.error} onRetry={() => void byId.refetch()} />;
     return <NotFoundRecord kind="Fleet owner" id={ownerId} list="/fleets" back={tr("Back to fleet owners")} />;
   }
 
@@ -120,7 +126,7 @@ export function FleetOwnerDetailPage() {
   const docRows: DocRow[] = OWNER_DOCUMENTS.map((id) => ops.documents[id]);
   const warnDays = warnDaysFor(owner.zoneId);
   // Live: the company is approved only when its documents are (the server's facts, not the demo's papers).
-  const ownerFacts = (drivers.data ?? []).find((item) => item.id === owner.id)?.liveAccount;
+  const ownerFacts = ((drivers.data ?? []).find((item) => item.id === owner.id) ?? byId.one?.account)?.liveAccount;
   // Live (owner G2 R3): the country's real company documents ("1/4"), never the demo's seven.
   const liveDocs = live ? liveCompanyDocs(ownerFacts, country, now, warnDays) : null;
   const health = liveDocs ? liveDocs.counts : countHealth(docRows, now, warnDays);
