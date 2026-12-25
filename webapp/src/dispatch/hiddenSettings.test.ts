@@ -17,6 +17,7 @@ type Pages = {
   setLiveData: (on: boolean) => void;
   tab: (tab: TabId, zone: ZoneDispatch, country: CountryDispatch) => string;
   features: () => string;
+  popup: (zone: ZoneDispatch) => string;
   rules: typeof import("./rules.ts");
   search: typeof import("./featureIndex.ts").searchFeatures;
   apps: typeof import("../config/appConfigs.ts");
@@ -32,13 +33,14 @@ async function load(): Promise<Pages> {
   await build({
     stdin: {
       contents: `import { createElement as h } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { MemoryRouter } from "react-router"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ZoneSettings } from "./ZoneSettings.tsx"; import { AllFeaturesView } from "./AllFeaturesView.tsx";
+import { ZoneSettings } from "./ZoneSettings.tsx"; import { AllFeaturesView } from "./AllFeaturesView.tsx"; import { ReservationDriverPreview } from "./Previews.tsx";
 export { setLiveData } from "../live/realData.ts"; export * as rules from "./rules.ts"; export { searchFeatures as search } from "./featureIndex.ts";
 export * as apps from "../config/appConfigs.ts"; export * as docs from "../live/configDocs.ts";
 const page = (node) => renderToStaticMarkup(h(QueryClientProvider, { client: new QueryClient() }, h(MemoryRouter, null, node)));
 const noop = () => undefined;
 export const tab = (tab, zone, country) => page(h(ZoneSettings, { tab, zone, country, onChange: noop, onCountry: noop, countryName: "Sweden", countryId: "SE", airport: false, zoneName: "Zone", symbol: "kr", busy: 1,
   disabled: false, isSuper: true, money: (v) => v + " kr", groups: [], commission: { pct: 20, steps: [] }, sampleFare: 200, waitBases: [], onWaitAllZones: () => 0, otherZones: [], onCopyCancelFees: noop, feeCategories: [], feeTab: "live", onFeeTab: noop, onOpenCancelFees: noop }));
+export const popup = (zone) => page(h(ReservationDriverPreview, { zone, country: "SE", money: (v) => v + " kr" }));
 export const features = () => page(h(AllFeaturesView, { zoneId: "" }));`,
       resolveDir: here, loader: "tsx",
     },
@@ -49,9 +51,9 @@ export const features = () => page(h(AllFeaturesView, { zoneId: "" }));`,
       // As Vite: .ts before .tsx, upper and lower case apart (commissionSteps.ts and CommissionSteps.tsx are two files).
       name: "pages",
       setup(b) {
-        // The map needs a browser and Waiting at pickup needs the server; they are not part of this check.
-        b.onResolve({ filter: /\/(BonusAreaMap|PickupWaitCard)$/ }, (args) => ({ path: args.path.split("/").pop()!, namespace: "none" }));
-        b.onLoad({ filter: /.*/, namespace: "none" }, (args) => ({ contents: `export const ${args.path} = () => null;`, loader: "js" }));
+        // The map needs a browser and Waiting at pickup and the booking policy need the server; they are not part of this check.
+        b.onResolve({ filter: /\/(BonusAreaMap|PickupWaitCard|BookingPolicy)$/ }, (args) => ({ path: args.path.split("/").pop()!, namespace: "none" }));
+        b.onLoad({ filter: /.*/, namespace: "none" }, (args) => ({ contents: `export const ${args.path === "BookingPolicy" ? "BookingPolicyCard" : args.path} = () => null;`, loader: "js" }));
         b.onResolve({ filter: /^\.\.?\// }, (args) => {
           const base = resolve(args.resolveDir, args.path);
           const path = [`${base}.ts`, `${base}.tsx`].find((file) => existsSync(file));
@@ -236,4 +238,61 @@ test("the documents are the same with the settings hidden: same book, same bytes
     const demo = sent(book);
     assert.equal(JSON.stringify(live(() => sent(book))), JSON.stringify(demo));
   }
+});
+
+const withResv = (zone: ZoneDispatch, patch: Partial<ZoneDispatch["reservation"]>): ZoneDispatch => ({ ...zone, reservation: { ...zone.reservation, ...patch } });
+/** The hidden reservation values set to something else, all valid. */
+const OTHER_RESV = { homePopupTo: "zone", popupClosedExclusive: false, toRadar: false, radarBeforeMin: 9, onDriverCancel: "home", toExclusive: false } as const;
+
+test("reservations: the Radar step, the choice after a driver cancels and the two Home popup rows are not shown on live; the sent rows stay", () => {
+  checkTab("reservations", ["dispatch.res.whoSeesTheHomePopup", "dispatch.res.closedWithComesBackAsExclusive", "dispatch.res.alsoGoesToRadarTrips", "dispatch.res.ifTheDriverWhoTookIt", "dispatch.res.becomesAnExclusiveTrip"],
+    ["dispatch.res.alsoShowAsTheHomePopup", "dispatch.res.startLookingForADriver", "dispatch.res.exclusiveMinutes", "dispatch.res.pauseScheduledRidesAfterLateCancels", "dispatch.res.aDriverSLateCancel"]);
+  // Also when the stored switch is off: the minutes are sent, so they can always be changed.
+  for (const toExclusive of [true, false]) {
+    const html = live(() => pages.tab("reservations", withResv(zoneNow(), { toExclusive }), country()));
+    const field = /<input[^>]*aria-label="Exclusive before pickup"[^>]*>/.exec(html)?.[0] ?? "";
+    assert.ok(field && !field.includes("disabled"), `the minutes, switch ${toExclusive}: ${field}`);
+    assert.ok(html.includes("The driver&#x27;s phone holds the card back until this many minutes before the ride."));
+    assert.ok(!html.includes("Becomes an Exclusive trip on"), "no switch");
+    assert.ok(/<input[^>]*aria-label="Home popup after booking"/.test(html));
+    assert.ok(!html.includes("Radar trips"), "the step by step has no Radar step");
+  }
+  assert.ok(pages.tab("reservations", zoneNow(), country()).includes("Radar trips"), "the demo keeps the step");
+});
+
+test("reservations: the driver's phone preview on live says nothing about the hidden choices", () => {
+  const zone = withResv(zoneNow(), { homePopup: true, homePopupTo: "zone", popupClosedExclusive: true, toExclusive: true, listTo: "category" });
+  assert.ok(pages.popup(zone).includes("Shown to every online driver in the zone"));
+  const html = live(() => pages.popup(zone));
+  assert.ok(html.includes("Shown to the same drivers as the list"));
+  assert.ok(!html.includes("come back as Exclusive"));
+});
+
+test("reservations: the hidden values are not listed, stop no publish and stay as they are live", () => {
+  const book = rules.emptyDispatchBook();
+  const before = zoneNow();
+  assert.ok(rules.changeLines(before, withResv(before, OTHER_RESV)).length >= 5, "the demo lists them");
+  live(() => {
+    assert.deepEqual(rules.changeLines(before, withResv(before, OTHER_RESV)), []);
+    // Shown values that are fine, with hidden ones the demo would stop on.
+    for (const patch of [{ exclusiveBeforeMin: 10 }, { searchBeforeMin: 12, exclusiveBeforeMin: 11 }, { homePopup: false, onDriverCancel: "home" as const }, { toExclusive: false, onDriverCancel: "exclusive" as const }]) {
+      assert.deepEqual(rules.zoneIssues(withResv(before, { toRadar: true, radarBeforeMin: 15, ...patch })), [], JSON.stringify(patch));
+    }
+    // The minutes are always sent, so they are always checked.
+    assert.equal(rules.zoneIssues(withResv(before, { toExclusive: false, exclusiveBeforeMin: 181 })).length, 1);
+    const minutes = before.reservation.exclusiveBeforeMin - 1;
+    const next = withResv(before, { ...OTHER_RESV, exclusiveBeforeMin: minutes });
+    const done = publishOf(book, next);
+    assert.equal(done.error, undefined);
+    assert.equal(done.book.versions[0]!.lines.length, 1);
+    assert.deepEqual(rules.liveRules(done.book, ZONE), withResv(before, { exclusiveBeforeMin: minutes }));
+    assert.deepEqual(rules.copyParts(next, before, ["reservations"]), withResv(before, { exclusiveBeforeMin: minutes }));
+  });
+});
+
+test("the Exclusive minutes, the Home popup, the Radar minutes and the choice after a cancel are sent as stored", () => {
+  const book = { ...rules.emptyDispatchBook(), live: { [ZONE]: withResv(zoneNow(), OTHER_RESV) } };
+  const demo = JSON.stringify(sent(book));
+  assert.equal(JSON.stringify(live(() => sent(book))), demo);
+  for (const words of ['"radarBeforeMin":9', '"onDriverCancel":"home"', '"exclusiveBeforeMin":', '"homePopupAfterMin":']) assert.ok(demo.includes(words), words);
 });
