@@ -11,7 +11,7 @@ export const frA10UZ: Record<keyof typeof enA10UZ, string> = {
   "Undo (Z)": "Annuler (Z)",
   "Undo a dispatch version": "Annuler une version de répartition",
   "Undo changes": "Annuler les modifications",
-  "Undo last pricing publish": "Annuler la dernière publication des tarifs",
+  "Undo the newest pricing publish (one zone)": "Annuler la dernière publication des prix (une zone)",
   "Undo last publish": "Annuler la dernière publication",
   "Undo point": "Annuler le point",
   "Undo this version": "Annuler cette version",

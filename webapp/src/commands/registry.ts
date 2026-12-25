@@ -245,7 +245,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.pricing.createCategory", label: "Create category", reason: true, permission: "settings.publish" },
   { id: "admin.pricing.publish", label: "Publish pricing changes", reason: true, permission: "settings.publish" },
   { id: "admin.pricing.discard", label: "Discard pricing changes", reason: false, permission: "settings.read" },
-  { id: "admin.pricing.undo", label: "Undo last pricing publish", reason: true, permission: "settings.publish" },
+  { id: "admin.pricing.undo", label: "Undo the newest pricing publish (one zone)", reason: true, permission: "settings.publish" },
   { id: "admin.pricing.zone", label: "Choose pricing zone", reason: false, permission: "settings.read" },
   { id: "admin.pricing.tab", label: "Open pricing tab", reason: false, permission: "settings.read" },
   { id: "admin.pricing.edit", label: "Edit pricing draft", reason: false, permission: "settings.read" },

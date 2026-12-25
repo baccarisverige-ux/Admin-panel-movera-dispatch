@@ -11,7 +11,7 @@ export const svA10UZ: Record<keyof typeof enA10UZ, string> = {
   "Undo (Z)": "Ångra (Z)",
   "Undo a dispatch version": "Ångra en trafikversion",
   "Undo changes": "Ångra ändringar",
-  "Undo last pricing publish": "Ångra senaste prispublicering",
+  "Undo the newest pricing publish (one zone)": "Ångra den senaste prispubliceringen (en zon)",
   "Undo last publish": "Ångra senaste publicering",
   "Undo point": "Ångra punkt",
   "Undo this version": "Ångra den här versionen",

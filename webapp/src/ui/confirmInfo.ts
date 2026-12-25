@@ -57,7 +57,7 @@ export function undoFor(command: string) {
   if (command === "admin.pricing.restoreCategory" || command === "admin.pricing.createCategory") return "Pricing › Categories: Delete takes it away again (it can then be restored for 30 days)." as const;
   // Surges are not in Pricing › History: the opposite button on the same zone takes a surge back.
   if (/^admin\.pricing\.(startSurge|stopSurge|stopAllSurges|saveSurge|clearSurge|activateBoost|saveBoost)$/.test(command)) return "Start or stop the manual surge again on the same zone (Pricing › Surge). Nothing goes back by itself." as const;
-  if (domain === "pricing") return "Pricing › History › Restore puts an earlier version back, and the tile Undo last pricing publish undoes the newest one." as const;
+  if (domain === "pricing") return "Pricing › History › Restore puts an earlier version back, and the tile Undo the newest pricing publish (one zone) undoes the newest one." as const;
   // Supervisor SF-R3-5: the tools are saved on the server apart from the rule versions (live/liveSettings.ts saveTools).
   if (/^admin\.dispatch\.(preset|group|radarZone|radarRule|event)$/.test(command)) return "Presets, driver groups, radar zones, radar rules and events are saved on their own and are not in Dispatch › History. There is no one-press undo: change it back, add it again or remove it on the same tab. The save is written in the Audit log." as const;
   // dispatch/LiveView.tsx: Pause, Resume, Radar now, Exclusive now, Back to rules on the same zone.

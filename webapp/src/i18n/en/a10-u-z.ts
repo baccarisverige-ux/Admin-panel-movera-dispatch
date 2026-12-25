@@ -9,7 +9,7 @@ export const enA10UZ = {
   "Undo (Z)": "Undo (Z)",
   "Undo a dispatch version": "Undo a dispatch version",
   "Undo changes": "Undo changes",
-  "Undo last pricing publish": "Undo last pricing publish",
+  "Undo the newest pricing publish (one zone)": "Undo the newest pricing publish (one zone)",
   "Undo last publish": "Undo last publish",
   "Undo point": "Undo point",
   "Undo this version": "Undo this version",

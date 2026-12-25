@@ -47,7 +47,7 @@ test("Restore and Undo of a Standard's pricing name the country", async () => {
   await settings.command("admin.pricing.restore", { targetId: `pricing-rev-${row.rev}`, value: store });
   assert.deepEqual(server.calls.find((c) => c.method === "POST"), { method: "POST", path: "/admin/config/pricing/restore", body: { country: "SE", version: 1, expectedVersion: 2 } });
   assert.equal(server.live("pricing:standard-SE"), 3);
-  // The newest publish is now the Standard's (the restore): Undo last pricing publish puts version 2 back, by country.
+  // The newest publish is now the Standard's (the restore): Undo the newest pricing publish (one zone) puts version 2 back, by country.
   const next = (await settings.readSlice("zonePricing", null)) as PricingStore;
   assert.deepEqual(next.history[0]!.zoneIds, ["standard-SE"]);
   server.calls.length = 0;
