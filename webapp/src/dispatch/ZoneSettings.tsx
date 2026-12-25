@@ -525,7 +525,9 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
 
       <MovedCard what="Go offline automatically" testId="dx-moved-auto-offline" links={[{ label: "Radar rules", to: offersLink("radar", zone.zoneId, "Go offline automatically") }]} />
 
-      <Card title={tr("Rest after long work · all of {0}", [countryName])} info="dispatch.zone.restAfterLongWorkAllOf" tone="purple" icon={<Timer size={18} />} help={tr("After this many hours of work, a driver cannot go online until the rest is done. This is a country rule.")} off={!country.rest.on} aside={<Switch label={tr("Rest after long work")} on={country.rest.on} disabled={disabled} onChange={(on) => onCountry({ ...country, rest: { ...country.rest, on } })} />}>
+      {country.unread?.driver ? (
+        <Card title={tr("Rest after long work · all of {0}", [countryName])} tone="purple" icon={<Timer size={18} />}><p className="dx-note" role="alert" data-testid="country-unread-rest">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p></Card>
+      ) : <Card title={tr("Rest after long work · all of {0}", [countryName])} info="dispatch.zone.restAfterLongWorkAllOf" tone="purple" icon={<Timer size={18} />} help={tr("After this many hours of work, a driver cannot go online until the rest is done. This is a country rule.")} off={!country.rest.on} aside={<Switch label={tr("Rest after long work")} on={country.rest.on} disabled={disabled} onChange={(on) => onCountry({ ...country, rest: { ...country.rest, on } })} />}>
         {/* BQ-V21 (decisions/driving-time-limits.md:2-4): the server counts only driving (to the pickup + on trip) and resets after the rest offline. */}
         <Row info="dispatch.zone.workHours" label={tr("Work hours")} help={tr("Only driving counts: to the pickup and on trip. Online waiting does not count. 0 = no limit.")}><Num label={tr("Work hours before rest")} value={country.rest.workHours} unit="h" min={0} max={24} disabled={disabled || !country.rest.on} onChange={(workHours) => onCountry({ ...country, rest: { ...country.rest, workHours } })} /></Row>
         {/* SV: decisions/driving-time-limits.md:4 "6 hours offline so reset all time" (DriverAppConfig.drivingLimits.resetAfterOfflineHours, 1-24). */}
@@ -537,7 +539,7 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
           <Num label={tr("Second driving limit warning")} before="and" value={country.rest.warnLastMin} unit="min left" min={1} max={120} disabled={disabled || !country.rest.on} onChange={(warnLastMin) => onCountry({ ...country, rest: { ...country.rest, warnLastMin } })} />
         </Row>
         <Row info="dispatch.zone.blockGoingOnlineAtTheLimit" label={tr("Block going online at the limit")} help={tr("The driver sees “Rest until 04:30” and can go online again after {0} h of rest.", [country.rest.resetAfterOfflineHours])} on={country.rest.blockOnline} disabled={disabled || !country.rest.on} onToggle={(blockOnline) => onCountry({ ...country, rest: { ...country.rest, blockOnline } })} />
-      </Card>
+      </Card>}
 
       <CancelRateCard country={country} onCountry={onCountry} countryName={countryName} disabled={disabled} />
     </div>

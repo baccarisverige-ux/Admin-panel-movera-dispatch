@@ -79,7 +79,7 @@ test("R1: the country's rules are read back from the server", async () => {
 test("R3, R7: only the work hours change: the Standard and every zone with its own driver document get exactly that key", async () => {
   const at = open();
   assert.equal(await send(at, await at.read(), (country) => { country.rest.workHours = 10; }), "Published.");
-  assert.deepEqual(writes(at), ["driver_app_config country=SE", "driver_app_config Z002", "driver_app_config Z003"]);
+  assert.deepEqual(writes(at), ["driver_app_config Z002", "driver_app_config Z003", "driver_app_config country=SE"]);
   assert.deepEqual(live(at, "driver_app_config:standard-SE"), stamped(driver({ drivingLimits: { ...LIMITS, maxHoursPerDay: 10 } })));
   assert.deepEqual(live(at, "driver_app_config:Z002"), stamped(driver({ drivingLimits: { ...LIMITS, restMinutes: 20, maxHoursPerDay: 10 } })), "the zone's own break length stays");
   assert.equal(at.server.live("driver_app_config:Z001"), 0, "a zone on the Standard gets no copy");
@@ -98,7 +98,7 @@ test("R3: the driver's share of the no-show fee and the cancel reasons are sent,
   assert.deepEqual(now["cancelReasons"], { ...(was["cancelReasons"] as Doc), driverBeforeTrip: ["rider_not_at_pickup"] });
   assert.deepEqual([now["drivingLimits"], now["pickupPay"], now["offers"]], [was["drivingLimits"], was["pickupPay"], was["offers"]]);
   assert.deepEqual(live(at, "rider_app_config:standard-SE"), stamped({ ...rider(), cancelReasons: [{ code: "plans_changed", title: "Plans changed" }, { code: "something_else", title: "Else" }] }));
-  assert.deepEqual(writes(at).filter((line) => line.startsWith("rider")), ["rider_app_config country=SE", "rider_app_config Z002"]);
+  assert.deepEqual(writes(at).filter((line) => line.startsWith("rider")), ["rider_app_config Z002", "rider_app_config country=SE"]);
 });
 
 test("R4: a publish of a zone's own rules leaves the country's rules as they are on the server", async () => {
@@ -148,7 +148,7 @@ test("R2: the rider document not read: the cancel reasons are unread, the work h
   await assert.rejects(send(at, book, (country) => { country.cancelReasons.groups.driverBeforeTrip.pop(); }), /Could not be read from the server/);
   assert.deepEqual(at.server.writes(), []);
   await send(at, book, (country) => { country.rest.workHours = 10; });
-  assert.deepEqual(writes(at), ["driver_app_config country=SE", "driver_app_config Z002", "driver_app_config Z003"]);
+  assert.deepEqual(writes(at), ["driver_app_config Z002", "driver_app_config Z003", "driver_app_config country=SE"]);
 });
 
 test("R2: a zone's own document that cannot be read stops the country's publish before anything is written", async () => {
@@ -182,4 +182,26 @@ test("R6: a write that fails names the country's rules and the zones that were n
     assert.match(error.message, /Not saved: Rules for all of Sweden · .+, Rules for all of Sweden · .+\./);
     return true;
   });
+});
+
+test("R6: a country publish that stopped halfway still shows the old rule after a reload, and the next one reaches every zone", async () => {
+  let broken = true;
+  const at = open(seed(), (method, path, body) => broken && method === "PUT" && path.includes("driver_app_config") && (body as { zoneId?: string }).zoneId === "Z003");
+  const change = (country: CountryDispatch) => { country.rest.workHours = 10; };
+  await assert.rejects(send(at, await at.read(), change), /Not saved/);
+  broken = false;
+  const book = await at.read();
+  assert.equal(liveCountry(book, "SE").rest.workHours, 9);
+  await send(at, book, change);
+  for (const key of ["standard-SE", "Z002", "Z003"]) assert.equal((live(at, `driver_app_config:${key}`)["drivingLimits"] as Doc)["maxHoursPerDay"], 10, key);
+});
+
+test("rules another admin changed since the page was read are not written over", async () => {
+  const at = open();
+  const book = await at.read();
+  await at.server.http.put("/admin/config/driver_app_config", { expectedVersion: 2, country: "SE", document: driver({ drivingLimits: { ...LIMITS, maxHoursPerDay: 7 } }) });
+  await at.server.http.post("/admin/config/driver_app_config/publish", { expectedVersion: 3, country: "SE" });
+  const before = at.server.writes().length;
+  await assert.rejects(send(at, book, (country) => { country.rest.workHours = 10; }), /settings changed since you opened them/);
+  assert.equal(at.server.writes().length, before);
 });

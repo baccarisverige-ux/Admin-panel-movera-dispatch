@@ -419,6 +419,11 @@ export function liveCountry(book: DispatchBook, country: MarketId): CountryDispa
 }
 
 export function draftCountry(book: DispatchBook, country: MarketId): CountryDispatch {
-  return completeCountry(country, book.countries[country] ?? book.liveCountries[country]);
+  const draft = completeCountry(country, book.countries[country] ?? book.liveCountries[country]);
+  // Whether the server's document was read is a fact of the last read, never of a draft made before it.
+  const unread = book.liveCountries[country]?.unread;
+  if (unread) draft.unread = unread;
+  else delete draft.unread;
+  return draft;
 }
 

@@ -93,7 +93,7 @@ export function PickupWaitCard({ zone, onChange, disabled, symbol, money, countr
       </Row>
       <Row info="dispatch.wait.driverSShare" label={tr("Driver's share")} help={tr("The waiting money always goes {0}% to the driver. The no-show fee share is one rule for all of {1}. The no-show reason never counts in the cancel rate.", [WAITING_DRIVER_SHARE_PCT, countryName])}>
         <span className="dx-override on" data-testid="wait-share-fixed"><small>{trn("waiting money {0}% (fixed)", WAITING_DRIVER_SHARE_PCT)}</small></span>
-        <Num label={tr("Driver's share of the no-show fee")} before={tr("no-show, all of {0}", [countryName])} value={country.noShowDriverSharePct} unit="%" min={0} max={100} disabled={disabled} onChange={(noShowDriverSharePct) => onCountry({ ...country, noShowDriverSharePct: Math.round(noShowDriverSharePct) })} />
+        {country.unread?.driver ? <span className="dx-note" role="alert" data-testid="country-unread-share">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</span> : <Num label={tr("Driver's share of the no-show fee")} before={tr("no-show, all of {0}", [countryName])} value={country.noShowDriverSharePct} unit="%" min={0} max={100} disabled={disabled} onChange={(noShowDriverSharePct) => onCountry({ ...country, noShowDriverSharePct: Math.round(noShowDriverSharePct) })} />}
       </Row>
 
       <div className="dx-sub" role="group" aria-label={tr("Far pickups")}>
