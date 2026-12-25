@@ -72,7 +72,8 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
     case: { name: tr("Open a safety case"), body: () => <>{why}<button type="button" className="danger" data-command="admin.ticket.case" disabled={off || !reason.trim()} title={needsReason} onClick={() => act("case", { reason: reason.trim() }, tr("Safety case opened. The safety team sees it in Incidents."))}>{tr("Open a safety case")}</button></> },
   };
   const line = (id: string, danger = false) => <RowLine testId={`menu-${id}`} name={parts[id]!.name} {...(parts[id]!.sum === undefined ? {} : { sum: parts[id]!.sum })} disabled={off} danger={danger} open={() => setPart(id)} />;
-  const shown = parts[part];
+  // A closed conversation is closed (owner 2026-12-25): it is not handed on, also when it ends while this page is open.
+  const shown = part === "assign" && solved ? undefined : parts[part];
 
   if (shown) return (
     <div className="chat-menu" data-testid="chat-menu" role="group" aria-label={shown.name}>
@@ -102,7 +103,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
         {!solved && !mine && !othersClaim ? <button type="button" className="rr" data-testid="menu-claim" data-command="admin.support.claim" disabled={busy} onClick={() => desk("claim", {}, tr("Claimed. Other admins see that you work on it."))}><RowWords name={tr("Claim")} /></button> : null}
         {othersClaim && admin?.role === "super" && !solved ? <button type="button" className="rr" data-testid="menu-over" data-command="admin.support.claim" disabled={busy} onClick={() => desk("claim", {}, tr("You took over this ticket. It is written in the audit log."))}><RowWords name={tr("Take over")} /></button> : null}
         {mine && !solved ? <button type="button" className="rr" data-testid="menu-leave" data-command="admin.support.claim" disabled={busy} onClick={onLeave}><RowWords name={tr("Leave ticket")} /></button> : null}
-        {line("assign")}
+        {!solved ? line("assign") : null}
         {line("topic")}
         {!solved ? <button type="button" className="rr" data-testid="menu-waiting" data-command="admin.ticket.waiting" disabled={off} onClick={() => desk("waiting", { waiting: ticket.status !== "pending" }, ticket.status === "pending" ? tr("Back in the queue.") : tr("Waiting for their answer."))}><RowWords name={ticket.status === "pending" ? tr("They answered") : tr("Waiting for them")} /></button> : null}
         {solved ? line("reopen") : null}
