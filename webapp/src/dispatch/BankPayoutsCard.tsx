@@ -76,15 +76,17 @@ export function BankPayoutsCard({ read, role, zoneName, send, undo }: Props) {
   };
 
   return (
-    <Card title={tr(W.title)} tone="orange" icon={<Landmark size={18} />} help={tr(W.help)} off={on === false}>
+    <Card title={tr(W.title)} tone="orange" icon={<Landmark size={18} />} help={tr(W.help)}>
       {on === null ? null : <p data-testid="bank-payouts-state"><b>{on ? tr(W.on) : tr(W.off)}</b></p>}
       {read.state === "read" ? null : <p className="pl-warn" role="status" data-testid="bank-payouts-note">{tr(W[NOTE[read.state]])}</p>}
       {read.state === "change_waiting" ? <p>{`${on ? tr(W.on) : tr(W.off)} → ${read.asked ? tr(W.on) : tr(W.off)}`}</p> : null}
       {read.state === "change_waiting" && read.others ? <p className="pl-warn" role="status">{tr(W.othersWait)}</p> : null}
       {role === "super" ? null : <p className="dx-readonly" role="status">{tr(W.superOnly)}</p>}
-      {editable ? <button type="button" className="dash-btn small" data-command="admin.server.bankPayoutsSwitch" onClick={() => setAsking(true)}>{on ? tr(W.turnOff) : tr(W.turnOn)}</button> : null}
-      {waiting.publish ? <button type="button" className="dash-btn small" data-command="admin.server.bankPayoutsSwitch" disabled={busy} onClick={() => setAsking(true)}>{tr(W.publishWaiting)}</button> : null}
-      {waiting.undo ? <button type="button" className="dash-btn small ghost" data-command="admin.server.bankPayoutsUndo" disabled={busy} onClick={() => void putBack()}>{tr(W.undoWaiting)}</button> : null}
+      <div className="live-actions">
+        {editable ? <button type="button" className="dash-btn small" data-command="admin.server.bankPayoutsSwitch" onClick={() => setAsking(true)}>{on ? tr(W.turnOff) : tr(W.turnOn)}</button> : null}
+        {waiting.publish ? <button type="button" className="dash-btn small" data-command="admin.server.bankPayoutsSwitch" disabled={busy} onClick={() => setAsking(true)}>{tr(W.publishWaiting)}</button> : null}
+        {waiting.undo ? <button type="button" className="dash-btn small ghost" data-command="admin.server.bankPayoutsUndo" disabled={busy} onClick={() => void putBack()}>{tr(W.undoWaiting)}</button> : null}
+      </div>
       {failure && !asking ? <p className="state-line live-error" role="alert">{failure}</p> : null}
       {(editable || waiting.publish) && asking ? (
         <Modal open title={on ? tr(W.askOff, [zoneName]) : tr(W.askOn, [zoneName])} onClose={close}>
