@@ -561,7 +561,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       const country = url.searchParams.get("country") ?? "SE";
       return json(route, 200, state.supportSettings && state.supportSettings["country"] === country ? state.supportSettings : { country, rev: 1, agents: [{ adminId: "A2", name: "Erik Ek" }], topics: ["ride_dispute", "help", "lost_item", "payment", "account", "safety", "other"].map((code) => ({ code, on: true, firstReplyMin: code === "safety" ? 5 : 60, solveHours: 24 })) });
     }
-    const deskVerb = /^\/api\/v1\/admin\/tickets\/([^/]+)\/(claim|leave|assign|topic|waiting|solve|finish|reopen|case|note)$/.exec(p);
+    const deskVerb = /^\/api\/v1\/admin\/tickets\/([^/]+)\/(claim|leave|assign|topic|waiting|solve|finish|reopen|case|note|close)$/.exec(p);
     if (deskVerb) {
       const item = state.tickets.find((row) => row["ticketId"] === deskVerb[1]);
       if (!item) return json(route, 404, { code: "not_found", message: "No such ticket.", requestId: "r-404k", retryable: false });
@@ -569,6 +569,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       if (verb === "claim") { item["assignedTo"] = { adminId: ADMIN.adminId, name: ADMIN.name }; for (const key of ["notFinished", "leftAt", "leftReason", "leftBy"]) delete item[key]; }
       if (verb === "leave") { delete item["assignedTo"]; Object.assign(item, { notFinished: true, leftAt: "2026-10-27T10:32:00Z", leftReason: "left", leftBy: { adminId: ADMIN.adminId, name: "Nora" } }); }
       if (verb === "finish") { item["status"] = "resolved"; delete item["assignedTo"]; }
+      if (verb === "close") { item["status"] = "closed"; delete item["assignedTo"]; }
       if (verb === "assign") { if (body.adminId) item["assignedTo"] = { adminId: body.adminId, name: body.adminId }; else delete item["assignedTo"]; }
       if (verb === "topic") item["category"] = body.category;
       if (verb === "waiting") item["status"] = body.waiting ? "pending" : "open";

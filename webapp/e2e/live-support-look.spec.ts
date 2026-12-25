@@ -621,3 +621,30 @@ test("view ride: a change of another conversation does not read the ride's detai
   await again;
   await expect.poll(() => reads).toEqual({ context: 2, reports: 2 });
 });
+
+test("view ride: all other tickets of the ride are counted, and a history that is cut says so", async ({ page }) => {
+  await open(page, { admin: { role: "support", permissions: [...PERMISSIONS, "audit.read"] } });
+  const headers = { "access-control-allow-origin": "*", "content-type": "application/json" };
+  const other = (ticketId: string) => ({ ...base, ticketId, tripId: "T2001", status: "closed", stage: "closed", createdAt: "2026-10-25T09:00:00Z" });
+  await page.route(/\/admin\/tickets\?.*tripId=T2001/, (route) => {
+    const next = new URL(route.request().url()).searchParams.get("cursor");
+    return route.fulfill({ status: 200, headers, body: JSON.stringify(next ? { items: [other("TY")], nextCursor: null } : { items: [ROWS[0], other("TX")], nextCursor: "c2" }) });
+  });
+  await page.route(/\/admin\/audit\?.*targetId=T2001/, (route) => route.fulfill({ status: 200, headers, body: JSON.stringify({ items: [1, 2].map((n) => ({ auditId: `a${n}`, action: "trip.flag", targetId: "T2001", targetType: "trip", adminId: "A1", at: "2026-10-25T09:00:00Z" })), nextCursor: "c2" }) }));
+  const ride = await details(page);
+  await expect(ride.getByTestId("ride-line-tickets").locator("small")).toHaveText("2");
+  await part(ride, "tickets");
+  await expect(ride.getByTestId("ride-tickets").getByRole("listitem")).toHaveCount(2);
+  await expect(ride.getByTestId("list-more-note")).toHaveCount(0);
+  await ride.getByRole("button", { name: "Back" }).click();
+  await part(ride, "history");
+  await expect(ride.getByTestId("ride-history").getByRole("listitem")).toHaveCount(2);
+  await expect(ride.getByTestId("list-more-note")).toHaveText("Only the first 2 are shown. There are more on the server.");
+});
+
+test("the trip page: a driver without a first name is never his number alone in the waybill", async ({ page }) => {
+  await open(page, { trips: [{ ...COMPLETED_TRIP, driver: { ...COMPLETED_TRIP.driver, firstName: undefined } }] });
+  for (const path of ["drivers", "vehicles"]) await page.route(`**/api/v1/admin/${path}?**`, (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+  await page.goto("/trips/T2001");
+  await expect(page.locator("dl.op-waybill > div").filter({ hasText: "Driver" }).locator("dd")).toHaveText("Driver D1001");
+});

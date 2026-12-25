@@ -320,3 +320,28 @@ for (const [details, says] of [[["holder:Hussam"], "Hussam is on it"], [["holder
     await expect(box.getByLabel("Message", { exact: true })).toHaveValue("Hello");
   });
 }
+
+test("an ended conversation takes no private note", async ({ page }) => {
+  await start(page, [
+    ticket("T1", "Lina", { status: "resolved", stage: "closed", canOpen: true, notes: [], endedBy: { adminFirstName: "Nora" } }),
+    ticket("T2", "Sofia", { assignedTo: ME, stage: "ongoing", canOpen: true, notes: [] }),
+  ]);
+  for (const [name, lines] of [["Lina", 0], ["Sofia", 1]] as const) {
+    await touch(page, name);
+    await expect(pop(page)).toContainText(`Hello from ${name}`);
+    await pop(page).getByRole("button", { name: "Tools" }).click();
+    await expect(pop(page).getByTestId("menu-topic")).toBeVisible();
+    await expect(pop(page).getByTestId("menu-note")).toHaveCount(lines);
+    await pop(page).getByRole("button", { name: "Tools" }).click();
+  }
+});
+
+test("an ended conversation a colleague still has: reopen, topic and safety case are not mine to do", async ({ page }) => {
+  await start(page, [ticket("T1", "Lina", { status: "resolved", stage: "closed", canOpen: true, tripId: "T2001", assignedTo: ERIK, endedBy: { adminFirstName: "Nora" } })], "super");
+  await touch(page, "Lina");
+  await expect(pop(page).getByTestId("chat-ended")).toBeVisible();
+  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await expect(pop(page).getByTestId("live-ticket-desk")).toContainText("Works on it: Erik");
+  for (const id of ["reopen", "topic", "case"]) await expect(pop(page).getByTestId(`menu-${id}`)).toBeDisabled();
+  await expect(pop(page).getByTestId("menu-over")).toHaveCount(0);
+});

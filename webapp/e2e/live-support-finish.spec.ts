@@ -132,3 +132,27 @@ test("390 px: the window with ready answers, Close and the paused line stays usa
   await pop(page).getByRole("button", { name: "Send", exact: true }).click({ trial: true });
   await pop(page).getByTestId("ticket-close").click({ trial: true });
 });
+
+test("window: with written words the button says that they are sent, without words it says Close", async ({ page }) => {
+  await start(page);
+  await openTab(page, "TKA");
+  const end = pop(page).getByTestId("ticket-close");
+  await expect(end).toHaveText("Close");
+  await box(page).fill("Half a sen");
+  await expect(end).toHaveText("Send and finish");
+  await expect(end).toHaveAccessibleName("Send and finish");
+  await box(page).fill("   ");
+  await expect(end).toHaveText("Close");
+});
+
+test("a ticket from Movera closes without a message to the driver; written words are sent and finish it", async ({ page }) => {
+  const movera = { ...BERTIL(), origin: "movera", openedBy: "admin", subject: "Message from Movera" };
+  const { posts } = await start(page, [{ ...movera, ticketId: "TKM" }, { ...movera, ticketId: "TKN", subject: "Papers" }]);
+  await openTab(page, "TKM");
+  await pop(page).getByTestId("ticket-close").click();
+  await expect(tab(page, "TKM")).toHaveCount(0);
+  await openTab(page, "TKN");
+  await box(page).fill("Thank you.");
+  await pop(page).getByTestId("ticket-close").click();
+  await expect.poll(posts).toEqual(["TKM/close {}", 'TKN/finish {"text":"Thank you."}']);
+});
