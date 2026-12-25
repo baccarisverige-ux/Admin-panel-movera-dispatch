@@ -21,6 +21,9 @@ async function open(page: Page, mode: Mode) {
   await fakeSettings(page);
   const posts: Post[] = [];
   const state = { mode };
+  // As the server does it: Priority chosen with the bonus goes on the trip and its offers, or waits with the bonus.
+  const trip: Record<string, unknown> = { ...TRIP, driverBonus: { amountMinor: 1000, currency: "SEK" } };
+  const offers: Array<Record<string, unknown>> = [];
   await page.route(`${API}/api/v1/admin/**`, async (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
@@ -28,12 +31,20 @@ async function open(page: Page, mode: Mode) {
     if (path.endsWith("/payments/second-approval") && req.method() === "GET") return json(route, 200, { on: true, maxMinor: { SEK: 2000 }, defaults: { on: true, maxMinor: { SEK: 2000 } } });
     if (path.endsWith("/auth/totp") && req.method() === "GET") return json(route, 200, { enrolled: true, enrolledAt: "2026-12-16T09:00:00Z", recoveryCodesLeft: 10, required: false });
     if (path.endsWith("/nearby-drivers")) return json(route, 200, { scope: "zone", items: ["Anna", "Bo"].map((firstName, i) => ({ driverId: `D100${i + 1}`, firstName, onlineStatus: "online", location: { lat: 59.333, lng: 18.064, measuredAt: new Date().toISOString() }, distanceMeters: 900 + i * 500, pickupEtaSeconds: 180, zoneId: "Z001", categoryIds: ["standard"] })) });
+    if (path.endsWith("/trips/T2003") && req.method() === "GET") return json(route, 200, trip);
+    if (path.endsWith("/trips/T2003/offers")) return json(route, 200, { items: offers, nextCursor: null });
     if (req.method() !== "POST" || !/\/trips\/[^/]+\/(assign|radar-group|driver-bonus)$/.test(path)) return route.fallback();
     const body = (req.postDataJSON() ?? {}) as Record<string, unknown>;
     posts.push({ path: path.split("/").pop()!, body });
     const money = Boolean(body.driverBonus ?? body.amount);
     if (money && state.mode === "only_admin" && !body.secondFactor) return json(route, 403, { code: "forbidden", reason: "second_factor_required", message: "x", requestId: "r", retryable: false });
     const wait = money && state.mode === "waits" ? { bonusApproval } : {};
+    const priority = Boolean(body.priority) && state.mode !== "waits";
+    if (path.endsWith("/assign")) {
+      Object.assign(trip, { status: "offered", version: 3, ...(priority ? { priority } : {}) });
+      offers.push({ offerId: "O1", tripId: "T2003", driverId: body.driverId, kind: "assigned", status: "open", createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 60_000).toISOString(), fare: TRIP.fare, ...(priority ? { priority } : {}) });
+      return json(route, 200, { ...trip, ...wait });
+    }
     if (path.endsWith("/radar-group")) return json(route, 200, { groupId: "rg_1", tripId: "T2003", offers: [{ groupId: "rg_1" }], expiresAt: new Date(Date.now() + 20_000).toISOString(), projection: TRIP, ...wait });
     return json(route, 200, { ...TRIP, version: 3, ...wait });
   });
@@ -146,4 +157,18 @@ test("the only admin: after a refused offer the Add money button asks for its ow
   await self.getByLabel("Your two-step code (only admin)").fill("654321");
   await self.getByRole("button", { name: "Approve it myself" }).click();
   await expect.poll(() => posts.map((post) => post.path)).toEqual(["assign", "driver-bonus", "driver-bonus"]);
+});
+
+test("Priority chosen with a bonus that waits is not shown as set; with a bonus that went through it is", async ({ page }) => {
+  const { panel, posts, state, amount } = await open(page, "waits");
+  await assign(page, panel, "Bo");
+  await expect(panel.getByText(`Exclusive offer sent to Bo. ${WAITS}`)).toBeVisible();
+  expect(posts[0]!.body.priority).toBe(true);
+  await expect(panel.getByRole("region", { name: "Offers sent" })).toContainText("D1002");
+  await expect(panel.getByTestId("driver-bonus-now")).toBeVisible();
+  await expect(panel.locator(".as-priority")).toHaveCount(0);
+  state.mode = "under";
+  await amount.fill("50");
+  await assign(page, panel, "Bo");
+  await expect(panel.getByTestId("driver-bonus-now").locator(".as-priority")).toBeVisible();
 });
