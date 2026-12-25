@@ -490,3 +490,21 @@ test("the trip page names the driver and the car of the ride itself when this ro
   await expect(page.locator(".op-person.driver")).toContainText("Karim");
   await expect(page.locator(".op-facts-list").first()).not.toContainText("None assigned");
 });
+
+test("list: a role that may not read the zones still gets the conversations of its own zones", async ({ page }) => {
+  await open(page);
+  await page.route("**/api/v1/admin/zones", (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", reason: "missing_permission", message: "No", requestId: "r-1", retryable: false }) }));
+  await page.reload();
+  await expect(list(page).getByRole("listitem").first()).toBeVisible();
+  await expect(page.getByText("No tickets.")).toHaveCount(0);
+});
+
+test("view ride: the kind of a case and the state of a refund stand in words", async ({ page }) => {
+  await open(page);
+  await giveContext(page, 200, { ...CONTEXT_RIDE, refunds: { state: "present", items: [{ refundId: "ref1", amount: { amountMinor: 1500, currency: "SEK" }, status: "done", at: "2026-10-25T09:00:00Z" }] } });
+  const ride = await details(page);
+  await part(ride, "safety");
+  await expect(ride.getByTestId("ride-incidents")).toContainText("SOS button");
+  await part(ride, "payment");
+  await expect(ride.getByTestId("ride-refunds")).toContainText("Done");
+});
