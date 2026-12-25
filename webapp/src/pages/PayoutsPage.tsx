@@ -78,7 +78,8 @@ export function PayoutsPage() {
           <button data-command="admin.payout.view" type="button" className="dash-btn ghost dx-back" onClick={() => (globalThis.history.length > 1 ? navigate(-1) : navigate("/"))}><ArrowLeft size={16} aria-hidden="true" /> {tr("Back")}</button>
           <div className="dx-head-text"><h2>{tr("Payouts")}</h2></div>
         </header>
-        <LivePayouts />
+        {/* The address names the payout: another name (or none) starts the page anew. */}
+        <LivePayouts key={params.get("payout") ?? ""} />
       </div>
     );
   }

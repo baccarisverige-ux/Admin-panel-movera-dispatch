@@ -9,6 +9,7 @@ import type { Driver, LiveDriverList, LiveDriverRow, LiveMoney, Rider } from "./
 import { NO_FILTER, type ZoneFilter } from "./zoneFilter.ts";
 import { all, paged } from "./listPages.ts";
 import { noteServerTime } from "./serverClock.ts";
+import { PAYOUT_BY_ID_LIST, readPayoutById } from "./payoutById.ts";
 
 /** C7 (A15 N12): the Dashboard count of not-yet-paid payouts, filtered by the server's status. */
 export const DUE_PAYOUTS_LIST = "duePayouts";
@@ -17,6 +18,8 @@ const DUE_PAYOUT_STATUSES = ["pending", "pending_approval", "failed", "held"] as
 /** v0.18.34 §65: the live card reads pages of this size, up to LIVE_MAX_PAGES (rule 33: more than 10,000 drivers). */
 export const LIVE_PAGE = 500;
 const LIVE_MAX_PAGES = 60;
+
+type PayoutRow = { payoutId: string; driverId: string; driverName?: string; zoneId?: string; amount: LiveMoney; status: string; periodStart: string; periodEnd: string; source: string; tripCount: number; lines?: { code: string; amount: LiveMoney; count?: number }[]; createdAt: string; summary?: { driverGets?: LiveMoney; moveraGets?: LiveMoney } };
 
 /** The readers, with the api's own maps (each read keeps the rows it found there, as before the move). */
 export function createListReaders(client: LiveClient, drivers: Map<string, Driver>, riders: Map<string, Rider>, presence: Map<string, LiveDriverRow>) {
@@ -55,10 +58,17 @@ export function createListReaders(client: LiveClient, drivers: Map<string, Drive
     return rows;
   }
 
-  /** The Payouts list and the Dashboard's not-yet-paid payouts (DUE_PAYOUTS_LIST). */
+  /** The Payouts list, the Dashboard's not-yet-paid payouts (DUE_PAYOUTS_LIST) and one payout by its id (PAYOUT_BY_ID_LIST). */
   async function readPayouts(name: string, filter: ZoneFilter): Promise<DemoRecord[]> {
     const statuses: [string, string][] = name === DUE_PAYOUTS_LIST ? DUE_PAYOUT_STATUSES.map((status) => ["status", status]) : [];
-    const rows = await all<{ payoutId: string; driverId: string; driverName?: string; zoneId?: string; amount: LiveMoney; status: string; periodStart: string; periodEnd: string; source: string; tripCount: number; lines?: { code: string; amount: LiveMoney; count?: number }[]; createdAt: string; summary?: { driverGets?: LiveMoney; moveraGets?: LiveMoney } }>(client, "/admin/payouts", filter, statuses);
+    const list = () => all<PayoutRow>(client, "/admin/payouts", filter, statuses);
+    let rows: PayoutRow[];
+    if (name.startsWith(PAYOUT_BY_ID_LIST)) {
+      const payoutId = name.slice(PAYOUT_BY_ID_LIST.length);
+      if (!payoutId) return [];
+      const read = await readPayoutById<PayoutRow>(client, payoutId);
+      rows = read.kind === "found" ? [read.payout] : read.kind === "missing" ? [] : (await list()).filter((row) => row.payoutId === payoutId);
+    } else rows = await list();
     return rows.map((row) => ({
       id: row.payoutId, name: `${row.periodStart.slice(0, 10)} – ${row.periodEnd.slice(0, 10)}`, phone: "", zoneId: row.zoneId ?? "", status: row.status === "paid" ? "paid" : "scheduled", driverId: row.driverId, fareOre: row.amount.amountMinor, createdAt: row.createdAt, live: true,
       livePayout: { lines: (row.lines ?? []).map((line) => ({ code: line.code, amountMinor: line.amount.amountMinor, ...(line.count !== undefined ? { count: line.count } : {}) })), source: row.source, periodStart: row.periodStart, periodEnd: row.periodEnd, tripCount: row.tripCount, currency: row.amount.currency,
