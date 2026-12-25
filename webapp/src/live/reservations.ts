@@ -49,6 +49,7 @@ const CONTRACT_WORDED = new Set(["driver_to_pickup", "arrived", "rider_onboard",
 /** The page's own words (English keys, translated with trx). */
 const PAGE_WORDS = new Set(["Done", "No-show", "No driver found", "Cancelled", "In Scheduled rides", "Sent to drivers", "Driver asked to keep the new time", "Driver holds it"]);
 const ON_THE_ROAD = new Set(["accepted", "driver_to_pickup", "arrived", "rider_onboard", "in_trip", "approaching_dropoff"]);
+const OPEN = new Set([...NO_DRIVER, ...ON_THE_ROAD]);
 
 /** The plain-words state of a booked ride (English key the page translates; contract words for CONTRACT_WORDED). */
 export function reservationState(trip: ServerReservation): string {
@@ -167,9 +168,10 @@ export function reservationsPath(filter: { params: readonly (readonly [string, s
 }
 
 /**
- * The page's one read: every booked ride of `path` (reservationsPath), page after page to the server's last. A ride
- * that moved to another page between two calls is one row (its newest). `cut` = the server had more than the read's
- * upper bound (allPages.ts: 20 pages of 200), and the page says so. `null` path = nothing is read.
+ * The page's one read of `path` (reservationsPath): every open booked ride, page after page to the server's last, and
+ * one page of the ended ones, so the read does not grow with the years. A ride on two pages is one row (its newest).
+ * `cut` = the server had more (over 20 pages of open rides, or ended rides after the first page), and the page says so.
+ * `null` path = nothing is read.
  */
 export function readReservations(client: LiveClient, path: string | null): Promise<ReservationsRead> {
   if (!path) return Promise.resolve({ items: [], cut: false });
@@ -179,8 +181,11 @@ export function readReservations(client: LiveClient, path: string | null): Promi
 }
 
 async function readEvery(client: LiveClient, path: string): Promise<ReservationsRead> {
-  const { items, cut } = await readAllPages<ServerReservation>(client, path);
-  return { items: [...new Map(items.map((trip) => [trip.tripId, trip])).values()], cut };
+  const of = (statuses: ReadonlySet<string>) => `${path}&${new URLSearchParams([...statuses].map((status) => ["status", status])).toString()}`;
+  const open = await readAllPages<ServerReservation>(client, of(OPEN));
+  // After the open ones: a ride that ends between the two reads is in both, and its newer row stays.
+  const ended = await readAllPages<ServerReservation>(client, of(TERMINAL), 1);
+  return { items: [...new Map([...open.items, ...ended.items].map((trip) => [trip.tripId, trip])).values()], cut: open.cut || ended.cut };
 }
 
 export type ReservationsRead = { items: ServerReservation[]; cut: boolean };
