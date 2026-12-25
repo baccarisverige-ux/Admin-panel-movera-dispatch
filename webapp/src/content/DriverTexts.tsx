@@ -3,6 +3,8 @@ import { History, RotateCcw, Search, Smartphone, Type } from "lucide-react";
 import { useSlice } from "../api/hooks";
 import { useSession } from "../auth/SessionContext";
 import { Card, Check, Choice } from "../dispatch/fields";
+import { NotConnected } from "../live/NotConnected";
+import { isLiveData } from "../live/realData";
 import { CommandButton } from "../ui/CommandButton";
 import { useDirtyWarning } from "../ui/useDirtyWarning";
 import {
@@ -21,6 +23,9 @@ type AreaPick = TextArea | "all";
  */
 export function DriverTextsView({ editable, onNotice }: { editable: boolean; onNotice: (text: string) => void }) {
   const { agent } = useSession();
+  // The server has no place for these texts yet: the live page shows them, with the notice, and saves nothing.
+  const live = isLiveData();
+  const canEdit = editable && !live;
   const slice = useSlice<DriverTextBook>(DRIVER_TEXTS_KEY, emptyDriverTextBook());
   const book = useMemo(() => normalizeDriverTextBook(slice.value), [slice.value]);
   const [draft, setDraft] = useState<Texts | null>(null);
@@ -47,6 +52,7 @@ export function DriverTextsView({ editable, onNotice }: { editable: boolean; onN
     <div className="dt-layout">
       <div className="dt-main">
         <p className="dx-note dx-resv-tie"><Type size={13} aria-hidden="true" /> <span>{trn("Every text the driver app shows on the island, the offer cards and the main trip button. Empty means the app's default text. Values in braces, like {0}, are filled in by the app.", "{time}")}</span></p>
+        {live ? <NotConnected block /> : null}
         <div className="dt-filters">
           {/* info-skip: picks the language shown, not a setting */}<Choice<TextLang> label={tr("Text language")} value={lang} onChange={setLang} options={TEXT_LANGS.map((item) => ({ id: item.id, label: ownCount(texts, item.id) ? `${trx(item.label)} · ${ownCount(texts, item.id)}` : item.label }))} />
           {/* info-skip: list filter, not a setting */}<Choice<AreaPick> label={tr("Where in the app")} value={area} onChange={setArea} options={[...TEXT_AREAS.map((item) => ({ id: item.id as AreaPick, label: item.label, hint: item.help })), { id: "all", label: "All" }]} />
@@ -72,12 +78,12 @@ export function DriverTextsView({ editable, onNotice }: { editable: boolean; onN
                         aria-invalid={issue ? true : undefined}
                         placeholder={tr("Default: {0}", [key.english])}
                         value={value}
-                        disabled={!editable}
+                        disabled={!canEdit}
                         onFocus={() => setFocus(key.id)}
                         onChange={(event) => { setFocus(key.id); set(key.id, event.target.value); }}
                       />
                       <small className={value.trim().length > max ? "over" : undefined}>{value.trim() ? `${value.trim().length}/${max}` : tr("Default")}</small>
-                      {value ? <button data-command="admin.content.view" type="button" className="dash-btn small ghost" disabled={!editable} aria-label={tr("Use the default for {0}", [key.english])} title={tr("Use the app's default")} onClick={() => { setFocus(key.id); set(key.id, ""); }}><RotateCcw size={12} aria-hidden="true" /></button> : null}
+                      {value ? <button data-command="admin.content.view" type="button" className="dash-btn small ghost" disabled={!canEdit} aria-label={tr("Use the default for {0}", [key.english])} title={tr("Use the app's default")} onClick={() => { setFocus(key.id); set(key.id, ""); }}><RotateCcw size={12} aria-hidden="true" /></button> : null}
                     </span>
                     {issue ? <p className="dt-issue" role="alert">{issue}</p> : null}
                   </li>
@@ -87,17 +93,17 @@ export function DriverTextsView({ editable, onNotice }: { editable: boolean; onN
           </Card>
         )) : <p className="dx-calm">{tr("No text matches.")}</p>}
 
-        <div className={changes.length ? "dx-publish has-changes" : "dx-publish"}>
+        {live ? null : <div className={changes.length ? "dx-publish has-changes" : "dx-publish"}>
           <span className="dx-publish-text">
             <b>{changes.length ? tr("{0} change{1} not saved", [changes.length, changes.length === 1 ? "" : "s"]) : tr("Everything is saved")}</b>
             <small>{changes.length && saved.error ? saved.error : tr("The driver app gets the new texts the next time it opens.")}</small>
           </span>
           <span className="dx-publish-actions">
             <button data-command="admin.content.view" type="button" className="dash-btn small ghost" disabled={!changes.length} onClick={() => setDraft(null)}>{tr("Undo changes")}</button>
-            <CommandButton command="admin.content.driverTexts" className="dash-btn small" targetId="driver app texts" scope="all" confirmTarget={false} before={`${changes.length} changes`} after="saved" sliceKey={DRIVER_TEXTS_KEY} value={saved.book} expectedSliceRev={book.draftRev} disabled={!editable || !changes.length || Boolean(saved.error)} title={saved.error} onDone={() => { setDraft(null); onNotice(tr("Driver app texts saved: {0} change{1}.", [changes.length, changes.length === 1 ? "" : "s"])); }}>{tr("Save texts")}</CommandButton>
+            <CommandButton command="admin.content.driverTexts" className="dash-btn small" targetId="driver app texts" scope="all" confirmTarget={false} before={`${changes.length} changes`} after="saved" sliceKey={DRIVER_TEXTS_KEY} value={saved.book} expectedSliceRev={book.draftRev} disabled={!canEdit || !changes.length || Boolean(saved.error)} title={saved.error} onDone={() => { setDraft(null); onNotice(tr("Driver app texts saved: {0} change{1}.", [changes.length, changes.length === 1 ? "" : "s"])); }}>{tr("Save texts")}</CommandButton>
           </span>
           {changes.length ? <ul className="dt-changes" aria-label={tr("Changes not saved")}>{changes.slice(0, 6).map((line) => <li key={line}>{line}</li>)}{changes.length > 6 ? <li>{trn("and {0} more", changes.length - 6)}</li> : null}</ul> : null}
-        </div>
+        </div>}
 
         {book.log.length ? (
           <Card title={tr("Text changes")} tone="blue" icon={<History size={18} />}>
