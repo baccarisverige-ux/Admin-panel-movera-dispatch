@@ -7,6 +7,7 @@ import { statusLabel } from "../../domain/labels";
 import { guestLine } from "../../dispatch/rules/guestBooking";
 import { currentLanguage, formatNumber, tr, trx, uiLocale } from "../../i18n";
 import { TICKET_CONTEXT_KEY } from "../../live/adminEvents";
+import { readAllPages } from "../../live/allPages";
 import { cardPaymentStateOf } from "../../live/cardMoney";
 import { adminLabel, auditActionText, fareLineLabel } from "../../live/format";
 import { caseKind } from "../../live/incidents";
@@ -14,6 +15,7 @@ import { panelState, type InvoiceStatus } from "../../live/invoiceAdmin";
 import type { TripMessage } from "../../live/LiveChat";
 import { LiveCardPaymentState } from "../../live/LiveCardPaymentState";
 import { useLiveSession } from "../../live/LiveSessionContext";
+import { moreNote } from "../../live/listMore";
 import { MessageBody } from "../../live/MessageBody";
 import { STATE_LABEL } from "../../live/cleaningClaims";
 import { tripRecord } from "../../live/recordMappers";
@@ -53,6 +55,12 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   return <div className="ride-line"><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
+/** A list the server has more of says so, in the words of the other lists. */
+function CutNote({ page }: { page: Parameters<typeof moreNote>[0] }) {
+  const more = moreNote(page);
+  return more ? <p className="ride-muted" role="status" data-testid="list-more-note">{trx(more.text, more.args)}</p> : null;
+}
+
 export function RideDetails({ tripId, ticketId, onBack }: { tripId: string; ticketId: string; onBack: () => void }) {
   const ride = useTicketRide(tripId);
   const trip = ride.data;
@@ -77,7 +85,6 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
   const id = trip.tripId;
   const base = `/admin/trips/${encodeURIComponent(id)}`;
   const q = encodeURIComponent(id);
-  const list = <T,>(url: string) => client.json<Page<T>>(url).then((page) => page.items);
   const ended = isTerminal(trip.status);
   const hadDriver = Boolean(trip.driverId);
   const auditOn = can("audit.read");
@@ -89,9 +96,9 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
   const calls = useQuery({ queryKey: ["live", "trip-calls", id], enabled: hadDriver, retry: false, queryFn: () => readTripCalls((url) => client.json<{ items: CallView[] }>(url), id) });
   const messages = useQuery({ queryKey: ["live", "trip-chat", id], enabled: shown && chatOn && hadDriver, retry: false, queryFn: () => readTripMessages((url) => client.json<Page<TripMessage>>(url), id) });
   const notes = useQuery({ queryKey: ["live", "trip-notes", id], retry: false, queryFn: () => client.json<Page<AdminTripNote>>(`${base}/notes`) });
-  const tickets = useQuery({ queryKey: ["live", "tickets", "ride", id], retry: false, queryFn: () => list<SupportTicket>(`/admin/tickets?limit=50&tripId=${q}`) });
+  const tickets = useQuery({ queryKey: ["live", "tickets", "ride", id], retry: false, queryFn: () => readAllPages<SupportTicket>(client, `/admin/tickets?limit=50&tripId=${q}`) });
   const invoice = useQuery({ queryKey: ["live", "trip-invoice-status", id], retry: false, queryFn: () => client.json<InvoiceStatus>(`${base}/invoice/status`) });
-  const audit = useQuery({ queryKey: ["live", "ride-audit", id], enabled: auditOn, retry: false, queryFn: () => list<AuditEntry>(`/admin/audit?targetId=${q}&limit=${TRIP_AUDIT_ROWS}`) });
+  const audit = useQuery({ queryKey: ["live", "ride-audit", id], enabled: auditOn, retry: false, queryFn: () => client.json<Page<AuditEntry>>(`/admin/audit?targetId=${q}&limit=${TRIP_AUDIT_ROWS}`) });
   const trace = useTripTrace(id, trip.status, hadDriver);
 
   const record = tripRecord(trip);
@@ -117,9 +124,9 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
   const besides = (part: Parameters<typeof partSays>[0]) => partSays(inside(near, part), beside.error, beside.isPending);
   const steps = timelineOf(record);
   const callsSay = hadDriver ? readSays(calls, true, (rows) => !rows.length) : "none";
-  const ticketsSay = readSays(tickets, true, (rows) => !others(rows).length);
+  const ticketsSay = readSays(tickets, true, (page) => !others(page.items).length);
   const notesSay = readSays(notes, true, (page) => !page.items.length);
-  const auditSay = readSays(audit, auditOn, (rows) => !rows.length);
+  const auditSay = readSays(audit, auditOn, (page) => !page.items.length);
 
   /** Several parts on one line: what is there; else what could not be shown; "none" only when each of them says none. */
   const joined = (parts: { name: string; says: ReturnType<typeof partSays>; text?: string }[], none: string): string => {
@@ -234,9 +241,9 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
           {() => ((rows) => <ul>{rows.map((row) => { const line = callLogLine(row, riderName, driverName); return <li key={row.callId}>{line.who}<small>{time(row.startedAt)} · {line.detail}</small></li>; })}</ul>)(calls.data!)}
         </Fact>
       ) },
-    { id: "tickets", name: tr("Other tickets"), sum: ticketsSay === "show" ? formatNumber(others(tickets.data!).length) : saysText(ticketsSay), body: () => (
+    { id: "tickets", name: tr("Other tickets"), sum: ticketsSay === "show" ? formatNumber(others(tickets.data!.items).length) : saysText(ticketsSay), body: () => (
         <Fact id="ride-tickets" says={ticketsSay} retry={() => tickets.refetch()}>
-          {() => ((rows) => <ul>{others(rows).map((row) => <li key={row.ticketId}>{topicLabel(row.category)}<small>{dateTime(row.createdAt)}{stageChip(row.stage) ? ` · ${stageChip(row.stage)!.text}` : ""}</small></li>)}</ul>)(tickets.data!)}
+          {() => ((page) => <><ul>{others(page.items).map((row) => <li key={row.ticketId}>{topicLabel(row.category)}<small>{dateTime(row.createdAt)}{stageChip(row.stage) ? ` · ${stageChip(row.stage)!.text}` : ""}</small></li>)}</ul><CutNote page={{ items: page.items, nextCursor: page.cut ? "more" : null }} /></>)(tickets.data!)}
         </Fact>
       ) },
     { id: "reviews", name: tr("Reviews and notes"), sum: joined([
@@ -252,9 +259,9 @@ function Facts({ trip, ticketId, path, setPath }: { trip: Trip; ticketId: string
           {() => ((page) => <ul>{page.items.map((note) => <li key={note.noteId}>{note.text}<small>{adminLabel(note.adminName)} · {dateTime(note.at)}</small></li>)}</ul>)(notes.data!)}
         </Fact>
       </> },
-    { id: "history", name: tr("History"), sum: auditSay === "show" ? auditActionText(audit.data![0]!.action) : saysText(auditSay), body: () => (
+    { id: "history", name: tr("History"), sum: auditSay === "show" ? auditActionText(audit.data!.items[0]!.action) : saysText(auditSay), body: () => (
         <Fact id="ride-history" says={auditSay} retry={() => audit.refetch()}>
-          {() => ((rows) => <ul>{rows.map((row) => <li key={row.auditId}>{auditActionText(row.action)}<small>{dateTime(row.at)}</small></li>)}</ul>)(audit.data!)}
+          {() => ((page) => <><ul>{page.items.map((row) => <li key={row.auditId}>{auditActionText(row.action)}<small>{dateTime(row.at)}</small></li>)}</ul><CutNote page={page} /></>)(audit.data!)}
         </Fact>
       ) },
   ];
