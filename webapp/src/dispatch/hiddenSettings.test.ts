@@ -19,6 +19,8 @@ type Pages = {
   features: () => string;
   rules: typeof import("./rules.ts");
   search: typeof import("./featureIndex.ts").searchFeatures;
+  apps: typeof import("../config/appConfigs.ts");
+  docs: typeof import("../live/configDocs.ts");
 };
 
 const dir = mkdtempSync(join(tmpdir(), "hidden-settings-"));
@@ -29,10 +31,11 @@ async function load(): Promise<Pages> {
   const { build } = await import("esbuild");
   await build({
     stdin: {
-      contents: `import { createElement as h } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { MemoryRouter } from "react-router";
+      contents: `import { createElement as h } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { MemoryRouter } from "react-router"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ZoneSettings } from "./ZoneSettings.tsx"; import { AllFeaturesView } from "./AllFeaturesView.tsx";
 export { setLiveData } from "../live/realData.ts"; export * as rules from "./rules.ts"; export { searchFeatures as search } from "./featureIndex.ts";
-const page = (node) => renderToStaticMarkup(h(MemoryRouter, null, node));
+export * as apps from "../config/appConfigs.ts"; export * as docs from "../live/configDocs.ts";
+const page = (node) => renderToStaticMarkup(h(QueryClientProvider, { client: new QueryClient() }, h(MemoryRouter, null, node)));
 const noop = () => undefined;
 export const tab = (tab, zone, country) => page(h(ZoneSettings, { tab, zone, country, onChange: noop, onCountry: noop, countryName: "Sweden", countryId: "SE", airport: false, zoneName: "Zone", symbol: "kr", busy: 1,
   disabled: false, isSuper: true, money: (v) => v + " kr", groups: [], commission: { pct: 20, steps: [] }, sampleFare: 200, waitBases: [], onWaitAllZones: () => 0, otherZones: [], onCopyCancelFees: noop, feeCategories: [], feeTab: "live", onFeeTab: noop, onOpenCancelFees: noop }));
@@ -46,9 +49,9 @@ export const features = () => page(h(AllFeaturesView, { zoneId: "" }));`,
       // As Vite: .ts before .tsx, upper and lower case apart (commissionSteps.ts and CommissionSteps.tsx are two files).
       name: "pages",
       setup(b) {
-        // The map needs a browser; it is not part of this check.
-        b.onResolve({ filter: /\/BonusAreaMap$/ }, () => ({ path: "map", namespace: "none" }));
-        b.onLoad({ filter: /.*/, namespace: "none" }, () => ({ contents: "export const BonusAreaMap = () => null;", loader: "js" }));
+        // The map needs a browser and Waiting at pickup needs the server; they are not part of this check.
+        b.onResolve({ filter: /\/(BonusAreaMap|PickupWaitCard)$/ }, (args) => ({ path: args.path.split("/").pop()!, namespace: "none" }));
+        b.onLoad({ filter: /.*/, namespace: "none" }, (args) => ({ contents: `export const ${args.path} = () => null;`, loader: "js" }));
         b.onResolve({ filter: /^\.\.?\// }, (args) => {
           const base = resolve(args.resolveDir, args.path);
           const path = [`${base}.ts`, `${base}.tsx`].find((file) => existsSync(file));
@@ -77,6 +80,12 @@ const country = (): CountryDispatch => rules.liveCountry(rules.emptyDispatchBook
 const infos = (html: string): Set<string> => new Set([...html.matchAll(/data-info="([^"]+)"/g)].map((match) => match[1]!));
 const draw = (tab: TabId, zone = zoneNow()): Set<string> => infos(pages.tab(tab, zone, country()));
 const publishOf = (book: DispatchBook, next: ZoneDispatch) => rules.publish(book, { [ZONE]: next }, {}, [ZONE], "A1", "2026-12-25T10:00:00.000Z", "", { direct: true });
+
+/** Everything the admin sends from a book: the dispatch document and the rider and driver app documents of the zone. */
+function sent(book: DispatchBook): unknown {
+  const state = pages.apps.appConfigState({ now: "2026-12-25T00:00:00.000Z", dispatch: book });
+  return structuredClone({ dispatch: pages.docs.dispatchDocumentOf(rules.liveRules(book, ZONE), ZONE, null), rider: pages.apps.riderAppConfig(ZONE, state), driver: pages.apps.driverAppConfig(ZONE, state) });
+}
 
 /** The rows are gone on live, still there in the demo, and the kept neighbours are drawn on live. */
 function checkTab(tab: TabId, hidden: readonly string[], kept: readonly string[]) {
@@ -124,4 +133,107 @@ test("checks before a driver gets a request: the settings search does not find o
     assert.equal(shown, all);
     assert.equal(Number(all), pages.search("").length);
   });
+});
+
+/** Every hidden value of the zone set to something else than its default. */
+function otherHidden(zone: ZoneDispatch): ZoneDispatch {
+  return {
+    ...zone,
+    safety: { minRating: !zone.safety.minRating, ratingBelow: 3.1, maxCancel: !zone.safety.maxCancel, doNotMatch: !zone.safety.doNotMatch, womenOnly: !zone.safety.womenOnly },
+    batching: { on: true, seconds: 99, fromRatio: 99 },
+    favourite: { ...zone.favourite, waitSec: 59 },
+    extras: zone.extras.map((extra) => ({ ...extra, on: !extra.on, badge: !extra.badge })),
+    stops: { ...zone.stops, perStop: 9999 },
+    driverCancel: { on: true, commissionCutPct: 99 },
+    riderCancel: { ...zone.riderCancel, priority: !zone.riderCancel.priority, priorityMin: 59 },
+    airport: { ...zone.airport, on: true, order: "best", maxQueueMin: 9999 },
+    goingHome: { on: !zone.goingHome.on, perDay: 9, maxOffDeg: 89 },
+    fairness: { ...zone.fairness, idleBoost: !zone.fairness.idleBoost, hourCap: !zone.fairness.hourCap, skips: 9 },
+    decline: { ...zone.decline, on: true, pauseAfter: 9, farPickupKm: 29 },
+  };
+}
+
+test("best driver: Smart waiting and the wait for a favourite are not shown on live; the other rows stay", () => {
+  checkTab("best", ["dispatch.zone.smartWaiting", "dispatch.zone.collectFor", "dispatch.zone.startsWhenBusyLevelIsAt", "dispatch.zone.waitForThem"],
+    ["dispatch.zone.favouriteDrivers", "dispatch.zone.upTo", "dispatch.zone.onExclusive", "dispatch.zone.finishesWithin", "dispatch.zone.neighbourZones", "dispatch.zone.searchSteps"]);
+});
+
+test("rides & stops: the dead rows are not shown on live; Long trip from, Stops and Rider cancels stay", () => {
+  const dead = ["child_seat", "pet", "wheelchair", "luggage"].map((id) => `dispatch.zone.extra.${id}`);
+  checkTab("rides", [...dead, "dispatch.zone.extraFeePerStop", "dispatch.zone.driverCancelsAfterAccepting", "dispatch.zone.lowerMoveraSCommissionOnThat", "dispatch.zone.driverGetsTheNextNearbyRequest",
+    "dispatch.zone.airportQueue", "dispatch.zone.whoGetsTheRide", "dispatch.zone.longestTimeInTheQueue"],
+  ["dispatch.res.longTripKm", "dispatch.zone.stops", "dispatch.zone.maxStops", "dispatch.zone.freeWaitAtEachStop", "dispatch.zone.riderCanChangeTheDestinationOr", "dispatch.zone.riderCancelsSmartCheck",
+    "dispatch.zone.headingToThePickupAtLeast", "dispatch.zone.driverSShareOfTheCancel", "dispatch.zone.countsAsArrivedWithinM"]);
+  const html = live(() => pages.tab("rides", zoneNow(), country()));
+  // Long trip from can be typed in; its switch and badge change nothing, so they are not there, nor the help about drivers who "have it".
+  const field = /<input[^>]*aria-label="Long trip from"[^>]*>/.exec(html)?.[0] ?? "";
+  assert.ok(field && !field.includes("disabled"), field);
+  for (const words of ["Special requests", "Only drivers who have it get the request", "Child seat", "Wheelchair"]) assert.ok(!html.includes(words), words);
+  assert.ok(!html.includes(">Badge<"));
+  assert.ok(pages.tab("rides", zoneNow(), country()).includes("Badge"), "the demo keeps the badge");
+});
+
+test("drivers: Going home, Fairness, Saying no and the cancel rate limit are not shown on live; Go offline automatically and the driving limit stay", () => {
+  checkTab("drivers", ["dispatch.zone.goingHome", "dispatch.zone.timesPerDay", "dispatch.zone.boostDriversWhoWaited20Min", "dispatch.zone.capRidesPerHourForOne", "dispatch.zone.shortPauseAfterSkippingOffers",
+    "dispatch.zone.sayingNo", "dispatch.zone.pauseAfterNoSInA", "dispatch.zone.itLowersTheAcceptanceRate", "dispatch.offerCard.cancelRateLimit"],
+  ["dispatch.zone.liveConnection", "dispatch.zone.oneLiveConnectionPerDriverPhone", "dispatch.zone.restAfterLongWorkAllOf", "dispatch.zone.workHours", "dispatch.zone.blockGoingOnlineAtTheLimit"]);
+  assert.ok(live(() => pages.tab("drivers", zoneNow(), country())).includes('data-testid="dx-moved-auto-offline"'));
+});
+
+test("the dead zone settings are not counted, listed or in the way of a publish, and stay as stored", () => {
+  const book = rules.emptyDispatchBook();
+  const before = zoneNow();
+  const other = otherHidden(before);
+  assert.ok(rules.changeLines(before, other).length > 15, "the demo lists them");
+  assert.ok(rules.zoneIssues(other).length > rules.zoneIssues(before).length, "the demo checks them");
+  live(() => {
+    assert.deepEqual(rules.changeLines(before, other), []);
+    assert.deepEqual(rules.zoneIssues(other), rules.zoneIssues(before));
+    const done = publishOf(book, { ...other, longTripKm: before.longTripKm + 5, favourite: { ...other.favourite, maxKm: before.favourite.maxKm + 1 } });
+    assert.equal(done.error, undefined);
+    assert.equal(done.book.versions[0]!.lines.length, 2);
+    assert.deepEqual(rules.liveRules(done.book, ZONE), { ...before, longTripKm: before.longTripKm + 5, favourite: { ...before.favourite, maxKm: before.favourite.maxKm + 1 } });
+    // Copy: the shown values come along, the hidden ones stay the target's own.
+    const copied = rules.copyParts({ ...other, longTripKm: 77 }, before, ["best", "rides", "drivers", "safety"]);
+    assert.deepEqual(copied, { ...before, longTripKm: 77 });
+    for (const preset of rules.BUILT_IN_PRESETS) {
+      const used = rules.applyPreset(other, preset, "SE");
+      for (const part of ["batching", "extras", "airport", "goingHome", "fairness", "decline", "driverCancel"] as const) assert.deepEqual(used[part], other[part], `${preset.name}: ${part}`);
+      assert.equal(used.favourite.waitSec, 59);
+      assert.equal(used.stops.perStop, 9999);
+      assert.equal(used.riderCancel.priorityMin, 59);
+    }
+  });
+});
+
+test("the cancel rate limit of the country: not listed on live, and it stops no publish", () => {
+  const before = country();
+  const other = { ...before, cancelRateLimitPct: 0 };
+  assert.equal(rules.countryLines(before, other).length, 1);
+  assert.ok(rules.countryIssues(other).length);
+  live(() => {
+    assert.deepEqual(rules.countryLines(before, other), []);
+    assert.deepEqual(rules.countryIssues(other), []);
+    assert.equal(rules.countryLines(before, { ...other, noShowDriverSharePct: before.noShowDriverSharePct - 1 }).length, 1);
+  });
+});
+
+test("the settings search on live leaves the dead rows out and names what is left", () => {
+  live(() => {
+    const ids = new Set(pages.search("").map((entry) => entry.id));
+    for (const id of ["smart-waiting", "airport-queue", "going-home", "fairness", "saying-no", "driver-cancel", "cancel-rate"]) assert.ok(!ids.has(id), id);
+    for (const id of ["stops", "favourite", "finishing", "rest", "rider-cancel-check", "auto-offline"]) assert.ok(ids.has(id), id);
+    assert.deepEqual(pages.search("child seat").filter((entry) => entry.section.startsWith("Dispatch")), []);
+    assert.deepEqual(pages.search("fee per stop"), []);
+    assert.deepEqual(pages.search("long trip from").map((entry) => entry.id), ["special-requests"]);
+  });
+  assert.equal(pages.search("child seat").some((entry) => entry.id === "special-requests"), true, "the demo finds it");
+});
+
+test("the documents are the same with the settings hidden: same book, same bytes", () => {
+  for (const zone of [zoneNow(), otherHidden(zoneNow())]) {
+    const book = { ...rules.emptyDispatchBook(), live: { [ZONE]: zone } };
+    const demo = sent(book);
+    assert.equal(JSON.stringify(live(() => sent(book))), JSON.stringify(demo));
+  }
 });
