@@ -4,9 +4,10 @@ import { MARKETS } from "../markets/markets";
 import { useDialogFocus } from "../ui/useDialogFocus";
 import type { CopyPart } from "./zonePricing";
 import { tr, trn, trx } from "../i18n";
+import { isHidden } from "../dispatch/hiddenSettings";
 
 const PARTS: { id: CopyPart; label: string }[] = [
-  { id: "prices", get label() { return tr("Prices and fixed routes"); } },
+  { id: "prices", get label() { return isHidden("fixed-routes") ? tr("Prices") : tr("Prices and fixed routes"); } },
   { id: "fees", get label() { return tr("Fees"); } },
   { id: "surge", get label() { return tr("Surge settings"); } },
   { id: "commission", get label() { return tr("Commission"); } },

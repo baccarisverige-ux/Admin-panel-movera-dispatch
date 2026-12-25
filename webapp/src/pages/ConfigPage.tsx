@@ -27,6 +27,7 @@ import {
   setOverride,
   setReason,
   setSchedule,
+  chooseSwitch,
   setSwitch,
   setZoneOverride,
   useRecords,
@@ -34,8 +35,10 @@ import {
   type ConfigBook,
   type EffectiveContext,
   type FeatureKey,
+  type FeatureSwitch,
   type OverrideLevel,
 } from "../api/hooks";
+import { FEATURES_KEY, FEATURE_IDS, type FeatureReads } from "../live/featuresDoc";
 import { CATEGORIES } from "../domain/contract";
 import { coreZones, stockholmZones } from "../zones/releases";
 import { CommandButton } from "../ui/CommandButton";
@@ -129,6 +132,25 @@ function SwitchRow({ item, onChange }: { item: { id: string; label: string; on: 
   );
 }
 
+type FeatureAnswer = { zone: string; on: boolean | undefined }[];
+
+/** Live: a switch as the chosen zones are served it. Not read = the reason instead of a switch; zones that differ show it. */
+function LiveSwitchRow({ item, answers, onChange }: { item: FeatureSwitch; answers: FeatureAnswer; onChange: (on: boolean, served: boolean | null) => void }) {
+  if (!answers.length || answers.some((answer) => answer.on === undefined)) return <p className="check-row op-help" role="alert" data-testid={`config-unread-${item.id}`}>{trx(item.label)}: {tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p>;
+  const served = answers.every((answer) => answer.on === answers[0]!.on) ? answers[0]!.on! : null;
+  const mixed = served === null && !item.chosen;
+  return (
+    <>
+      <label className="check-row">
+        <input type="checkbox" checked={item.chosen ? item.on : served ?? false} aria-checked={mixed ? "mixed" : undefined} ref={(node) => { if (node) node.indeterminate = mixed; }} onChange={(event) => onChange(event.target.checked, served)} />
+        {trx(item.label)}
+        <SettingInfo id={`config.switch.${item.id}`} label={trx(item.label)} />
+      </label>
+      {mixed ? <small className="dx-note" data-testid={`config-mixed-${item.id}`}>{tr("Off in: {0} — Save makes it the same in the chosen zones", [answers.filter((answer) => !answer.on).map((answer) => zoneNameOf(answer.zone)?.name ?? answer.zone).join(", ")])}</small> : null}
+    </>
+  );
+}
+
 function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
   const { agent } = useSession();
   const store = useSlice<ConfigBook>("config", emptyConfig());
@@ -193,6 +215,13 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
   const liveSession = useLiveSessionMaybe();
   // Owner 2026-10-27: a Settings publish reaches only the zones chosen at the top (the Standard when chosen).
   const settingsTargets = publishTargets(useMarketScope());
+  // MONEY: on live the feature switches are the server's, per zone; only the ones an admin sets here are sent.
+  const features = useSlice<FeatureReads>(`${FEATURES_KEY}${settingsTargets.join(",")}`, {}, { enabled: Boolean(liveSession) });
+  const switchRow = (item: FeatureSwitch) => {
+    if (!liveSession || !FEATURE_IDS[`${item.app}_app_config`].includes(item.id)) return <SwitchRow key={item.id} item={item} onChange={(on) => agent && edit((current) => setSwitch(current, item.id, on, agent.id))} />;
+    if (features.loading) return <p key={item.id} className="check-row op-help">{trx(item.label)}: {tr("Loading…")}</p>;
+    return <LiveSwitchRow key={item.id} item={item} answers={settingsTargets.map((zone) => ({ zone, on: features.value[zone]?.[item.app]?.[item.id] }))} onChange={(on, served) => agent && edit((current) => chooseSwitch(current, item.id, on, served, agent.id))} />;
+  };
   // BASE B14 (owner Q1 "One admin always"): the demo publishes at once like live, no second agent.
   const publication = agent ? publishConfig(book, agent.id, new Date().toISOString(), { direct: true }) : null;
   const rollback = agent ? rollbackConfig(book, agent.id, new Date().toISOString()) : book;
@@ -309,9 +338,9 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
       <article className="panel">
         <h3>{tr("Features")}</h3>
         <p className="state-line">{tr("Rider app")}</p>
-        {book.draft.switches.filter((item) => item.app === "rider").map((item) => <SwitchRow key={item.id} item={item} onChange={(on) => agent && edit((current) => setSwitch(current, item.id, on, agent.id))} />)}
+        {book.draft.switches.filter((item) => item.app === "rider").map(switchRow)}
         <p className="state-line">{tr("Driver app")}</p>
-        {book.draft.switches.filter((item) => item.app === "driver").map((item) => <SwitchRow key={item.id} item={item} onChange={(on) => agent && edit((current) => setSwitch(current, item.id, on, agent.id))} />)}
+        {book.draft.switches.filter((item) => item.app === "driver").map(switchRow)}
       </article>
 
       <article className="panel">
@@ -410,7 +439,7 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
       </article>
 
       <article className="panel">
-        <h3>{tr("Effective value viewer")}</h3>
+        <h3>{tr("Effective value viewer")}{liveSession ? <NotConnected control /> : null}</h3>
         <div className="field-grid">
           <label>{/* info-skip: preview input of the effective value viewer, not a setting */}{trn("Preview market{0}", <input value={context.market ?? ""} onChange={(event) => setContext((current) => ({ ...current, market: event.target.value }))} />)}</label>
           <label>{/* info-skip: preview input of the effective value viewer, not a setting */}{trn("Preview zone{0}", <select value={context.zoneId ?? ""} onChange={(event) => setContext((current) => ({ ...current, zoneId: event.target.value }))}>
@@ -430,12 +459,14 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
           <label>{/* info-skip: preview input of the effective value viewer, not a setting */}{trn("Preview app version{0}", <input value={context.appVersion ?? ""} onChange={(event) => setContext((current) => ({ ...current, appVersion: event.target.value }))} />)}</label>
           <label>{/* info-skip: preview input of the effective value viewer, not a setting */}{trn("Preview cohort{0}", <input value={context.cohort ?? ""} onChange={(event) => setContext((current) => ({ ...current, cohort: event.target.value }))} />)}</label>
         </div>
+        {liveSession ? null : <>
         <p className="state-line" data-effective={reservations.level}>{trn("Effective reservations: {0}. Winning level: {1}. {2}", reservations.value, reservations.level, reservations.chain.join(" · "))}</p>
         <p className="state-line" data-testid="effective-precedence" data-effective-wallet={wallet.level}>{trn("Effective wallet: {0}. Winning level: {1}. {2}", wallet.value, wallet.level, wallet.chain.join(" · "))}</p>
+        </>}
       </article>
 
       <article className="panel">
-        <h3>{tr("Legacy per-zone feature switches")}</h3>
+        <h3>{tr("Legacy per-zone feature switches")}{liveSession ? <NotConnected control /> : null}</h3>
         <label><SettingInfo id="config.zoneOverride" label={tr("Zone override")} />{trn("Zone override{0}", <select
             aria-label={tr("Zone override")}
             value={zoneId}
@@ -448,13 +479,14 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
           </select>)}</label>
         {/* Q26 / X18: scheduled rides are set per zone in Dispatch; shown here read-only. */}
         <p className="op-help" data-testid="config-reservations-moved">{trn("Reservations per zone: set in Dispatch. {0}", <Link to="/dispatch?tab=reservations">{tr("Edit in Dispatch")}</Link>)}</p>
-        <label className="check-row"><SettingInfo id="config.zoneWallet" label={tr("Wallet")} />{trn("{0}Wallet in this zone", <input
+        {/* Live: a zone's wallet is set above, with the zone chosen at the top; this copy shows no value of its own. */}
+        {liveSession ? null : <label className="check-row"><SettingInfo id="config.zoneWallet" label={tr("Wallet")} />{trn("{0}Wallet in this zone", <input
             type="checkbox"
             checked={legacyOverride.wallet ?? book.draft.features.wallet}
             onChange={(event) => agent && edit(
               (current) => setZoneOverride(current, zoneId, "wallet", event.target.checked, agent.id),
             )}
-          />)}</label>
+          />)}</label>}
       </article>
 
       <article className="panel">
@@ -555,6 +587,7 @@ function ConfigAll({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
             value={publication?.book}
             onDone={() => {
               if (!publication || publication.error) return;
+              if (liveSession) void features.refetch();
               setBook(publication.book);
               setNotice(publication.scheduled
                   ? tr("Scheduled configuration version {0}.", [publication.book.rev])
