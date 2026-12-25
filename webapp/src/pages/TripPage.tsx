@@ -216,10 +216,11 @@ export function TripPage() {
   const driver = drivers.data?.find((item) => item.id === trip.driverId);
   const vehicle = vehicles.data?.find((item) => item.driverId === trip.driverId);
   // A role without the lists of drivers and cars reads them on the ride itself; an assigned ride never says "None assigned".
-  const driverText = driver?.name ?? (trip.driverId ? facts?.driver?.firstName ?? trip.driverId : tr("None assigned"));
+  const own = trip.driverId ? facts?.driver : undefined;
+  const driverText = driver?.name ?? (trip.driverId ? own?.firstName ?? trip.driverId : tr("None assigned"));
   const carText = vehicle ? `${vehicle.plate} · ${vehicle.make ?? ""} ${vehicle.model ?? ""}` : (trip.driverId && [facts?.driver?.plate, facts?.driver?.car].filter(Boolean).join(" · ")) || tr("None assigned");
   const fare = fareBreakdown(trip);
-  const sheet = waybill(trip, driver?.name ?? "", vehicle?.plate ?? "", vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() : "");
+  const sheet = waybill(trip, trip.driverId ? driverText : "", vehicle?.plate ?? own?.plate ?? "", vehicle ? `${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trim() : own?.car ?? "");
   const payment = paymentOf(trip);
   const cancelWhy = cancelBlock(trip.status);
   const offerWhy = offerBlock(trip.status) ?? (eligible.length === 0 ? "No eligible driver with an eligible matching vehicle is free for this category." : null);
@@ -249,7 +250,7 @@ export function TripPage() {
   const calls = callsOf(trip);
   const offerSteps = offerLog(trip, (drivers.data ?? []).map((row) => ({ id: row.id, name: row.name, zoneId: row.zoneId })), dispatchOffers.data?.offers);
   const offers = timelineOffers(offerSteps);
-  const driverName = (id: string) => drivers.data?.find((row) => row.id === id)?.name ?? "A driver";
+  const driverName = (id: string) => drivers.data?.find((row) => row.id === id)?.name ?? (id === trip.driverId ? own?.firstName : undefined) ?? "A driver";
   const allowed = canSeePrivate(role, ops.settings);
   const entries = entriesFor(ops, trip.id);
   // G7 live fix 3: who did it by name, else "Admin" and a short id; never an e-mail address.
@@ -416,7 +417,7 @@ export function TripPage() {
       <Section id="route" title={tr("Route")} icon={<RouteIcon size={16} />} testId="trip-route" wide>
         <div className="op-route-grid">
           <MapPanel title={tr("Map")} note={<span className="op-legend">{trn("{0} Ride {1} Driver to pickup {2} Pickup {3} Stop {4} Drop-off", <i className="ride" />, <i className="approach" />, <i className="pickup" />, <i className="stop" />, <i className="dropoff" />)}</span>}>
-            <RouteMap stops={route.stops} path={route.path} approach={facts ? approachOf(facts) : trip.driverId ? route.approach : []} points={facts ? driverPointOf(facts, driver?.name ?? tr("Driver")) : []} driven={trace?.line ?? []} label={tr("Route of trip {0}", [trip.id])} />
+            <RouteMap stops={route.stops} path={route.path} approach={facts ? approachOf(facts) : trip.driverId ? route.approach : []} points={facts ? driverPointOf(facts, driver?.name ?? own?.firstName ?? tr("Driver")) : []} driven={trace?.line ?? []} label={tr("Route of trip {0}", [trip.id])} />
           </MapPanel>
           {/* BQ-A08 (owner "Road route + driven line"): the car's real driven line next to the planned route. */}
           {trace ? <p className="op-help" data-testid="trip-trace-state" data-trace={trace.state}><span className="op-legend">{trn("{0} Driven (GPS) {1} Planned", <i className="driven" />, <i className="ride" />)}</span> {traceLine(trace)}</p> : null}
@@ -574,7 +575,7 @@ export function TripPage() {
 
       <Section id="chat" title={tr("Chat and calls")} icon={<MessagesSquare size={16} />} wide>
         {/* v0.18.5 (owner G9): live, the trip's chat from the server (admins only; the apps keep no copy). */}
-        {live ? <LiveTripChat tripId={trip.id} status={trip.status} hadDriver={Boolean(trip.driverId)} riderName={trip.name || tr("Rider")} driverName={driver?.name || tr("Driver")} /> : <ChatCalls chat={chat} calls={calls} revealed={revealed} allowed={allowed} reveal={reveal} country={country} riderName={trip.name} driverName={driver?.name ?? "The driver"} />}
+        {live ? <LiveTripChat tripId={trip.id} status={trip.status} hadDriver={Boolean(trip.driverId)} riderName={trip.name || tr("Rider")} driverName={driver?.name || own?.firstName || tr("Driver")} /> : <ChatCalls chat={chat} calls={calls} revealed={revealed} allowed={allowed} reveal={reveal} country={country} riderName={trip.name} driverName={driver?.name ?? "The driver"} />}
         {/* v0.18.43 §64 (fix job 10): never match this rider and driver again (Support only undoes). */}
         {live ? <LiveBlockPair tripId={trip.id} hasDriver={Boolean(trip.driverId)} /> : null}
       </Section>
