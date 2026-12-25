@@ -80,6 +80,12 @@ body:has(.chat-pop) .incident-ring { position: relative; z-index: 29; }
 .chat-menu button.danger { color: #b03025; }
 .chat-menu button:disabled { opacity: .5; cursor: default; }
 .chat-ready small { color: #5c6663; text-transform: uppercase; }
+/* Who had the conversation: one bar per time. */
+.chat-lines .ah { display: flex; align-self: stretch; align-items: center; gap: 10px; max-width: none; margin: 14px 0 6px; padding: 9px 12px; border-radius: 14px; background: #f4f6f8; font-size: 14px; }
+.ah b { font-size: 15px; }
+.chat-lines .ah span { margin-left: auto; padding: 0; border-radius: 0; background: none; color: #6a707a; font-size: 13px; }
+.chat-lines .joined { align-self: center; max-width: none; margin: 8px 0; color: #6a707a; font-size: 12.5px; text-align: center; }
+
 /* "View ride": the ride as lines. */
 .ride-details { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 14px; }
 .ride-details > header { padding-inline-end: 14px; }

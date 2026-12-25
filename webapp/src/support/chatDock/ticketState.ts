@@ -2,7 +2,8 @@ import { tr, uiLocale } from "../../i18n/index.ts";
 import { adminLabel } from "../../live/format.ts";
 import { isRiderTicket } from "../../live/supportInbox.ts";
 import { marketOfZone } from "../../markets/markets.ts";
-import type { SupportTicket, TicketMessage } from "../../live/types.ts";
+import type { SupportTicket, TicketMessage, TicketPart } from "../../live/types.ts";
+import { ApiError } from "../../api/httpClient.ts";
 
 /** Contract v0.18.231 (contract.json#supportDesk.adminState, .finish, .feedback): what the admin sees of one chat. */
 
@@ -63,6 +64,47 @@ export function rowTime(iso: string, zoneId: string | undefined, now: Date): str
 export const heldByOther = (ticket: SupportTicket, adminId: string | undefined): boolean => Boolean(ticket.assignedTo && ticket.assignedTo.adminId !== adminId);
 export const heldText = (ticket: SupportTicket): string => tr("{0} is on it", [adminLabel(ticket.assignedTo?.name)]);
 export const isOver = (ticket: SupportTicket): boolean => ticket.status === "resolved" || ticket.status === "closed";
+
+/** Shut for me: the server says so on the row (v0.18.308); an older server does not, then a colleague's is shut. */
+export const isShut = (ticket: SupportTicket, adminId: string | undefined, superAdmin: boolean): boolean =>
+  ticket.canOpen !== undefined ? !ticket.canOpen : !superAdmin && !isOver(ticket) && heldByOther(ticket, adminId);
+/** The one line for a row that does not open: who has it, or who ended it. */
+export function shutText(ticket: SupportTicket): string {
+  if (!isOver(ticket) && ticket.assignedTo) return heldText(ticket);
+  return ticket.endedBy?.adminFirstName ? tr("Ended by {0}", [adminLabel(ticket.endedBy.adminFirstName)]) : tr("You cannot open this conversation.");
+}
+/** The server's refusal in words: details ["holder:<first name>"] names who has it. */
+export function refusalText(failure: ApiError): string {
+  const holder = failure.details.find((one) => one === "holder" || one.startsWith("holder:"));
+  return holder ? tr("{0} is on it", [adminLabel(holder.slice("holder:".length))]) : tr("You cannot open this conversation.");
+}
+
+const shortDay = (iso: string, zoneId?: string) => inZone(iso, zoneId, { day: "numeric", month: "short" });
+export const dayClock = (iso: string, zoneId?: string): string => `${shortDay(iso, zoneId)} · ${clockText(iso, zoneId)}`;
+
+/** "21 Dec · 16:02 – 16:20". Only the times that were written down; "" without any. */
+export function partTime(part: TicketPart, zoneId?: string): string {
+  if (!part.from) return part.until ? tr("until {0}", [dayClock(part.until, zoneId)]) : "";
+  const from = dayClock(part.from, zoneId);
+  if (!part.until) return tr("since {0}", [from]);
+  return `${from} – ${shortDay(part.from, zoneId) === shortDay(part.until, zoneId) ? clockText(part.until, zoneId) : dayClock(part.until, zoneId)}`;
+}
+
+/**
+ * Where each head bar stands: the index of the first message of that part (messages.length = after all). Shown when the
+ * conversation is over, or when it changed hands. A part without a start stands at that person's first answer.
+ */
+export function partsAt(ticket: SupportTicket): { part: TicketPart; at: number }[] {
+  const parts = ticket.history ?? [];
+  if (!parts.length || (parts.length < 2 && !isOver(ticket))) return [];
+  const messages = ticket.messages ?? [];
+  let from = 0;
+  return parts.map((part) => {
+    const first = messages.findIndex((message, at) => at >= from && (part.from ? Date.parse(message.at) >= Date.parse(part.from) : Boolean(part.adminFirstName) && message.from === "support" && message.adminName === part.adminFirstName));
+    from = first >= 0 ? first : part.from ? messages.length : from;
+    return { part, at: from };
+  });
+}
 
 /** The mark of a row: who has it; who had it before it was left unfinished; everybody who had it when it is over. */
 export function rowMark(ticket: SupportTicket): { text: string; kind: "who" | "unfinished" } | null {

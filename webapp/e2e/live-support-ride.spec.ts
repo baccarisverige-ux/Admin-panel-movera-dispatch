@@ -27,7 +27,7 @@ test("point 4: after Close there is no answer box until Reopen", async ({ page }
   await open(page, [ticket()]);
   await answer(page).fill("We have looked at it.");
   await shown(page).getByTestId("ticket-close").click();
-  await expect(shown(page)).toContainText("This ticket is closed.");
+  await expect(shown(page).getByTestId("chat-ended")).toContainText("Conversation ended");
   await expect(answer(page)).toHaveCount(0);
   await expect(shown(page).getByRole("button", { name: /send$/i })).toHaveCount(0);
   await expect(shown(page).getByTestId("ticket-close")).toHaveCount(0);

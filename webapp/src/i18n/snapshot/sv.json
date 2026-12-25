@@ -11533,4 +11533,11 @@
 ["Departure","Avfärd"],
 ["Everything is fine","Allt är bra"],
 ["Needs help","Behöver hjälp"],
-["owed","ska betalas"]]
+["owed","ska betalas"],
+["Ended by {0}","Avslutat av {0}"],
+["until {0}","till {0}"],
+["since {0}","sedan {0}"],
+["No longer kept","Sparas inte längre"],
+["Conversation ended","Konversationen är avslutad"],
+["Asked {0}","Begärt {0}"],
+["Approved {0}","Godkänt {0}"]]

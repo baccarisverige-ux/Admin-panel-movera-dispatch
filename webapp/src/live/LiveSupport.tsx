@@ -14,7 +14,7 @@ import { settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText, type InboxPage } from "./supportInbox";
-import { heldByOther, heldText, isOver, lastWords, personName, rideTimeText, rowMark, rowTime, stageChip } from "../support/chatDock/ticketState";
+import { isShut, lastWords, personName, rideTimeText, rowMark, rowTime, shutText, stageChip } from "../support/chatDock/ticketState";
 import "../styles/chatDock.css";
 import { openChat, sayLine, useOpenChat } from "../support/chatDock/answerDrafts";
 import { MoveraComposer } from "./MoveraComposer";
@@ -205,7 +205,7 @@ export function LiveSupport() {
   const items = joinInboxPages(list.data?.pages ?? []);
   const waiting = list.data?.pages[0]?.counts;
   // A colleague's chat stands in the list and does not open; only a Super admin reads it (the server enforces it).
-  const shut = (item: SupportTicket) => admin?.role !== "super" && !isOver(item) && heldByOther(item, admin?.adminId);
+  const shut = (item: SupportTicket) => isShut(item, admin?.adminId, admin?.role === "super");
   const picked = [origin, assigned].filter(Boolean).length;
 
   return (
@@ -247,7 +247,7 @@ export function LiveSupport() {
           {list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : null}
           {items.length ? (
             <ul className="sp-rows" aria-label={tr("Tickets")} data-testid="live-ticket-list">
-              {items.map((item) => <TicketRow key={item.ticketId} item={item} open={item.ticketId === openId} me={admin?.firstName} shut={shut(item)} onOpen={() => { if (shut(item)) sayLine(heldText(item)); else openChat(item.ticketId); }} />)}
+              {items.map((item) => <TicketRow key={item.ticketId} item={item} open={item.ticketId === openId} me={admin?.firstName} shut={shut(item)} onOpen={() => { if (shut(item)) sayLine(shutText(item)); else openChat(item.ticketId); }} />)}
               {list.hasNextPage ? <li className="pm-list-more" data-testid="live-ticket-more"><LoadMore hasMore={Boolean(list.hasNextPage)} loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} /></li> : null}
             </ul>
           ) : list.error ? null : list.isLoading ? <p className="state-line">{tr("Loading.")}</p> : <p className="dx-calm">{tr("No tickets.")}</p>}

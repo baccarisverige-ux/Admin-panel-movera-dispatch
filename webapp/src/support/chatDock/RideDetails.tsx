@@ -8,31 +8,31 @@ import { statusLabel } from "../../domain/labels";
 import { guestLine } from "../../dispatch/rules/guestBooking";
 import { currentLanguage, tr, trx, uiLocale } from "../../i18n";
 import { cardPaymentStateOf } from "../../live/cardMoney";
-import { tripRefundsOf } from "../../live/cardRefunds";
 import { adminLabel, auditActionText, fareLineLabel } from "../../live/format";
-import { caseKind, type ServerIncident } from "../../live/incidents";
+import { caseKind } from "../../live/incidents";
 import { panelState, type InvoiceStatus } from "../../live/invoiceAdmin";
 import type { TripMessage } from "../../live/LiveChat";
 import { LiveCardPaymentState } from "../../live/LiveCardPaymentState";
 import { useLiveSession } from "../../live/LiveSessionContext";
 import { MessageBody } from "../../live/MessageBody";
+import { STATE_LABEL } from "../../live/cleaningClaims";
 import { tripRecord } from "../../live/recordMappers";
 import { payText, RideState, useTicketRide } from "../../live/TicketRide";
 import { categoryLabel as topicLabel } from "../../live/ticketTopics";
 import { readTripMessages } from "../../live/tripChat";
 import { callLogLine, readTripCalls, type CallView } from "../../live/tripCalls";
 import { feeKindOf, feeStatusOf, formatDistance, reasonLine, tripMoney } from "../../live/tripLive";
-import { TripRefunds } from "../../live/TripRefunds";
-import type { AdminTripNote, AuditEntry, Page, RideCheckRow, SupportTicket, Trip } from "../../live/types";
+import type { AdminTripNote, AuditEntry, LiveMoney, Page, SupportTicket, Trip } from "../../live/types";
 import { ErrorLine } from "../../live/ui";
 import { categoryLabel, moneySplit, routeOf } from "../../trips/file";
 import { cancelledBy, fareBreakdown, placeText, timelineOf } from "../../trips/present";
 import { RouteMap } from "../../trips/RouteMap";
 import { traceLine } from "../../trips/tripTrace";
 import { SplitView } from "../../trips/TripParts";
+import { partSays, type PartState, type RideContext } from "./rideContext";
 import { useTripTrace } from "../../trips/useTripTrace";
 import { zoneById } from "../../markets/markets";
-import { clockText, rideTimeText, stageChip } from "./ticketState";
+import { clockText, rideTimeText, stageChip, starsText } from "./ticketState";
 
 /**
  * Support › a conversation › "View ride": everything the server gives about the ride, as lines (owner's approved picture,
@@ -64,6 +64,19 @@ function Part<T>({ id, label, open, read, none, children }: { id: string; label:
   );
 }
 
+/** One part of the server's read beside the ticket (rideContext.ts): it says itself what it is. */
+function Beside<T extends PartState>({ id, label, part, from, children }: { id: string; label: string; part: T | undefined; from: UseQueryResult<RideContext>; children: (part: T) => ReactNode }) {
+  const says = partSays(part, from.error, from.isPending);
+  return (
+    <div className="ride-part" data-testid={id}>
+      <b>{label}</b>
+      {says === "show" ? children(part!)
+        : says === "failed" ? <><span>{tr("Could not be read.")}</span> <button type="button" data-command="admin.ticket.view" onClick={() => void from.refetch()}>{tr("Try again")}</button></>
+          : <span className="ride-muted">{says === "none" ? tr("None") : says === "loading" ? tr("Loading.") : says === "no_right" ? tr("You cannot see this.") : says === "not_kept" ? tr("No longer kept") : tr("Not available yet")}</span>}
+    </div>
+  );
+}
+
 export function RideDetails({ tripId, ticketId, onBack }: { tripId: string; ticketId: string; onBack: () => void }) {
   const ride = useTicketRide(tripId);
   const trip = ride.data;
@@ -91,18 +104,15 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
   const list = <T,>(url: string) => client.json<Page<T>>(url).then((page) => page.items);
   const ended = isTerminal(trip.status);
   const hadDriver = Boolean(trip.driverId);
-  const safetyOn = can("incidents.read");
   const auditOn = can("audit.read");
-  const refundsOn = can("finance.read");
   const chatOn = can("support.reply");
 
-  const incidents = useQuery({ queryKey: ["live", "ride-incidents", id], enabled: safetyOn, retry: false, queryFn: () => list<ServerIncident>(`/admin/incidents?tripId=${q}`) });
-  const checks = useQuery({ queryKey: ["live", "ride-checks", id], enabled: safetyOn, retry: false, queryFn: () => list<RideCheckRow>(`/admin/ride-checks?tripId=${q}`) });
+  const beside = useQuery({ queryKey: ["live", "ticket", ticketId, "context"], retry: false, staleTime: 60_000, queryFn: async () => (await client.json<{ ride: RideContext }>(`/admin/tickets/${encodeURIComponent(ticketId)}/context`)).ride });
+  const near = beside.data;
   const calls = useQuery({ queryKey: ["live", "trip-calls", id], enabled: hadDriver, retry: false, queryFn: () => readTripCalls((url) => client.json<{ items: CallView[] }>(url), id) });
   const messages = useQuery({ queryKey: ["live", "trip-chat", id], enabled: shown && chatOn && hadDriver, retry: false, queryFn: () => readTripMessages((url) => client.json<Page<TripMessage>>(url), id) });
   const notes = useQuery({ queryKey: ["live", "trip-notes", id], retry: false, queryFn: () => client.json<Page<AdminTripNote>>(`${path}/notes`) });
   const tickets = useQuery({ queryKey: ["live", "tickets", "ride", id], retry: false, queryFn: () => list<SupportTicket>(`/admin/tickets?limit=50&tripId=${q}`) });
-  const refunds = useQuery({ queryKey: ["live", "trip-refunds", id], enabled: refundsOn, retry: false, queryFn: async () => tripRefundsOf(await client.json<unknown>(`/admin/refunds?tripId=${q}&limit=50`)) });
   const invoice = useQuery({ queryKey: ["live", "trip-invoice-status", id], retry: false, queryFn: () => client.json<InvoiceStatus>(`${path}/invoice/status`) });
   const audit = useQuery({ queryKey: ["live", "ride-audit", id], enabled: auditOn, retry: false, queryFn: () => list<AuditEntry>(`/admin/audit?targetId=${q}&limit=${TRIP_AUDIT_ROWS}`) });
   const trace = useTripTrace(id, trip.status, hadDriver);
@@ -121,19 +131,24 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
   const driverName = trip.driver?.firstName || tr("Driver");
   const car = trip.driver?.vehicle;
   const carText = [`${car?.make ?? ""} ${car?.model ?? ""}`.trim(), car?.plate].filter(Boolean).join(" · ");
-  const change = facts.routeChange;
+  const side = (who: "rider" | "driver") => (who === "rider" ? tr("Rider") : tr("Driver"));
+  const sum = (value: LiveMoney) => tripMoney(value.amountMinor, value.currency);
+  // Every address change; an older server gives the newest one on the ride itself.
+  const changes = near?.routeChanges ?? (facts.routeChange && !beside.isPending ? { state: "present" as const, items: [{ ...facts.routeChange, changeId: "latest", difference: undefined }] } : undefined);
   const others = (rows: SupportTicket[]) => rows.filter((row) => row.tripId === id && row.ticketId !== ticketId);
 
   return (
     <>
       <Block title={tr("Safety")}>
-        <Part id="ride-incidents" label={tr("Safety cases")} open={safetyOn} read={incidents} none={(rows) => (rows.length ? null : tr("None"))}>
-          {(rows) => <ul>{rows.map((row) => <li key={row.incidentId}><Link to={`/incidents?case=${encodeURIComponent(row.incidentId)}`}>{trx(caseKind(row.kind))} <ChevronRight size={14} aria-hidden="true" /></Link><small>{dateTime(row.openedAt)} · {statusLabel(row.status)}</small></li>)}</ul>}
-        </Part>
-        <Part id="ride-checks" label={tr("Ride Check")} open={safetyOn} read={checks} none={(rows) => (rows.length ? null : tr("None"))}>
-          {(rows) => <ul>{rows.map((row) => <li key={`${row.checkId}-${row.side}`}>{row.side === "rider" ? tr("Rider") : tr("Driver")}<small>{row.answer === "ok" ? tr("Everything is fine") : row.answer === "need_help" ? tr("Needs help") : tr("No answer")}{row.answeredAt ? ` · ${time(row.answeredAt)}` : ""}</small></li>)}</ul>}
-        </Part>
-        <div className="ride-part" data-testid="ride-cleaning"><b>{tr("Cleaning claims")}</b><NOT_YET /></div>
+        <Beside id="ride-incidents" label={tr("Safety cases")} part={near?.safetyCases} from={beside}>
+          {(part) => <ul>{part.items?.map((row) => <li key={row.incidentId}>{can("incidents.read") ? <Link to={`/incidents?case=${encodeURIComponent(row.incidentId)}`}>{trx(caseKind(row.kind))} <ChevronRight size={14} aria-hidden="true" /></Link> : trx(caseKind(row.kind))}<small>{dateTime(row.at)} · {statusLabel(row.status)}{row.raisedBy === "system" ? "" : ` · ${side(row.raisedBy)}`}</small></li>)}</ul>}
+        </Beside>
+        <Beside id="ride-checks" label={tr("Ride Check")} part={near?.rideChecks} from={beside}>
+          {(part) => <ul>{part.items?.map((row) => <li key={`${row.checkId}-${row.side}`}>{row.answer === "ok" ? tr("Everything is fine") : row.answer === "need_help" ? tr("Needs help") : row.answer === "waiting" ? tr("Waiting") : tr("No answer")}<small>{side(row.side)} · {dateTime(row.at)}</small></li>)}</ul>}
+        </Beside>
+        <Beside id="ride-cleaning" label={tr("Cleaning claims")} part={near?.cleaningClaim} from={beside}>
+          {(part) => <span>{[part.claimState ? STATE_LABEL[part.claimState] ?? "" : "", part.askedAmount ? tr("Asked {0}", [sum(part.askedAmount)]) : "", part.approvedAmount ? tr("Approved {0}", [sum(part.approvedAmount)]) : "", part.at ? dateTime(part.at) : ""].filter(Boolean).join(" · ")}</span>}
+        </Beside>
       </Block>
 
       <Block title={tr("Route")}>
@@ -146,11 +161,15 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
         <RouteMap stops={route.stops} path={route.path} driven={trace?.line ?? []} label={tr("Route of trip {0}", [id])} />
         {trace ? <p className="ride-muted">{traceLine(trace)}</p> : null}
         <dl>
-          {change ? <Line label={tr("Address change")}>{placeText(change.dropoff)} · {change.status === "accepted" ? tr("Accepted") : change.status === "refused" ? tr("Refused") : change.status === "pending" ? tr("Waiting") : change.status === "withdrawn" ? tr("Withdrawn") : tr("Expired")} · {time(change.askedAt)}</Line> : null}
           <Line label={tr("Distance planned")}><NOT_YET /></Line>
-          <Line label={tr("Distance driven")}><NOT_YET /></Line>
           {facts.eta && !ended ? <Line label={facts.eta.target === "dropoff" ? tr("To the drop-off") : tr("To the pickup")}>{formatDistance(facts.eta.distanceMeters, uiLocale())} · {tr("{0} min", [String(Math.max(1, Math.round(facts.eta.etaSeconds / 60)))])}</Line> : null}
         </dl>
+        <Beside id="ride-driven" label={tr("Distance driven")} part={near?.driven?.minutes === undefined ? near?.driven : { ...near.driven, state: "present" }} from={beside}>
+          {(part) => <span>{part.km === undefined ? tr("No longer kept") : formatDistance(part.km * 1000, uiLocale())}{part.minutes === undefined ? "" : ` · ${tr("{0} min", [String(Math.round(part.minutes))])}`}</span>}
+        </Beside>
+        <Beside id="ride-route-changes" label={tr("Address change")} part={changes} from={beside}>
+          {(part) => <ul>{part.items?.map((row) => <li key={row.changeId}>{placeText(row.dropoff)}<small>{time(row.askedAt)} · {row.status === "accepted" ? tr("Accepted") : row.status === "refused" ? tr("Refused") : row.status === "pending" ? tr("Waiting") : row.status === "withdrawn" ? tr("Withdrawn") : tr("Expired")}{row.difference ? ` · ${sum(row.difference)}` : ""}</small></li>)}</ul>}
+        </Beside>
       </Block>
 
       <Block title={tr("Ride details")}>
@@ -173,7 +192,9 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
           <Line label={tr("Driver")}>{trip.driverId ? <Link to={`/drivers/${encodeURIComponent(trip.driverId)}`}>{driverName} <ChevronRight size={14} aria-hidden="true" /></Link> : tr("None assigned")}</Line>
           <Line label={tr("Car")}>{carText || (hadDriver ? <NOT_YET /> : tr("None assigned"))}</Line>
         </dl>
-        <div className="ride-part" data-testid="ride-earlier-drivers"><b>{tr("Earlier drivers")}</b><NOT_YET /></div>
+        <Beside id="ride-earlier-drivers" label={tr("Earlier drivers")} part={near?.earlierDrivers} from={beside}>
+          {(part) => <ul>{part.items?.map((row, at) => <li key={`${row.driverId}-${at}`}>{row.erased ? tr("Account erased") : <Link to={`/drivers/${encodeURIComponent(row.driverId)}`}>{row.firstName || tr("Driver")}</Link>}<small>{[row.tookAt ? time(row.tookAt) : "", row.leftAt ? time(row.leftAt) : ""].filter(Boolean).join(" – ")}{row.leftReason ? ` · ${reasonLine(row.leftReason, null, currentLanguage())}` : ""}</small></li>)}</ul>}
+        </Beside>
       </Block>
 
       <Block title={tr("Price")}>
@@ -190,9 +211,9 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
           </dl>
         ) : null}
         {card ? <LiveCardPaymentState state={card} title={tr("Card payment")} testId="ride-card-payment" /> : null}
-        <Part id="ride-refunds" label={tr("Refunds")} open={refundsOn} read={refunds} none={(rows) => (rows.length ? null : tr("None"))}>
-          {() => <TripRefunds tripId={id} paidWith={trip.paymentMethod} />}
-        </Part>
+        <Beside id="ride-refunds" label={tr("Refunds")} part={near?.refunds} from={beside}>
+          {(part) => <ul>{part.items?.map((row) => <li key={row.refundId}>{sum(row.amount)}<small>{statusLabel(row.status)} · {dateTime(row.at)}</small></li>)}</ul>}
+        </Beside>
         <Part id="ride-invoice" label={tr("Invoice")} open read={invoice} none={() => null}>
           {(status) => { const state = panelState(status); return <span>{state.kind === "exists" ? `${status.number ?? "—"}${status.issuedAt ? ` · ${dateTime(status.issuedAt)}` : ""} · ${tr("Credit notes: {0}", [status.creditNotes])}` : state.kind === "create" ? tr("None") : trx(state.text)}</span>; }}
         </Part>
@@ -228,7 +249,9 @@ function Facts({ trip, ticketId }: { trip: Trip; ticketId: string }) {
         <Part id="ride-tickets" label={tr("Other tickets")} open read={tickets} none={(rows) => (others(rows).length ? null : tr("None"))}>
           {(rows) => <ul>{others(rows).map((row) => <li key={row.ticketId}>{topicLabel(row.category)}<small>{dateTime(row.createdAt)}{stageChip(row.stage) ? ` · ${stageChip(row.stage)!.text}` : ""}</small></li>)}</ul>}
         </Part>
-        <div className="ride-part" data-testid="ride-reviews"><b>{tr("Reviews")}</b><NOT_YET /></div>
+        <Beside id="ride-reviews" label={tr("Reviews")} part={near?.reviews} from={beside}>
+          {(part) => <ul>{part.items?.map((row) => <li key={row.from}>{starsText(row.stars)}{row.comment ? ` ${row.comment}` : ""}<small>{side(row.from)} · {dateTime(row.at)}{row.hidden ? ` · ${tr("Hidden")}` : ""}</small></li>)}</ul>}
+        </Beside>
         <div className="ride-part" data-testid="ride-flag"><b>{tr("Flag")}</b><span>{facts.adminFlag?.flagged ? [tr("Flagged"), facts.adminFlag.reason].filter(Boolean).join(" · ") : tr("Not flagged")}</span></div>
         <Part id="ride-notes" label={tr("Notes")} open read={notes} none={(page) => (page.items.length ? null : tr("None"))}>
           {(page) => <ul>{page.items.map((note) => <li key={note.noteId}>{note.text}<small>{adminLabel(note.adminName)} · {dateTime(note.at)}</small></li>)}</ul>}

@@ -9,7 +9,7 @@ import { readUncounted } from "../../live/listTotalParam";
 import { deskCall, deskRefusal } from "../../live/supportDesk";
 import type { Page, SupportTicket } from "../../live/types";
 import { ChatWindow, type ChatResult, type RunChat } from "./ChatWindow";
-import { heldByOther, heldText, isOver, personName } from "./ticketState";
+import { heldByOther, heldText, isOver, personName, refusalText } from "./ticketState";
 import { openChat, openNow, readingNow, sayLine, setReading, useLine, useOpenChat, useReading } from "./answerDrafts";
 import "../../styles/chatDock.css";
 import { MY_CHATS_PATH, myChats, refreshEvery, unreadCount } from "./dock";
@@ -48,7 +48,7 @@ export function ChatDock() {
   const opening = useRef("");
   const isIn = Boolean(openId) && admitted === openId;
   const open = isIn ? details.get(openId) : undefined;
-  const denied = (failure: unknown) => failure instanceof ApiError && failure.status === 403;
+  const denied = (failure: unknown): failure is ApiError => failure instanceof ApiError && failure.status === 403;
   /** Not for me: no window, one short line. */
   const away = (words: string) => { openChat(""); sayLine(words); };
 
@@ -79,7 +79,7 @@ export function ChatDock() {
       setAdmitted(id);
     } catch (failure) {
       if (openNow() !== id) return;
-      if (denied(failure)) away(tr("You cannot open this conversation."));
+      if (denied(failure)) away(refusalText(failure));
       else setRefused(failure);
     } finally {
       if (opening.current === id) opening.current = "";
@@ -94,7 +94,8 @@ export function ChatDock() {
     void enterNow.current(openId);
   }, [on, openId]);
   // While it is open: handed to, or taken over by, a colleague. Then it is his, and my window goes; my words are kept.
-  const lost = open && !superAdmin && !isOver(open) && heldByOther(open, me) ? heldText(open) : isIn && denied(read[wanted.indexOf(openId)]?.error) ? tr("You cannot open this conversation.") : "";
+  const gone = isIn ? read[wanted.indexOf(openId)]?.error : null;
+  const lost = open && !superAdmin && !isOver(open) && heldByOther(open, me) ? heldText(open) : denied(gone) ? refusalText(gone) : "";
   useEffect(() => { if (lost) { openChat(""); sayLine(lost); } }, [lost]);
   // A Super admin's window stays, to read: then it is a tab of this device.
   const watched = Boolean(open && superAdmin && !isOver(open) && heldByOther(open, me));

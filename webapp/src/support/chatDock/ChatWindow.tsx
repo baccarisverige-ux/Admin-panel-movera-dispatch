@@ -2,7 +2,7 @@ import { Fragment, Suspense, lazy, useEffect, useRef, useState, type ReactNode }
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUp, Minus, MoreHorizontal } from "lucide-react";
-import { tr, uiLocale } from "../../i18n";
+import { tr, trn, uiLocale } from "../../i18n";
 import { useLiveSession } from "../../live/LiveSessionContext";
 import { TicketRide } from "../../live/TicketRide";
 import { categoryLabel } from "../../live/ticketTopics";
@@ -16,7 +16,7 @@ import { useMarketScope } from "../../markets/useMarketScope";
 import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
 import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
-import { clockText, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, personName, stageChip, writerName } from "./ticketState";
+import { clockText, dayClock, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
 
 /** With its map: loaded when "View ride" is touched. */
 const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default: file.RideDetails })));
@@ -62,6 +62,11 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   // A colleague's chat is here for a Super admin only, to read (owner 2026-12-25).
   const othersClaim = !isOver(ticket) && heldByOther(ticket, admin?.adminId);
 
+  const over = isOver(ticket);
+  // Who had it, one head bar per time, where that time began.
+  const parts = partsAt(ticket);
+  const bars = (at: number) => parts.filter((one) => one.at === at).map(({ part }, n) => <li key={`part-${at}-${n}`} className="ah" data-testid="chat-part"><b>{part.adminFirstName || tr("Support")}</b>{partTime(part, ticket.zoneId) ? <span>{partTime(part, ticket.zoneId)}</span> : null}</li>);
+
   const desk: Desk = (verb, body, done) => { const call = deskCall(id, verb, body); run(id, () => client.post(call.path, call.body), done, { verb }); };
   const send = () => {
     if (busy || othersClaim || !text.trim()) return;
@@ -92,7 +97,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
           <h3>{path ? <Link to={path}>{name}</Link> : name} {chip ? <span className={`sp-chip ${chip.tone}`} data-testid="chat-state">{chip.text}</span> : null}</h3>
           <small>{rider ? tr("Rider") : tr("Driver")} · {categoryLabel(ticket.category)}</small>
         </div>
-        {ticket.status !== "closed" && !othersClaim ? <button type="button" className="chat-close" data-command="admin.support.reply" data-testid="ticket-close" aria-label={tr("Close ticket")} disabled={busy} onClick={close}>{tr("Close")}</button> : null}
+        {!over && !othersClaim ? <button type="button" className="chat-close" data-command="admin.support.reply" data-testid="ticket-close" aria-label={tr("Close ticket")} disabled={busy} onClick={close}>{tr("Close")}</button> : null}
         <button type="button" data-command="admin.ticket.view" aria-label={tr("Tools")} title={tr("Tools")} aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} aria-hidden="true" /></button>
       </header>
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onFinish={finish} onLeave={onLeave} /> : (
@@ -105,10 +110,12 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
               return (
                 <Fragment key={message.messageId}>
                   {at === 0 || dayText(messages[at - 1]!.at, ticket.zoneId) !== day ? <li className="chat-day" data-testid="talk-day">{day}</li> : null}
-                  <li className={message.from === "support" ? "us" : "them"}><span>{message.text}</span><small>{label(message)}</small></li>
+                  {bars(at)}
+                  {message.auto === "support_joined" ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{message.text}</span><small>{label(message)}</small></li>}
                 </Fragment>
               );
             })}
+            {bars(messages.length)}
           </ol>
           {loadError ? <ErrorLine error={loadError} onRetry={onRetry} /> : null}
         </div>
@@ -119,7 +126,9 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       {result.error ? <ErrorLine error={result.error} /> : null}
       {leaveError ? <div className="chat-note" data-testid="chat-leave-error">{leaveError}</div> : null}
       {hint ? <p className="chat-note" role="status">{hint}</p> : null}
-      {othersClaim ? <footer className="chat-locked" data-testid="chat-read-only"><b>{heldText(ticket)}</b><span>{tr("Read only")}</span></footer> : ticket.status === "closed" ? <p className="chat-note">{tr("This ticket is closed.")} {tr("You can open it again under the three dots.")}</p> : (
+      {othersClaim ? <footer className="chat-locked" data-testid="chat-read-only"><b>{heldText(ticket)}</b><span>{tr("Read only")}</span></footer> : over ? (
+        <footer className="chat-locked"><span data-testid="chat-ended">{ticket.endedBy?.adminFirstName ? trn("Ended by {0}", <b>{ticket.endedBy.adminFirstName}</b>) : tr("Conversation ended")}{ticket.endedBy?.at ? ` · ${dayClock(ticket.endedBy.at, ticket.zoneId)}` : ""}</span></footer>
+      ) : (
         <footer>
           {after !== "pending" ? <p data-testid="after-answer">{tr("After the answer: {0}", [after === "closed" ? tr("Closed") : tr("Solved")])}</p> : null}
           <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={1} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />

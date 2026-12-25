@@ -240,7 +240,7 @@ test("an old conversation: the name without a time that nobody wrote down, and a
   await start(page, [ticket("T1", "Lina", { status: "closed", stage: "closed", canOpen: true, history: [{ adminFirstName: "Anna", ended: "unknown" }], endedBy: {}, messages: TALK.slice(0, 2) })]);
   await touch(page, "Lina");
   await expect(pop(page).getByTestId("chat-part")).toHaveText("Anna");
-  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Ended");
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Conversation ended");
 });
 
 test("an open one: parts when several people had it, none when only I have", async ({ page }) => {

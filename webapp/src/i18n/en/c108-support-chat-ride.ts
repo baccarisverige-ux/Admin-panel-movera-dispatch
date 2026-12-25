@@ -62,4 +62,11 @@ export const enC108SupportChatRide = {
   "Everything is fine": "Everything is fine",
   "Needs help": "Needs help",
   "owed": "owed",
+  "Ended by {0}": "Ended by {0}",
+  "until {0}": "until {0}",
+  "since {0}": "since {0}",
+  "No longer kept": "No longer kept",
+  "Conversation ended": "Conversation ended",
+  "Asked {0}": "Asked {0}",
+  "Approved {0}": "Approved {0}",
 } as const;
