@@ -84,6 +84,7 @@ import { RouteMap } from "../trips/RouteMap";
 import { CommandButton } from "../ui/CommandButton";
 import { currentLanguage, tr, trx } from "../i18n/core";
 import { ListCount } from "../live/ListCount";
+import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useOpenTrip } from "../live/useOpenTrip";
 
 type Show = "open" | "all" | "solved";
@@ -130,6 +131,17 @@ function useCaseZoneRecords(name: string, zoneId: string | undefined, refetchMs?
   const api = useAdminApi();
   const { agent } = useSession();
   return useQuery({ queryKey: ["records", name, JSON.stringify(zoneId ?? null), agent?.id ?? "signed-out"], queryFn: ({ signal }) => api.list(name, zoneId ? [zoneId] : [], signal), enabled: Boolean(zoneId), ...(refetchMs ? { refetchInterval: refetchMs } : {}) }).data;
+}
+
+/**
+ * Live, the incident settings (time limits, what the case page shows) are per country on the server: a case follows its
+ * own country's, whatever the top bar shows. The key starts as the settings slice's, so a save and the stream reload it.
+ */
+function useCaseSettings(ops: IncidentOps, country: string | undefined): IncidentOps {
+  const client = useLiveSessionMaybe()?.client;
+  const live = isLiveData() && Boolean(country);
+  const saved = useQuery({ queryKey: ["slice", INCIDENT_OPS_KEY, "case", country ?? ""], queryFn: () => client!.json<{ rev: number; settings: IncidentOps["settings"] }>(`/admin/incidents/settings?country=${country}`), enabled: live && Boolean(client) }).data;
+  return useMemo(() => (live ? { ...ops, settings: normalizeIncidentOps(saved).settings } : ops), [live, ops, saved]);
 }
 
 export function SafetyPage() {
@@ -180,6 +192,7 @@ export function SafetyPage() {
   // B1.26b fix: a case named in the address opens (read by id when it is not loaded), or says "not found"; never another case.
   const { item, missing } = pickCase(shown, cases, selectedId, lastShown.current, rows.caseLoading);
   lastShown.current = item?.id ?? null;
+  const caseOps = useCaseSettings(ops, item?.country);
   const record = item ? rows.data?.find((row) => row.id === item.id) : undefined;
   const open = listed.filter((row) => row.state !== "solved");
   const late = open.filter((row) => lateText(row, ops.settings, now));
@@ -326,7 +339,7 @@ export function SafetyPage() {
             item={item}
             record={record}
             all={cases}
-            ops={ops}
+            ops={caseOps}
             store={store.value}
             storeLoading={store.loading}
             now={now}

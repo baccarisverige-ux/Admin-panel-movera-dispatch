@@ -148,6 +148,8 @@ export function LivePayouts() {
   // A named payout (the address or a click) is that one or none, never another driver's; none named = the first.
   const selected = selectedId ? items.find((item) => item.payoutId === selectedId) : items[0];
   const notListed = Boolean(selectedId) && payouts.data !== undefined && !payouts.error && !selected;
+  // The bank-change question belongs to one payout: any other card on screen (a row, a link, a country, a new list) closes it.
+  if (bankAsk && bankAsk.payoutId !== selected?.payoutId) setBankAsk(null);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["live", "payouts"] });
     void queryClient.invalidateQueries({ queryKey: ["live", "refund-payouts"] });
@@ -306,7 +308,7 @@ export function LivePayouts() {
           {bankAsk ? (
             <div className="fd-banner red" role="alert" data-testid="payout-bank-hold-ask">
               <p>{bankAsk.text}</p>
-              <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => void markPaid(bankAsk.payoutId, true)}>{tr("Mark paid anyway")}</button>
+              <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => { if (bankAsk.payoutId === selected.payoutId) void markPaid(bankAsk.payoutId, true); else setBankAsk(null); }}>{tr("Mark paid anyway")}</button>
               <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => setBankAsk(null)}>{tr("Cancel")}</button>
             </div>
           ) : null}

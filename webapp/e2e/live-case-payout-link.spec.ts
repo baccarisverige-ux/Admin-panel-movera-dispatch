@@ -92,7 +92,7 @@ test("Open in Payouts from a payout's own page names the payout's country and op
   await signIn(page);
   await page.goto("/payouts/PYFR?country=FR");
   await page.getByRole("link", { name: "Open in Payouts" }).click();
-  await expect(page).toHaveURL(/\/payouts\?country=FR&payout=PYFR$/);
+  await expect(page).toHaveURL(/\/payouts\?payout=PYFR&country=FR$/);
   await expect(page.getByTestId("live-payout-detail")).toContainText("Marie Paris");
 });
 
