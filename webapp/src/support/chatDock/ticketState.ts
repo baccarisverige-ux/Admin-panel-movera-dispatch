@@ -2,6 +2,7 @@ import { tr, uiLocale } from "../../i18n/index.ts";
 import { adminLabel } from "../../live/format.ts";
 import { isRiderTicket } from "../../live/supportInbox.ts";
 import { marketOfZone } from "../../markets/markets.ts";
+import { wordsAfterRideLines } from "./rideLines.ts";
 import type { SupportTicket, TicketMessage, TicketNote, TicketPart } from "../../live/types.ts";
 
 /** Contract v0.18.231 (contract.json#supportDesk.adminState, .finish, .feedback): what the admin sees of one chat. */
@@ -121,11 +122,11 @@ export function rowMark(ticket: SupportTicket): { text: string; kind: "who" | "u
   return { text: before ? tr("Not finished · before: {0}", [adminLabel(before)]) : tr("Not finished · needs someone"), kind: "unfinished" };
 }
 
-/** The last words of a row: the person's as they stand, staff's with who wrote them; without any, the subject. */
+/** The last words of a row: the person's as they stand (without the ride lines the rider app puts before them), staff's with who wrote them; without any, the subject. */
 export function lastWords(ticket: SupportTicket, me: string | undefined): string {
   const last = ticket.lastMessage;
   if (!last) return ticket.subject;
-  if (last.from !== "support") return last.text;
+  if (last.from !== "support") return wordsAfterRideLines(last.text) || last.text;
   if (last.auto) return tr("{0}: {1}", [tr("Automatic message"), last.text]);
   // The message has only a first name: "You" when it is the signed-in admin's own, else that name.
   if (last.adminName && last.adminName === me) return tr("You: {0}", [last.text]);
