@@ -4,7 +4,7 @@ import { ADMIN, API, fakeTripServer, signIn } from "./live-fake";
 /**
  * Contract v0.13.0 §22: Admin › Chat in a live build reads and writes the trip chats (GET|POST
  * /trips/{tripId}/messages) of the trips in the admin's zones, only with support.reply. The chat closes for the
- * rider and the driver at drop-off; support may still write.
+ * rider, the driver and support when no driver is on the trip any more (v0.18.231).
  * v0.18.56 §78 (G9-2.16): the list is GET /admin/chats — only open trips (chat.openStatuses) with at least one message,
  * newest message first, first names and counts, never a text or a phone. A finished trip leaves the list; its chat is
  * read on the trip page.
