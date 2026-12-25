@@ -30,4 +30,6 @@ export const enC104ApprovalsPage = {
   "The list has changed since the request: nothing was paid.": "The list has changed since the request: nothing was paid.",
   "The payout changed since it was asked. Ask again.": "The payout changed since it was asked. Ask again.",
   "Live data only: sign in to the Movera server to see the approvals.": "Live data only: sign in to the Movera server to see the approvals.",
+  "1 driver payout": "1 driver payout",
+  "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.": "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.",
 } as const;

@@ -10,16 +10,18 @@ import { ACTION_LABEL, approvalItemOf, type ApprovalItem } from "./secondApprova
  * field is optional: a field the server does not send is a line that is left out, never "0" or a dash.
  */
 type Money = { amountMinor: number; currency: string };
+export type ApprovalPerson = { type: "rider" | "driver"; id: string; firstName?: string };
 export type ApprovalRequest = ApprovalItem & {
   requestedByName?: string;
   decidedByName?: string;
   reason?: string;
   expiresAt?: string;
   closedBy?: "admin" | "changed";
+  person?: ApprovalPerson;
 };
 export type ApprovalDetails = {
   approval: ApprovalRequest;
-  person?: { type: "rider" | "driver"; id: string; firstName?: string };
+  person?: ApprovalPerson;
   ride?: { tripId: string; pickupAddress?: string; dropoffAddress?: string; price?: Money; paymentMethod?: string; refunded?: Money };
   payer?: "driver" | "movera";
   payouts?: { items: { payoutId: string; driverId: string; driverFirstName?: string; rides: number; amount: Money }[]; total: Money[]; complete: boolean };
@@ -41,6 +43,13 @@ const oneOf = <T extends string>(raw: unknown, values: readonly T[]): T | undefi
 /** Without the keys that have no value: an absent field stays absent. */
 const only = <T extends object>(value: T): T => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
+function personOf(raw: unknown): ApprovalPerson | undefined {
+  const p = rec(raw);
+  const type = oneOf(p.type, ["rider", "driver"] as const);
+  const id = text(p.id);
+  return type && id ? only({ type, id, firstName: text(p.firstName) }) : undefined;
+}
+
 export function requestOf(raw: unknown): ApprovalRequest | null {
   const item = approvalItemOf(raw);
   if (!item) return null;
@@ -52,6 +61,7 @@ export function requestOf(raw: unknown): ApprovalRequest | null {
     reason: text(r.reason),
     expiresAt: text(r.expiresAt),
     closedBy: oneOf(r.closedBy, ["admin", "changed"] as const),
+    person: personOf(r.person),
   });
 }
 const requestsOf = (raw: unknown): ApprovalRequest[] => list(raw).map(requestOf).filter((x): x is ApprovalRequest => x !== null);
@@ -60,15 +70,12 @@ export function detailsOf(raw: unknown): ApprovalDetails | null {
   const r = rec(raw);
   const approval = requestOf(r.approval);
   if (!approval) return null;
-  const p = rec(r.person);
-  const type = oneOf(p.type, ["rider", "driver"] as const);
-  const id = text(p.id);
   const t = rec(r.ride);
   const tripId = text(t.tripId);
   const run = r.payouts ? rec(r.payouts) : null;
   return only({
     approval,
-    person: type && id ? only({ type, id, firstName: text(p.firstName) }) : undefined,
+    person: personOf(r.person),
     ride: tripId ? only({ tripId, pickupAddress: text(t.pickupAddress), dropoffAddress: text(t.dropoffAddress), price: money(t.price), paymentMethod: text(t.paymentMethod), refunded: money(t.refunded) }) : undefined,
     payer: oneOf(r.payer, ["driver", "movera"] as const),
     payouts: run
@@ -185,11 +192,13 @@ export const refusalText = (item: ApprovalRequest): string | null => (item.statu
 /** The kinds about one ride: their target is the ride, whatever the target type says (a fee refund says "rider"). */
 const ABOUT_A_RIDE: ReadonlySet<string> = new Set(["trip.refund", "rider.fee_stripe_refund", "money.driver_pay", "trip.adjust", "money.driver_bonus", "money.reverse_no_show"]);
 export const tripIdOf = (item: ApprovalRequest): string | null => (item.targetId && (item.targetType === "trip" || ABOUT_A_RIDE.has(item.action)) ? item.targetId : null);
+export const payoutsText = (count: number): string => (count === 1 ? tr("1 driver payout") : tr("{0} driver payouts", [count]));
 /** What the row is about: the ride, the person or the number of payouts, then the asker's words. */
 export function aboutLine(item: ApprovalRequest): string {
   const trip = tripIdOf(item);
-  const about = item.run ? tr("{0} driver payouts", [item.run.count])
+  const about = item.run ? payoutsText(item.run.count)
     : trip ? tr("Trip {0}", [shortId(trip)])
+    : item.person?.firstName ? item.person.firstName
     : item.targetType === "rider" ? `${tr("Rider")} ${shortId(item.targetId)}`
     : item.targetType === "driver" ? `${tr("Driver")} ${shortId(item.targetId)}` : null;
   return join(about, item.reason);
@@ -215,6 +224,7 @@ function sentenceKey(item: ApprovalRequest, paymentMethod?: string): MessageKey 
   if (item.action === "trip.refund" && paymentMethod === "cash") return "The rider is refunded {0} and chooses where the money goes.";
   if (item.action === "money.payout_adjustment" && item.moneyDirection === "added") return "{0} is added to the driver's next payout.";
   if (item.action === "money.payout_adjustment" && item.moneyDirection === "taken") return "{0} is taken from the driver's next payout.";
+  if (item.action === "money.payout_run" && item.run?.count === 1) return "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.";
   return SENTENCE[item.action];
 }
 /** One sentence per kind; the exact one when the method or the direction is known. null = a value is missing. */

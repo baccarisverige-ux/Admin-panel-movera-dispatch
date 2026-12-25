@@ -32,4 +32,6 @@ export const frC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, strin
   "The list has changed since the request: nothing was paid.": "La liste a changé depuis la demande : rien n’a été payé.",
   "The payout changed since it was asked. Ask again.": "Le versement a changé depuis la demande. Redemandez-le.",
   "Live data only: sign in to the Movera server to see the approvals.": "Données réelles uniquement : connectez-vous au serveur Movera pour voir les approbations.",
+  "1 driver payout": "1 versement",
+  "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.": "Le versement peut être payé au chauffeur. Si la liste a changé depuis la demande, rien n’est payé et la demande est refusée.",
 };

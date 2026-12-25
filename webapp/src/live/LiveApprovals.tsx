@@ -5,7 +5,7 @@ import { PAYMENT_METHOD_LABEL } from "../config/countrySettings";
 import { tr, trx } from "../i18n";
 import { Modal } from "../ui/Modal";
 import {
-  APPROVALS_KEY, aboutLine, approveSentence, askedLine, askedValue, decidedEntry, decidedLine, earlierLines, mayDecide, payerText, readDetails, readHistory,
+  APPROVALS_KEY, aboutLine, approveSentence, askedLine, askedValue, decidedEntry, decidedLine, earlierLines, mayDecide, payerText, payoutsText, readDetails, readHistory,
   refusalText, sendDecision, signedAmount, tripIdOf, type ApprovalDetails, type ApprovalRequest,
 } from "./approvals";
 import { useWaiting } from "./ApprovalsCount";
@@ -122,6 +122,7 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
   const read = useQuery({ queryKey: [...APPROVALS_KEY, "details", row.approvalId], retry: false, queryFn: () => readDetails(client, row.approvalId) });
   const details = read.data ?? undefined;
   const item = details?.approval ?? row;
+  const person = details?.person ?? item.person;
   const waits = item.status === "pending_approval";
   const amount = signedAmount(item);
   const way = directionLabel(item);
@@ -134,7 +135,7 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
         <Line name={tr("Asked by")}>{askedValue(item, me)}</Line>
         <Line name={tr("Add or take")}>{way ? trx(way) : null}</Line>
         <Line name={tr("Reason")}>{item.reason}</Line>
-        {details?.person ? <Line name={details.person.type === "rider" ? tr("Rider") : tr("Driver")}>{details.person.firstName ?? shortId(details.person.id)}</Line> : null}
+        {person ? <Line name={person.type === "rider" ? tr("Rider") : tr("Driver")}>{person.firstName ?? shortId(person.id)}</Line> : null}
         <RideLines item={item} ride={details?.ride} />
         <PayoutLines item={item} payouts={details?.payouts} />
         <Line name={tr("Who pays")}>{payerText(details?.payer, item.reasonCode)}</Line>
@@ -178,7 +179,7 @@ function PayoutLines({ item, payouts }: { item: ApprovalRequest; payouts: Approv
       <dd>
         <ul className="ap-payouts">
           {whole.map((one) => <li key={one.payoutId}><span>{one.driverFirstName ?? shortId(one.driverId)}<small>{tr("{0} trips", [one.rides])}</small></span><b>{liveMoney(one.amount)}</b></li>)}
-          <li><span>{tr("Total")}{whole.length === 0 && item.run ? <small>{tr("{0} driver payouts", [item.run.count])}</small> : null}</span><b>{total.map(liveMoney).join(" + ")}</b></li>
+          <li><span>{tr("Total")}{whole.length === 0 && item.run ? <small>{payoutsText(item.run.count)}</small> : null}</span><b>{total.map(liveMoney).join(" + ")}</b></li>
         </ul>
       </dd>
     </div>

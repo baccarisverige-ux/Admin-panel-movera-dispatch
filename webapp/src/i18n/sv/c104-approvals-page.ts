@@ -32,4 +32,6 @@ export const svC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, strin
   "The list has changed since the request: nothing was paid.": "Listan har ändrats sedan begäran: inget betalades.",
   "The payout changed since it was asked. Ask again.": "Utbetalningen har ändrats sedan den begärdes. Begär igen.",
   "Live data only: sign in to the Movera server to see the approvals.": "Bara riktiga data: logga in mot Movera-servern för att se godkännandena.",
+  "1 driver payout": "1 utbetalning",
+  "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.": "Utbetalningen kan betalas till föraren. Om listan har ändrats sedan begäran betalas inget och begäran avslås.",
 };
