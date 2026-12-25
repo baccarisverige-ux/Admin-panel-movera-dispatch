@@ -565,6 +565,8 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       const item = state.tickets.find((row) => row["ticketId"] === ticket[1]);
       if (!item) return json(route, 404, { code: "not_found", message: "No such ticket.", requestId: "r-404k", retryable: false });
       if (ticket[2]) {
+        // As the server (src/support/tickets.ts adminReply): a closed ticket takes no answer.
+        if (item["status"] === "closed") return json(route, 409, { code: "invalid_transition", reason: "ticket_closed", message: "This ticket is closed.", requestId: "r-409t", retryable: false });
         const thread = (item["messages"] as typeof state.ticketMessages | undefined) ?? state.ticketMessages;
         thread.push({ messageId: `M${thread.length + 1}`, from: "support", text: body.text, at: "2026-10-27T10:00:00Z", adminName: "Nora Lind" });
         item["status"] = body.status ?? "pending";
