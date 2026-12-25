@@ -56,13 +56,13 @@ test("Q4: Driver.bankHold read as is; notices kept; anything unreadable is null"
 
 test("Q4: Release early and the hours setting send what the server expects; no reason = nothing sent", async () => {
   const rel = fakeClient(null);
-  await bh.releaseBankHold(rel.client, "drv/1", "  driver called  ");
-  assert.deepEqual(rel.calls, [{ method: "POST", path: "/admin/drivers/drv%2F1/bank-hold/release", body: { reason: "driver called" } }]);
-  await assert.rejects(bh.releaseBankHold(rel.client, "drv_1", "x"));
+  await bh.releaseBankHold(rel.client, "drv/1", "  driver called  ", "123456");
+  assert.deepEqual(rel.calls, [{ method: "POST", path: "/admin/drivers/drv%2F1/bank-hold/release", body: { reason: "driver called", totpCode: "123456" } }]);
+  await assert.rejects(bh.releaseBankHold(rel.client, "drv_1", "x", "123456"));
   assert.equal(rel.calls.length, 1);
   const put = fakeClient({ hours: 24, updatedAt: "2026-12-16T10:00:00Z" });
-  assert.deepEqual(await bh.saveBankHoldSetting(put.client, 24, "shorter"), { hours: 24, updatedAt: "2026-12-16T10:00:00Z" });
-  assert.deepEqual(put.calls, [{ method: "PUT", path: "/admin/payments/bank-change-hold", body: { hours: 24, reason: "shorter" } }]);
+  assert.deepEqual(await bh.saveBankHoldSetting(put.client, { hours: 24, now: 72, reason: "shorter", code: "123456" }), { hours: 24, updatedAt: "2026-12-16T10:00:00Z" });
+  assert.deepEqual(put.calls, [{ method: "PUT", path: "/admin/payments/bank-change-hold", body: { hours: 24, reason: "shorter", totpCode: "123456" } }]);
 });
 
 test("Q4: Mark as paid: the 409 bank_hold_active warning names both last 4 and the end; confirmBankHold only after confirming", async () => {
