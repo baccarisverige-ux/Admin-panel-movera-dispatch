@@ -11,7 +11,7 @@ import {
 import { useWaiting } from "./ApprovalsCount";
 import { liveMoney, shortId } from "./format";
 import { useLiveSession } from "./LiveSessionContext";
-import { ACTION_LABEL } from "./secondApproval";
+import { ACTION_LABEL, directionLabel } from "./secondApproval";
 import { ErrorLine, LoadMore } from "./ui";
 import "../styles/approvals.css";
 
@@ -124,6 +124,7 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
   const item = details?.approval ?? row;
   const waits = item.status === "pending_approval";
   const amount = signedAmount(item);
+  const way = directionLabel(item);
   const decided = decidedEntry(item);
   const earlier = details ? earlierLines(details) : [];
   return (
@@ -131,7 +132,7 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
       <dl className="ap-details">
         <Line name={tr("Amount")}>{amount ? <b>{amount}</b> : null}</Line>
         <Line name={tr("Asked by")}>{askedValue(item, me)}</Line>
-        <Line name={tr("Add or take")}>{item.direction ? (item.direction === "added" ? tr("Add money (+)") : tr("Take money (−)")) : null}</Line>
+        <Line name={tr("Add or take")}>{way ? trx(way) : null}</Line>
         <Line name={tr("Reason")}>{item.reason}</Line>
         {details?.person ? <Line name={details.person.type === "rider" ? tr("Rider") : tr("Driver")}>{details.person.firstName ?? shortId(details.person.id)}</Line> : null}
         <RideLines item={item} ride={details?.ride} />

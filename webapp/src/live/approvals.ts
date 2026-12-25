@@ -16,7 +16,6 @@ export type ApprovalRequest = ApprovalItem & {
   reason?: string;
   expiresAt?: string;
   closedBy?: "admin" | "changed";
-  direction?: "added" | "taken";
 };
 export type ApprovalDetails = {
   approval: ApprovalRequest;
@@ -53,7 +52,6 @@ export function requestOf(raw: unknown): ApprovalRequest | null {
     reason: text(r.reason),
     expiresAt: text(r.expiresAt),
     closedBy: oneOf(r.closedBy, ["admin", "changed"] as const),
-    direction: oneOf(r.moneyDirection, ["added", "taken"] as const),
   });
 }
 const requestsOf = (raw: unknown): ApprovalRequest[] => list(raw).map(requestOf).filter((x): x is ApprovalRequest => x !== null);
@@ -125,7 +123,7 @@ export const mayDecide = (item: ApprovalRequest, me: string, canDecide: boolean)
 /** Requests that give money to the rider or the driver; the other kinds go both ways and need the server's direction. */
 const GIVES_MONEY: ReadonlySet<string> = new Set(["trip.refund", "refund.paid", "rider.fee_stripe_refund", "money.wallet_credit", "money.payout_create", "money.payout_run", "money.driver_bonus", "money.reverse_no_show"]);
 /** THE rule for + and −, for the list, the window and the history alike (owner 25 Dec): + a person gets money, − it is taken. */
-const signOf = (item: ApprovalRequest): string => (item.direction === "taken" ? "−" : item.direction === "added" || GIVES_MONEY.has(item.action) ? "+" : "");
+const signOf = (item: ApprovalRequest): string => (item.moneyDirection === "taken" ? "−" : item.moneyDirection === "added" || GIVES_MONEY.has(item.action) ? "+" : "");
 /** A run in several currencies has a sum in each; they are never added up. */
 const moneyText = (item: ApprovalRequest, sign = ""): string | null => {
   const sums = item.run && item.run.total.length > 1 ? item.run.total : [item.amount ?? item.run?.total[0]].filter((m): m is Money => m !== undefined);
@@ -215,8 +213,8 @@ const SENTENCE: Record<string, MessageKey> = {
 function sentenceKey(item: ApprovalRequest, paymentMethod?: string): MessageKey | undefined {
   if (item.action === "trip.refund" && paymentMethod === "card") return "The rider is refunded {0} on their card.";
   if (item.action === "trip.refund" && paymentMethod === "cash") return "The rider is refunded {0} and chooses where the money goes.";
-  if (item.action === "money.payout_adjustment" && item.direction === "added") return "{0} is added to the driver's next payout.";
-  if (item.action === "money.payout_adjustment" && item.direction === "taken") return "{0} is taken from the driver's next payout.";
+  if (item.action === "money.payout_adjustment" && item.moneyDirection === "added") return "{0} is added to the driver's next payout.";
+  if (item.action === "money.payout_adjustment" && item.moneyDirection === "taken") return "{0} is taken from the driver's next payout.";
   return SENTENCE[item.action];
 }
 /** One sentence per kind; the exact one when the method or the direction is known. null = a value is missing. */

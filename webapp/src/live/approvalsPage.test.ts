@@ -37,10 +37,10 @@ test("the admin event of an approval refreshes the number, the list, the history
 
 test("the new fields are read when they come, and left out when they do not", () => {
   const old = item();
-  for (const field of ["requestedByName", "decidedByName", "reason", "closedBy", "direction", "expiresAt"] as const) assert.equal(old[field], undefined);
+  for (const field of ["requestedByName", "decidedByName", "reason", "closedBy", "moneyDirection", "expiresAt"] as const) assert.equal(old[field], undefined);
   const full = item({ requestedByName: "Sara", decidedByName: "Erik", reason: "Too high", closedBy: "changed", moneyDirection: "taken", expiresAt: "2026-12-26T09:00:00Z" });
-  assert.deepEqual([full.requestedByName, full.decidedByName, full.reason, full.closedBy, full.direction, full.expiresAt], ["Sara", "Erik", "Too high", "changed", "taken", "2026-12-26T09:00:00Z"]);
-  assert.equal(item({ moneyDirection: "sideways", closedBy: "x", requestedByName: "  " }).direction, undefined);
+  assert.deepEqual([full.requestedByName, full.decidedByName, full.reason, full.closedBy, full.moneyDirection, full.expiresAt], ["Sara", "Erik", "Too high", "changed", "taken", "2026-12-26T09:00:00Z"]);
+  assert.equal(item({ moneyDirection: "sideways", closedBy: "x", requestedByName: "  " }).moneyDirection, undefined);
   assert.equal(requestOf({ nothing: 1 }), null);
 });
 

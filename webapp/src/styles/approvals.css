@@ -9,7 +9,7 @@
 .ap-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ap-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 4px; font-size: 15px; line-height: 19px; }
 .ap-head strong, .ap-head b { font-weight: 600; }
-.ap-head b { white-space: nowrap; }
+.ap-head b { text-align: right; }
 .ap-line { display: block; font-size: 13px; line-height: 16px; color: #69707d; overflow-wrap: anywhere; }
 .ap-line.ink { margin-top: 4px; color: var(--text); }
 .ap-cut { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
