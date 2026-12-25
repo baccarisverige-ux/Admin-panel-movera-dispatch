@@ -86,7 +86,7 @@ test("an erased account says so in the list and in the chat; no made-up name", a
 
 test("list: a ride without its time in the row, and unread without a count, say only what is known", async ({ page }) => {
   await open(page, { tickets: [{ ...ROWS[0], trip: undefined, unreadCountForAdmin: undefined }] });
-  await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride");
+  await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Movera ride");
   await expect(row(page, "Anna").getByTestId("ticket-unread")).toHaveText("");
 });
 

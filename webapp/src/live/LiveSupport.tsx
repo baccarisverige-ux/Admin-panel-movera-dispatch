@@ -158,7 +158,7 @@ function TicketRow({ item, open, me, shut, onOpen }: { item: SupportTicket; open
           <span className="sp-line">{safety ? <b className="danger-text">{tr("Safety")}</b> : <small>{isDeletionTicket(item.category) ? <DeletionMark createdAt={item.createdAt} /> : categoryLabel(item.category)}</small>}{late ? <b className="danger-text">{tr("Late")}</b> : null}</span>
           {shut && !unread ? null : <span className="sp-line"><span className={unread ? "sp-words unread" : "sp-words"}>{shut ? "" : lastWords(item, me)}</span>{unread ? <b className="chat-unread" data-testid="ticket-unread" aria-label={tr("Unread reply")}>{item.unreadCountForAdmin || ""}</b> : null}</span>}
           <span className="sp-chips">
-            {item.tripId ? <span className="sp-chip ride" data-testid="ticket-ride-chip">{ride ? tr("Ride · {0}", [rideTimeText(ride.startsAt, ride.zoneId ?? item.zoneId)]) : tr("Ride")}</span> : null}
+            {item.tripId ? <span className="sp-chip ride" data-testid="ticket-ride-chip">{ride ? tr("Ride · {0}", [rideTimeText(ride.startsAt, ride.zoneId ?? item.zoneId)]) : tr("Movera ride")}</span> : null}
             {mark ? <span className="sp-chip mark" data-testid={mark.kind === "who" ? "ticket-who" : "live-ticket-unfinished"}>{mark.text}</span> : null}
             {chip ? <span className={`sp-chip ${chip.tone}`} data-testid="ticket-state">{chip.text}</span> : null}
             {ticketTags(item).filter((tag) => tag !== "Unread reply").map((tag) => <span key={tag} className="sp-chip" data-testid="live-ticket-tag">{tr(tag as Parameters<typeof tr>[0])}</span>)}

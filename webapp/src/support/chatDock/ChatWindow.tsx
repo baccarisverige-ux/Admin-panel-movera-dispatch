@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUp, Minus, MoreHorizontal } from "lucide-react";
@@ -18,6 +18,9 @@ import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
 import { clockText, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, personName, stageChip, writerName } from "./ticketState";
 
+/** With its map: loaded when "View ride" is touched. */
+const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default: file.RideDetails })));
+
 /** What a button did, kept per ticket by the dock: an answer that ends late says so on its own chat. */
 export type ChatResult = { busy?: boolean; notice?: string; error?: unknown };
 export type RunChat = (ticketId: string, work: () => Promise<unknown>, done: string, options?: { verb?: Parameters<typeof deskCall>[1]; closes?: boolean }) => void;
@@ -31,12 +34,13 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const { client, admin, can } = useLiveSession();
   const { text, after } = useAnswerDraft(id);
   const [menu, setMenu] = useState(false);
+  const [ride, setRide] = useState(false);
   const [hint, setHint] = useState("");
   const messages = ticket?.messages ?? [];
   const thread = useRef<HTMLDivElement>(null);
   const last = messages.at(-1)?.messageId;
   // The newest words are at the bottom.
-  useEffect(() => { if (thread.current) thread.current.scrollTop = thread.current.scrollHeight; }, [last, menu]);
+  useEffect(() => { if (thread.current) thread.current.scrollTop = thread.current.scrollHeight; }, [last, menu, ride]);
   // The ready answers and the staff of the ticket's own country.
   const chosen = useMarketScope().market.id;
   const country = MARKETS.find((m) => m.zones.some((zone) => zone.id === ticket?.zoneId))?.id ?? chosen;
@@ -80,6 +84,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
 
   return (
     <section className="chat-pop" role="dialog" aria-label={`${name} · ${ticket.subject}`} data-testid="chat-pop" onKeyDown={(event) => { if (event.key === "Escape") onDown(); }}>
+      {ride && ticket.tripId ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><RideDetails tripId={ticket.tripId} ticketId={id} onBack={() => setRide(false)} /></Suspense> : <>
       <header>
         {down}
         <span className={`sp-letter${rider ? "" : " driver"}`} aria-hidden="true">{letter(name)}</span>
@@ -92,7 +97,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       </header>
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onFinish={finish} onLeave={onLeave} /> : (
         <div ref={thread} className="chat-thread" tabIndex={0} role="group" aria-label={tr("Conversation")}>
-          {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} onView={() => undefined} /> : null}
+          {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} onView={() => setRide(true)} /> : null}
           <p className="chat-day" data-testid="chat-subject">{ticket.subject}</p>
           <ol className="chat-lines" aria-label={tr("Messages")}>
             {messages.map((message, at) => {
@@ -121,6 +126,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
           <button type="button" className="chat-send" data-command="admin.support.reply" aria-label={tr("Send")} title={tr("Send")} disabled={busy || !text.trim()} onClick={send}><ArrowUp size={20} aria-hidden="true" /></button>
         </footer>
       )}
+      </>}
     </section>
   );
 }

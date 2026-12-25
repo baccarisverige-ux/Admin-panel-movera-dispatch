@@ -80,6 +80,33 @@ body:has(.chat-pop) .incident-ring { position: relative; z-index: 29; }
 .chat-menu button.danger { color: #b03025; }
 .chat-menu button:disabled { opacity: .5; cursor: default; }
 .chat-ready small { color: #5c6663; text-transform: uppercase; }
+/* "View ride": the ride as lines. */
+.ride-details { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 14px; }
+.ride-details > header { padding-inline-end: 14px; }
+.ride-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 16px; }
+.ride-block { padding-top: 14px; }
+.ride-block h4 { margin: 0 0 4px; color: #5a6069; font-size: 13.5px; }
+.ride-details dl { margin: 0; }
+.ride-details dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid #eef0f3; }
+.ride-details dt { color: #5a6069; }
+.ride-details dd { margin: 0; min-width: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+.ride-details a { color: inherit; }
+.ride-part { padding: 10px 0; border-bottom: 1px solid #eef0f3; overflow-wrap: anywhere; }
+.ride-part > b { display: block; margin-bottom: 2px; color: #5a6069; font-weight: 400; }
+.ride-part ul { margin: 0; padding: 0; list-style: none; }
+.ride-part li { padding: 4px 0; font-weight: 600; }
+.ride-part li small { display: block; color: #6a707a; font-size: 12.5px; font-weight: 400; }
+.ride-part button { min-height: 34px; margin: 4px 0; padding: 0 14px; border: 1px solid #d5dad8; border-radius: 17px; background: #fff; color: inherit; font-weight: 600; cursor: pointer; }
+.ride-details dd .dx-calm { padding: 0; margin: 0; background: none; color: #6a707a; font-weight: 400; }
+.ride-muted { margin: 6px 0; color: #6a707a; font-weight: 400; }
+.ride-places { margin: 4px 0 10px; padding: 0; list-style: none; }
+.ride-places li { position: relative; padding: 5px 0 5px 22px; }
+.ride-places li::before { content: ""; position: absolute; left: 1px; top: 9px; width: 10px; height: 10px; border: 2px solid #111418; }
+.ride-places li:not(.dropoff)::before { border-radius: 50%; }
+.ride-places small { display: block; color: #6a707a; }
+.ride-details .op-map { width: 100%; height: 250px; border-radius: 12px; overflow: hidden; background: #eef1f4; }
+.chat-pop .ride-details footer { padding: 10px 14px; }
+.ride-details .ride-open { flex: 1; display: grid; place-items: center; min-height: 46px; border-radius: 23px; background: #111418; color: #fff; font-weight: 600; text-decoration: none; }
 /* On a phone the conversation is the page. Not while the SOS alarm, its sound box or the "Publish" bar shows: those stay in reach. */
 @media (max-width: 760px) {
   body:not(:has(.incident-ring, .incident-sound, .draft-bar)) .chat-pop { inset: 0; z-index: 40; width: auto; height: auto; max-height: none; border: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
