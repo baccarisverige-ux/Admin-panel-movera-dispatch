@@ -1,5 +1,5 @@
 import { MARKETS, formatMoney as formatMarketMoney, market, marketOfZone, zoneById, type MarketId } from "../markets/markets.ts";
-import { completePickupPay, convertPickupPay, defaultPickupPay, diffPickupPay, riderPickupFee, validatePickupPay, type PickupPay } from "./pickupPay.ts";
+import { completePickupPay, convertPickupPay, defaultPickupPay, diffPickupPay, riderPickupFee, validatePickupPay, withDriverSide, type PickupPay } from "./pickupPay.ts";
 import { defaultFreeWaitMin } from "../config/zoneDefaults.ts";
 import { cleanPoints, curveIssue, curvePeak, type CurvePoint, type SurgeCurve } from "./surgeCurve.ts";
 import { PICKUP_LOCK, pickupLockProblem, type PickupLockState } from "./pickupLock.ts";
@@ -127,6 +127,11 @@ export type ZoneBook = {
   commissionSteps: Record<string, CommissionStep[]>;
   /** Driver pickup pay, paid by Movera from its commission. */
   pickupPay: PickupPay;
+  /**
+   * Live only (MONEY): the driver side as it was read from the server, what a publish is compared with. null = it could
+   * not be read, so it is not shown, not editable and never sent. Not there in the demo.
+   */
+  pickupRead?: PickupPay | null;
 };
 
 export type ManualSurge = {
@@ -803,7 +808,9 @@ export function copyInto(source: ZoneBook, target: ZoneBook, parts: readonly Cop
     next.commissionSteps = Object.fromEntries(Object.entries(source.commissionSteps ?? {}).map(([id, steps]) => [id, from === to ? structuredClone(steps) : convertSteps(steps, fromMinor, toMinor, rate)]));
   }
   if (parts.includes("pickup")) {
-    next.pickupPay = convertPickupPay(source.pickupPay, (value) => (from === to ? value : roundTo(value * rate, 0.01)));
+    const copied = convertPickupPay(source.pickupPay, (value) => (from === to ? value : roundTo(value * rate, 0.01)));
+    // MONEY: a driver side that was not read is never copied, and never copied over: only the rider's fees go.
+    next.pickupPay = source.pickupRead === null || target.pickupRead === null ? withDriverSide(copied, next.pickupPay) : copied;
   }
   return next;
 }

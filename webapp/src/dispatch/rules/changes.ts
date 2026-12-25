@@ -257,6 +257,7 @@ export function publish(
 ): { book: DispatchBook; live: string[]; waiting: string[]; error?: string } {
   const changes = pendingChanges(book, working, zoneIds);
   const countryChanges = Object.values(countries).flatMap((item) => countryLines(liveCountry(book, item.country), item).map((line) => `${market(item.country).name}: ${line}`));
+  const countryIds = Object.values(countries).filter((item) => countryLines(liveCountry(book, item.country), item).length).map((item) => item.country);
   const bad = changes.find((change) => change.issues.length);
   if (bad) return { book, live: [], waiting: [], error: `${zoneById(bad.zoneId)?.name ?? bad.zoneId}: ${bad.issues[0]}` };
   const badCountry = Object.values(countries).map(countryIssues).find((list) => list.length);
@@ -283,7 +284,7 @@ export function publish(
   }] : book.approvals;
   const lines = [...now.flatMap((change) => change.lines.map((line) => `${zoneById(change.zoneId)?.name ?? change.zoneId}: ${line}`)), ...countryChanges];
   const versions = now.length || countryChanges.length
-    ? [{ rev: book.draftRev + 1, at, actorId, note, zoneIds: now.map((change) => change.zoneId), lines, live: clone(nextLive), liveCountries: clone(nextCountries) }, ...book.versions].slice(0, 40)
+    ? [{ rev: book.draftRev + 1, at, actorId, note, zoneIds: now.map((change) => change.zoneId), ...(countryIds.length ? { countryIds } : {}), lines, live: clone(nextLive), liveCountries: clone(nextCountries) }, ...book.versions].slice(0, 40)
     : book.versions;
   return {
     book: { ...book, draftRev: book.draftRev + 1, live: nextLive, liveCountries: nextCountries, draft, countries: draftCountries, approvals, versions },
