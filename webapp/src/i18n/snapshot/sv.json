@@ -10981,6 +10981,7 @@
 ["There are no invoices in this country.","Det finns inga fakturor i det här landet."],
 ["There is no card refund of this amount left to change.","Det finns ingen kortåterbetalning på det här beloppet kvar att ändra."],
 ["This fee was not paid by card, so there is no card payment to refund.","Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala."],
+["The driver sent a new file after you opened this one. Open the new file, then approve.","Föraren har skickat en ny fil efter att du öppnade den här. Öppna den nya filen och godkänn sedan."],
 ["Licence number","Tillståndsnummer"],
 ["Type the licence number shown on the document.","Skriv tillståndsnumret som står på dokumentet."],
 ["Org. number typed by the company: {0}","Org.nr som företaget skrev: {0}"],

@@ -117,6 +117,7 @@ import { frC93BankHold } from "./fr/c93-bank-hold.ts";
 import { frC94TwoFactor } from "./fr/c94-two-factor.ts";
 import { frC95SecondApprover } from "./fr/c95-second-approver.ts";
 import { frC106Refusals } from "./fr/c106-refusals.ts";
+import { frC107NewFile } from "./fr/c107-new-file.ts";
 import { frC99RefundReasons } from "./fr/c99-refund-reasons.ts";
 import { frC92BookMaxSix } from "./fr/c92-book-max-six.ts";
 import { frC95PayInTheApp } from "./fr/c95-pay-in-the-app.ts";
@@ -273,6 +274,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC95SecondApprover,
   ...frC99RefundReasons,
   ...frC106Refusals,
+  ...frC107NewFile,
   ...frC97DocumentNumbers,
   ...frC98MoveraFee,
   ...frC92BookMaxSix,

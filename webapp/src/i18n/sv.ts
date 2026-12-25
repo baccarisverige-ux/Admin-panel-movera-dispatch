@@ -117,6 +117,7 @@ import { svC93BankHold } from "./sv/c93-bank-hold.ts";
 import { svC94TwoFactor } from "./sv/c94-two-factor.ts";
 import { svC95SecondApprover } from "./sv/c95-second-approver.ts";
 import { svC106Refusals } from "./sv/c106-refusals.ts";
+import { svC107NewFile } from "./sv/c107-new-file.ts";
 import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
 import { svC95PayInTheApp } from "./sv/c95-pay-in-the-app.ts";
@@ -273,6 +274,7 @@ export const sv: Record<MessageKey, string> = {
   ...svC95SecondApprover,
   ...svC99RefundReasons,
   ...svC106Refusals,
+  ...svC107NewFile,
   ...svC97DocumentNumbers,
   ...svC98MoveraFee,
   ...svC92BookMaxSix,
