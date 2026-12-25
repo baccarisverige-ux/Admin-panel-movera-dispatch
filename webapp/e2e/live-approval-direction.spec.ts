@@ -2,8 +2,8 @@ import { expect, test, type Route } from "@playwright/test";
 import { API, fakeTripServer } from "./live-fake";
 
 /**
- * Contract v0.18.319 (contract.json#adminApproval.moneyDirection): Payments › Rules in French. The queue says whether a
- * waiting payout adjustment adds or takes money; a row without the field (an older server) and the driver pay rows read as before.
+ * Contract v0.18.319 (contract.json#adminApproval.moneyDirection): the Approvals page in French. The + or −
+ * before the sum says whether a waiting request adds or takes money (owner 25 Dec: on every kind); a row without the field (an older server) has no sign.
  */
 test.use({ locale: "fr-FR" });
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,OPTIONS" };
@@ -27,13 +27,18 @@ test("the queue shows add or take money", async ({ page }) => {
   await page.locator('input[type="password"]').fill("correct-horse");
   await page.locator('button[type="submit"]').click();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await page.goto("/payments?tab=rules");
-  const rows = page.getByTestId("approval-row");
+  await page.goto("/approvals");
+  const rows = page.getByTestId("approvals-waiting").getByRole("listitem");
   await expect(rows).toHaveCount(5);
-  await expect(rows.nth(0)).toContainText(/2.500,00.kr · Ajouter de l'argent \(\+\) · D1/);
-  await expect(rows.nth(1)).toContainText(/2.500,00.kr · Retirer de l'argent \(−\) · D2/);
-  await expect(rows.nth(2)).toContainText(/Ajustement de paiement · 2.500,00.kr · D3/);
-  await expect(rows.nth(3)).toContainText(/2.500,00.kr · T1/);
-  await expect(rows.nth(4)).toContainText(/2.500,00.kr · T2/);
-  await expect(page.getByTestId("approval-direction")).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText(/Ajustement de paiement\+2.500,00.kr.*D1/);
+  await expect(rows.nth(1)).toContainText(/Ajustement de paiement−2.500,00.kr.*D2/);
+  await expect(rows.nth(2)).toContainText(/Ajustement de paiement2.500,00.kr.*D3/);
+  await expect(rows.nth(3)).toContainText(/−2.500,00.kr.*Course T1/);
+  await expect(rows.nth(4)).toContainText(/\+2.500,00.kr.*Course T2/);
+  // The words of the add / take form stand in the window of an adjustment.
+  for (const [at, words] of [[0, "Ajouter de l'argent (+)"], [1, "Retirer de l'argent (−)"]] as const) {
+    await rows.nth(at).getByTestId("approval-open").click();
+    await expect(page.getByRole("dialog")).toContainText(words);
+    await page.keyboard.press("Escape");
+  }
 });

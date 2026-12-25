@@ -65,10 +65,10 @@ test.describe("sv", () => {
         return json(route, 409, { code: "conflict", reason: "trip_disputed", message: "The bank is handling a dispute for this ride. Refund after it is decided.", requestId: "r-409", retryable: false });
       }
       if (url.pathname === "/api/v1/admin/payments/second-approval" && req.method() === "GET") return json(route, 200, { on: true, maxMinor: { SEK: 200000, EUR: 18000 }, defaults: { on: true, maxMinor: { SEK: 200000, EUR: 18000 } } });
+      const waiting = { approvalId: "apr_5", action: "trip.refund", targetType: "refund", targetId: "T2008", status: "pending_approval", requestedBy: "A2", requestedAt: "2026-12-17T09:00:00Z", amount: SEK(250000), reasonCode: "driver_fault" };
+      if (url.pathname === "/api/v1/admin/approvals/apr_5") return json(route, 200, { approval: waiting, payer: "driver", earlier: { items: [], more: false } });
       if (url.pathname === "/api/v1/admin/approvals") {
-        const items = url.searchParams.get("status") === "pending_approval"
-          ? [{ approvalId: "apr_5", action: "trip.refund", targetType: "refund", targetId: "T2008", status: "pending_approval", requestedBy: "A2", requestedAt: "2026-12-17T09:00:00Z", amount: SEK(250000), reasonCode: "driver_fault" }]
-          : [];
+        const items = url.searchParams.get("status") === "pending_approval" ? [waiting] : [];
         return json(route, 200, { items });
       }
       return route.fallback();
@@ -85,10 +85,11 @@ test.describe("sv", () => {
     await expect(money).toContainText("Banken hanterar en tvist för den här resan. Återbetala när den är avgjord.");
     await expect(money).not.toContainText("Återbetalning gjord");
     await money.screenshot({ path: `${SHOTS}/sv-3-disputed.png` });
-    await page.goto("/payments?tab=rules");
-    const row = page.getByTestId("approval-row").first();
-    await expect(row.getByTestId("approval-reason")).toHaveText("Förarens fel");
-    await page.getByTestId("approvals-queue").screenshot({ path: `${SHOTS}/sv-2-queue.png` });
+    // The queue is the Approvals page (owner 25 Dec): who carries the refund stands in the request's window.
+    await page.goto("/approvals");
+    await page.getByTestId("approval-open").first().click();
+    await expect(page.getByRole("dialog")).toContainText(/Vem betalar\s*Föraren betalar/);
+    await page.getByRole("dialog").screenshot({ path: `${SHOTS}/sv-2-queue.png` });
   });
 });
 
