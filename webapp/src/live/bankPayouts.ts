@@ -56,6 +56,11 @@ export function bankPayoutsOf(draft: Draft | null, live: Doc | null | undefined,
   return { state: others ? "draft_waiting" : "read", on };
 }
 
+/** A change of the switch is saved in `draft` and not live: the server refuses every publish without the code. */
+export function bankPayoutsChangeWaits(draft: Draft | null, live: Doc | null | undefined): boolean {
+  return Boolean(draft && !draft.usesStandard && live && KEY in draft.document && storedOn(draft.document) !== storedOn(live));
+}
+
 async function readZone(http: ConfigHttp, zoneId: string) {
   const [contract, draft, live] = await Promise.all([http.serverContract ? http.serverContract() : null, readDraft(http, DOC, zoneId), liveDocumentOf(http, DOC, zoneId)]);
   return { draft, live, read: bankPayoutsOf(draft, live, contract) };
