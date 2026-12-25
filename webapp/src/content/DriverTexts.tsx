@@ -112,10 +112,10 @@ export function DriverTextsView({ editable, onNotice }: { editable: boolean; onN
             </ul>
           </Card>
         ) : null}
-        <details className="dt-file">
+        {live ? null : <details className="dt-file">
           <summary>{tr("What the driver app gets")}</summary>
           <pre>{JSON.stringify(driverAppTexts(book), null, 2)}</pre>
-        </details>
+        </details>}
       </div>
 
       <aside className="gr-phone dt-preview" aria-label={tr("Driver app preview")}>
