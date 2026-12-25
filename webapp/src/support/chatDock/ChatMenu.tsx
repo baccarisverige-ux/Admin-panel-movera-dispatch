@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { tr } from "../../i18n";
 import { adminLabel } from "../../live/format";
@@ -76,6 +76,20 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
   // A closed conversation is closed (owner 2026-12-25): it is not handed on, also when it ends while this page is open.
   const shown = (part === "assign" || part === "note") && solved ? undefined : parts[part];
 
+  // One line, its parts with a dot between them; a closed conversation does not say that nobody works on it yet.
+  const facts = [
+    ticket.assignedTo ? tr("Works on it: {0}", [adminLabel(ticket.assignedTo.name)]) : solved ? null : tr("Nobody works on it yet."),
+    ticket.workedBefore?.length ? <>{tr("Earlier: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null,
+    waiting ? <><span data-testid="live-ticket-waiting">{waiting}</span></> : null,
+    ticket.firstReplyDueAt && !ticket.firstReplyAt ? <>{tr("Answer by {0}", [when(ticket.firstReplyDueAt)])}</> : null,
+    ticket.solveDueAt && !solved ? <>{tr("Solve by {0}", [when(ticket.solveDueAt)])}</> : null,
+    ticket.late?.reply ? <><b className="danger-text">{tr("First answer late")}</b></> : null,
+    ticket.late?.solve ? <><b className="danger-text">{tr("Solve late")}</b></> : null,
+    ticketTags(ticket).includes("From Movera") ? <><b data-testid="live-ticket-tag">{tr("From Movera")}</b></> : null,
+    ticket.incidentId ? <><Link to="/incidents">{tr("Safety case {0}", [ticket.incidentId])}</Link></> : null,
+    ticket.tripId && !can("trips.read") ? <><Link to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null,
+  ].filter(Boolean);
+
   if (shown) return (
     <div className="chat-menu" data-testid="chat-menu" role="group" aria-label={shown.name}>
       <div className="chat-menu-head"><BackButton onClick={() => setPart("")} /><b>{shown.name}</b></div>
@@ -85,16 +99,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
   return (
     <div className="chat-menu" data-testid="chat-menu" role="group" aria-label={tr("Tools")}>
       <p data-testid="live-ticket-desk">
-        {ticket.assignedTo ? tr("Works on it: {0}", [adminLabel(ticket.assignedTo.name)]) : tr("Nobody works on it yet.")}
-        {ticket.workedBefore?.length ? <> · {tr("Earlier: {0}", [ticket.workedBefore.map(adminLabel).join(", ")])}</> : null}
-        {waiting ? <> · <span data-testid="live-ticket-waiting">{waiting}</span></> : null}
-        {ticket.firstReplyDueAt && !ticket.firstReplyAt ? <> · {tr("Answer by {0}", [when(ticket.firstReplyDueAt)])}</> : null}
-        {ticket.solveDueAt && !solved ? <> · {tr("Solve by {0}", [when(ticket.solveDueAt)])}</> : null}
-        {ticket.late?.reply ? <> · <b className="danger-text">{tr("First answer late")}</b></> : null}
-        {ticket.late?.solve ? <> · <b className="danger-text">{tr("Solve late")}</b></> : null}
-        {ticketTags(ticket).includes("From Movera") ? <> · <b data-testid="live-ticket-tag">{tr("From Movera")}</b></> : null}
-        {ticket.incidentId ? <> · <Link to="/incidents">{tr("Safety case {0}", [ticket.incidentId])}</Link></> : null}
-        {ticket.tripId && !can("trips.read") ? <> · <Link to={`/trips/${ticket.tripId}`}>{ticket.tripId}</Link></> : null}
+        {facts.map((fact, at) => <Fragment key={at}>{at ? " · " : null}{fact}</Fragment>)}
       </p>
       {isDeletionTicket(ticket.category) ? <p><DeletionMark createdAt={ticket.createdAt} />{followUpText(ticket, when) ? <><br /><b className={ticket.late?.followUp ? "danger-text" : undefined} data-testid="ticket-follow-up">{followUpText(ticket, when)}</b></> : null}<br />{tr("Follow-up only: the deletion cannot be blocked or undone from here.")}</p> : null}
       {ticket.feedback ? <p data-testid="live-ticket-feedback">{ticket.feedback.stars ? <><b>{tr("Their rating")}:</b> <span role="img" aria-label={tr("{0} of 5 stars", [String(ticket.feedback.stars)])}>{starsText(ticket.feedback.stars)}</span></> : null}{ticket.feedback.stars && ticket.feedback.text ? " · " : null}{ticket.feedback.text ? <><b>{tr("Their comment after solving")}:</b> {ticket.feedback.text}</> : null} · {when(ticket.feedback.at)}</p> : null}
