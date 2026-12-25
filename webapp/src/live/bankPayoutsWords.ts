@@ -12,6 +12,7 @@ export const BANK_PAYOUTS_WORDS = {
   unread: "The bank payouts value could not be read from the server. Nothing can be changed here now. Reload the page.",
   noServer: "This server does not have the bank payouts switch yet.",
   standard: "Bank payouts are off: this zone uses the country's Standard. Give the zone its own settings first.",
+  perZone: "Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.",
   draftWaiting: "Other saved changes in this zone wait to be published. Publish them first.",
   changeWaits: "A change of Bank payouts to drivers is saved but not live. Until a Super admin publishes or undoes it here, the driver settings of this zone cannot be published.",
   changeWaitsElsewhere: "A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.",

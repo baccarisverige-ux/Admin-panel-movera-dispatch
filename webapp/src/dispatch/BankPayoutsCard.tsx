@@ -22,7 +22,10 @@ import { Card } from "./fields";
 type Kind = "payouts" | "mode";
 type Props = { kind?: Kind; read: BankPayoutsRead; role: string | null; zoneName: string; send: (change: BankPayoutsChange) => Promise<void>; undo: () => Promise<void> };
 
-const NOTE: Readonly<Record<Exclude<BankPayoutsRead["state"], "read">, BankPayoutsWord>> = { unread: "unread", no_server: "noServer", standard: "standard", draft_waiting: "draftWaiting", change_waiting: "changeWaits" };
+const NOTE: Readonly<Record<Exclude<BankPayoutsRead["state"], "read">, BankPayoutsWord>> = { unread: "unread", no_server: "noServer", country: "perZone", standard: "standard", draft_waiting: "draftWaiting", change_waiting: "changeWaits" };
+
+/** The mode has no sentence for a country's Standard: its card is not shown there (live/LiveBankPayouts.tsx). */
+const MODE_WORDS = { ...BANK_MODE_WORDS, perZone: BANK_MODE_WORDS.standard };
 
 /** One literal data-command per kind, so commands/registry.test.ts can read it. */
 function ChangeButton({ kind, className, disabled, onClick, children }: { kind: Kind; className: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
@@ -32,7 +35,7 @@ function ChangeButton({ kind, className, disabled, onClick, children }: { kind: 
 }
 
 export function BankPayoutsCard({ kind = "payouts", read, role, zoneName, send, undo }: Props) {
-  const W: Readonly<Record<BankPayoutsWord, MessageKey>> = kind === "mode" ? BANK_MODE_WORDS : BANK_PAYOUTS_WORDS;
+  const W: Readonly<Record<BankPayoutsWord, MessageKey>> = kind === "mode" ? MODE_WORDS : BANK_PAYOUTS_WORDS;
   const refusal = kind === "mode" ? bankDetailsMode.refusal : bankPayoutsRefusal;
   const id = kind === "mode" ? "bank-mode" : "bank-payouts";
   const [asking, setAsking] = useState(false);
@@ -91,12 +94,12 @@ export function BankPayoutsCard({ kind = "payouts", read, role, zoneName, send, 
   };
 
   return (
-    <Card title={tr(W.title)} tone="orange" icon={<Landmark size={18} />} help={tr(W.help)}>
+    <Card title={tr(W.title)} tone="orange" icon={<Landmark size={18} />} help={read.state === "country" ? undefined : tr(W.help)}>
       {on === null ? null : <p data-testid={`${id}-state`}><b>{on ? tr(W.on) : tr(W.off)}</b></p>}
       {read.state === "read" ? null : <p className="pl-warn" role="status" data-testid={`${id}-note`}>{tr(W[NOTE[read.state]])}</p>}
       {read.state === "change_waiting" ? <p>{`${on ? tr(W.on) : tr(W.off)} → ${read.asked ? tr(W.on) : tr(W.off)}`}</p> : null}
       {read.state === "change_waiting" && read.others ? <p className="pl-warn" role="status">{tr(W.othersWait)}</p> : null}
-      {role === "super" ? null : <p className="dx-readonly" role="status">{tr(W.superOnly)}</p>}
+      {role === "super" || read.state === "country" ? null : <p className="dx-readonly" role="status">{tr(W.superOnly)}</p>}
       <div className="live-actions">
         {editable ? <ChangeButton kind={kind} className="dash-btn small" disabled={false} onClick={() => setAsking(true)}>{on ? tr(W.turnOff) : tr(W.turnOn)}</ChangeButton> : null}
         {waiting.publish ? <ChangeButton kind={kind} className="dash-btn small" disabled={busy} onClick={() => setAsking(true)}>{tr(W.publishWaiting)}</ChangeButton> : null}

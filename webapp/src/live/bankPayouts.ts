@@ -7,7 +7,7 @@ import { switchEditable, switchRequest, switchWaiting, zoneSwitch, type SwitchAn
 
 /** The first contract version whose server keeps the switch on every save and asks the code once, at the publish. */
 export const BANK_PAYOUTS_SINCE = "0.18.300";
-const bankPayouts = zoneSwitch({ key: "bankPayouts", field: "on", on: true, off: false, since: BANK_PAYOUTS_SINCE, publishOnly: "bank_payouts_publish_only" });
+const bankPayouts = zoneSwitch({ key: "bankPayouts", field: "on", on: true, off: false, since: BANK_PAYOUTS_SINCE, publishOnly: "bank_payouts_publish_only", zoneOnly: "bank_payouts_zone_only" });
 
 export type BankPayoutsRead = SwitchRead;
 export type BankPayoutsChange = SwitchChange;

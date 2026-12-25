@@ -11506,6 +11506,8 @@
 ["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","D’autres modifications enregistrées attendent aussi. Annulez celle-ci, publiez les autres, puis utilisez à nouveau le réglage."],
 ["Publish this change","Publier cette modification"],
 ["Undo this change","Annuler cette modification"],
+["Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.","Les virements bancaires aux chauffeurs s’activent ou se désactivent dans chaque zone, pas ici. Ouvrez la zone."],
+["Stripe has no transfer for this payout. Write how it was paid to mark it paid.","Stripe n’a aucun virement pour ce versement. Indiquez comment il a été payé pour le marquer payé."],
 ["How drivers add their bank","Comment les chauffeurs ajoutent leur banque"],
 ["Stripe: drivers add their bank with Stripe. Typed in the app: drivers type their bank in the app, and their payouts are paid by hand.","Stripe : les chauffeurs ajoutent leur banque avec Stripe. Saisie dans l’application : les chauffeurs saisissent leur banque dans l’application, et leurs versements sont faits à la main."],
 ["Typed in the app","Saisie dans l’application"],

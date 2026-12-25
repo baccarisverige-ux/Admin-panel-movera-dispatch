@@ -102,15 +102,15 @@ test("the page reads the zone's driver settings from the server; any failed read
   assert.deepEqual(await loadBankPayouts(reader({ draft: draft(live()), live: live(), contract: down }).http, "Z001"), { state: "unread" });
 });
 
-test("a country's Standard has no switch and nothing is read for it", async () => {
+test("a country's Standard has no switch: it says so, and nothing is read for it", async () => {
   const none = reader({ draft: draft(live({ on: true })), live: null });
-  assert.deepEqual(await loadBankPayouts(none.http, "standard-SE"), { state: "standard" });
+  assert.deepEqual(await loadBankPayouts(none.http, "standard-SE"), { state: "country" });
   assert.deepEqual(none.calls, []);
 });
 
 test("each refusal of the server has its own words", () => {
   const cases: [number, string, string][] = [
-    [403, "super_admin_only", "superOnly"], [409, "bank_payouts_publish_only", "publishOnly"], [403, "invalid_totp_code", "wrongCode"],
+    [403, "super_admin_only", "superOnly"], [409, "bank_payouts_publish_only", "publishOnly"], [409, "bank_payouts_zone_only", "perZone"], [403, "invalid_totp_code", "wrongCode"],
     [403, "totp_not_enrolled", "notEnrolled"], [429, "sign_in_locked", "locked"], [400, "reason_required", "reasonNeeded"],
   ];
   for (const [status, reason, word] of cases) assert.equal(bankPayoutsRefusal({ status, reason }), word, reason);
@@ -251,6 +251,13 @@ test("the card in every state: what it says and which buttons it has", async () 
     assert.deepEqual(buttons(card({ ...waiting, others: true }, "super")), [W.undoWaiting]);
     for (const state of [OFF, ON, waiting]) assert.deepEqual(buttons(card(state, "ops")), [], state.state);
     for (const state of [{ state: "unread" }, { state: "no_server" }, { state: "standard" }, { state: "draft_waiting", on: true }] as BankPayoutsRead[]) assert.deepEqual(buttons(card(state, "super")), [], state.state);
+    // A country's Standard (the owner, 25 Dec 2026): only the sentence that it is done per zone, for every role.
+    for (const role of ["super", "ops"]) {
+      const country = card({ state: "country" }, role);
+      assert.ok(country.includes("Bank payouts to drivers are switched on or off in each zone, not here. Open the zone."), role);
+      assert.deepEqual(buttons(country), []);
+      assert.ok(!country.includes(W.superOnly) && !country.includes(W.standard) && !country.includes("bank-payouts-state"), role);
+    }
     assert.ok(card(waiting, "ops").includes(W.changeWaits));
     assert.ok(card(waiting, "super").includes(W.changeWaits));
     assert.ok(card({ ...waiting, others: true }, "super").includes(W.othersWait));

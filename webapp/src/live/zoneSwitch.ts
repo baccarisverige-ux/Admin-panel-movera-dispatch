@@ -13,6 +13,7 @@ import { switchCodeOf } from "./twoFactor.ts";
 
 /**
  * read: the live value. unread: the server's value is not known. no_server: this server has no switch.
+ * country: a country's Standard, where it is not switched (contract.json#bankPayouts.standardRefused).
  * standard: the zone has no settings of its own, so it is off. draft_waiting: other saved changes of this zone wait to
  * be published and would go live with the switch. change_waiting: a change of the switch itself is saved but not
  * published (`on` = live, `asked` = saved, `others` = other saved changes wait too); no other admin can publish then.
@@ -23,10 +24,11 @@ export type SwitchRead =
   | { state: "change_waiting"; on: boolean; asked: boolean; others: boolean }
   | { state: "unread" }
   | { state: "no_server" }
+  | { state: "country" }
   | { state: "standard" };
 export type SwitchChange = { on: boolean; note: string; proof: { totpCode: string } | { recoveryCode: string } };
 export type SwitchAnswer = { ok: SwitchChange } | { refused: "not_editable" | "same" | "reason" | "code" };
-export type SwitchRefusal = "superOnly" | "publishOnly" | "wrongCode" | "notEnrolled" | "locked" | "reasonNeeded";
+export type SwitchRefusal = "superOnly" | "publishOnly" | "perZone" | "wrongCode" | "notEnrolled" | "locked" | "reasonNeeded";
 
 const DOC = "driver_app_config";
 
@@ -60,11 +62,12 @@ function own(draft: Draft): Doc {
 
 /**
  * One switch: `key` and `field` in the document, the field's values for on and off, the first contract version whose
- * server keeps it on every save and asks the code once at the publish, and its own refusal of a restore or the Standard.
+ * server keeps it on every save and asks the code once at the publish, its own refusal of a restore or the
+ * Standard, and (zoneOnly) of a value saved on a country's Standard.
  */
-export type ZoneSwitchSpec = { key: string; field: string; on: unknown; off: unknown; since: string; publishOnly: string };
+export type ZoneSwitchSpec = { key: string; field: string; on: unknown; off: unknown; since: string; publishOnly: string; zoneOnly?: string };
 
-export function zoneSwitch({ key, field, on: onValue, off: offValue, since, publishOnly }: ZoneSwitchSpec) {
+export function zoneSwitch({ key, field, on: onValue, off: offValue, since, publishOnly, zoneOnly }: ZoneSwitchSpec) {
   /** The stored switch: missing = off; null = something that is neither on nor off. */
   function storedOn(document: Doc): boolean | null {
     const part = document[key];
@@ -103,7 +106,7 @@ export function zoneSwitch({ key, field, on: onValue, off: offValue, since, publ
 
   /** Reads the zone's value from the server. Never throws and never writes: a failed read is "unread". */
   async function load(http: ConfigHttp, zoneId: string): Promise<SwitchRead> {
-    if (countryOfStandard(zoneId)) return { state: "standard" };
+    if (countryOfStandard(zoneId)) return { state: zoneOnly ? "country" : "standard" };
     try {
       return (await readZone(http, zoneId)).read;
     } catch {
@@ -114,6 +117,7 @@ export function zoneSwitch({ key, field, on: onValue, off: offValue, since, publ
   const refusals: Readonly<Record<string, { status: number; word: SwitchRefusal }>> = {
     super_admin_only: { status: 403, word: "superOnly" },
     [publishOnly]: { status: 409, word: "publishOnly" },
+    ...(zoneOnly ? { [zoneOnly]: { status: 409, word: "perZone" as const } } : {}),
     invalid_totp_code: { status: 403, word: "wrongCode" },
     totp_not_enrolled: { status: 403, word: "notEnrolled" },
     sign_in_locked: { status: 429, word: "locked" },

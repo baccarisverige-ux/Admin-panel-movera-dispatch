@@ -18,14 +18,14 @@ export const LiveBankPayouts = (zone: Zone) => <LiveZoneSwitch kind="payouts" {.
 export const LiveBankDetailsMode = (zone: Zone) => <LiveZoneSwitch kind="mode" {...zone} />;
 
 /**
- * Each has its own save, apart from the page's Publish, because it asks for a code. Not in the demo, and not on a
- * country's Standard: it has no switch.
+ * Each has its own save, apart from the page's Publish, because it asks for a code. Not in the demo. On a country's
+ * Standard the bank payouts card says that it is done per zone; the other one is not shown there.
  */
 function LiveZoneSwitch({ kind, zoneId, zoneName }: Zone & { kind: keyof typeof SWITCHES }) {
   const { key, load, publish, undo } = SWITCHES[kind];
   const session = useLiveSessionMaybe();
   const queries = useQueryClient();
-  const shown = Boolean(session) && !countryOfStandard(zoneId);
+  const shown = Boolean(session) && (kind === "payouts" || !countryOfStandard(zoneId));
   const http = (): ConfigHttp => {
     const { client } = session!;
     return { json: (path) => client.json(path), put: (path, body) => client.put(path, body), post: (path, body) => client.post(path, body), serverContract: () => readServerContract(client.baseUrl) };

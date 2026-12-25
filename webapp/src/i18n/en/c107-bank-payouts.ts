@@ -27,4 +27,6 @@ export const enC107BankPayouts = {
   "Other saved changes wait too. Undo this change, publish the others, then use the switch again.": "Other saved changes wait too. Undo this change, publish the others, then use the switch again.",
   "Publish this change": "Publish this change",
   "Undo this change": "Undo this change",
+  "Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.": "Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.",
+  "Stripe has no transfer for this payout. Write how it was paid to mark it paid.": "Stripe has no transfer for this payout. Write how it was paid to mark it paid.",
 } as const;
