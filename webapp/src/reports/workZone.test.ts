@@ -61,3 +61,23 @@ test("a zone that is no longer in the zone list: under its country when the id n
   assert.deepEqual(list("FR", [], { picked: true }), ["standard-FR"], "one zone picked in the top bar: it is not that zone");
   assert.deepEqual(list("SE", ["Z001"], { known: null }), ["Z001"], "no zone list yet: nothing is guessed");
 });
+
+test("a change of a zone's dispatch switch has the words of its command, in every language, and stands under Dispatch", async () => {
+  const { auditActionText, auditValueText } = await import("../live/format.ts");
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", (await import("../i18n/sv.ts")).sv);
+  registerDictionary("fr", (await import("../i18n/fr.ts")).fr);
+  const words = { en: "Pause a zone or switch its mode", sv: "Pausa en zon eller byt dess läge", fr: "Mettre une zone en pause ou changer son mode" } as const;
+  try {
+    for (const code of ["en", "sv", "fr"] as const) {
+      setLanguage(code);
+      assert.equal(auditActionText("dispatch.control"), words[code]);
+    }
+  } finally {
+    setLanguage("en");
+  }
+  assert.equal(sectionOf("dispatch.control"), "Dispatch");
+  const row = auditRow(entry({ action: "dispatch.control", targetType: "zone", targetId: "Z001", zoneId: "Z001", reason: "Few drivers", after: { paused: false, mode: "radar", note: "Few drivers" } }));
+  assert.equal(row.reason, "Few drivers");
+  assert.match(auditValueText(row.after), /mode: radar/);
+});
