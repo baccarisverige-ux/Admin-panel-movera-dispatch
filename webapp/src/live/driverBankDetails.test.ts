@@ -15,7 +15,7 @@ import { bankDetailsRefusal, loadDriverBankDetails, revealDriverBank, revealRequ
  * Super admin with a reason and a fresh code; and the zone's bankDetails.mode, by the rule of the bank payouts switch.
  */
 const SAVED = { status: "saved", kind: "se", country: "SE", last4: "2648", bankName: "SEB", changedAt: "2026-12-25T10:00:00Z", holdUntil: "2026-12-28T10:00:00Z", nameDiffers: false, history: [{ changedAt: "2026-12-25T10:00:00Z", kind: "se", last4: "2648", bankName: "SEB" }], notices: [{ channel: "app", status: "sent" }, { channel: "sms_old", status: "pending" }] };
-const refusal = (status: number, reason: string) => new ApiError(status, { code: "x", message: "m", requestId: "r", retryable: false, reason });
+const refusal = (status: number, reason: string) => new ApiError(status, "m", { reason });
 const client = (answer: unknown) => {
   const calls: unknown[][] = [];
   const give = async (...call: unknown[]) => { calls.push(call); if (answer instanceof Error) throw answer; return answer; };
@@ -86,7 +86,7 @@ test("the box keeps the full number only in the page: no query cache, no storage
 const NEW = "0.18.300";
 const live = (part?: unknown): Doc => ({ zoneId: "Z001", booking: { maxDaysAhead: 30 }, ...(part === undefined ? {} : { bankDetails: part }) });
 const draft = (document: Doc): Draft => ({ version: 5, liveVersion: 4, usesStandard: false, document });
-const mode = (saved: unknown, liveValue: unknown = saved) => bankDetailsMode.of(draft(live(saved)), live(liveValue), NEW);
+const mode = (saved: unknown) => bankDetailsMode.of(draft(live(saved)), live(saved), NEW);
 
 test("the mode is the live one: typed is on, stripe or nothing is off, anything else is not read", () => {
   assert.deepEqual(mode({ mode: "typed" }), { state: "read", on: true });
@@ -94,7 +94,7 @@ test("the mode is the live one: typed is on, stripe or nothing is off, anything 
   assert.deepEqual(mode(undefined), { state: "read", on: false });
   for (const wrong of [{ mode: "x" }, { mode: true }, "typed", null, []]) assert.deepEqual(mode(wrong), { state: "unread" }, JSON.stringify(wrong));
   assert.deepEqual(bankDetailsMode.of(draft(live()), live(), "0.18.280"), { state: "no_server" });
-  assert.deepEqual(mode({ mode: "typed" }, undefined), { state: "change_waiting", on: false, asked: true, others: false });
+  assert.deepEqual(bankDetailsMode.of(draft(live({ mode: "typed" })), live(), NEW), { state: "change_waiting", on: false, asked: true, others: false });
   assert.equal(bankDetailsModeChangeWaits(draft(live({ mode: "typed" })), live()), true);
   assert.equal(bankDetailsModeChangeWaits(draft(live()), live({ mode: "typed" })), false);
 });

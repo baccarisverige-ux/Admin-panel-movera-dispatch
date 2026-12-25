@@ -17,6 +17,8 @@ import { staleFixMinutesOf } from "../config/staleFix.ts";
 import { SMS_OTHER_HOME, smsOtherOf, smsSignInOf } from "../config/smsSignIn.ts";
 import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
+import { bankDetailsModeChangeWaits } from "./bankDetailsMode.ts";
+import { BANK_MODE_WORDS } from "./bankDetailsWords.ts";
 import { bankPayoutsChangeWaits } from "./bankPayouts.ts";
 import { BANK_PAYOUTS_WORDS } from "./bankPayoutsWords.ts";
 import { patchPickupPay, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
@@ -906,7 +908,10 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     // contract.json#bankPayouts.pendingDraft: said here, before the zone's other documents are written.
     await Promise.all(zoneIds.filter((id) => !countryOfStandard(id)).map(async (id) => {
       const saved = await draft("driver_app_config", id, true).catch(() => null);
-      if (saved && bankPayoutsChangeWaits(saved, await liveDocumentOf(http, "driver_app_config", id))) throw new Error(`${scopeName(id)}: ${tr(BANK_PAYOUTS_WORDS.changeWaitsElsewhere)}`);
+      if (!saved) return;
+      const live = await liveDocumentOf(http, "driver_app_config", id);
+      if (bankPayoutsChangeWaits(saved, live)) throw new Error(`${scopeName(id)}: ${tr(BANK_PAYOUTS_WORDS.changeWaitsElsewhere)}`);
+      if (bankDetailsModeChangeWaits(saved, live)) throw new Error(`${scopeName(id)}: ${tr(BANK_MODE_WORDS.changeWaitsElsewhere)}`);
     }));
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same

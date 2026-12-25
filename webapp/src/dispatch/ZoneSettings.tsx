@@ -4,7 +4,7 @@ import { RideCheckCard } from "./RideCheckCard";
 import { SearchingSheetCard } from "./SearchingSheetCard";
 import { BusyLabelCard } from "./BusyLabelCard";
 import { CardPaymentsCard } from "./CardPaymentsCard";
-import { LiveBankPayouts } from "../live/LiveBankPayouts";
+import { LiveBankDetailsMode, LiveBankPayouts } from "../live/LiveBankPayouts";
 import { CardDebtRetryCard } from "./CardDebtRetryCard";
 import { LongRideCard } from "./LongRideCard";
 import { LivePickupEtaCard } from "./LivePickupEtaCard";
@@ -373,6 +373,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
       {/* v0.18.223 (owner 2026-12-14; contract.json#cardPayments.zoneSwitch): card + Apple Pay switch (default OFF) and the hold extra %. */}
       <CardPaymentsCard zone={zone} onChange={onChange} disabled={disabled} country={countryId} />
       <LiveBankPayouts zoneId={zone.zoneId} zoneName={zoneName} />
+      <LiveBankDetailsMode zoneId={zone.zoneId} zoneName={zoneName} />
       {/* v0.18.228 (contract.json#debtWallet.settings): the daily card debt tries of the zone. */}
       <CardDebtRetryCard zone={zone} onChange={onChange} disabled={disabled} />
       {/* Job 21 (contract.json#longRide): off / measure only / on, its limits, and the rides measured in the last 7 days. */}

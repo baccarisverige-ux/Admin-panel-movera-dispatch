@@ -118,6 +118,7 @@ import { enC95SecondApprover } from "./en/c95-second-approver.ts";
 import { enC106Refusals } from "./en/c106-refusals.ts";
 import { enC109ServerSettings } from "./en/c109-server-settings.ts";
 import { enC107BankPayouts } from "./en/c107-bank-payouts.ts";
+import { enC110BankDetails } from "./en/c110-bank-details.ts";
 import { enC99RefundReasons } from "./en/c99-refund-reasons.ts";
 import { enC92BookMaxSix } from "./en/c92-book-max-six.ts";
 import { enC95PayInTheApp } from "./en/c95-pay-in-the-app.ts";
@@ -291,6 +292,7 @@ export const en = {
   ...enC103SmallRows,
   ...enC79DispatchOverview,
   ...enC107BankPayouts,
+  ...enC110BankDetails,
   ...enC107HideDeadSettings,
 } as const;
 

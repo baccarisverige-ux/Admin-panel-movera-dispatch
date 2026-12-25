@@ -7,6 +7,7 @@ import { INCIDENTS_OF_DRIVER_LIST } from "../live/incidents";
 import { LiveDriverPreferences } from "../live/LiveProfileData";
 import { LivePayoutHold } from "../live/LivePayoutHold";
 import { LiveBankHold } from "../live/LiveBankHold";
+import { LiveDriverBankDetails } from "../live/LiveDriverBankDetails";
 import { LiveDriverPayouts } from "../live/LiveDriverPayouts";
 import { adjustmentCurrency, adjustmentDriverName } from "../live/payoutAdjustments";
 import { LiveSessions } from "../live/LiveSessions";
@@ -489,6 +490,8 @@ export function DriverDetailPage() {
             {liveData ? <LivePayoutHold driverId={driver.id} hold={liveFacts?.payoutHold ?? null} /> : null}
             {/* v0.18.226 (contract.json#payoutHold.bankChange): the bank change pause, apart from the manual hold. */}
             {liveData ? <LiveBankHold driverId={driver.id} /> : null}
+            {/* v0.18.281 (contract.json#driverBankDetails): the bank the driver typed, masked, with the one reveal. */}
+            {liveData ? <LiveDriverBankDetails driverId={driver.id} /> : null}
             {/* DRIVER-WALLET-PAYOUT-DETAILS (owner 2026-12-14): his weekly payouts and "Add or take money". */}
             {liveData ? <LiveDriverPayouts driverId={driver.id} currency={adjustmentCurrency(driver.liveAccount?.country, country)} driverName={adjustmentDriverName(driver)} /> : null}
             {liveData ? <LiveUnlockSignIn kind="driver" id={driver.id} phone={revealed?.phone ?? null} /> : null}
