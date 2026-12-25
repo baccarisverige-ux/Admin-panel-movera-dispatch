@@ -8,4 +8,9 @@ export const enC88SilentWhileOnline = {
   "Remind by push without position: must be 40 to 300 whole seconds.": "Remind by push without position: must be 40 to 300 whole seconds.",
   "Remind by push without position: must be later than leaving the driver out of offers.": "Remind by push without position: must be later than leaving the driver out of offers.",
   " · no position for under a minute": " · no position for under a minute",
+  // v0.18.303 (contract.json#silentOnRide): PROPOSED words, the owner decides them.
+  "Tell staff and the rider when the phone is silent before pickup": "Tell staff and the rider when the phone is silent before pickup",
+  "Default off. On a ride before pickup: after these minutes without position the ride is marked “Car lost” for staff and the rider gets one push, and one more when the contact is back. Nothing is cancelled and no other driver is sent.": "Default off. On a ride before pickup: after these minutes without position the ride is marked “Car lost” for staff and the rider gets one push, and one more when the contact is back. Nothing is cancelled and no other driver is sent.",
+  "Minutes without position before pickup": "Minutes without position before pickup",
+  "Tell staff and the rider when the phone is silent before pickup: must be 2 to 15 whole minutes.": "Tell staff and the rider when the phone is silent before pickup: must be 2 to 15 whole minutes.",
 } as const;

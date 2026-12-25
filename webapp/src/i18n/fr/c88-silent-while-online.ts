@@ -10,4 +10,9 @@ export const frC88SilentWhileOnline: Record<keyof typeof enC88SilentWhileOnline,
   "Remind by push without position: must be 40 to 300 whole seconds.": "Rappel par notification sans position : doit être de 40 à 300 secondes entières.",
   "Remind by push without position: must be later than leaving the driver out of offers.": "Rappel par notification sans position : doit être plus tard que le retrait des offres.",
   " · no position for under a minute": " · aucune position depuis moins d'une minute",
+  // v0.18.303 (contract.json#silentOnRide): PROPOSED words, the owner decides them.
+  "Tell staff and the rider when the phone is silent before pickup": "Prévenir l'équipe et le passager quand le téléphone est muet avant la prise en charge",
+  "Default off. On a ride before pickup: after these minutes without position the ride is marked “Car lost” for staff and the rider gets one push, and one more when the contact is back. Nothing is cancelled and no other driver is sent.": "Désactivé par défaut. Pendant une course, avant la prise en charge : après ce nombre de minutes sans position, la course est marquée « Voiture perdue » pour l'équipe et le passager reçoit une notification, puis une autre quand le contact revient. Rien n'est annulé et aucun autre chauffeur n'est envoyé.",
+  "Minutes without position before pickup": "Minutes sans position avant la prise en charge",
+  "Tell staff and the rider when the phone is silent before pickup: must be 2 to 15 whole minutes.": "Prévenir l'équipe et le passager quand le téléphone est muet avant la prise en charge : doit être de 2 à 15 minutes entières.",
 };

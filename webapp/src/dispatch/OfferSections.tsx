@@ -8,7 +8,7 @@ import { RADAR_LIST_MAX, radarListShown, type OfferMode, type StartMode, type Zo
 import { tr, trn } from "../i18n";
 import { CONFIG_DEFAULTS } from "../config/zoneDefaults";
 import { OLD_POSITION_SECONDS_RANGE, oldPositionSecondsOf } from "./oldPosition";
-import { SILENT_RANGES, silentValue } from "./silent";
+import { SILENT_RANGES, SILENT_RIDE_MINUTES, silentValue } from "./silent";
 
 type Props = { zone: ZoneDispatch; onChange: (next: ZoneDispatch) => void; disabled: boolean; zoneId: string };
 
@@ -139,6 +139,10 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
         </Row>
         <Row info="dispatch.offer.silentPushSeconds" label={tr("Remind by push after seconds without position")} help={tr("Default 75 seconds. The driver gets one push, “You're still online — open Movera to keep getting rides”. Only once until his phone sends a position again. Must be later than leaving him out of offers.")}>
           <Num label={tr("Remind by push after seconds without position")} value={silentValue(zone.autoOffline, "silentPushSeconds")} unit="s" min={SILENT_RANGES.silentPushSeconds.min} max={SILENT_RANGES.silentPushSeconds.max} disabled={disabled} onChange={(silentPushSeconds) => set({ autoOffline: { ...zone.autoOffline, silentPushSeconds: Math.round(silentPushSeconds) } })} />
+        </Row>
+        {/* v0.18.303 (contract.json#silentOnRide): off by default. */}
+        <Row info="dispatch.offer.silentRide" label={tr("Tell staff and the rider when the phone is silent before pickup")} help={tr("Default off. On a ride before pickup: after these minutes without position the ride is marked “Car lost” for staff and the rider gets one push, and one more when the contact is back. Nothing is cancelled and no other driver is sent.")} on={zone.autoOffline.silentRideOn ?? false} disabled={disabled} onToggle={(silentRideOn) => set({ autoOffline: { ...zone.autoOffline, silentRideOn } })}>
+          <Num label={tr("Minutes without position before pickup")} value={zone.autoOffline.silentRideMinutes ?? SILENT_RIDE_MINUTES.default} unit="min" min={SILENT_RIDE_MINUTES.min} max={SILENT_RIDE_MINUTES.max} disabled={disabled} onChange={(silentRideMinutes) => set({ autoOffline: { ...zone.autoOffline, silentRideMinutes: Math.round(silentRideMinutes) } })} />
         </Row>
         <Row info="dispatch.offer.stayOnlineAfterAppRestart" label={tr("Stay online after an app restart (seconds)")} help={tr("Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.")}>
           <Num label={tr("Stay online after an app restart (seconds)")} value={zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds} unit="s" min={0} max={600} disabled={disabled} onChange={(reopenGraceSeconds) => set({ autoOffline: { ...zone.autoOffline, reopenGraceSeconds: Math.round(reopenGraceSeconds) } })} />
