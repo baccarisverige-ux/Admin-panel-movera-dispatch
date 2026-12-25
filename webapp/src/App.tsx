@@ -7,7 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "
 import { can, canUseZone } from "./auth/permissions";
 import { SessionProvider, useSession } from "./auth/SessionContext";
 import { AppShell } from "./layout/AppShell";
-import { LIVE_HIDDEN_PAGES, MENU, menuItem, pageForPath, redirectTarget, type MenuItem } from "./nav";
+import { LIVE_HIDDEN_PAGES, MENU, liveMenuAllows, menuItem, pageForPath, redirectTarget, type MenuItem } from "./nav";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundRecord } from "./ui/NotFoundRecord";
 import { ChunkBoundary } from "./ui/ChunkBoundary";
@@ -222,7 +222,7 @@ function Authed() {
   if (!agent) return <LoginPage />;
   // Live: an admin without overview.read (the dashboard) opens the first menu page they may read, not "No access".
   if (live && location.pathname === "/" && !live.can("overview.read")) {
-    const first = MENU.find((item) => live.can(item.permission));
+    const first = MENU.find((item) => liveMenuAllows(item, live.can));
     if (first && first.path !== "/") return <Navigate to={first.path} replace />;
   }
   // Old addresses go to their page at once, before the shell draws a title (never "Page not found" in between).

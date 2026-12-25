@@ -155,8 +155,9 @@ export function ContentPage() {
                     <p className="gr-help">{tr("Below the minimum the app shows \"Update the app\" and is blocked (after a trip; SOS always works). Below the recommended version a message the user can close.")}</p>
                   </>
                 ) : null}
-                {id === "legal" && live ? <p className="gr-warn" data-testid="legacy-legal-note">{tr("Only older app builds read this zone text. Terms and privacy per country are edited in Content › Legal.")}</p> : null}
-                {id === "legal" ? (
+                {id === "legal" && live ? <p className="gr-warn" data-testid="legacy-legal-note">{tr("Terms and privacy per country are edited in Content › Legal. This zone text is shown in the apps but can no longer ask users to accept again.")}</p> : null}
+                {/* W1-20: on live the question is asked per country in Content › Legal; the demo keeps the switch. */}
+                {id === "legal" && !live ? (
                   <Row info="content.studio.usersMustAcceptAgain" label={tr("Users must accept again")} help={tr("At the next app start (never during a trip) riders and drivers see the new terms with \"I accept\". Until then the rider cannot book and the driver cannot go online.")}>
                     <Switch label={tr("Users must accept again")} on={text.reaccept} disabled={!editable} onChange={(reaccept) => patch({ reaccept })} />
                   </Row>
