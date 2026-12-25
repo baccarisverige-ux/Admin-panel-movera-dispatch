@@ -7,7 +7,7 @@ import { emptyReservationBook, type ReservationBook } from "../reservations/book
  * Commands the server has (driver status, vehicle review, full refund) go to it; any other command is refused.
  */
 import { setDriverAddress, setDriverCountry } from "./driverCountry.ts";
-import { reservationCall, type ServerReservation } from "./reservations.ts";
+import { latestReservations, reservationCall, reservationsPath, type ServerReservation } from "./reservations.ts";
 import { catalogFor } from "../data/catalog.ts";
 import { CURRENCY, TIME_ZONE } from "../domain/contract.ts";
 import { isCurrency } from "../domain/money.ts";
@@ -68,7 +68,7 @@ import { offerTimers, pickupPayOn } from "./offerTimers.ts";
 /** Rule 25 (file size): the record mappers and the send notices live in their own files; every name is still exported here. */
 export * from "./recordMappers.ts";
 export * from "./sendNotices.ts";
-import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
+import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, reservationRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
 import { moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
 import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
@@ -388,6 +388,12 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       if (rows[0] && isCurrency(rows[0].fare.currency)) currency = rows[0].fare.currency;
       if (!riders.size) await readRiders().catch(() => []);
       return rows.map((row) => tripRecord(row, riders.get(row.riderId)));
+    }
+    // Dashboard › Work: the booked rides of Admin › Reservations, through that page's own read.
+    if (name === "reservations") {
+      const { items } = await latestReservations(client, reservationsPath(filter));
+      if (!riders.size) await readRiders().catch(() => []);
+      return items.filter((row) => row.kind === "scheduled").map((row) => reservationRecord(row as unknown as Trip, riders.get(row.riderId ?? "")));
     }
     // v0.18.9 (G7): Incidents › Ride checks from the server (GET /admin/ride-checks), both sides of a check on one row.
     // C4 (audit A15 N15): the ride checks of one trip (?tripId=) and the alert checks (need_help, then both sides of

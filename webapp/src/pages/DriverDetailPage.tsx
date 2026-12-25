@@ -101,7 +101,7 @@ export function DriverDetailPage() {
   // L78-A (v0.18.78): this page lists the driver's cases of every status, read with the server's driverId filter (an
   // older server: every case, once per session); belongsToDriver below still narrows them.
   const incidents = useRecords(isLiveData() ? `${INCIDENTS_OF_DRIVER_LIST}${driverId}` : "incidents", null);
-  const reservations = useRecords("reservations", null);
+  const reservations = useRecords("reservations", null, { enabled: !isLiveData() }); // live: the driver's trip comes from the server
   const riders = useRecords("riders", null);
   const api = useAdminApi();
   const [waybillOpen, setWaybillOpen] = useState(false);

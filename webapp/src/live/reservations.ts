@@ -3,6 +3,7 @@ import { trx } from "../i18n/core.ts";
 import { marketOfZone } from "../markets/markets.ts";
 import { parseMinor } from "./format.ts";
 import { readAllPages } from "./allPages.ts";
+import { tripChangeMark, tripChangedSince } from "./adminEvents.ts";
 import type { LiveClient } from "./session.ts";
 
 /**
@@ -170,10 +171,35 @@ export function reservationsPath(filter: { params: readonly (readonly [string, s
  * that moved to another page between two calls is one row (its newest). `cut` = the server had more than the read's
  * upper bound (allPages.ts: 20 pages of 200), and the page says so. `null` path = nothing is read.
  */
-export async function readReservations(client: LiveClient, path: string | null): Promise<{ items: ServerReservation[]; cut: boolean }> {
-  if (!path) return { items: [], cut: false };
+export function readReservations(client: LiveClient, path: string | null): Promise<ReservationsRead> {
+  if (!path) return Promise.resolve({ items: [], cut: false });
+  const read = readEvery(client, path);
+  lastRead.set(client, { path, at: Date.now(), mark: tripChangeMark(), read });
+  return read;
+}
+
+async function readEvery(client: LiveClient, path: string): Promise<ReservationsRead> {
   const { items, cut } = await readAllPages<ServerReservation>(client, path);
   return { items: [...new Map(items.map((trip) => [trip.tripId, trip])).values()], cut };
+}
+
+export type ReservationsRead = { items: ServerReservation[]; cut: boolean };
+/** The last full read of each session's client, the page's or the "reservations" list's: both show the same rides. */
+const lastRead = new WeakMap<LiveClient, { path: string; at: number; mark: number; read: Promise<ReservationsRead> }>();
+/** The page's own pace: a clock faster than this (the Dashboard's 10 s) makes no full read of its own. */
+const LAST_READ_MAX_AGE_MS = 30_000;
+
+/**
+ * The "reservations" list of the panel (Dashboard › Work): the page's last read while it is of the same country and
+ * zones, younger than the page's pace and no ride in it changed since (live stream); else the page's read again.
+ */
+export async function latestReservations(client: LiveClient, path: string | null): Promise<ReservationsRead> {
+  const last = lastRead.get(client);
+  if (!last || last.path !== path || Date.now() - last.at >= LAST_READ_MAX_AGE_MS) return readReservations(client, path);
+  const found = await last.read.catch(() => null);
+  if (found && !found.items.some((trip) => tripChangedSince(trip.tripId, last.mark))) return found;
+  // Another caller may have started the new read while this one waited.
+  return lastRead.get(client) === last ? readReservations(client, path) : latestReservations(client, path);
 }
 
 /** Owner BL-Q7: the pickup time passed with no driver; an admin handles it (it keeps going out as Exclusive). */

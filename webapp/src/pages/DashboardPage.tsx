@@ -429,7 +429,7 @@ export function DashboardPage() {
   const calendarDays = Array.from({ length: 7 }, (_, index) => {
     const start = startOfLocalDay(now, market.timeZone, index);
     const end = startOfLocalDay(now, market.timeZone, index + 1);
-    const dayRides = rides.filter((ride) => ride.pickupAt >= start && ride.pickupAt < end && ride.status !== "cancelled");
+    const dayRides = rides.filter((ride) => ride.pickupAt >= start && ride.pickupAt < end && ride.status !== "cancelled" && ride.status !== "failed");
     return { key: localDay(start + 3_600_000, market.timeZone), start, total: dayRides.length, open: dayRides.filter((ride) => !ride.driver).length };
   });
   const calendarMax = Math.max(1, ...calendarDays.map((day) => day.total));
