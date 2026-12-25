@@ -83,7 +83,7 @@ test("the box keeps the full number only in the page: no query cache, no storage
 });
 
 /* The zone's mode: the bank payouts switch's rule, with stripe | typed. */
-const NEW = "0.18.300";
+const NEW = "0.18.321";
 const live = (part?: unknown): Doc => ({ zoneId: "Z001", booking: { maxDaysAhead: 30 }, ...(part === undefined ? {} : { bankDetails: part }) });
 const draft = (document: Doc): Draft => ({ version: 5, liveVersion: 4, usesStandard: false, document });
 const mode = (saved: unknown) => bankDetailsMode.of(draft(live(saved)), live(saved), NEW);
@@ -94,6 +94,8 @@ test("the mode is the live one: typed is on, stripe or nothing is off, anything 
   assert.deepEqual(mode(undefined), { state: "read", on: false });
   for (const wrong of [{ mode: "x" }, { mode: true }, "typed", null, []]) assert.deepEqual(mode(wrong), { state: "unread" }, JSON.stringify(wrong));
   assert.deepEqual(bankDetailsMode.of(draft(live()), live(), "0.18.280"), { state: "no_server" });
+  // A server with the bank payouts switch only.
+  assert.deepEqual(bankDetailsMode.of(draft(live()), live(), "0.18.300"), { state: "no_server" });
   assert.deepEqual(bankDetailsMode.of(draft(live({ mode: "typed" })), live(), NEW), { state: "change_waiting", on: false, asked: true, others: false });
   assert.equal(bankDetailsModeChangeWaits(draft(live({ mode: "typed" })), live()), true);
   assert.equal(bankDetailsModeChangeWaits(draft(live()), live({ mode: "typed" })), false);

@@ -109,7 +109,7 @@ test("phone: the masked bank and the reveal fit the page", async ({ page }) => {
 });
 
 const KEY = "driver_app_config:Z002";
-async function openZone(page: Page, { role = "super", contract = "0.18.300", saved }: { role?: "super" | "ops"; contract?: string; saved?: string } = {}) {
+async function openZone(page: Page, { role = "super", contract = "0.18.321", saved }: { role?: "super" | "ops"; contract?: string; saved?: string } = {}) {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit"], role } });
   const settings = await fakeSettings(page);
@@ -152,8 +152,8 @@ test("Operations sees the choice and a waiting change, with no button", async ({
   expect(tries).toEqual([]);
 });
 
-test("a server from before 0.18.281 has no choice and no button", async ({ page }) => {
-  const { card } = await openZone(page, { contract: "0.18.280" });
+test("a server with the bank payouts switch but without typed banks (0.18.300) has no choice and no button", async ({ page }) => {
+  const { card } = await openZone(page, { contract: "0.18.300" });
   await expect(card).toContainText("This server does not have this choice yet.");
   await expect(card.locator('[data-command^="admin.server.bank"]')).toHaveCount(0);
 });
