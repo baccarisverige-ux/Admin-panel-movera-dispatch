@@ -93,5 +93,5 @@ test("Content › Driver app texts is not connected: the notice, fields off, not
   await expect(page.locator(".dt-layout .dx-publish")).toHaveCount(0);
   await expect(page.locator(".dt-layout").getByText(/Allt är sparat|Förarappen får de nya texterna nästa gång den öppnas/)).toHaveCount(0);
   await expect(page.locator(".dt-layout").getByRole("button", { name: /^Spara/ })).toHaveCount(0);
-  expect(server.sent).toEqual([]);
+  expect(server.sent.filter((s) => s.method !== "GET"), "nothing is written").toEqual([]);
 });
