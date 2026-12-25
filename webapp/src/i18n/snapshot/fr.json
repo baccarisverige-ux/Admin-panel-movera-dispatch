@@ -11506,6 +11506,8 @@
 ["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","D’autres modifications enregistrées attendent aussi. Annulez celle-ci, publiez les autres, puis utilisez à nouveau le réglage."],
 ["Publish this change","Publier cette modification"],
 ["Undo this change","Annuler cette modification"],
+["Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.","Les virements bancaires aux chauffeurs s’activent ou se désactivent dans chaque zone, pas ici. Ouvrez la zone."],
+["Stripe has no transfer for this payout. Write how it was paid to mark it paid.","Stripe n’a aucun virement pour ce versement. Indiquez comment il a été payé pour le marquer payé."],
 ["The driver's phone holds the card back until this many minutes before the ride.","Le téléphone du chauffeur retient la carte jusqu'à ce nombre de minutes avant la course."],
 ["For riders you choose which reasons are shown and their order; the words are the app's own.","Pour les passagers, vous choisissez les motifs affichés et leur ordre ; les mots sont ceux de l'application."],
 ["Terms and privacy per country are edited in Content › Legal. This zone text is shown in the apps but can no longer ask users to accept again.","Les conditions et la confidentialité par pays se modifient dans Contenu › Juridique. Ce texte de zone s'affiche dans les applications mais ne peut plus exiger une nouvelle acceptation."]]

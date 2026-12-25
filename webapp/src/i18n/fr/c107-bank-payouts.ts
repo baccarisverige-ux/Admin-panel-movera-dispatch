@@ -27,4 +27,6 @@ export const frC107BankPayouts = {
   "Other saved changes wait too. Undo this change, publish the others, then use the switch again.": "D’autres modifications enregistrées attendent aussi. Annulez celle-ci, publiez les autres, puis utilisez à nouveau le réglage.",
   "Publish this change": "Publier cette modification",
   "Undo this change": "Annuler cette modification",
+  "Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.": "Les virements bancaires aux chauffeurs s’activent ou se désactivent dans chaque zone, pas ici. Ouvrez la zone.",
+  "Stripe has no transfer for this payout. Write how it was paid to mark it paid.": "Stripe n’a aucun virement pour ce versement. Indiquez comment il a été payé pour le marquer payé.",
 };

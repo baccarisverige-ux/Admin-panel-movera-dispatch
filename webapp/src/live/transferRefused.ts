@@ -5,7 +5,8 @@
  *   transfer_refused:card_hold_release:<payoutId>:<tripId>  (the release of a held share)
  * POST /admin/payouts/{payoutId}/paid closes it only with reason (5-500 characters, how it was paid). Without reason the
  * server answers 400 invalid_request reason_required; a payout whose transfer was not refused stays 409
- * paid_by_card_transfer. Every other Mark as paid sends {} exactly as before. Re-check: while the card job runs the close
+ * paid_by_card_transfer; one that was claimed and that Stripe does not have, while its zone's bank payouts are off, asks for
+ * the reason too (details not_sent). Every other Mark as paid sends {} exactly as before. Re-check: while the card job runs the close
  * is 409 conflict card_job_running (nothing closed): the typed reason stays so the admin presses again.
  */
 import { ApiError } from "../api/httpClient.ts";
@@ -73,6 +74,8 @@ export const isFleetMoney = (error: unknown): boolean => needsPaidReason(error) 
 
 export function markPaidErrorText(error: unknown, fleetMoney = false): string {
   if (needsPaidReason(error) && (fleetMoney || isFleetMoney(error))) return tr("Write how the fleet was paid to mark it paid.");
+  // contract.json#bankPayouts.notSentByHand: claimed, but Stripe has no transfer for it. PROPOSED words.
+  if (needsPaidReason(error) && (error as ApiError).details?.includes("not_sent")) return tr("Stripe has no transfer for this payout. Write how it was paid to mark it paid.");
   if (needsPaidReason(error)) return tr("Stripe refused this payout's transfer. Write how it was paid to mark it paid.");
   return errorText(error);
 }

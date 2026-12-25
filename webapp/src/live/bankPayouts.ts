@@ -15,6 +15,7 @@ export const BANK_PAYOUTS_SINCE = "0.18.300";
 
 /**
  * read: the live value. unread: the server's value is not known. no_server: this server has no switch.
+ * country: a country's Standard, where it is not switched (contract.json#bankPayouts.standardRefused).
  * standard: the zone has no settings of its own, so it is off. draft_waiting: other saved changes of this zone wait to
  * be published and would go live with the switch. change_waiting: a change of the switch itself is saved but not
  * published (`on` = live, `asked` = saved, `others` = other saved changes wait too); no other admin can publish then.
@@ -25,6 +26,7 @@ export type BankPayoutsRead =
   | { state: "change_waiting"; on: boolean; asked: boolean; others: boolean }
   | { state: "unread" }
   | { state: "no_server" }
+  | { state: "country" }
   | { state: "standard" };
 
 const DOC = "driver_app_config";
@@ -68,7 +70,7 @@ async function readZone(http: ConfigHttp, zoneId: string) {
 
 /** Reads the zone's value from the server. Never throws and never writes: a failed read is "unread". */
 export async function loadBankPayouts(http: ConfigHttp, zoneId: string): Promise<BankPayoutsRead> {
-  if (countryOfStandard(zoneId)) return { state: "standard" };
+  if (countryOfStandard(zoneId)) return { state: "country" };
   try {
     return (await readZone(http, zoneId)).read;
   } catch {
@@ -148,6 +150,7 @@ export async function undoBankPayouts(http: ConfigHttp, zoneId: string): Promise
 const REFUSALS: Readonly<Record<string, { status: number; word: BankPayoutsWord }>> = {
   super_admin_only: { status: 403, word: "superOnly" },
   bank_payouts_publish_only: { status: 409, word: "publishOnly" },
+  bank_payouts_zone_only: { status: 409, word: "perZone" },
   invalid_totp_code: { status: 403, word: "wrongCode" },
   totp_not_enrolled: { status: 403, word: "notEnrolled" },
   sign_in_locked: { status: 429, word: "locked" },

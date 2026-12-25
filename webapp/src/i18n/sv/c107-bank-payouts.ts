@@ -27,4 +27,6 @@ export const svC107BankPayouts = {
   "Other saved changes wait too. Undo this change, publish the others, then use the switch again.": "Andra sparade ändringar väntar också. Ångra den här ändringen, publicera de andra och använd sedan reglaget igen.",
   "Publish this change": "Publicera ändringen",
   "Undo this change": "Ångra ändringen",
+  "Bank payouts to drivers are switched on or off in each zone, not here. Open the zone.": "Bankutbetalningar till förare slås på eller av i varje zon, inte här. Öppna zonen.",
+  "Stripe has no transfer for this payout. Write how it was paid to mark it paid.": "Stripe har ingen överföring för den här utbetalningen. Skriv hur den betalades för att markera den som betald.",
 };
