@@ -660,3 +660,34 @@ test("the trip page: a driver without a first name is never his number alone in 
   await page.goto("/trips/T2001");
   await expect(page.locator("dl.op-waybill > div").filter({ hasText: "Driver" }).locator("dd")).toHaveText("Driver D1001");
 });
+
+test.describe("the ride's own clock, on a computer with another clock", () => {
+  test.use({ timezoneId: "UTC" });
+  const refuseZones = (page: Page) => page.route("**/api/v1/admin/zones", (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", reason: "permission_missing", message: "No", requestId: "r", retryable: false }) }));
+  const zone = { timeZone: "Europe/Stockholm" };
+  const CLOCKED = [{ ...ROWS[0]!, zoneId: "Z001", ...zone, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001", ...zone }, messages: [{ messageId: "M9", from: "rider", text: "The price is not right", at: "2026-10-26T09:00:00Z" }] }];
+
+  test("a role that may not read the zones reads the ride and the messages on the clock the server gives", async ({ page }) => {
+    await open(page, { tickets: CLOCKED });
+    await refuseZones(page);
+    await page.reload();
+    await expect(row(page, "Anna").locator("time")).toHaveText("26 Oct · 10:00");
+    await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride · Sun 25 Oct · 09:00");
+    await openChat(page);
+    await expect(talk(page).locator(".chat-lines li.them small")).toHaveText("Anna · 10:00");
+    const card = talk(page).getByTestId("ticket-ride").locator("small").first();
+    const wanted = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date((COMPLETED_TRIP as { scheduledAt?: string }).scheduledAt ?? COMPLETED_TRIP.createdAt));
+    await expect(card).toContainText(wanted);
+    await talk(page).getByRole("button", { name: "View ride" }).click();
+    await expect(page.getByTestId("ride-details").getByRole("heading").first()).toContainText(wanted);
+  });
+
+  test("an older server gives no clock: the zone list's clock as before, else the computer's", async ({ page }) => {
+    const bare = CLOCKED.map(({ timeZone: _clock, ...one }) => ({ ...one, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001" } }));
+    await open(page, { tickets: bare });
+    await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride · Sun 25 Oct · 09:00");
+    await refuseZones(page);
+    await page.reload();
+    await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride · Sun 25 Oct · 08:00");
+  });
+});
