@@ -306,6 +306,39 @@ test("the Exclusive minutes, the Home popup, the Radar minutes and the choice af
   for (const words of ['"radarBeforeMin":9', '"onDriverCancel":"home"', '"exclusiveBeforeMin":', '"homePopupAfterMin":']) assert.ok(demo.includes(words), words);
 });
 
+const OTHER_LATE = { lateWarn: false, lateEta: { on: false, toleranceMin: 40, checkEverySeconds: 5, reassignTo: "dispatch" } } as const;
+
+test("running late: the late warning and the arrival watch are not shown on live; the offline rule and the take-back rows stay", () => {
+  checkTab("reservations", ["dispatch.res.lateWarning", "dispatch.res.watchArrivalTime", "dispatch.res.giveTheRideTo"],
+    ["dispatch.res.offlineDriverLosesTheRide", "dispatch.res.takeBackWhenLateMoreThan", "dispatch.res.notDrivingToTheRiderNotice", "dispatch.res.pauseScheduledRidesAfterLateCancels", "dispatch.res.aDriverSLateCancel"]);
+  const html = live(() => pages.tab("reservations", zoneNow(), country()));
+  for (const words of ["their arrival time is checked", "Running late example"]) assert.ok(!html.includes(words), words);
+  assert.ok(/<input[^>]*aria-label="Offline driver loses the ride after"(?![^>]*disabled)[^>]*>/.test(html), "the offline minutes can be changed");
+  assert.ok(pages.popup(zoneNow()).includes(">Late</button>"), "the demo preview has the late screen");
+  assert.ok(!live(() => pages.popup(zoneNow())).includes(">Late</button>"));
+  const found = live(() => pages.search("running late").concat(pages.search("Offline driver loses")).map((entry) => entry.phrase));
+  assert.ok(found.includes("Offline driver loses the ride") && !found.includes("Running late to a reservation pickup"), found.join());
+});
+
+test("running late: the hidden values are not listed, stop no publish, stay as they are live and are sent as stored", () => {
+  const before = zoneNow();
+  const other = withResv(before, OTHER_LATE);
+  assert.ok(rules.changeLines(before, other).length >= 5, "the demo lists them");
+  const stored = { ...rules.emptyDispatchBook(), live: { [ZONE]: other } };
+  const demo = JSON.stringify(sent(stored));
+  assert.ok(demo.includes('"lateWarn":false') && demo.includes('"lateEta":{"on":false,"toleranceMin":40,"checkEverySeconds":5,"reassignTo":"dispatch"}'));
+  live(() => {
+    assert.equal(JSON.stringify(sent(stored)), demo);
+    assert.deepEqual(rules.changeLines(before, other), []);
+    assert.deepEqual(rules.zoneIssues(withResv(before, { lateEta: { ...OTHER_LATE.lateEta, on: true } })), []);
+    const done = publishOf(rules.emptyDispatchBook(), withResv(before, { ...OTHER_LATE, lateBackupAfterMin: 8 }));
+    assert.equal(done.error, undefined);
+    assert.equal(done.book.versions[0]!.lines.length, 1);
+    assert.deepEqual(rules.liveRules(done.book, ZONE), withResv(before, { lateBackupAfterMin: 8 }));
+    assert.deepEqual(rules.copyParts(other, before, ["reservations"]), before);
+  });
+});
+
 const route = (id: string, price: number) => ({ id, from: "Airport", to: "City", categoryId: "economy", price });
 const pricingBook = (): ZoneBook => ({ ...pages.pricing.zoneBook(pages.pricing.emptyPricingStore(), ZONE), routes: [route("r1", 500)] });
 
