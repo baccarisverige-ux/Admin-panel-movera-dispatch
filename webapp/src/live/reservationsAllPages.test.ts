@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import contract from "../../../contracts/contract.json" with { type: "json" };
 import * as reservations from "./reservations.ts";
 import type { LiveClient } from "./session.ts";
 
@@ -26,20 +27,25 @@ function server(rows: Trip[], shift = 0) {
   const client = { json: async (path: string) => {
     const params = new URLSearchParams(path.split("?")[1]);
     calls.push(params);
+    const statuses = params.getAll("status");
+    const found = rows.filter((trip) => !statuses.length || statuses.includes(trip.status));
     const from = Number(params.get("cursor") ?? 0);
     const end = from + Math.min(200, Number(params.get("limit") ?? 50));
     // `shift`: rows that moved down a page between two calls come twice.
-    return { items: rows.slice(Math.max(0, from - (from ? shift : 0)), end), nextCursor: end < rows.length ? String(end) : null };
+    return { items: found.slice(Math.max(0, from - (from ? shift : 0)), end), nextCursor: end < found.length ? String(end) : null };
   } } as unknown as LiveClient;
-  return { client, calls };
+  // The calls for the rides still open, and those for the ended ones (always one page).
+  const open = () => calls.filter((call) => call.getAll("status").includes("requested"));
+  const ended = () => calls.filter((call) => call.getAll("status").includes("completed"));
+  return { client, calls, open, ended };
 }
 
 test("250 booked rides in two server pages: the page has all 250, with the same filters on every call", async () => {
-  const { client, calls } = server(Array.from({ length: 250 }, (_, n) => booked(n)));
+  const { client, calls, open, ended } = server(Array.from({ length: 250 }, (_, n) => booked(n)));
   const found = await read(client, reservations.reservationsPath({ params: [["country", "SE"]], denied: false }));
   assert.equal(found.items.length, 250);
   assert.equal(found.cut, false);
-  assert.equal(calls.length, 2);
+  assert.deepEqual([calls.length, open().length, ended().length], [3, 2, 1]);
   for (const call of calls) assert.deepEqual([call.get("kind"), call.get("limit"), call.get("country")], ["scheduled", "200", "SE"]);
   // Soonest pickup first, as before.
   assert.deepEqual(reservations.sortReservations(found.items).map((trip) => trip.tripId), Array.from({ length: 250 }, (_, n) => booked(n).tripId));
@@ -48,7 +54,7 @@ test("250 booked rides in two server pages: the page has all 250, with the same 
 test("one page is one call; a denied scope sends none; a ride that comes on two pages is one row", async () => {
   const small = server([booked(1)]);
   assert.equal((await read(small.client, reservations.RESERVATIONS_PATH)).items.length, 1);
-  assert.equal(small.calls.length, 1);
+  assert.deepEqual([small.calls.length, small.open().length, small.ended().length], [2, 1, 1]);
   const none = server([booked(1)]);
   assert.deepEqual(await read(none.client, null), { items: [], cut: false });
   assert.equal(none.calls.length, 0);
@@ -57,11 +63,34 @@ test("one page is one call; a denied scope sends none; a ride that comes on two 
 });
 
 test("more rides than the upper bound: the read stops and says it is cut", async () => {
-  const { client, calls } = server(Array.from({ length: 4_100 }, (_, n) => booked(n)));
+  const { client, calls, open } = server(Array.from({ length: 4_100 }, (_, n) => booked(n)));
   const found = await read(client, reservations.RESERVATIONS_PATH);
   assert.equal(found.items.length, 4_000);
   assert.equal(found.cut, true);
-  assert.equal(calls.length, 20);
+  assert.deepEqual([calls.length, open().length], [21, 20]);
+});
+
+test("250 open rides and 5,000 ended ones: every open ride, and one page of the ended ones, said as cut", async () => {
+  const rows = [
+    ...Array.from({ length: 5_000 }, (_, n) => booked(10_000 + n, { status: n % 2 ? "completed" : "cancelled_by_rider" })),
+    ...Array.from({ length: 250 }, (_, n) => booked(n, { status: n % 2 ? "requested" : "accepted" })),
+  ];
+  const { client, calls, open, ended } = server(rows);
+  const found = await read(client, reservations.RESERVATIONS_PATH);
+  assert.equal(found.items.filter((trip) => reservations.inView(trip, "waiting") || reservations.inView(trip, "assigned")).length, 250);
+  assert.equal(found.items.length, 450);
+  assert.equal(found.cut, true);
+  assert.deepEqual([calls.length, open().length, ended().length], [3, 2, 1]);
+});
+
+test("the open and the ended statuses are every status a trip can have on the server, each once", async () => {
+  const { client, calls } = server([]);
+  await read(client, reservations.RESERVATIONS_PATH);
+  const { values, terminal } = contract.tripStatus;
+  const asked = calls.map((call) => call.getAll("status"));
+  // draft and quoted are not booked rides yet.
+  assert.deepEqual(asked.flat().sort(), values.filter((status) => status !== "draft" && status !== "quoted").sort());
+  assert.deepEqual([...(asked[1] ?? [])].sort(), [...terminal].sort());
 });
 
 test("the page draws every ride, and a line when the list is cut (never without a word)", async () => {
