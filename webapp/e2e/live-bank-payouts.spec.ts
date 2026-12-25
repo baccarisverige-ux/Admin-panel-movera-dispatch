@@ -122,3 +122,20 @@ for (const phone of [false, true]) {
     expect(await fits()).toBe(true);
   });
 }
+
+for (const [language, title, sentence] of [
+  ["en", "Bank payouts to drivers", "Bank payouts to drivers are switched on or off in each zone, not here. Open the zone."],
+  ["fr", "Virements bancaires aux chauffeurs", "Les virements bancaires aux chauffeurs s’activent ou se désactivent dans chaque zone, pas ici. Ouvrez la zone."],
+] as const) {
+  test(`a country's Standard says it is done per zone and has no switch (${language})`, async ({ page }) => {
+    const { writes } = await open(page, { french: language === "fr", phone: language === "fr" });
+    await page.goto("/dispatch?scope=all,standard-SE&zone=standard-SE&tab=rides");
+    const card = page.getByRole("region", { name: title, exact: true });
+    await expect(card.getByTestId("bank-payouts-note")).toHaveText(sentence);
+    await expect(card.locator('[data-command^="admin.server.bankPayouts"]')).toHaveCount(0);
+    expect(writes()).toEqual([]);
+    await card.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${language}-country.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

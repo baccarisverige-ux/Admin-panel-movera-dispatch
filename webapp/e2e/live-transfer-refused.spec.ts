@@ -171,6 +171,26 @@ test("fleet money of a driver this page did not read: the server says company, a
   await expect.poll(() => bodies).toEqual([{}, { reason: "Paid the fleet by bank on 22 Dec" }]);
 });
 
+test("a claimed payout Stripe does not have: the server says not_sent, and the page asks how it was paid without saying Stripe refused", async ({ page }) => {
+  await fakeTripServer(page, H1_ADMIN);
+  const bodies: unknown[] = [];
+  await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const body = (route.request().postDataJSON() ?? {}) as { reason?: string };
+    bodies.push(body);
+    return body.reason ? route.fallback() : json(route, 400, { code: "invalid_request", message: "reason required", requestId: "r-400", retryable: false, reason: "reason_required", details: ["not_sent"] });
+  });
+  await signIn(page);
+  await page.goto("/payouts");
+  const detail = page.getByTestId("live-payout-detail");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(detail.getByTestId("payout-paid-error")).toHaveText("Stripe has no transfer for this payout. Write how it was paid to mark it paid.");
+  await expect(detail).not.toContainText("Stripe refused");
+  await detail.getByLabel("Why mark it paid? (how it was paid)").fill("Paid by bank on 25 Dec");
+  await detail.getByRole("button", { name: "Mark as paid" }).click();
+  await expect.poll(() => bodies).toEqual([{}, { reason: "Paid by bank on 25 Dec" }]);
+});
+
 test("Create payout says the period the server used, and its two fleet refusals read in the admin's words", async ({ page }) => {
   await fakeTripServer(page, H1_ADMIN);
   let refuse: string | null = null;
