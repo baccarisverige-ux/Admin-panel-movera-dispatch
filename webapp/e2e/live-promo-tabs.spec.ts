@@ -23,3 +23,18 @@ test("live Riders › Promotions: Promotions, Cards and Groups, no Badges & look
   }
   expect(badgeCalls).toEqual([]);
 });
+
+for (const [who, extra, shown] of [["settings.read only", [], 0], ["settings.read and riders.read", ["riders.read"], 1]] as const) {
+  test(`live menu: Rider promotions, ${who}`, async ({ page }) => {
+    await fakeTripServer(page, { admin: { permissions: ["overview.read", "settings.read", ...extra] } });
+    await signIn(page, "Dashboard");
+    await expect(page.locator('a[href^="/pricing"]').first()).toBeVisible();
+    await expect(page.locator('a[href^="/riders/promotions"]')).toHaveCount(shown);
+  });
+}
+
+test("live: a person with settings.read only starts on a page they may open", async ({ page }) => {
+  await fakeTripServer(page, { admin: { permissions: ["settings.read"] } });
+  await signIn(page, "Pricing");
+  await expect(page).toHaveURL(/\/pricing/);
+});
