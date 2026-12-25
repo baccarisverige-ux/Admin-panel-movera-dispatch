@@ -19,7 +19,7 @@ import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
 import { normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
 import { catalogChanges, explainCleaningFee, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
-import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, type DispatchBook } from "../dispatch/rules.ts";
+import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveCountry, liveRules, type DispatchBook } from "../dispatch/rules.ts";
 import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
 import {
@@ -37,6 +37,7 @@ import {
   withoutRemovedPricingKeys,
   readDraft,
   rulesOfDispatch,
+  restOfDriverDoc,
   restoreVersion,
   saveDraftOnly,
   savePublish,
@@ -323,6 +324,13 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
       if (driver && !countryOfStandard(id)) await markUnpublished("driver_app_config", id, driver).catch(() => undefined);
       if (rules || driver) live[id] = rulesOfDispatch(rules?.document ?? null, driver?.document ?? null, liveRules(book, id), rider?.document ?? null);
     }));
+    // v0.18.288 (contract.json#drivingLimits.switches): the country's driving limit as the server has it: the Standard's
+    // driver document, else the first zone's. Before, the page showed the defaults after every reload.
+    const liveCountries = { ...book.liveCountries };
+    for (const market of readMarkets()) {
+      const driver = [standardKey(market.id), ...market.zones.map((zone) => zone.id)].map((id) => drivers.get(id)).find(Boolean);
+      if (driver) liveCountries[market.id] = { ...liveCountry(book, market.id as MarketId), rest: restOfDriverDoc(driver) };
+    }
     // Owner 2026-10-28: History shows the server's published versions, so "Ångra" can put the one before back.
     const rows: Array<HistoryEntry & { zoneId: string }> = [];
     await Promise.all(Object.keys(live).filter((id) => !countryOfStandard(id) && readScopes().includes(id)).map(async (id) => {
@@ -357,14 +365,14 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
         zoneIds: [row.zoneId],
         lines: [`${name} · version ${row.version}`],
         live: { ...live, [row.zoneId]: rulesOfDispatch(row.document, drivers.get(row.zoneId) ?? null, liveRules(book, row.zoneId), riders.get(row.zoneId) ?? null) },
-        liveCountries: book.liveCountries,
+        liveCountries,
       };
     });
     // v0.18.6 (owner G4-F2..F4, F6): saved presets, driver groups, radar zones and their rules, and events are the
     // server's (contract.json#dispatchTools), never the demo's samples. Dispatch changes never wait for a second admin
     // (G4-F1) and cancel checks are built with group 5 (G4-F5), so neither has anything on live.
     const tools = await readTools();
-    const next = { ...book, live, draft: { ...book.draft, ...draftsOf }, ...tools, approvals: [], cancelChecks: {}, ...(versions.length ? { versions } : {}) };
+    const next = { ...book, live, liveCountries, draft: { ...book.draft, ...draftsOf }, ...tools, approvals: [], cancelChecks: {}, ...(versions.length ? { versions } : {}) };
     slices.set(DISPATCH_KEY, next);
     baseline.dispatch = next;
     pinKnown = pinRead;
@@ -730,6 +738,26 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     return "Undone. The version before is live again.";
   }
 
+  /**
+   * v0.18.288: a changed driving limit is a country rule. It goes to the country's Standard and to every zone with
+   * driver settings of its own; a zone on the Standard gets it from there. Only drivingLimits is written, only what
+   * changed. The zones the publish writes anyway (`handled`) get it with their other parts.
+   */
+  async function publishDrivingLimits(book: DispatchBook, prior: DispatchBook, handled: readonly string[], state: ReturnType<typeof appConfigState>, before: ReturnType<typeof appConfigState>): Promise<void> {
+    for (const market of readMarkets()) {
+      const country = market.id as MarketId;
+      if (JSON.stringify(liveCountry(prior, country).rest) === JSON.stringify(liveCountry(book, country).rest)) continue;
+      const own: string[] = [];
+      for (const { id } of market.zones) {
+        const app = unknownZones.has(id) ? null : await draft("driver_app_config", id, true);
+        if (app && app.usesStandard !== true) own.push(id);
+      }
+      const standard = standardKey(market.id);
+      const targets = own.length === 0 || (await draft("driver_app_config", standard, true)) ? [standard, ...own] : own;
+      for (const id of targets.filter((item) => !handled.includes(item))) await publishAppParts(id, { rider: [], driver: ["drivingLimits"] }, state, id, before);
+    }
+  }
+
   async function publishDispatch(book: DispatchBook): Promise<string> {
     const version = book.versions[0];
     const zoneIds = version && version.rev === book.draftRev ? version.zoneIds : [];
@@ -762,6 +790,7 @@ export function createLiveSettings(http: ConfigHttp, now: () => string = () => n
     }
     slices.set(DISPATCH_KEY, book);
     const state = stateWith({ dispatch: book });
+    await publishDrivingLimits(book, priorBook, zoneIds, state, before);
     // Owner 2026-11-16 "Stay on Standard (Rec.)": the Standard first; a zone that uses the Standard and is published
     // with the SAME rules as its Standard is not given a copy (it gets them by using the Standard, and stays on it).
     // A zone whose rules differ from the Standard's still gets its own: that is how a zone is made different.

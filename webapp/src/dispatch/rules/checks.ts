@@ -292,7 +292,7 @@ export function countryIssues(country: CountryDispatch): string[] {
   if (!(country.noShowDriverSharePct >= 0 && country.noShowDriverSharePct <= 100)) issues.push("The driver's share of the no-show fee must be 0 to 100%.");
   issues.push(...cancelReasonIssues(country.cancelReasons));
   if (!country.rest.on) return issues;
-  if (country.rest.warnFirstMin < 1 || country.rest.warnFirstMin > 120 || country.rest.warnLastMin < 1 || country.rest.warnLastMin > 120) issues.push("Driving limit warnings must be 1 to 120 minutes before the limit.");
+  if (!Number.isInteger(country.rest.warnFirstMin) || !Number.isInteger(country.rest.warnLastMin) || country.rest.warnFirstMin < 1 || country.rest.warnFirstMin > 120 || country.rest.warnLastMin < 1 || country.rest.warnLastMin > 120) issues.push("Driving limit warnings must be 1 to 120 minutes before the limit.");
   else if (country.rest.warnFirstMin <= country.rest.warnLastMin) issues.push("Driving limit: the first warning must come before the second (a larger number of minutes).");
   // SV: the server's ranges (contract drivingLimits: maxHoursPerDay 0-24, 0 = no limit; resetAfterOfflineHours 1-24; restMinutes ≥ 0).
   if (!(country.rest.workHours >= 0 && country.rest.workHours <= 24)) issues.push("Driving hours must be 0 to 24 (0 = no limit).");

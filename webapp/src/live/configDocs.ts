@@ -276,7 +276,7 @@ export function dispatchDocumentOf(zone: ZoneDispatch, id: string, base: Doc | n
   };
 }
 
-export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc } from "./dispatchDoc.ts";
+export { SECONDS_DEFAULT, rulesOfDispatch, reservationOfDriverDoc, restOfDriverDoc } from "./dispatchDoc.ts";
 
 /** The parts of the rider and driver documents each admin page owns; publishing a page writes only its parts. */
 export const OWNED: Record<"dispatch" | "settings" | "content", { rider: string[]; driver: string[] }> = {

@@ -13,7 +13,8 @@ import { liveTrafficFromDoc } from "../dispatch/rules/liveTraffic.ts";
 import { livePickupEtaFromDoc } from "../dispatch/rules/livePickupEta.ts";
 import { guestBookingFromDoc } from "../dispatch/rules/guestBooking.ts";
 import { liveLocationOf } from "../dispatch/rules/liveLocation.ts";
-import { completeBookingWindow, completeEarlyEnd, RIDE_CHECK_LIMITS, rideCheckDefault, type ZoneDispatch } from "../dispatch/rules.ts";
+import { completeBookingWindow, completeEarlyEnd, RIDE_CHECK_LIMITS, rideCheckDefault, type CountryDispatch, type ZoneDispatch } from "../dispatch/rules.ts";
+import { restDefault } from "../dispatch/rules/defaults.ts";
 import { completeOfferCard } from "../dispatch/offers.ts";
 import { CONFIG_DEFAULTS, headingValue } from "../config/zoneDefaults.ts";
 import { AUTO_ARRIVE_DEFAULT_METERS, LEAVE_DEFAULT_METERS, validAutoArrive } from "../dispatch/offerRules.ts";
@@ -241,6 +242,28 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     else if (maxStops >= 1 && maxStops <= 5) zone.stops = { ...zone.stops, on: true, max: maxStops };
   }
   return zone;
+}
+
+/**
+ * DriverAppConfig.drivingLimits (contract.json#drivingLimits, v0.18.288 switches) as the country's Rest after long work.
+ * A missing or wrong value shows the contract's default: what the server and the driver app do with it.
+ */
+export function restOfDriverDoc(driver: Doc): CountryDispatch["rest"] {
+  const base = restDefault();
+  const limits = (driver["drivingLimits"] && typeof driver["drivingLimits"] === "object" ? driver["drivingLimits"] : {}) as Doc;
+  const number = (key: string, min: number, max: number, fallback: number, whole = true) => {
+    const value = limits[key];
+    return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value)) ? value : fallback;
+  };
+  return {
+    on: typeof limits["on"] === "boolean" ? limits["on"] : base.on,
+    workHours: number("maxHoursPerDay", 0, 24, base.workHours, false),
+    restMinutes: number("restMinutes", 0, 1440, base.restMinutes, false),
+    resetAfterOfflineHours: number("resetAfterOfflineHours", 1, 24, base.resetAfterOfflineHours, false),
+    warnFirstMin: number("warnFirstMin", 1, 120, base.warnFirstMin),
+    warnLastMin: number("warnLastMin", 1, 120, base.warnLastMin),
+    blockOnline: typeof limits["blockOnline"] === "boolean" ? limits["blockOnline"] : base.blockOnline,
+  };
 }
 
 /** DriverAppConfig.reservations (contract §6, v0.18.17) over the admin's Reservation rules; a bad or missing value keeps `base`. */

@@ -170,8 +170,14 @@ export function countryOfZone(zoneId: string): MarketId {
   return MARKETS.find((item) => item.zones.some((entry) => entry.id === zoneId))?.id ?? "SE";
 }
 
+/** Contract configDefaults.drivingLimits (v0.18.288: on, the warnings and the block too). */
+export function restDefault(): CountryDispatch["rest"] {
+  const { maxHoursPerDay, restMinutes, resetAfterOfflineHours, on, warnFirstMin, warnLastMin, blockOnline } = contract.configDefaults.drivingLimits;
+  return { on, workHours: maxHoursPerDay, restMinutes, resetAfterOfflineHours, warnFirstMin, warnLastMin, blockOnline };
+}
+
 export function countryDefault(country: MarketId): CountryDispatch {
-  return { country, rest: { on: true, workHours: contract.configDefaults.drivingLimits.maxHoursPerDay, restMinutes: contract.configDefaults.drivingLimits.restMinutes, resetAfterOfflineHours: contract.configDefaults.drivingLimits.resetAfterOfflineHours, warnFirstMin: 30, warnLastMin: 10, blockOnline: true }, cancelRateLimitPct: CANCEL_RATE_LIMIT_DEFAULT, cancelReasons: cancelReasonsDefault(), noShowDriverSharePct: CONFIG_DEFAULTS.noShowDriverSharePct };
+  return { country, rest: restDefault(), cancelRateLimitPct: CANCEL_RATE_LIMIT_DEFAULT, cancelReasons: cancelReasonsDefault(), noShowDriverSharePct: CONFIG_DEFAULTS.noShowDriverSharePct };
 }
 
 /** Country rules from an older save: new settings come from the defaults. */
