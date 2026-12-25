@@ -11500,4 +11500,9 @@
 ["Too many wrong codes. Wait 15 minutes and try again.","Too many wrong codes. Wait 15 minutes and try again."],
 ["Bank payouts are changed only with their own switch, not by going back to an older version or to the Standard.","Bank payouts are changed only with their own switch, not by going back to an older version or to the Standard."],
 ["Nothing was changed.","Nothing was changed."],
-["Turn bank payouts on or off","Turn bank payouts on or off"]]
+["Turn bank payouts on or off","Turn bank payouts on or off"],
+["A change of Bank payouts to drivers is saved but not live. Until a Super admin publishes or undoes it here, the driver settings of this zone cannot be published.","A change of Bank payouts to drivers is saved but not live. Until a Super admin publishes or undoes it here, the driver settings of this zone cannot be published."],
+["A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.","A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops."],
+["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","Other saved changes wait too. Undo this change, publish the others, then use the switch again."],
+["Publish this change","Publish this change"],
+["Undo this change","Undo this change"]]

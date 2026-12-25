@@ -11500,4 +11500,9 @@
 ["Too many wrong codes. Wait 15 minutes and try again.","Trop de codes incorrects. Attendez 15 minutes et réessayez."],
 ["Bank payouts are changed only with their own switch, not by going back to an older version or to the Standard.","Les virements bancaires ne se modifient qu’avec leur propre réglage, pas en revenant à une ancienne version ni au Standard."],
 ["Nothing was changed.","Rien n’a été modifié."],
-["Turn bank payouts on or off","Activer ou désactiver les virements bancaires"]]
+["Turn bank payouts on or off","Activer ou désactiver les virements bancaires"],
+["A change of Bank payouts to drivers is saved but not live. Until a Super admin publishes or undoes it here, the driver settings of this zone cannot be published.","Une modification de Virements bancaires aux chauffeurs est enregistrée mais pas en service. Les réglages chauffeur de cette zone ne peuvent pas être publiés tant qu’un Super admin ne la publie pas ou ne l’annule pas ici."],
+["A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.","Une modification de Virements bancaires aux chauffeurs attend dans cette zone. Un Super admin doit d’abord la publier ou l’annuler, dans Courses et arrêts."],
+["Other saved changes wait too. Undo this change, publish the others, then use the switch again.","D’autres modifications enregistrées attendent aussi. Annulez celle-ci, publiez les autres, puis utilisez à nouveau le réglage."],
+["Publish this change","Publier cette modification"],
+["Undo this change","Annuler cette modification"]]

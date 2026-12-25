@@ -22,4 +22,9 @@ export const svC107BankPayouts = {
   "Bank payouts are changed only with their own switch, not by going back to an older version or to the Standard.": "Bankutbetalningar ändras bara med sitt eget reglage, inte genom att gå tillbaka till en äldre version eller till Standard.",
   "Nothing was changed.": "Inget har ändrats.",
   "Turn bank payouts on or off": "Slå på eller stäng av bankutbetalningar",
+  "A change of Bank payouts to drivers is saved but not live. Until a Super admin publishes or undoes it here, the driver settings of this zone cannot be published.": "En ändring av Bankutbetalningar till förare är sparad men inte aktiv. Förarinställningarna i zonen kan inte publiceras förrän en Super admin publicerar eller ångrar den här.",
+  "A change of Bank payouts to drivers waits in this zone. A Super admin must publish it or undo it first, under Rides & stops.": "En ändring av Bankutbetalningar till förare väntar i zonen. En Super admin måste först publicera eller ångra den, under Resor och stopp.",
+  "Other saved changes wait too. Undo this change, publish the others, then use the switch again.": "Andra sparade ändringar väntar också. Ångra den här ändringen, publicera de andra och använd sedan reglaget igen.",
+  "Publish this change": "Publicera ändringen",
+  "Undo this change": "Ångra ändringen",
 };
