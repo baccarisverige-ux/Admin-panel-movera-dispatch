@@ -104,4 +104,8 @@ export const frC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "There are no invoices in this country.": "Il n’y a pas de factures dans ce pays.",
   "There is no card refund of this amount left to change.": "Il ne reste aucun remboursement carte de ce montant à modifier.",
   "This fee was not paid by card, so there is no card payment to refund.": "Ces frais n’ont pas été payés par carte : il n’y a pas de paiement carte à rembourser.",
+  // v0.18.297 and v0.18.296 (proposed words, shown to the owner before release).
+  "Open the file before you approve it.": "Ouvrez le fichier avant de l'approuver.",
+  "The zone text for {0} still asks everyone to accept it. That stops when you publish it again.": "Le texte de zone de {0} demande encore à tout le monde de l'accepter. Cela s'arrête quand vous le publiez à nouveau.",
+  "Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.": "On ne demande plus ici à tout le monde d'accepter à nouveau. Faites-le par pays dans Contenu › Juridique.",
 };
