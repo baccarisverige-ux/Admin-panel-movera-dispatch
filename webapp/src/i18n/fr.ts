@@ -149,6 +149,7 @@ import { frC79DispatchOverview } from "./fr/c79-dispatch-overview.ts";
 import { frC107RideCheckAnswers } from "./fr/c107-ride-check-answers.ts";
 import { frC108PositionAge } from "./fr/c108-position-age.ts";
 import { frC107HideDeadSettings } from "./fr/c107-hide-dead-settings.ts";
+import { frC112VatButton } from "./fr/c112-vat-button.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./fr/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -303,4 +304,5 @@ export const fr: Record<MessageKey, string> = {
   ...frC110BankDetails,
   ...frC111BankCheck,
   ...frC107HideDeadSettings,
+  ...frC112VatButton,
 };

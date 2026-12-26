@@ -16,6 +16,7 @@ import { BankDetailsButton } from "./LiveBankCheck";
 import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
 import { checkBody, didNotPass, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
+import { VatNumberDialog, type VatDocument } from "./VatNumberDialog";
 
 type Props = {
   /** The required types, in the contract's order. */
@@ -80,6 +81,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const identityRead = identityQuery.isSuccess && !identityQuery.isFetching;
   const [numbers, setNumbers] = useState<NumbersInput>(EMPTY_NUMBERS);
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
+  const [vatFor, setVatFor] = useState<VatDocument | null>(null);
   // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
   const reloadNumbers = () => void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] });
   const bankDecision = Boolean(decision && isBankPaper(decision.row.type));
@@ -184,6 +186,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                 const identityWaiting = canMarkHeld && row.type === IDENTITY_DOCUMENT ? waiting : null;
                 const renewal = row.renewal;
                 const renewalWaiting = renewal?.status === "in_review";
+                // The company whose VAT answer this document carries, as the server's number check says.
+                const vatFleetId = row.document && can("drivers.activate") ? checksOf(checks, row.document.documentId).find((item) => item.field === "vat")?.fleetId : undefined;
                 return (
                   <Fragment key={row.type}>
                   <tr data-document-type={row.type}>
@@ -192,7 +196,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {!row.required && row.document ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
                     <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={bankPaper ? bankRowState(row.document, row.renewal, bankReview) : row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
-                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
+                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} vatButton={Boolean(vatFleetId)} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
                       {identityWaiting ? <small className="vh-help" data-testid="identity-review-line">{" "}{tr("Identity check: {0}.", [trx(reviewReasonText(identityWaiting.reason))])} {tr("No picture of the scan is kept: compare the papers and the profile photo.")}</small> : null}
                       {row.type === IDENTITY_DOCUMENT && identityQuery.error ? <small className="vh-help live-error" role="alert">{" "}{tr("Could not read whether an identity check is waiting. Reload the page.")}</small> : null}</td>
                     <td><DateText value={row.document?.expiresAt} /></td>
@@ -208,6 +212,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {!uploaded && !adminCheck && !(bankPaper && driverId && mayReview) ? <span className="live-muted">{tr("Nothing uploaded yet")}</span> : null}
                       {renewal && mayReview ? <button data-command="admin.server.documentOpen" type="button" className="link-action" onClick={() => void openCompare(row)}>{renewalWaiting ? tr("Compare and review") : tr("Compare")}</button> : null}
                       {bankPaper && driverId ? <BankDetailsButton driverId={driverId} name={name(row)} className="link-action" onChanged={onChanged} /> : null}
+                      {vatFleetId && row.document ? <button data-command="admin.server.fleetSellerDetails" type="button" className="link-action" onClick={() => setVatFor({ documentId: row.document!.documentId, name: name(row), type: row.type, approved: row.status === "approved", fleetId: vatFleetId })}>{tr("VAT number")}</button> : null}
                     </td>
                   </tr>
                   {renewal ? (
@@ -327,6 +332,15 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
         }}
       />
       <LicenceNumberDialog open={Boolean(licenceFor)} fleetId={licenceFor?.fleetId} onClose={() => setLicenceFor(null)} onSaved={() => { reloadNumbers(); onChanged(); }} />
+      <VatNumberDialog
+        document={vatFor}
+        onClose={() => setVatFor(null)}
+        onSaved={(fleetId) => {
+          reloadNumbers();
+          for (const key of [["live", "fleet", fleetId], ["live", "fleet-seller-history", fleetId], ["records"]]) void queryClient.invalidateQueries({ queryKey: key });
+          onChanged();
+        }}
+      />
     </section>
   );
 }
@@ -336,13 +350,13 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
  * the VAT answer / address recorded (neutral) or missing — before approval a neutral hint (filled in at Approve), on an
  * approved paper red with where to record it (P1b's Company details (seller) edit on the fleet page).
  */
-function NumberLine({ check, canAdd, onAdd, fleetPage }: { check: NumberCheck; canAdd: boolean; onAdd: (check: NumberCheck) => void; fleetPage?: string }) {
+function NumberLine({ check, canAdd, vatButton, onAdd, fleetPage }: { check: NumberCheck; canAdd: boolean; vatButton: boolean; onAdd: (check: NumberCheck) => void; fleetPage?: string }) {
   const chip = numberChipFor(check);
   if (!chip) return null;
   return (
     <span className="live-number-line" data-testid="number-line" data-field={check.field} data-tone={chip.tone}>
       {" "}<span className={chip.tone === "red" ? "chip bad" : "chip"}>{tr(chip.text)}</span>
-      {chip.hint ? <>{" "}<small className="vh-help" data-testid="number-hint">{tr(chip.hint)}</small></> : null}
+      {chip.hint && !(vatButton && check.field === "vat" && chip.tone === "neutral") ? <>{" "}<small className="vh-help" data-testid="number-hint">{tr(chip.hint)}</small></> : null}
       {chip.sellerEdit && fleetPage ? <>{" "}<Link className="link-action" data-testid="open-company-details" to={fleetPage}>{tr("Open company details")}</Link></> : null}
       {chip.addLicence && canAdd && check.fleetId ? <>{" "}<button data-command="admin.server.licenceNumber" type="button" className="link-action" onClick={() => onAdd(check)}>{tr("Add licence number")}</button></> : null}
     </span>
