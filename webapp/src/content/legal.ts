@@ -116,6 +116,17 @@ export function draftChanged(draft: LegalDraft, from: LegalVersion): boolean {
   return JSON.stringify(publishBody(draft)) !== JSON.stringify(publishBody(base));
 }
 
+/**
+ * The newest version that asked everyone to accept again (live or in the history), or null. Server rule (v0.18.5
+ * checker note): a person must accept the newest version at or after it, so a new version published without the tick
+ * still has to be accepted by everyone who has not accepted that version yet.
+ * Not shown any more since terms never stop anyone (the owner, 26 December 2026); kept, not called by a page.
+ */
+export function latestReacceptVersion(live: LegalVersion, history: readonly LegalVersion[]): number | null {
+  const versions = [live, ...history].filter((item) => item.reaccept && item.source === "admin").map((item) => item.version);
+  return versions.length ? Math.max(...versions) : null;
+}
+
 /** True when a terms text has no {waitingRules} yet (an admin version published before v0.18.8). */
 export function missesWaitingRules(draft: LegalDraft): boolean {
   return LEGAL_LANGUAGES.some((language) => !draft.terms.text[language].includes(`{${ZONE_PLACEHOLDER}}`));
