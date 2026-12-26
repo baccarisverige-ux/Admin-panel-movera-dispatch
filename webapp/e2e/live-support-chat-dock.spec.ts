@@ -81,7 +81,7 @@ test("X leaves the chat: from the tab and from the window", async ({ page }) => 
   await tab(page, "TKB").getByRole("button", { name: "Leave chat: Lost phone" }).click();
   await expect(tab(page, "TKB")).toHaveCount(0);
   await openTab(page, "TKA");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await pop(page).getByRole("button", { name: "Leave ticket" }).click();
   await expect(page.getByTestId("chat-dock")).toHaveCount(0);
   expect(posts()).toEqual(["TKB/leave {}", "TKA/leave {}"]);
@@ -128,7 +128,7 @@ test("leaving fails: the reason shows inside the open window, above the answer b
   for (const id of ["TKA", "TKB"]) await page.route(`${API}/api/v1/admin/tickets/${id}/leave`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_not_yours", message: "This chat cannot be left now.", requestId: "r1", retryable: false }) }));
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await pop(page).getByRole("button", { name: "Leave ticket" }).click();
   const failed = pop(page).getByTestId("chat-leave-error");
   await expect(failed).toContainText("Only the admin who works on this ticket can leave it."); // question 45: the panel's words

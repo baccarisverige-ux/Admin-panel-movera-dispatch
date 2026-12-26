@@ -35,7 +35,7 @@ test("trip page chat: a finished trip shows its messages, says the chat is close
   const chat = page.getByTestId("trip-chat");
   await chat.getByRole("button", { name: "Show messages" }).click();
   await expect(chat.getByTestId("trip-chat-messages")).toContainText("Tack för resan!");
-  await expect(chat).toContainText("This ride's chat is closed. Answer in the support conversation.");
+  await expect(chat).toContainText("The chat is closed.");
   await expect(chat).not.toContainText("Support can still answer");
   await expect(chat.getByLabel("Message as Support")).toHaveCount(0);
   await expect(chat.getByRole("button", { name: "Send" })).toHaveCount(0);

@@ -131,7 +131,7 @@ export const isShut = (ticket: SupportTicket, adminId: string | undefined, super
 /** The one line for a row that does not open: who has it, or who ended it. */
 export function shutText(ticket: SupportTicket): string {
   if (!isOver(ticket) && ticket.assignedTo) return heldText(ticket);
-  return ticket.endedBy?.adminFirstName ? tr("Ended by {0}", [adminLabel(ticket.endedBy.adminFirstName)]) : tr("You cannot open this conversation.");
+  return ticket.endedBy?.adminFirstName ? `${tr("Ticket: closed")} ${tr("by {0}", [adminLabel(ticket.endedBy.adminFirstName)])}` : tr("You cannot see this.");
 }
 
 const shortDay = (iso: string, place?: Place) => inZone(iso, place, { day: "numeric", month: "short" });
@@ -139,9 +139,9 @@ export const dayClock = (iso: string, place?: Place): string => `${shortDay(iso,
 
 /** "21 Dec · 16:02 – 16:20". Only the times that were written down; "" without any. */
 export function partTime(part: TicketPart, place?: Place): string {
-  if (!part.from) return part.until ? tr("until {0}", [dayClock(part.until, place)]) : "";
+  if (!part.from) return part.until ? tr("Until {0}", [dayClock(part.until, place)]) : "";
   const from = dayClock(part.from, place);
-  if (!part.until) return tr("since {0}", [from]);
+  if (!part.until) return tr("Since {0}", [from]);
   return `${from} – ${shortDay(part.from, place) === shortDay(part.until, place) ? clockText(part.until, place) : dayClock(part.until, place)}`;
 }
 

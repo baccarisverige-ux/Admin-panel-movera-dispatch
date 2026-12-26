@@ -226,7 +226,7 @@ export function LiveSupport() {
         {view === "tickets" ? <h2>{tr("Support")}</h2> : <button type="button" data-command="admin.ticket.view" onClick={() => setView("tickets")}><ArrowLeft size={18} aria-hidden="true" /> {tr("Tickets")}</button>}
         {view === "tickets" ? <button type="button" data-command="admin.ticket.view" data-testid="movera-new" aria-label={tr("New message")} title={tr("New message")} aria-pressed={composing} onClick={() => { setComposed(""); setComposing(!composing); }}><SquarePen size={17} aria-hidden="true" /></button> : null}
         {view === "tickets" ? <button type="button" data-command="admin.ticket.view" aria-label={tr("Settings")} title={tr("Settings")} onClick={() => setView("settings")}><Settings size={17} aria-hidden="true" /></button> : null}
-        {view === "tickets" ? <button type="button" data-command="admin.ticket.view" aria-expanded={filters} onClick={() => setFilters(!filters)}>{picked ? tr("Filters · {0}", [String(picked)]) : tr("Filters")}</button> : null}
+        {view === "tickets" ? <button type="button" data-command="admin.ticket.view" aria-expanded={filters} onClick={() => setFilters(!filters)}>{tr("Filters")}{picked ? ` · ${picked}` : null}</button> : null}
       </header>
       {view === "settings" ? <><LiveAutoMessages country={country} /><LiveSupportSettings country={country} /><SupportAiSettings country={country} /></> : (
         <>
@@ -250,9 +250,9 @@ export function LiveSupport() {
               </label>
             </div>
           ) : null}
-          {older ? <p className="op-help" data-testid="support-one-list">{tr("Riders and drivers in two lists: not available yet.")}</p> : <>
-          <div className="sp-sides" role="group" aria-label={tr("Who wrote")}>
-            {(["rider", "driver"] as const).map((who) => <button key={who} type="button" data-command="admin.ticket.view" aria-pressed={side === who} onClick={() => pickSide(who)}>{who === "rider" ? tr("Riders") : tr("Drivers")}{waiting?.[who].unread ? <b className="chat-unread" aria-label={tr("{0} unread", [String(waiting[who].unread)])}>{waiting[who].unread}</b> : null}</button>)}
+          {older ? <p className="op-help" data-testid="support-one-list">{`${tr("Riders")} · ${tr("Drivers")}: ${tr("Not available yet")}`}</p> : <>
+          <div className="sp-sides" role="group" aria-label={tr("Who wrote it")}>
+            {(["rider", "driver"] as const).map((who) => <button key={who} type="button" data-command="admin.ticket.view" aria-pressed={side === who} onClick={() => pickSide(who)}>{who === "rider" ? tr("Riders") : tr("Drivers")}{waiting?.[who].unread ? <b className="chat-unread" aria-label={`${tr("Unread reply")}: ${waiting[who].unread}`}>{waiting[who].unread}</b> : null}</button>)}
           </div>
           <div className="sp-states" role="group" aria-label={tr("Status")}>
             {CHIPS.map((chip) => <button key={chip.stage} type="button" data-command="admin.ticket.view" aria-pressed={status === chip.stage} onClick={() => setStatus(chip.stage)}>{tr(chip.label)}</button>)}

@@ -116,7 +116,7 @@ test("to one rider: no answer from the server, the next press is the same messag
   await press(page, sent, 1);
   await expect(sendButton(page)).toBeEnabled();
   await press(page, sent, 2);
-  await expect(page.getByText("Sent. The rider gets it in the app.")).toBeVisible();
+  await expect(page.getByText("Sent.", { exact: true })).toBeVisible();
   expect(sent[0]!.key).toBeTruthy();
   expect(sent[1]).toEqual(sent[0]);
   await write("We found your phone.");
