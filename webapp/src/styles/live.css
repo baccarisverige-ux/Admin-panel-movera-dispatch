@@ -123,6 +123,7 @@ tr.live-open td { background: #f6f7fb; }
 .live-number-fields { display: grid; gap: 12px; margin: 4px 0 12px; }
 .live-number-fields .live-number-check { margin: 0; }
 .live-vat-answer { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; justify-items: stretch; text-align: left; }
+.live-vat-answer legend strong { color: var(--text); }
 .live-vat-answer > label:not(.check-row) { margin-top: 6px; align-items: stretch; text-align: left; }
 .live-vat-answer > label:not(.check-row) small { text-align: left; }
 .live-vat-answer > label:not(.check-row) input { width: 100%; }
