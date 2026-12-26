@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { ADMIN, API, DRIVER, PAYOUTS, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, API, DRIVER, FLEET, PAYOUTS, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * The driver's bank in the admin (contract.json#driverBankDetails; owner 2026-12-26, pictures bank-step-1 to 3), against a
@@ -26,7 +26,7 @@ async function fake(page: Page, start: Start = {}) {
     documents: [...(start.person ? [] : others.map((type, i) => ({ documentId: `C${i}`, type, status: "approved", expiresAt: "2028-05-01T00:00:00Z" }))), ...(bank.statement ? [{ documentId: "B1", type: "bank_statement", status: bank.statement }] : []), ...(bank.renewal ? [{ documentId: "B2", type: "bank_statement", status: bank.renewal, renewalOf: "B1" }] : [])],
     bankReview: { state: bank.state, ...(bank.typed ? { last4: "0189" } : {}) }, version: 3,
   });
-  await fakeTripServer(page, { drivers: [view() as unknown as typeof DRIVER], admin: { permissions: start.rights ?? [...ADMIN.permissions, "drivers.read", "documents.approve"] } });
+  await fakeTripServer(page, { drivers: [view() as unknown as typeof DRIVER], fleets: [{ ...FLEET, fleetId: "F3", name: "Exemple VTC", country: "FR", cityId: "paris", ownerDriverId: "D3001", ownerName: "Karim Exemple" }], admin: { permissions: start.rights ?? [...ADMIN.permissions, "drivers.read", "documents.approve"] } });
   await page.route(`${API}/api/v1/admin/**`, async (route) => {
     const request = route.request();
     const p = new URL(request.url()).pathname.replace("/api/v1", "");
@@ -134,6 +134,8 @@ test("Bank details: the statement beside what the driver typed; Approve names bo
   await expect(sides.nth(1)).toContainText("Typed by the driver");
   await expect(sides.nth(1)).toContainText("Karim Exemple");
   await expect(sides.nth(1)).toContainText(IBAN);
+  // The whole number is readable: nothing sticks out of its half of the window.
+  expect(await sides.nth(1).evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await shot(page, "step-3");
   await windowOf(page).getByRole("button", { name: "Approve", exact: true }).click();
   expect(bank.sent).toEqual([]);

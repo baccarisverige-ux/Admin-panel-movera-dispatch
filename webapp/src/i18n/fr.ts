@@ -120,6 +120,7 @@ import { frC106Refusals } from "./fr/c106-refusals.ts";
 import { frC109ServerSettings } from "./fr/c109-server-settings.ts";
 import { frC107BankPayouts } from "./fr/c107-bank-payouts.ts";
 import { frC110BankDetails } from "./fr/c110-bank-details.ts";
+import { frC111BankCheck } from "./fr/c111-bank-check.ts";
 import { frC99RefundReasons } from "./fr/c99-refund-reasons.ts";
 import { frC92BookMaxSix } from "./fr/c92-book-max-six.ts";
 import { frC95PayInTheApp } from "./fr/c95-pay-in-the-app.ts";
@@ -300,5 +301,6 @@ export const fr: Record<MessageKey, string> = {
   ...frC108PositionAge,
   ...frC107BankPayouts,
   ...frC110BankDetails,
+  ...frC111BankCheck,
   ...frC107HideDeadSettings,
 };

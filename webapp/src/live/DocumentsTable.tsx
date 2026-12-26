@@ -7,9 +7,12 @@ import { useLiveSession } from "./LiveSessionContext";
 import { useSlice } from "../api/hooks";
 import { ONBOARDING_SETTINGS_KEY, emptySettingsBook, normalizeSettingsBook } from "../drivers/onboardingSettings";
 import { DEFAULT_MARKET, isMarketId, market, type MarketId } from "../markets/markets";
-import { documentHasFile, documentRows, documentTypeName, isAdminCheck, viewableMediaType, type DocumentRow } from "./format";
+import { documentHasFile, documentRows, documentTypeName, isAdminCheck, type DocumentRow } from "./format";
 import { DateText, DecisionDialog, ErrorLine, Status } from "./ui";
-import type { DocumentRecord, DocumentSummary, FleetView } from "./types";
+import type { BankReview, DocumentRecord, DocumentSummary, FleetView } from "./types";
+import { FilePreview, LOADING_FILE, loadFile, type FileView } from "./filePreview";
+import { bankRowState, isBankPaper, statementReviewBody, withBankPaper } from "./bankCheck";
+import { BankDetailsButton } from "./LiveBankCheck";
 import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
 import { checkBody, didNotPass, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
@@ -27,19 +30,21 @@ type Props = {
   country?: string;
   /** v0.18.226 (contract.json#documentNumbers): the car whose documents these are (its plate check). */
   vehicleId?: string;
+  /** The driver's bank (contract.json#driverBankDetails), as the server sends it on the driver. */
+  bankReview?: BankReview;
+  /** This table gets the bank statement's row also when the driver typed a bank and sent no statement. */
+  bankRow?: boolean;
 };
 
 type Viewer = { row: DocumentRow; url: string | null; mediaType: string; error: unknown; loading: boolean };
-type FileView = { url: string | null; mediaType: string; error: unknown; loading: boolean };
 /** v0.18.5 (owner G2-D1): the approved document and its renewal, side by side. */
 type Compare = { row: DocumentRow; current: FileView; next: FileView };
-const LOADING: FileView = { url: null, mediaType: "", error: null, loading: true };
 
 /**
  * One row per required document type (plus any extra upload): status, expiry and, for uploads, Open (the file is
  * fetched with the bearer token into a blob URL; the token never goes in a URL), Approve and Reject (a note is required).
  */
-export function DocumentsTable({ required, documents, onChanged, title, driverId, country, vehicleId }: Props) {
+export function DocumentsTable({ required, documents, onChanged, title, driverId, country, vehicleId, bankReview, bankRow = false }: Props) {
   const { client, can } = useLiveSession();
   const queryClient = useQueryClient();
   const settings = useSlice(ONBOARDING_SETTINGS_KEY, emptySettingsBook());
@@ -48,7 +53,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const [check, setCheck] = useState<DocumentRow | null>(null);
   const [identity, setIdentity] = useState<"approved" | "rejected" | null>(null);
   const mayReview = can("documents.approve");
-  const rows = documentRows(required, documents);
+  const rows = documentRows(bankRow ? withBankPaper(required, documents ?? [], bankReview) : required, documents).map((row) => ({ ...row, required: required.includes(row.type) }));
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [decision, setDecision] = useState<{ row: DocumentRow; kind: "approved" | "rejected"; renewal?: boolean } | null>(null);
   const [compare, setCompare] = useState<Compare | null>(null);
@@ -77,6 +82,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
   // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
   const reloadNumbers = () => void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] });
+  const bankDecision = Boolean(decision && isBankPaper(decision.row.type));
   const decisionDocId = decision?.row.document?.documentId;
   const decisionFields = decision?.kind === "approved" ? fieldsFor(decision.row.type, checks, decisionDocId) : [];
   const decisionField = decisionFields[0] ?? null;
@@ -113,36 +119,35 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     for (const url of [currentUrl, nextUrl]) if (url) URL.revokeObjectURL(url);
   }, [currentUrl, nextUrl]);
 
-  async function fileOf(documentId: string): Promise<FileView> {
-    try {
-      const { blob, mediaType } = await client.blob(`/admin/documents/${encodeURIComponent(documentId)}/file`);
-      return { url: URL.createObjectURL(blob), mediaType: mediaType || blob.type, error: null, loading: false };
-    } catch (error) {
-      return { url: null, mediaType: "", error, loading: false };
-    }
-  }
-
   /** G2-D1: the current (approved) file and the new one side by side; the new one is reviewed with its own id. */
   async function openCompare(row: DocumentRow) {
     if (!row.document || !row.renewal) return;
-    setCompare({ row, current: LOADING, next: LOADING });
-    const [current, next] = await Promise.all([fileOf(row.document.documentId), fileOf(row.renewal.documentId)]);
+    setCompare({ row, current: LOADING_FILE, next: LOADING_FILE });
+    const [current, next] = await Promise.all([loadFile(client, row.document.documentId), loadFile(client, row.renewal.documentId)]);
     setCompare((value) => (value && value.row.type === row.type ? { row, current, next } : value));
   }
 
   async function open(row: DocumentRow) {
     if (!row.document) return;
     setViewer({ row, url: null, mediaType: "", error: null, loading: true });
-    try {
-      const { blob, mediaType } = await client.blob(`/admin/documents/${encodeURIComponent(row.document.documentId)}/file`);
-      setViewer({ row, url: URL.createObjectURL(blob), mediaType: mediaType || blob.type, error: null, loading: false });
-    } catch (error) {
-      setViewer({ row, url: null, mediaType: "", error, loading: false });
-    }
+    const file = await loadFile(client, row.document.documentId);
+    setViewer({ row, ...file });
   }
 
-  const kind = viewer?.mediaType ? viewableMediaType(viewer.mediaType) : "download";
   const name = (row: DocumentRow) => documentTypeName(row.type, undefined, country);
+  /**
+   * What "Open" and "Compare and review" offer. The bank statement (owner 2026-12-26) is only marked clear or rejected; once
+   * clear only Reject is left (OPEN with the owner), nothing once the bank is approved, and an older file is not decided.
+   */
+  function offers(row: DocumentRow, renewal: boolean): { yes: boolean; no: boolean } {
+    if (!isBankPaper(row.type)) {
+      const open = renewal ? row.renewal?.status === "in_review" : row.status !== "approved";
+      return { yes: open, no: open };
+    }
+    const status = renewal ? row.renewal?.status : row.status;
+    if (bankReview?.state === "approved" || status === "approved" || (!renewal && row.renewal) || (renewal && status === "rejected")) return { yes: false, no: false };
+    return { yes: status !== "clear", no: true };
+  }
 
   return (
     <section className="panel live-documents">
@@ -171,8 +176,9 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                 const noFile = Boolean(uploaded && fileType && !hasFile);
                 const canOpen = Boolean(uploaded && fileType && hasFile);
                 // G2-D1: with a renewal the new upload is reviewed (Compare and review), not the current document.
-                const canDecide = Boolean(uploaded && mayReview && row.status !== "approved" && !adminCheck && !row.renewal && !noFile);
-                const canReject = Boolean(uploaded && mayReview && row.status !== "approved" && !adminCheck && !row.renewal);
+                const bankPaper = isBankPaper(row.type);
+                const canDecide = Boolean(!bankPaper && uploaded && mayReview && row.status !== "approved" && !adminCheck && !row.renewal && !noFile);
+                const canReject = Boolean(!bankPaper && uploaded && mayReview && row.status !== "approved" && !adminCheck && !row.renewal);
                 // v0.17.0 (owner items 8, 13): the info session is held by Movera; the driver sees "Waiting for Movera".
                 const canMarkHeld = Boolean(adminCheck && mayReview && driverId && row.status !== "approved");
                 const identityWaiting = canMarkHeld && row.type === IDENTITY_DOCUMENT ? waiting : null;
@@ -183,9 +189,9 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                   <tr data-document-type={row.type}>
                     <td>
                       {name(row)}
-                      {!row.required ? <span className="chip">{tr("Extra")}</span> : null}
+                      {!row.required && row.document ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
-                    <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
+                    <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={bankPaper ? bankRowState(row.document, row.renewal, bankReview) : row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
                       {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
                       {identityWaiting ? <small className="vh-help" data-testid="identity-review-line">{" "}{tr("Identity check: {0}.", [trx(reviewReasonText(identityWaiting.reason))])} {tr("No picture of the scan is kept: compare the papers and the profile photo.")}</small> : null}
                       {row.type === IDENTITY_DOCUMENT && identityQuery.error ? <small className="vh-help live-error" role="alert">{" "}{tr("Could not read whether an identity check is waiting. Reload the page.")}</small> : null}</td>
@@ -199,15 +205,16 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {canDecide ? <button data-command="admin.server.documentReview" type="button" className="link-action" onClick={() => setDecision({ row, kind: "approved" })}>{tr("Approve")}</button> : null}
                       {noFile ? <span className="live-muted" data-testid="no-file">{tr("No file")}</span> : null}
                       {canReject ? <button data-command="admin.server.documentReview" type="button" className="link-action live-danger-link" onClick={() => setDecision({ row, kind: "rejected" })}>{tr("Reject")}</button> : null}
-                      {!uploaded && !adminCheck ? <span className="live-muted">{tr("Nothing uploaded yet")}</span> : null}
+                      {!uploaded && !adminCheck && !(bankPaper && driverId && mayReview) ? <span className="live-muted">{tr("Nothing uploaded yet")}</span> : null}
                       {renewal && mayReview ? <button data-command="admin.server.documentOpen" type="button" className="link-action" onClick={() => void openCompare(row)}>{renewalWaiting ? tr("Compare and review") : tr("Compare")}</button> : null}
+                      {bankPaper && driverId ? <BankDetailsButton driverId={driverId} name={name(row)} className="link-action" onChanged={onChanged} /> : null}
                     </td>
                   </tr>
-                  {renewal ? (
+                  {renewal && !(bankPaper && renewal.status === "clear") ? (
                     <tr className="live-renewal-row" data-renewal-of={row.type} data-testid="renewal-row">
                       <td colSpan={4}>
                         <span className={renewalWaiting ? "chip warn" : "chip"}>{renewalWaiting ? tr("Renewal waiting") : tr("Renewal rejected")}</span>{" "}
-                        {renewalWaiting
+                        {bankPaper ? null : renewalWaiting
                           ? trn("New document waiting for review – the current one stays valid until {0}.", <DateText value={row.document?.expiresAt} />)
                           : trn("The new document was rejected – the current one stays valid until {0}.", <DateText value={row.document?.expiresAt} />)}
                       </td>
@@ -222,22 +229,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
       )}
 
       <Modal open={Boolean(viewer)} title={viewer ? name(viewer.row) : ""} onClose={() => setViewer(null)}>
-        {viewer?.loading ? <p className="state-line">{tr("Loading the file.")}</p> : null}
-        {viewer?.error ? <ErrorLine error={viewer.error} onRetry={() => void open(viewer.row)} /> : null}
-        {viewer?.url && kind === "image" ? <img className="live-file" src={viewer.url} alt={name(viewer.row)} /> : null}
-        {viewer?.url && kind === "pdf" ? <iframe className="live-file live-pdf" src={viewer.url} title={name(viewer.row)} /> : null}
-        {viewer?.url && kind === "download" ? (
-          <p className="state-line">
-            {tr("This file type cannot be shown here.")}{" "}
-            <a className="link-action" href={viewer.url} download={`${viewer.row.type}`}>{tr("Download")}</a>
-          </p>
-        ) : null}
-        {viewer?.url && mayReview && viewer.row.status !== "approved" ? (
-          <div className="actions">
-            <button data-command="admin.server.documentReview" type="button" className="primary-btn" onClick={() => setDecision({ row: viewer.row, kind: "approved" })}>{tr("Approve")}</button>
-            <button data-command="admin.server.documentReview" type="button" className="secondary-btn" onClick={() => setDecision({ row: viewer.row, kind: "rejected" })}>{tr("Reject")}</button>
-          </div>
-        ) : null}
+        {viewer?.error ? <ErrorLine error={viewer.error} onRetry={() => void open(viewer.row)} /> : viewer ? <FilePreview view={viewer} name={name(viewer.row)} type={viewer.row.type} /> : null}
+        {viewer?.url && mayReview ? <ReviewButtons offer={offers(viewer.row, false)} yes={isBankPaper(viewer.row.type) ? tr("Mark clear") : tr("Approve")} no={tr("Reject")} onPick={(kind) => setDecision({ row: viewer.row, kind })} /> : null}
       </Modal>
 
       <Modal open={Boolean(compare)} title={compare ? tr("{0}: current and new", [name(compare.row)]) : ""} onClose={() => setCompare(null)}>
@@ -253,27 +246,22 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
             </figure>
           </div>
         ) : null}
-        {compare && mayReview && compare.row.renewal?.status === "in_review" ? (
-          <div className="actions">
-            <button data-command="admin.server.documentReview" type="button" className="primary-btn" onClick={() => setDecision({ row: compare.row, kind: "approved", renewal: true })}>{tr("Approve the new one")}</button>
-            <button data-command="admin.server.documentReview" type="button" className="secondary-btn" onClick={() => setDecision({ row: compare.row, kind: "rejected", renewal: true })}>{tr("Reject the new one")}</button>
-          </div>
-        ) : null}
+        {compare && mayReview ? <ReviewButtons offer={offers(compare.row, true)} yes={isBankPaper(compare.row.type) ? tr("Mark clear") : tr("Approve the new one")} no={tr("Reject the new one")} onPick={(kind) => setDecision({ row: compare.row, kind, renewal: true })} /> : null}
       </Modal>
 
       <DecisionDialog
         open={Boolean(decision)}
         command="admin.server.documentReview"
-        title={decision?.kind === "rejected" ? tr("Reject document") : tr("Approve document")}
-        summary={decision ? (decision.renewal
+        title={decision?.kind === "rejected" ? tr("Reject document") : bankDecision ? tr("Mark clear") : tr("Approve document")}
+        summary={decision && bankDecision ? <><strong>{name(decision.row)}</strong>.{decision.kind === "rejected" ? <> {tr("The note stays in the admin. The driver does not see it.")}</> : null}</> : decision ? (decision.renewal
           ? (decision.kind === "rejected"
             ? trn("Reject the new {0}. The current one stays valid until {1}; the driver sees the note.", <strong>{name(decision.row)}</strong>, <DateText value={decision.row.document?.expiresAt} />)
             : trn("Approve the new {0}. It replaces the current one (valid until {1}).", <strong>{name(decision.row)}</strong>, <DateText value={decision.row.document?.expiresAt} />))
           : (decision.kind === "rejected" ? trn("Reject {0}. The driver sees the note and uploads again.", <strong>{name(decision.row)}</strong>) : trn("Approve {0}.", <strong>{name(decision.row)}</strong>))) : null}
-        confirmLabel={decision?.kind === "rejected" ? tr("Reject") : tr("Approve")}
+        confirmLabel={decision?.kind === "rejected" ? tr("Reject") : bankDecision ? tr("Mark clear") : tr("Approve")}
         note={decision?.kind === "rejected" ? "required" : "optional"}
-        expiry={decision?.kind === "approved"}
-        expiryRequired={Boolean(decision && expiring.has(decision.row.type))}
+        expiry={decision?.kind === "approved" && !bankDecision}
+        expiryRequired={Boolean(decision && !bankDecision && expiring.has(decision.row.type))}
         {...(decision && countryDoc?.validMonths?.[decision.row.type] ? { validMonths: countryDoc.validMonths[decision.row.type] } : {})}
         timeZone={isMarketId(country) ? market(country).timeZone : market(DEFAULT_MARKET).timeZone}
         danger={decision?.kind === "rejected"}
@@ -287,7 +275,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
           if (!target) return;
           try {
             await client.post<DocumentRecord>(`/admin/documents/${encodeURIComponent(target.documentId)}/review`, {
-              decision: decision.kind,
+              ...(bankDecision ? statementReviewBody(decision.kind) : { decision: decision.kind }),
               ...(note ? { note } : {}),
               ...(issuedAt ? { issuedAt: new Date(`${issuedAt}T00:00:00Z`).toISOString() } : {}),
               ...(expiresAt ? { expiresAt } : {}),
@@ -361,18 +349,12 @@ function NumberLine({ check, canAdd, onAdd, fleetPage }: { check: NumberCheck; c
   );
 }
 
-/** One file in the window: a picture, a PDF, or a download link for anything else. */
-function FilePreview({ view, name, type }: { view: FileView; name: string; type: string }) {
-  if (view.loading) return <p className="state-line">{tr("Loading the file.")}</p>;
-  if (view.error) return <ErrorLine error={view.error} />;
-  if (!view.url) return null;
-  const kind = viewableMediaType(view.mediaType);
-  if (kind === "image") return <img className="live-file" src={view.url} alt={name} />;
-  if (kind === "pdf") return <iframe className="live-file live-pdf" src={view.url} title={name} />;
+function ReviewButtons({ offer, yes, no, onPick }: { offer: { yes: boolean; no: boolean }; yes: string; no: string; onPick: (kind: "approved" | "rejected") => void }) {
+  if (!offer.yes && !offer.no) return null;
   return (
-    <p className="state-line">
-      {tr("This file type cannot be shown here.")}{" "}
-      <a className="link-action" href={view.url} download={type}>{tr("Download")}</a>
-    </p>
+    <div className="actions">
+      {offer.yes ? <button data-command="admin.server.documentReview" type="button" className="primary-btn" onClick={() => onPick("approved")}>{yes}</button> : null}
+      {offer.no ? <button data-command="admin.server.documentReview" type="button" className="secondary-btn" onClick={() => onPick("rejected")}>{no}</button> : null}
+    </div>
   );
 }

@@ -10,6 +10,8 @@ import { ErrorLine } from "./ui";
 import type { Driver, LiveMoney, Page } from "./types";
 import { companyLeft, memberLinesOf, payeeOf } from "./companyPay";
 import { NotConnected } from "./NotConnected";
+import { bankReviewOf } from "./bankCheck";
+import { statusLabel } from "../domain/labels";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { LivePayoutSettings } from "./LivePayoutSettings";
@@ -64,6 +66,8 @@ export type LivePayout = {
   payee?: unknown;
   /** v0.18.254 (contract.json#companyPay.companyPayout): a company payout's lines per member. */
   memberLines?: unknown;
+  /** The bank of the one who is paid (live/bankCheck.ts): its state and last 4, never the full number. */
+  bankReview?: unknown;
 };
 
 /** The payout card's two lines (owner 2026-11-14 "how much driver get and how much movera get thats all no details"). */
@@ -147,6 +151,7 @@ export function LivePayouts() {
   });
   // A named payout (the address or a click) is that one or none, never another driver's; none named = the first.
   const selected = selectedId ? items.find((item) => item.payoutId === selectedId) : items[0];
+  const bank = bankReviewOf(selected?.bankReview);
   const notListed = Boolean(selectedId) && payouts.data !== undefined && !payouts.error && !selected;
   // The bank-change question belongs to one payout: any other card on screen (a row, a link, a country, a new list) closes it.
   if (bankAsk && bankAsk.payoutId !== selected?.payoutId) setBankAsk(null);
@@ -293,7 +298,7 @@ export function LivePayouts() {
           {/* v0.18.209 (contract.json#moveraCredit.payoutParts): each trip's Movera part and its CSV; nothing without parts. */}
           <LivePayoutParts payout={selected} />
           <p className="op-help">{selected.status === "paid" ? tr("Paid {0}.", [selected.paidAt ? day(selected.paidAt) : ""]) : tr("Not paid yet.")} {selected.note ?? ""}</p>
-          <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
+          <p className="op-help" data-testid="payout-bank">{tr("Bank details")}: {bank ? [bank.last4 ? `•••• ${bank.last4}` : "", statusLabel(bank.state === "none" ? "missing" : bank.state, "documentStatus")].filter(Boolean).join(" · ") : <NotConnected />}</p>
           {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
               required reason (5-500 characters, how it was paid), and so is fleet money the admin paid the fleet; every other payout's Mark as paid sends {} as before. */}
           {needsReason ? (

@@ -229,6 +229,11 @@ export function errorText(error: unknown): string {
   if (error.reason === "driver_online") return tr("The driver is online. Try again when the driver is offline.");
   if (error.reason === "no_vehicle") return tr("The driver has no car, so no category can be set.");
   if (error.reason === "bank_not_uploaded") return tr("The driver has not uploaded bank details yet.");
+  // The check of a driver's bank (live/bankCheck.ts).
+  if (error.reason === "bank_statement_not_clear") return tr("The bank statement is not marked clear yet.");
+  if (error.reason === "bank_details_missing") return tr("Missing bank details");
+  if (error.reason === "bank_changed") return tr("The driver changed the bank or the statement. Check again.");
+  if (error.reason === "bank_not_approved") return tr("The driver's bank is not approved. This payout cannot be paid yet.");
   // v0.18.76 G30 (owner Q6, contract.json#emailVerified.texts.approvalRefused): the country needs a verified e-mail before approval.
   if (error.reason === "email_not_verified") return tr("The driver's e-mail is not verified yet.");
   // v0.18.159 (contract.json#fleetNeedsCar.refusal): a fleet with no car is never approved while the country's setting is on.
@@ -484,6 +489,7 @@ export function liveRowHealth(row: { status: string; document: { expiresAt?: str
 /** Page audit 2026-11-01: the server's audit actions as words (fr/sv/en), never the raw key. */
 const AUDIT_ACTIONS: Record<string, MessageKey> = {
   "driver.auto_offline": "Set offline automatically",
+  "bank_details.approve": "Bank approved", "bank_details.reject": "Bank refused", "bank_details.view": "Full bank number shown", "bank_details.reveal": "Full bank number shown", "bank_details.save_refused": "Bank save refused",
   "category.archive": "Car type archived", "category.create": "Car type added", "category.edit": "Car type changed", "category.restore": "Car type restored",
   "config.draft": "Settings draft saved", "config.publish": "Settings published", "config.use_standard": "Zone set back to the standard",
   "content.publish": "Texts published", "content.rollback": "Texts rolled back", "legal.publish": "Legal text published",

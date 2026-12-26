@@ -20,6 +20,7 @@ const FAMILY_ORDER: readonly StatusFamily[] = [
 /** Panel-only codes that are not contract statuses (queue, outbox, approvals, bank details); English keys of i18n. */
 const OTHER_LABELS: Record<string, string> = {
   inactive: "Inactive",
+  clear: "Clear, not approved",
   blocked: "Blocked",
   queued: "Queued",
   waiting: "Waiting",
@@ -66,6 +67,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   going_online: "amber",
   on_hold: "amber",
   in_review: "amber",
+  clear: "amber",
   needed: "amber",
   expiring: "amber",
   queued: "amber",

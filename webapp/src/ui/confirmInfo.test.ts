@@ -55,7 +55,7 @@ const CONFIRM_DIALOGS = [
   "config/IdentityCheckPanel.tsx", // job 33: Turn on / off the identity check
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */
-const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];
+const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveBankCheck.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];
 /** Panels, pickers, viewers and forms: their only confirms are CommandButtons (covered above), or they change nothing on the server. */
 const NOT_A_CONFIRM = [
   "alerts/AlertBell.tsx", "dashboard/DriverPanel.tsx", "dashboard/DriversMap.tsx", "dashboard/TripCard.tsx", "dispatch/AssignPanel.tsx", "drivers/BonusQuickPopup.tsx",

@@ -130,3 +130,8 @@ tr.live-open td { background: #f6f7fb; }
 .modal-card .live-vat-answer label.check-row { gap: 6px; font-size: 13px; color: inherit; }
 .live-number-line { display: block; margin-top: 4px; }
 .live-number-line small { display: block; max-width: 34ch; margin-top: 2px; }
+/* "Bank details" (owner 2026-12-26, picture bank-step-3): what the driver typed, large, beside the bank statement. */
+.live-bank-typed { margin: 12px 0 0; }
+.live-bank-typed dt { color: var(--muted, #8a8f8c); font-size: 13px; }
+.live-bank-typed dd { margin: 0 0 18px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.live-bank-actions { margin-top: 16px; }

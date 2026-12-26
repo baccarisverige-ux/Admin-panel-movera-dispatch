@@ -1,3 +1,4 @@
+import { bankReviewOf } from "./bankCheck.ts";
 import { decodePolyline } from "./tripLive.ts";
 import { signUpDetailsOf } from "./driverCountry.ts";
 import type { ApprovalRow, AuditRow, DemoRecord, LiveTripFacts } from "../api/seed.ts";
@@ -59,6 +60,7 @@ export function driverRecord(driver: Driver, live?: LiveDriverRow): DemoRecord {
       accountStatus: driver.accountStatus,
       ...(driver.firstName ? { firstName: driver.firstName } : {}),
       documents: driver.documents ?? [],
+      ...(bankReviewOf(driver.bankReview) ? { bankReview: bankReviewOf(driver.bankReview)! } : {}),
       ...(driver.accountType ? { accountType: driver.accountType } : {}),
       ...(driver.country ? { country: driver.country } : {}),
       ...(driver.fleet ? { fleetRole: driver.fleet.role } : {}),

@@ -640,15 +640,6 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     }
     // v0.18.162 (contract.json#driverCountryFirst.adminSet): live/driverCountry.ts.
     if (input.action === "admin.driver.country" || input.action === "admin.driver.address") { const next = await (input.action === "admin.driver.address" ? setDriverAddress : setDriverCountry)(client, input, explained); if (next?.driverId) drivers.set(next.driverId, next); return done("Saved."); }
-    if (input.action === "admin.driver.bankReview") {
-      const decision = input.after === "approved" || input.after === "rejected" ? input.after : null;
-      if (!decision) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", retryable: false });
-      const note = ((input.value as { note?: string } | undefined)?.note ?? "").trim();
-      // v0.18.5 (owner G2-D5.7): a rejection needs the admin's own words; the driver sees them.
-      if (decision === "rejected" && !note) throw new ApiError(400, tr("Write why: the driver sees the reason."), { code: "invalid_request", reason: "note_required", retryable: false });
-      await client.post(`/admin/drivers/${encodeURIComponent(input.targetId)}/bank/review`, { decision, ...(note ? { note: note.slice(0, 1000) } : {}) }).catch(explained);
-      return done("Saved.");
-    }
     if (input.action === "admin.incident.level") {
       // v0.18.9 (G7, contract.json#onTrip.adminTrip.new.incidentLevel): the case level on the server (incident_updated).
       const severity = input.after === "critical" || input.after === "high" || input.after === "medium" || input.after === "low" ? input.after : null;
