@@ -1,0 +1,64 @@
+import { ApiError } from "../../api/httpClient.ts";
+import { tr, type MessageKey } from "../../i18n/index.ts";
+import type { MarketId } from "../../markets/markets.ts";
+import { say } from "../autoMessages/texts.ts";
+
+/**
+ * The AI in the support chat (contract v0.18.323, contract.json#supportDesk.aiFirst.settings): the form of its settings,
+ * without the page. Apart from SupportSettings, with a version of its own. No number and no model is filled in here:
+ * they are empty until a Super admin writes them. Every new sentence is a PROPOSAL (i18n area c109-support-ai).
+ */
+export type AiLimits = Record<"answersPerTicket" | "answersPerPersonDay" | "usdPerDay" | "usdPerMonth" | "maxMessageChars" | "answerSeconds" | "pauseAfterErrors" | "pauseMinutes", number>;
+export type AiTester = { person: "rider" | "driver"; personId: string; addedBy: string; addedAt: string };
+export type SupportAiSettings = { rev: number; countries: Record<MarketId, boolean>; model: string | null; limits: AiLimits | null; ready: boolean; missing: string[]; models: string[]; testers: AiTester[] };
+
+/** The ranges of the contract (openapi SupportAiLimits); each number is above 0. */
+export const AI_LIMITS: readonly { key: keyof AiLimits; label: MessageKey; max: number; whole: boolean }[] = [
+  { key: "answersPerTicket", label: "Answers in one conversation", max: 50, whole: true },
+  { key: "answersPerPersonDay", label: "Answers to one person in 24 hours", max: 1000, whole: true },
+  { key: "usdPerDay", label: "Most for one day (US dollars)", max: 1000, whole: false },
+  { key: "usdPerMonth", label: "Most for one month (US dollars)", max: 10_000, whole: false },
+  { key: "maxMessageChars", label: "Longest message (characters)", max: 5000, whole: true },
+  { key: "answerSeconds", label: "Wait for an answer (seconds)", max: 60, whole: true },
+  { key: "pauseAfterErrors", label: "Pause after errors in a row", max: 100, whole: true },
+  { key: "pauseMinutes", label: "Length of the pause (minutes)", max: 1440, whole: true },
+];
+
+/** What is on the page: numbers as they are typed, "" = empty; `rev` = the version it began from. */
+export type AiDraft = { rev: number; countries: Record<MarketId, boolean>; model: string; limits: Record<keyof AiLimits, string> };
+export const draftOf = (saved: SupportAiSettings): AiDraft => ({
+  rev: saved.rev, countries: saved.countries, model: saved.model ?? "",
+  limits: Object.fromEntries(AI_LIMITS.map(({ key }) => [key, saved.limits ? String(saved.limits[key]) : ""])) as AiDraft["limits"],
+});
+
+const numberOf = (typed: string): number => (/^\d+([.,]\d+)?$/.test(typed.trim()) ? Number(typed.trim().replace(",", ".")) : NaN);
+const isEmpty = (draft: AiDraft): boolean => AI_LIMITS.every(({ key }) => !draft.limits[key].trim());
+
+/** The first thing the server would refuse, or null. The limits go together: all eight or none. */
+export function aiIssue(draft: AiDraft): string | null {
+  if (isEmpty(draft)) return null;
+  for (const { key, label, max, whole } of AI_LIMITS) {
+    if (!draft.limits[key].trim()) continue;
+    const value = numberOf(draft.limits[key]);
+    if (!(value > 0) || value > max || (whole && !Number.isInteger(value))) return whole ? tr("{0}: a whole number from 1 to {1}.", [tr(label), max]) : tr("{0}: a number above 0, at most {1}.", [tr(label), max]);
+  }
+  if (AI_LIMITS.some(({ key }) => !draft.limits[key].trim())) return tr("Fill in all eight limits, or none.");
+  return numberOf(draft.limits.usdPerDay) > numberOf(draft.limits.usdPerMonth) ? tr("One day cannot cost more than the month.") : null;
+}
+
+export const saveBody = (draft: AiDraft) => ({
+  expectedRev: draft.rev, countries: draft.countries, model: draft.model || null,
+  limits: isEmpty(draft) ? null : (Object.fromEntries(AI_LIMITS.map(({ key }) => [key, numberOf(draft.limits[key])])) as AiLimits),
+});
+
+const MISSING: Partial<Record<string, MessageKey>> = { key: "the key on the server", danger_words: "the list of danger words", model: "the model", limits: "the limits" };
+/** What the AI still needs before it can be switched on; null = nothing. */
+export const missingText = (missing: readonly string[]): string | null =>
+  missing.length ? tr("Missing: {0}.", [missing.map((part) => { const words = MISSING[part]; return words ? tr(words) : part; }).join(", ")]) : null;
+
+/** A refused save in the page's words; anything else as it came. */
+export function aiRefusal(failure: unknown): unknown {
+  if (!(failure instanceof ApiError)) return failure;
+  if (failure.reason === "ai_not_ready") return new Error(missingText(failure.details) ?? tr("This is not possible right now. Reload the page to see what is true now."));
+  return failure.code === "version_mismatch" ? new Error(say("conflict")) : failure;
+}

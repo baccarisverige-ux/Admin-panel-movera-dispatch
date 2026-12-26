@@ -420,7 +420,9 @@ export type AdminRating = { tripId: string; from: "rider" | "driver"; stars: num
 /** GET /admin/tickets (SupportTicket, contract v0.9.0). */
 export type TicketMessage = { messageId: string; from: "rider" | "driver" | "support"; text: string; at: string; adminName?: string;
   /** v0.18.231 (contract.json#supportDesk.autoMessages.message): an automatic message (never an answer); no adminName except support_took. */
-  auto?: "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished" | "reopened" | "support_joined" };
+  auto?: "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished" | "reopened" | "support_joined"
+    /** v0.18.323 (contract.json#supportDesk.aiFirst.messages): the AI's words; the server's line at the hand-over; the emergency number. */
+    | "ai" | "ai_handed" | "emergency" };
 export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "rider" | "driver" | "admin"; riderId?: string; driverId?: string; category: string; subject: string; status: "open" | "pending" | "resolved" | "closed"; priority?: string; createdAt: string; updatedAt: string; zoneId?: string; lastMessageAt?: string; messages?: TicketMessage[];
   /** v0.18.299 (contract.json#supportDesk.staffLastWords): on the staff list, the ticket's newest message; absent from an older server. */
   lastMessage?: TicketMessage;
@@ -440,6 +442,9 @@ export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "ride
   person?: { firstName?: string; blocked?: boolean };
   /** v0.18.231: somebody worked on it and left, or it became free by itself, and nobody has taken it since. */
   notFinished?: boolean; leftAt?: string; leftReason?: "left" | "auto" | "staff_off"; leftBy?: { adminId: string; name?: string }; takenAt?: string; workedBefore?: string[];
+  /** v0.18.323 (contract.json#supportDesk.aiFirst.state): who has it, the AI or a person; absent = a person from the start. When and why the AI handed it over. */
+  aiState?: "thinking" | "talking" | "asked" | "offered" | "handed" | "solved"; handedAt?: string;
+  handedReason?: "not_solved" | "asked_person" | "does_not_know" | "no_fact" | "text_refused" | "too_long" | "limit" | "error" | "slow" | "budget" | "switched_off" | "staff";
   /** v0.18.308 (contract.json#supportDesk.access): may I open it; absent from an older server. */
   canOpen?: boolean;
   /** v0.18.308 (contract.json#supportDesk.history): each time a staff member had it, oldest first; an absent time was never written down. On the ticket only. */
