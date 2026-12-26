@@ -7523,6 +7523,7 @@
 ["Reversed {0} by {1}: {2}","Annulé à {0} par {1} : {2}"],
 ["driver's share taken back","part du chauffeur reprise"],
 ["driver keeps their share","le chauffeur garde sa part"],
+["The driver got no share of a fee on this trip, so nothing is taken back.","Le chauffeur n’a reçu aucune part de frais pour cette course : rien n’est repris."],
 ["Free wait, then no-show after","Attente gratuite, puis possibilité de déclarer une absence"],
 ["{0} min · {1} min","{0} min · {1} min"],
 ["Rule applied","Règle appliquée"],

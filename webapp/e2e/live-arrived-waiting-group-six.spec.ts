@@ -104,6 +104,44 @@ test("trip page: paid waiting minutes, the airport rule, the PIN for admins; Rev
   for (const id of ["trip-waiting-facts", "trip-pin-box", "trip-cancel-fee"]) await expect(page.getByTestId(id)).not.toContainText("Not connected yet");
 });
 
+for (const [says, cancelled] of [["no fee", { fee: null }], ["a share of 0", { fee: SEK(8500), feeStatus: "paid", feeKind: "no_show", driverShare: SEK(0) }]] as const) test(`Reverse no-show, ${says}: no tick, and the window, the message and the trip page say that the driver got no share`, async ({ page }) => {
+  const NO_SHARE = "The driver got no share of a fee on this trip, so nothing is taken back.";
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const free = { ...structuredClone(NO_SHOW), tripId: "T2008", fare: SEK(0), fareLines: [], cancellation: { actor: "driver", reasonCode: "no_show", at: "2026-10-26T07:28:00Z", ...cancelled } };
+  const state = await fakeTripServer(page, { admin: G6_ADMIN, trips: [free] as never, riders: [{ ...RIDERS[1] }] });
+  await fakeSettings(page);
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  await page.getByRole("button", { name: "Reverse no-show" }).click();
+  const dialog = page.getByTestId("reverse-no-show-dialog");
+  await expect(dialog).toContainText(NO_SHARE);
+  await expect(dialog.getByTestId("reverse-take-back")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "What will happen" }).click();
+  await expect(dialog.getByText(NO_SHARE)).toHaveCount(2);
+  await expect(dialog).not.toContainText("keeps their share");
+  await expect(dialog).not.toContainText("taken from their earnings");
+  await dialog.getByLabel("Reason (required)").fill("Rider waited at the other door");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("status").first()).toHaveText(NO_SHARE);
+  const call = state.calls.find((item) => item.method === "POST" && item.path.endsWith("/reverse-no-show"))!;
+  expect((call.body as Record<string, unknown>)["takeBackDriverShare"]).toBe(false);
+  await page.reload();
+  await expect(page.getByTestId("trip-no-show-reversal")).toContainText("Rider waited at the other door");
+  await expect(page.getByTestId("trip-no-show-reversal")).toContainText(NO_SHARE);
+  await expect(page.getByTestId("trip-no-show-reversal")).not.toContainText("keeps their share");
+});
+
+test("Reverse no-show with a fee, share not ticked: the message and the trip page say the driver keeps it", async ({ page }) => {
+  await open(page, "/trips/T2006");
+  await page.getByRole("button", { name: "Reverse no-show" }).click();
+  const dialog = page.getByTestId("reverse-no-show-dialog");
+  await dialog.getByLabel("Reason (required)").fill("Rider waited at the other door");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("No-show reversed. The fee is gone; the driver keeps their share.");
+  await page.reload();
+  await expect(page.getByTestId("trip-no-show-reversal")).toContainText("driver keeps their share");
+});
+
 test("Unlock PIN: a blocked PIN shows the state and Unlock sends the reason with an Idempotency-Key", async ({ page }) => {
   const arrived = { ...structuredClone(NO_SHOW), tripId: "T2007", status: "arrived", pinBlocked: true, pinAttempts: 15, cancellation: undefined };
   await page.setViewportSize({ width: 1440, height: 900 });

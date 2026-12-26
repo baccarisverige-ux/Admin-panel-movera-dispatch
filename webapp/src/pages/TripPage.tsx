@@ -83,6 +83,7 @@ import { offerLog, timelineOffers } from "../trips/offerLog";
 import { waitingMinutes } from "../trips/rules";
 import { CommandButton } from "../ui/CommandButton";
 import { ReverseNoShowButton } from "../trips/ReverseNoShow";
+import { NO_DRIVER_SHARE } from "../live/noShowReversed";
 import { DriverBonusBox, NearbyButton, OffersSection, useTripOffers } from "../dispatch/AssignPanel";
 import { canAssign as canAssignTrip, isLocked } from "../dispatch/assign";
 import { StatusDot } from "../ui/kit";
@@ -489,10 +490,10 @@ export function TripPage() {
                 </dl>
               ) : <p className="op-help">{tr("No fee.")}</p>}
               {cancelFacts.reversal ? (
-                <p className="op-help" data-testid="trip-no-show-reversal">{tr("Reversed {0} by {1}: {2}", [time(cancelFacts.reversal.at), cancelFacts.reversal.by ?? "—", cancelFacts.reversal.reason ?? "—"])}{cancelFacts.reversal.driverShareTakenBack ? ` · ${tr("driver's share taken back")}` : ` · ${tr("driver keeps their share")}`}</p>
+                <p className="op-help" data-testid="trip-no-show-reversal">{tr("Reversed {0} by {1}: {2}", [time(cancelFacts.reversal.at), cancelFacts.reversal.by ?? "—", cancelFacts.reversal.reason ?? "—"])}{cancelFacts.reversal.driverShareTakenBack ? ` · ${tr("driver's share taken back")}` : ` · ${cancelFacts.driverShareMinor ? tr("driver keeps their share") : tr(NO_DRIVER_SHARE)}`}</p>
               ) : null}
               {live && trip.status === "no_show" && !cancelFacts.reversal && can(role, "trips.intervene") ? (
-                <ReverseNoShowButton tripId={trip.id} zoneId={trip.zoneId} onDone={(message) => { setNotice(message); void dispatchOffers.refetch(); void trips.refetch(); }} />
+                <ReverseNoShowButton tripId={trip.id} zoneId={trip.zoneId} driverShareMinor={cancelFacts.driverShareMinor} onDone={(message) => { setNotice(message); void dispatchOffers.refetch(); void trips.refetch(); }} />
               ) : null}
               {live && canWaiveFee(cancelFacts) && can(role, "trips.intervene") ? (
                 <CommandButton command="admin.trip.waiveFee" className="dash-btn small ghost" targetId={trip.id} scope={trip.zoneId} confirmTarget={false} before={feeStatus ?? "fee"} after="waived" onDone={() => { setNotice(tr("Fee waived. The rider owes nothing for this trip.")); void dispatchOffers.refetch(); void trips.refetch(); }}>{tr("Waive the fee")}</CommandButton>
