@@ -10984,6 +10984,7 @@
 ["Open the file before you approve it.","Ouvrez le fichier avant de l'approuver."],
 ["The zone text for {0} still asks everyone to accept it. That stops when you publish it again.","Le texte de zone de {0} demande encore à tout le monde de l'accepter. Cela s'arrête quand vous le publiez à nouveau."],
 ["Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.","On ne demande plus ici à tout le monde d'accepter à nouveau. Faites-le par pays dans Contenu › Juridique."],
+["The driver sent a new file after you opened this one. Open the new file, then approve.","Le chauffeur a envoyé un nouveau fichier après l'ouverture de celui-ci. Ouvrez le nouveau fichier, puis approuvez."],
 ["Licence number","Numéro de licence"],
 ["Type the licence number shown on the document.","Saisissez le numéro de licence indiqué sur le document."],
 ["Org. number typed by the company: {0}","Numéro SIREN saisi par la société : {0}"],

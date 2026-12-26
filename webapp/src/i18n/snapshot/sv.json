@@ -10984,6 +10984,7 @@
 ["Open the file before you approve it.","Öppna filen innan du godkänner den."],
 ["The zone text for {0} still asks everyone to accept it. That stops when you publish it again.","Zontexten för {0} ber fortfarande alla att godkänna den. Det upphör när du publicerar den igen."],
 ["Asking everyone to accept again is no longer done here. Do it per country in Content › Legal.","Att be alla godkänna igen görs inte längre här. Gör det per land i Innehåll › Juridik."],
+["The driver sent a new file after you opened this one. Open the new file, then approve.","Föraren har skickat en ny fil efter att du öppnade den här. Öppna den nya filen och godkänn sedan."],
 ["Licence number","Tillståndsnummer"],
 ["Type the licence number shown on the document.","Skriv tillståndsnumret som står på dokumentet."],
 ["Org. number typed by the company: {0}","Org.nr som företaget skrev: {0}"],
