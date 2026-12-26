@@ -763,6 +763,14 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
     await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Answer by 26 Oct 2026, 09:30");
   });
 
+  test("the list row's own line about who waits is on the clock the server gives; without one as before", async ({ page }) => {
+    const { timeZone: _clock, ...bare } = CLOCKED[0]!;
+    const waits = { waitingSince: "2026-10-26T09:00:00Z" };
+    await open(page, { tickets: [{ ...CLOCKED[0]!, ...waits }, { ...bare, ...waits, ticketId: "TB", person: { firstName: "Berit" } }] });
+    await expect(row(page, "Berit").getByRole("button")).toHaveAttribute("title", /Waiting since 26 Oct 2026, 09:00$/);
+    await expect(row(page, "Anna").getByRole("button")).toHaveAttribute("title", /Waiting since 26 Oct 2026, 10:00$/);
+  });
+
   test("an older server gives no clock: the zone list's clock as before, else the computer's", async ({ page }) => {
     const bare = CLOCKED.map(({ timeZone: _clock, ...one }) => ({ ...one, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001" } }));
     await open(page, { tickets: bare });
