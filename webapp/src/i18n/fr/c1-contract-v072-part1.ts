@@ -24,8 +24,6 @@ export const frC1ContractV072Part1: Record<keyof typeof enC1ContractV072Part1, s
   "Driver app minimum version": "Version minimale, application chauffeur",
   "Driver app recommended version": "Version recommandée, application chauffeur",
   "Below the minimum the app shows \"Update the app\" and is blocked (after a trip; SOS always works). Below the recommended version a message the user can close.": "Sous la version minimale, l'application affiche « Mettre à jour l’application » et est bloquée (après une course ; SOS fonctionne toujours). Sous la version recommandée, un message que l'on peut fermer.",
-  "Users must accept again": "Les utilisateurs doivent accepter à nouveau",
-  "At the next app start (never during a trip) riders and drivers see the new terms with \"I accept\". Until then the rider cannot book and the driver cannot go online.": "Au prochain démarrage de l'application (jamais pendant une course), passagers et chauffeurs voient les nouvelles conditions avec « J'accepte ». D'ici là, le passager ne peut pas réserver et le chauffeur ne peut pas se mettre en ligne.",
   "{0}: published.": "{0} : publié.",
   "{0}: rolled back.": "{0} : version précédente rétablie.",
   "Rolled back.": "Version précédente rétablie.",

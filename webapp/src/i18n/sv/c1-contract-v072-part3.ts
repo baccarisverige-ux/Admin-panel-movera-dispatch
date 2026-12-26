@@ -580,6 +580,7 @@ export const svC1ContractV072Part3: Record<keyof typeof enC1ContractV072Part3, s
   "Reversed {0} by {1}: {2}": "Ångrad {0} av {1}: {2}",
   "driver's share taken back": "förarens andel tillbakatagen",
   "driver keeps their share": "föraren behåller sin andel",
+  "The driver got no share of a fee on this trip, so nothing is taken back.": "Föraren fick ingen andel av någon avgift för resan, så inget tas tillbaka.",
   "Free wait, then no-show after": "Fri väntan, sedan utebliven kund efter",
   "{0} min · {1} min": "{0} min · {1} min",
   "Rule applied": "Regel som används",

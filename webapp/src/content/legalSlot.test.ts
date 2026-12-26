@@ -7,8 +7,8 @@ import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
 
 /**
- * W1-20: "Users must accept again" is asked per country in Content › Legal. The zone's legal text cannot ask it, so the
- * live page has no switch for it and sends what it sent with the switch off. e2e/live-content.spec.ts draws the page.
+ * Terms never stop anyone (owner, 26 December 2026): nobody is asked to accept again, so the zone's legal text is always
+ * sent with reaccept false and the page has no switch for it. e2e/live-content.spec.ts draws the page.
  */
 test("the zone legal text is sent as with the switch off, whatever the loaded text says; the other places never had the key", () => {
   const text = { ...emptyStudioText(), title: "Terms", sv: "a", fr: "b", en: "c" };

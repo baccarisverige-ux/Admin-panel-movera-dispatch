@@ -102,4 +102,6 @@ export const enC106Refusals = {
   "There are no invoices in this country.": "There are no invoices in this country.",
   "There is no card refund of this amount left to change.": "There is no card refund of this amount left to change.",
   "This fee was not paid by card, so there is no card payment to refund.": "This fee was not paid by card, so there is no card payment to refund.",
+  // v0.18.297 (approved by the owner, 26 December 2026).
+  "Open the file before you approve it.": "Open the file before you approve it.",
 } as const;

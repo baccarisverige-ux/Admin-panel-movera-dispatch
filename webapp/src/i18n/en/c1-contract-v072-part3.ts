@@ -578,6 +578,7 @@ export const enC1ContractV072Part3 = {
   "Reversed {0} by {1}: {2}": "Reversed {0} by {1}: {2}",
   "driver's share taken back": "driver's share taken back",
   "driver keeps their share": "driver keeps their share",
+  "The driver got no share of a fee on this trip, so nothing is taken back.": "The driver got no share of a fee on this trip, so nothing is taken back.",
   "Free wait, then no-show after": "Free wait, then no-show after",
   "{0} min · {1} min": "{0} min · {1} min",
   "Rule applied": "Rule applied",

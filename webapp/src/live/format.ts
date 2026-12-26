@@ -11,6 +11,7 @@ import { CODE_WORDS, REFUSAL_WORDS } from "./refusalWords.ts";
 import { DOCUMENT_TYPES, ONBOARDING_COUNTRIES, REQUIRED_DOCUMENTS } from "./onboardingContract.ts";
 import { STEPS_CONTRACT, type StepProblemCode } from "../pricing/commissionSteps.ts";
 import type { AdminMe, DocumentStatus, DocumentSummary, Driver, Vehicle } from "./types.ts";
+import { isNewFile } from "./newFile.ts";
 import { approvalErrorText } from "./secondApproval.ts"; // v0.18.226 P1 step 4 (adminApproval)
 
 /** "Anna Berg", or the first name alone; the id when the server sent no name. */
@@ -191,6 +192,8 @@ export function errorText(error: unknown): string {
   if (words) return tr(words);
   if (error.status === 403) return tr("Your role cannot do that.");
   if (error.status === 401) return tr("Sign in again.");
+  // R4 + R5: a review refused because the driver sent a new file (live/newFile.ts); nobody else changed the record.
+  if (isNewFile(error)) return tr("The driver sent a new file after you opened this one. Open the new file, then approve.");
   if (error.status === 409 && error.code === "version_mismatch") return tr("Someone else changed this record. It was reloaded; check it and try again.");
   // v0.18.3 (R2): approving a car that breaks the country's car rules.
   if (error.reason === "vehicle_rules_not_met") return tr("The car does not meet the country's car rules: {0}.", [error.details.map(ruleProblemText).join(", ") || "—"]);

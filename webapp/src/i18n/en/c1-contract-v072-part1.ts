@@ -22,8 +22,6 @@ export const enC1ContractV072Part1 = {
   "Driver app minimum version": "Driver app minimum version",
   "Driver app recommended version": "Driver app recommended version",
   "Below the minimum the app shows \"Update the app\" and is blocked (after a trip; SOS always works). Below the recommended version a message the user can close.": "Below the minimum the app shows \"Update the app\" and is blocked (after a trip; SOS always works). Below the recommended version a message the user can close.",
-  "Users must accept again": "Users must accept again",
-  "At the next app start (never during a trip) riders and drivers see the new terms with \"I accept\". Until then the rider cannot book and the driver cannot go online.": "At the next app start (never during a trip) riders and drivers see the new terms with \"I accept\". Until then the rider cannot book and the driver cannot go online.",
   "{0}: published.": "{0}: published.",
   "{0}: rolled back.": "{0}: rolled back.",
   "Rolled back.": "Rolled back.",
