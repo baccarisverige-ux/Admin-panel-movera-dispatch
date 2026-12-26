@@ -44,6 +44,8 @@ for (const timezoneId of ["UTC", "Europe/Stockholm"]) {
       const gross = page.getByTestId("gross-bookings");
       await expect(gross).toContainText("kr");
       const today = await gross.innerText();
+      // The same red banner comes here too: the page stands still before the press.
+      await expect(page.getByRole("region", { name: "Ride check alert" })).toBeVisible();
       await page.getByRole("radio", { name: "Month" }).click();
       await expect(page).toHaveURL(/period=month/);
       await expect(gross).not.toHaveText(today);
@@ -55,6 +57,8 @@ for (const timezoneId of ["UTC", "Europe/Stockholm"]) {
       const gross = page.getByTestId("gross-bookings");
       await expect(gross).toContainText("kr");
       const today = await gross.innerText();
+      // The same red banner comes here too: the page stands still before the press.
+      await expect(page.getByRole("region", { name: "Ride check alert" })).toBeVisible();
       await page.getByRole("radio", { name: "Week" }).click();
       await expect(page).toHaveURL(/period=week/);
       await expect(gross).not.toHaveText(today);
