@@ -13,18 +13,21 @@ if (SHOTS) test.use({ deviceScaleFactor: 2 });
 type Json = Record<string, unknown>;
 const PAPER = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="640" height="420" fill="#fff"/><g font-family="Arial"><text x="30" y="50" font-size="26" font-weight="700">Relevé d'identité bancaire</text><text x="30" y="90" font-size="16" fill="#777">Example bank</text><text x="30" y="150" font-size="16">Titulaire du compte</text><text x="30" y="176" font-size="20" font-weight="700">Karim Exemple</text><text x="30" y="226" font-size="16">IBAN</text><text x="30" y="252" font-size="20" font-weight="700">${IBAN}</text></g></svg>`;
 
-type Start = { statement?: "in_review" | "clear" | "rejected" | "approved" | null; renewal?: "in_review" | "clear"; typed?: boolean; state?: string; rights?: string[]; decide?: (route: Route, state: Bank) => Promise<void> | null; person?: boolean; pending?: boolean };
-type Bank = { statement: string | null; renewal: string | null; typed: boolean; state: string; bankId: string; sent: { path: string; body: Json }[]; reads: number };
+type Start = { statement?: "in_review" | "clear" | "rejected" | "approved" | null; renewal?: "in_review"; typed?: boolean; decided?: "approved" | "refused"; rights?: string[]; decide?: (route: Route, state: Bank) => Promise<void> | null; person?: boolean; pending?: boolean };
+type Bank = { statement: string | null; renewal: string | null; typed: boolean; decided: string | null; bankId: string; sent: { path: string; body: Json }[]; reads: number };
 
 async function fake(page: Page, start: Start = {}) {
   const typed = start.typed ?? true;
-  const bank: Bank = { statement: start.statement === undefined ? "in_review" : start.statement, renewal: start.renewal ?? null, typed, state: start.state ?? (typed ? "in_review" : "none"), bankId: "BK1", sent: [], reads: 0 };
+  const bank: Bank = { statement: start.statement === undefined ? "in_review" : start.statement, renewal: start.renewal ?? null, typed, decided: start.decided ?? null, bankId: "BK1", sent: [], reads: 0 };
   const others = ["company_registration", "vtc_register_certificate", "rc_pro_insurance"];
+  // contract.json#driverBankDetails.review (0.18.332): the bank's state and its newest statement; a clear statement is stored as an approved document.
+  const newest = () => bank.renewal ?? bank.statement ?? "none";
+  const state = () => (newest() === "rejected" ? "refused" : bank.decided ?? (!bank.typed ? "none" : newest() === "none" ? "statement_missing" : "in_review"));
   const view = () => ({
     ...DRIVER, driverId: "D3001", firstName: "Karim", lastName: "Exemple", country: "FR", cityId: "paris", zoneIds: ["FR-PC"], accountStatus: start.pending ? "pending" : "active", fleet: start.person ? undefined : { fleetId: "F3", name: "Exemple VTC", role: "owner", status: "approved", linkedAt: "2026-10-20T10:00:00Z" }, accountType: start.person ? "driver" : "fleet",
     requiredDocuments: [], requiredFleetDocuments: start.person ? [] : [...others, "bank_statement"],
-    documents: [...(start.person ? [] : others.map((type, i) => ({ documentId: `C${i}`, type, status: "approved", expiresAt: "2028-05-01T00:00:00Z" }))), ...(bank.statement ? [{ documentId: "B1", type: "bank_statement", status: bank.statement }] : []), ...(bank.renewal ? [{ documentId: "B2", type: "bank_statement", status: bank.renewal, renewalOf: "B1" }] : [])],
-    bankReview: { state: bank.state, ...(bank.typed ? { last4: "0189" } : {}) }, version: 3,
+    documents: [...(start.person ? [] : others.map((type, i) => ({ documentId: `C${i}`, type, status: "approved", expiresAt: "2028-05-01T00:00:00Z" }))), ...(bank.statement ? [{ documentId: "B1", type: "bank_statement", status: bank.statement === "clear" ? "approved" : bank.statement }] : []), ...(bank.renewal ? [{ documentId: "B2", type: "bank_statement", status: bank.renewal, renewalOf: "B1" }] : [])],
+    bankReview: { state: state(), statement: newest(), ...(bank.typed ? { last4: "0189" } : {}) }, version: 3,
   });
   await fakeTripServer(page, { drivers: [view() as unknown as typeof DRIVER], fleets: [{ ...FLEET, fleetId: "F3", name: "Exemple VTC", country: "FR", cityId: "paris", ownerDriverId: "D3001", ownerName: "Karim Exemple" }], admin: { permissions: start.rights ?? [...ADMIN.permissions, "drivers.read", "documents.approve"] } });
   await page.route(`${API}/api/v1/admin/**`, async (route) => {
@@ -37,8 +40,8 @@ async function fake(page: Page, start: Start = {}) {
     if (/^\/admin\/documents\/B[12]\/file$/.test(p)) return route.fulfill({ status: 200, headers: { ...CORS, "content-type": "image/svg+xml" }, body: PAPER });
     if (p === "/admin/drivers/D3001/bank-details/review") {
       bank.reads += 1;
-      const newest = bank.renewal ? { documentId: "B2", status: bank.renewal, version: 5 } : bank.statement ? { documentId: "B1", status: bank.statement, version: 3 } : null;
-      return json(200, { statement: newest, bank: bank.typed ? { bankId: bank.bankId, holderName: "Karim Exemple", iban: { iban: IBAN.replaceAll(" ", "") } } : null, state: bank.state });
+      const file = bank.renewal ? { documentId: "B2", status: bank.renewal, version: 5 } : bank.statement ? { documentId: "B1", status: bank.statement, version: 3 } : null;
+      return json(200, { statement: file, bank: bank.typed ? { bankId: bank.bankId, kind: "iban", changedAt: "2026-12-24T10:00:00Z", holderName: "Karim Exemple", iban: { iban: IBAN.replaceAll(" ", "") } } : null, state: state() });
     }
     const review = /^\/admin\/documents\/(B[12])\/review$/.exec(p);
     if (review || p === "/admin/drivers/D3001/bank/review") {
@@ -46,8 +49,8 @@ async function fake(page: Page, start: Start = {}) {
       bank.sent.push({ path: p, body });
       const own = start.decide?.(route, bank);
       if (own) return own;
-      if (review) { if (review[1] === "B2") bank.renewal = String(body["decision"]); else bank.statement = String(body["decision"]); }
-      else { bank.state = String(body["decision"]); if (bank.state === "approved") bank.statement = "approved"; }
+      if (review) { bank.statement = String(body["decision"]); bank.renewal = null; }
+      else { bank.decided = body["decision"] === "approved" ? "approved" : "refused"; if (bank.decided === "approved") bank.statement = "approved"; }
       return json(200, { documentId: "B1", ownerId: "D3001", type: "bank_statement", status: bank.statement, version: 4 });
     }
     return route.fallback();
@@ -85,7 +88,6 @@ test("Open: only the statement; Mark clear leaves the bank not approved", async 
   await expect(row(page)).toContainText("Clear, not approved");
   expect(bank.sent).toEqual([{ path: "/admin/documents/B1/review", body: { decision: "clear" } }]);
   expect(bank.reads).toBe(0);
-  await expect(page.getByText("3 of 4 approved")).toBeVisible();
   await shot(page, "step-2-after");
 });
 
@@ -112,7 +114,7 @@ test("Open after Mark clear keeps only Reject; after the bank is approved it has
 });
 
 test("an approved bank: the row says Approved, Open and Bank details have no decision", async ({ page }) => {
-  await fake(page, { statement: "approved", state: "approved" });
+  await fake(page, { statement: "approved", decided: "approved" });
   await documents(page);
   await expect(row(page)).toContainText("Approved");
   await row(page).getByRole("button", { name: "Open", exact: true }).click();
@@ -158,6 +160,10 @@ test("Bank details, Reject: the note is needed and stays in the admin", async ({
   await ask.getByRole("button", { name: "Reject", exact: true }).click();
   await expect(row(page)).toContainText("Rejected");
   expect(bank.sent[0]?.body).toEqual({ decision: "rejected", note: "Another name", documentId: "B1", documentVersion: 3, bankId: "BK1" });
+  // A bank is decided once: after that both buttons are locked until the driver sends something new.
+  await row(page).getByRole("button", { name: "Bank details" }).click();
+  await expect(windowOf(page)).toContainText(IBAN);
+  await expect(windowOf(page).getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
 });
 
 for (const [name, start, says] of [
@@ -194,19 +200,19 @@ test("a new file on an older statement: Mark clear is for the new file, and noth
   expect(bank.sent).toEqual([{ path: "/admin/documents/B2/review", body: { decision: "clear" } }]);
 });
 
-test("the bank changed while it was checked: nothing is decided, the window says so and shows the new one", async ({ page }) => {
+for (const [reason, says] of [["bank_changed", "The driver changed the bank or the statement. Check again."], ["bank_already_decided", "This bank is already approved or rejected."]] as const) test(`${reason}: nothing is decided, the window says so and reads again`, async ({ page }) => {
   let once = true;
   const bank = await fake(page, { statement: "clear", decide: (route, state) => {
     if (!once) return null;
     once = false;
     state.bankId = "BK2";
-    return route.fulfill({ status: 409, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", message: "Changed.", requestId: "r", retryable: false, reason: "bank_changed" }) });
+    return route.fulfill({ status: 409, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", message: "Changed.", requestId: "r", retryable: false, reason }) });
   } });
   await documents(page);
   await row(page).getByRole("button", { name: "Bank details" }).click();
   await windowOf(page).getByRole("button", { name: "Approve", exact: true }).click();
   await page.getByRole("dialog").last().getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(windowOf(page)).toContainText("The driver changed the bank or the statement. Check again.");
+  await expect(windowOf(page)).toContainText(says);
   await expect.poll(() => bank.reads).toBe(2);
   await windowOf(page).getByRole("button", { name: "Approve", exact: true }).click();
   await page.getByRole("dialog").last().getByRole("button", { name: "Approve", exact: true }).click();
@@ -266,19 +272,148 @@ test("phone: the window fits, one part under the other", async ({ page }) => {
   await shot(page, "phone");
 });
 
-test("Payouts: the card shows the bank's state and last 4, and the server's refusal has its sentence", async ({ page }) => {
-  await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: [{ ...PAYOUTS[0]!, bankReview: { state: "in_review", last4: "0189" } }, { ...PAYOUTS[0]!, payoutId: "PY2", bankReview: { state: "approved", last4: "7466" } }, { ...PAYOUTS[0]!, payoutId: "PY3", bankReview: { state: "none" } }, { ...PAYOUTS[0]!, payoutId: "PY4" }] as unknown as typeof PAYOUTS });
+const PAYOUT = { ...PAYOUTS[0]!, amount: { amountMinor: 42000, currency: "SEK" } };
+async function payouts(page: Page, list: object[]) {
+  await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: list as unknown as typeof PAYOUTS });
   await page.route("**/api/v1/admin/payouts/*/paid", (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 409, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", message: "Not approved.", requestId: "r", retryable: false, reason: "bank_not_approved" }) })));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await signIn(page);
   await page.goto("/payouts");
-  const line = page.getByTestId("payout-bank");
-  await expect(line).toHaveText("Bank details: •••• 0189 · In review");
-  await page.getByTestId("live-payout-detail").getByRole("button", { name: "Mark as paid" }).click();
-  await expect(page.getByTestId("payout-paid-error")).toHaveText("The driver's bank is not approved. This payout cannot be paid yet.");
-  if (SHOTS) await page.getByTestId("live-payout-detail").screenshot({ path: `${SHOTS}/payout.png` });
-  for (const [id, text] of [["PY2", "Bank details: •••• 7466 · Approved"], ["PY3", "Bank details: Missing"], ["PY4", "Bank details: Not connected yet"]] as const) {
-    await page.locator(`tr[data-payout=${id}]`).click();
+  const detail = page.getByTestId("live-payout-detail");
+  return { detail, line: page.getByTestId("payout-bank"), pay: detail.getByRole("button", { name: "Mark as paid" }), pick: (id: string) => page.locator(`tr[data-payout=${id}]`).click() };
+}
+const NOT_YET = "The bank is not approved. This payout cannot be paid yet.";
+
+test("Payouts: without an approved bank there is no Mark as paid, and the card says why", async ({ page }) => {
+  const { detail, line, pay, pick } = await payouts(page, [
+    { ...PAYOUT, bankReview: { state: "in_review", statement: "clear", last4: "0189" } },
+    { ...PAYOUT, payoutId: "PY2", bankReview: { state: "approved", statement: "approved", last4: "7466" } },
+    { ...PAYOUT, payoutId: "PY3", bankReview: { state: "none", statement: "none" } },
+    { ...PAYOUT, payoutId: "PY4", bankReview: { state: "refused", statement: "rejected", last4: "0189" } },
+    { ...PAYOUT, payoutId: "PY5", payee: { kind: "company", fleetId: "F1", name: "Taxi Nord AB" }, bankReview: { state: "statement_missing", statement: "none", last4: "1111" } },
+  ]);
+  for (const [id, text, may] of [["PY1", "Bank details: •••• 0189 · Clear, not approved", false], ["PY2", "Bank details: •••• 7466 · Approved", true], ["PY3", "Bank details: Missing", false], ["PY4", "Bank details: •••• 0189 · Rejected", false], ["PY5", "Bank details: •••• 1111 · Missing", false]] as const) {
+    await pick(id);
     await expect(line).toHaveText(text);
+    await expect(pay).toHaveCount(may ? 1 : 0);
+    await expect(detail.getByText(NOT_YET)).toHaveCount(may ? 0 : 1);
+    await expect(page.getByTestId("payout-paid-reason")).toHaveCount(0);
+    if (id === "PY1" && SHOTS) await detail.screenshot({ path: `${SHOTS}/payout.png` });
   }
+});
+
+test("Payouts: the server's refusal has its sentence; an older server and a payout of 0 or less keep the button", async ({ page }) => {
+  const { detail, line, pay, pick } = await payouts(page, [{ ...PAYOUT }, { ...PAYOUT, payoutId: "PY2", amount: { amountMinor: -5000, currency: "SEK" }, bankReview: { state: "none", statement: "none" } }]);
+  await pick("PY1");
+  await expect(line).toHaveText("Bank details: Not connected yet");
+  await pay.click();
+  await expect(page.getByTestId("payout-paid-error")).toHaveText(NOT_YET);
+  await expect(page.getByTestId("payout-bank-hold-ask")).toHaveCount(0);
+  await pick("PY2");
+  await expect(pay).toHaveCount(1);
+  await expect(detail.getByText(NOT_YET)).toHaveCount(0);
+});
+
+/* The tab Banks inside Drivers (owner 2026-12-26, picture bank-list-2; contract.json#driverBankDetails.review.list). */
+const LIST = [
+  { driverId: "D3001", name: "Karim Exemple", country: "FR", state: "in_review", statement: "in_review", waitingSince: "2026-12-23T10:00:00Z", last4: "0189" },
+  { driverId: "D3002", name: "Anna Exempel", country: "SE", state: "in_review", statement: "clear", waitingSince: "2026-12-24T10:00:00Z", last4: "7466" },
+  { driverId: "D3003", name: "Bo Exempel", country: "SE", state: "in_review", statement: "in_review", waitingSince: "2026-12-26T10:00:00Z", last4: "1234" },
+  { driverId: "D3004", name: "Eva Exempel", country: "SE", state: "refused", statement: "rejected", last4: "5555" },
+  { driverId: "D3005", name: "Lars Exempel", country: "SE", state: "statement_missing", statement: "none", last4: "6666" },
+  { driverId: "D3006", name: "Maja Exempel", country: "SE", state: "approved", statement: "approved", last4: "7777" },
+];
+async function banks(page: Page, start: Start & { answer?: number; empty?: boolean; more?: boolean } = {}) {
+  const bank = await fake(page, { statement: "clear", ...start });
+  const asked: URLSearchParams[] = [];
+  await page.route(`${API}/api/v1/admin/bank-reviews**`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    const query = new URL(route.request().url()).searchParams;
+    asked.push(query);
+    const json = (status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (start.answer) return json(start.answer, { code: start.answer === 404 ? "not_found" : "unavailable", message: "No.", requestId: "r", retryable: false });
+    const all = start.empty ? [] : LIST.map((one) => (one.driverId === "D3001" && bank.decided ? { ...one, state: bank.decided, waitingSince: undefined } : one));
+    const of = (filter: string) => all.filter((one) => (filter === "all" ? true : filter === "waiting" ? one.state === "in_review" : filter === "not_approved" ? one.state !== "approved" : filter === "rejected" ? one.state === "refused" : one.state === "approved"));
+    const picked = of(query.get("filter") ?? "waiting");
+    const second = query.get("cursor") === "next";
+    return json(200, { items: start.more ? (second ? picked.slice(1) : picked.slice(0, 1)) : picked, counts: { waiting: of("waiting").length, approved: of("approved").length, notApproved: of("not_approved").length, rejected: of("rejected").length, all: all.length }, nextCursor: start.more && !second ? "next" : null });
+  });
+  return { bank, asked, tab: page.getByRole("tab", { name: /Banks/ }), rows: page.getByTestId("bank-reviews-table").locator("tbody tr"), chip: (name: string) => page.getByRole("group", { name: "Banks" }).getByRole("button", { name, exact: true }) };
+}
+
+test("Drivers has the tab Banks with the number that waits; Waiting is chosen first", async ({ page }) => {
+  const { tab, rows, chip, asked } = await banks(page);
+  await page.goto("/drivers");
+  await expect(tab).toHaveText(/Banks\s*3/);
+  await tab.click();
+  await expect(chip("Waiting")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "Banks" }).getByRole("button")).toHaveText(["Waiting3", "Approved1", "Not approved5", "Rejected1", "All6"]);
+  await expect(page.getByTestId("bank-reviews-table").locator("th")).toHaveText(["Driver", "Country", "Bank statement", "Waiting since", "Actions"]);
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText(/Karim Exemple.*France.*In review.*23 Dec 2026.*Bank details/);
+  await expect(rows.nth(1).locator("td").nth(2)).toHaveText("Clear");
+  expect(asked.every((query) => query.get("filter") === "waiting")).toBe(true);
+  await shot(page, "banks");
+});
+
+test("Banks: each filter shows its own banks", async ({ page }) => {
+  const { rows, chip } = await banks(page);
+  await page.goto("/drivers?view=banks");
+  for (const [name, count, first] of [["Approved", 1, "Maja Exempel"], ["Not approved", 5, "Karim Exemple"], ["Rejected", 1, "Eva Exempel"], ["All", 6, "Karim Exemple"], ["Waiting", 3, "Karim Exemple"]] as const) {
+    await chip(name).click();
+    await expect(chip(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(rows).toHaveCount(count);
+    await expect(rows.first()).toContainText(first);
+  }
+});
+
+test("Banks: the same window decides, then the list and its numbers are read again", async ({ page }) => {
+  const { tab, rows, bank } = await banks(page);
+  await page.goto("/drivers?view=banks");
+  await rows.first().getByRole("button", { name: "Bank details", exact: true }).click();
+  await windowOf(page).getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(tab).toHaveText(/Banks\s*2/);
+  expect(bank.sent).toHaveLength(1);
+});
+
+test("Banks: an empty list says so, and the next page is read on request", async ({ page }) => {
+  await banks(page, { empty: true });
+  await page.goto("/drivers?view=banks");
+  await expect(page.getByText("No drivers match.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Banks/ })).toHaveText(/Banks\s*0/);
+});
+
+test("Banks: Load more adds the next page", async ({ page }) => {
+  const { rows } = await banks(page, { more: true });
+  await page.goto("/drivers?view=banks");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows).toHaveCount(3);
+});
+
+test("Banks is not there on a server without the list, nor without the right to check papers", async ({ page }) => {
+  const { tab, asked } = await banks(page, { answer: 404 });
+  await page.goto("/drivers?view=banks");
+  await expect(page.getByRole("tab", { name: "Drivers", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect(tab).toHaveCount(0);
+});
+
+test("Banks without the right: no tab and no question to the server", async ({ page }) => {
+  const { tab, asked } = await banks(page, { rights: ["overview.read", "drivers.read", "zones.read"] });
+  await page.goto("/drivers?view=banks");
+  await expect(page.getByRole("tab", { name: "Drivers", exact: true })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(tab).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
+test("Banks: a failed read says so and offers Try again", async ({ page }) => {
+  const { tab } = await banks(page, { answer: 503 });
+  await page.goto("/drivers?view=banks");
+  await expect(tab).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" }).first()).toBeVisible();
+  await expect(tab).not.toHaveText(/\d/);
 });

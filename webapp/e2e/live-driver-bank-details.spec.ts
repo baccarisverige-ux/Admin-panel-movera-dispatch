@@ -75,6 +75,24 @@ test("a Super admin sees the masked bank, and the full number only after a reaso
   await expect(page.locator("body")).not.toContainText("7312648");
 });
 
+test("beside the full number stands whether the bank is approved", async ({ page }) => {
+  let state = "in_review";
+  const { box } = await openDriver(page);
+  await page.route(`${API}/api/v1/admin/drivers/*/bank-details/reveal`, (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ ...FULL, state }) })));
+  for (const [next, word] of [["in_review", "In review"], ["refused", "Rejected"], ["statement_missing", "Missing bank statement"], ["approved", "Approved"]] as const) {
+    state = next;
+    await box.getByRole("button", { name: "Reveal" }).click();
+    const dialog = page.getByTestId("driver-bank-dialog");
+    await dialog.getByLabel("Reason", { exact: true }).fill("Pay by hand");
+    await dialog.getByLabel("Your 6-digit code or a recovery code").fill(GOOD);
+    await dialog.getByRole("button", { name: "Show the full number" }).click();
+    await expect(box.getByTestId("driver-bank-approval")).toHaveText(`Bank details: ${word}`);
+    const text = await box.getByTestId("driver-bank-full").innerText();
+    expect(text.indexOf(word)).toBeLessThan(text.indexOf("7312648"));
+    await box.getByTestId("driver-bank-full").getByRole("button").click();
+  }
+});
+
 test("Finance sees the masked bank with no reveal", async ({ page }) => {
   const { box } = await openDriver(page, { role: "finance" });
   await expect(box.getByTestId("driver-bank-masked")).toBeVisible();
