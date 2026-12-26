@@ -42,7 +42,7 @@ export function LiveBanks() {
                       <td>{isMarketId(row.country) ? trx(market(row.country).name) : row.country}</td>
                       <td>{row.statement === "clear" ? tr("Clear bank statement") : statusLabel(row.statement === "none" ? "missing" : row.statement, "documentStatus")}</td>
                       <td><DateText value={row.waitingSince} /></td>
-                      <td className="live-actions"><BankDetailsButton driverId={row.driverId} name={documentTypeName("bank_statement", undefined, row.country)} className="link-action" /></td>
+                      <td><span className="live-actions"><BankDetailsButton driverId={row.driverId} name={documentTypeName("bank_statement", undefined, row.country)} className="link-action" /></span></td>
                     </tr>
                   ))}
                 </tbody>
