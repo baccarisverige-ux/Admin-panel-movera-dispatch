@@ -17094,7 +17094,7 @@
     "changeAtPublish": "v0.18.300: the fresh code and the reason are asked once, at the publish. Why: a code works only once (adminTwoFactor.replay), so asking it at the draft save and at the publish would need two codes for one change; and the value is live only at the publish. POST /admin/config/driver_app_config/publish compares the draft's value with the zone's live value (missing = false). When they differ, all of this is required: role super (else 403 forbidden, reason super_admin_only), a reason of 3..300 characters in note (else 400 invalid_request, reason reason_required) and totpCode or recoveryCode, checked by adminTwoFactor.freshCode (missing, wrong or used before = 403 forbidden, reason invalid_totp_code; not enrolled = 403 forbidden, reason totp_not_enrolled; locked = 429 rate_limited, reason sign_in_locked). On any refusal nothing is published, the other fields neither, and the live value and the draft stay as they are. On success the audit row payout.bank_payouts_switch is written in the same transaction. A publish that leaves the value as it is needs no code.",
     "pendingDraft": "v0.18.300: while a zone's draft holds a value that differs from the live one, a publish of that zone's driver_app_config by another admin is 403 forbidden, reason super_admin_only. The admin page says why, and shows a Super admin the waiting change with two choices: publish it (reason and code), or undo it (a draft save that stores the live value again, Super admin only, no code; when the live document has no value, removeKeys names bankPayouts). The words get their own version, as noWords says.",
     "copiedDocuments": "v0.18.300: a write that copies another document into a zone (a zone that gets its first own driver_app_config from the country standard, or a publish of another document that rewrites the app documents) never carries bankPayouts over: the zone keeps its own live value, and a zone that had none has none, so off. The country standard's value turns no zone on (zoneSwitch).",
-    "payoutDay": "v0.18.300: a day is not shown for a bank payout that the switch holds back. GET /driver/payouts: nextPayoutLocal, with nextPayoutAt and nextPayoutTimeZone (the same moment), is left out, never null, for a driver with an active payout account whose next payout belongs to a zone that is off. Payout.payoutDueLocal in the driver views is left out, never null, on an unpaid payout of such a driver when the payout's zone is off. A driver without an active payout account is paid by hand and keeps his day exactly as today, in every zone. GET /driver/payout-account: nextPayoutAt is null, as driverView says.",
+    "payoutDay": "v0.18.300: a day is not shown for a bank payout that the switch holds back. GET /driver/payouts: nextPayoutLocal, with nextPayoutAt and nextPayoutTimeZone (the same moment), is left out, never null, for a driver with an active payout account whose next payout belongs to a zone that is off. Payout.payoutDueLocal in the driver views is left out, never null, on an unpaid payout of such a driver when the payout's zone is off. A driver without an active payout account is paid by hand and keeps his day exactly as today, in every zone. GET /driver/payout-account: nextPayoutAt is null, as driverView says. v0.18.332: a zone whose drivers type their bank is paid by hand too and shows the day once the bank is approved (driverBankDetails.approvedBank.payoutDay).",
     "byHand": "v0.18.300: the owner (2026-12-25): \"In admin can be manual or automatic\". Automatic = the payout's zone is on and the card job sends it. By hand = POST /admin/payouts/{payoutId}/paid. While the payout's zone is off, a driver's active payout account no longer refuses the payment by hand: without this the payout could be paid neither way. While the zone is on it stays 409 conflict, reason paid_by_card_transfer. Never twice: a payout whose transfer Stripe made, or may have made, stays 409 paid_by_card_transfer, also while the zone is off (one that was claimed and that Stripe does not have: bankPayouts.notSentByHand), and a payout marked as paid is never sent by the card job, also when the zone goes on later. Both take the same payout under one lock, so at the same moment exactly one pays. Every other rule of the payment by hand is as before.",
     "noZone": "v0.18.300 (the owner, 2026-12-25): a payout without a zone (payouts.zoneId null) follows the first zone of its driver at the moment of the run, for everything the switch decides: the transfer, the release of a held share, the payment by hand, the payout day and heldBalance. A payout with a zone keeps its own zone, wherever the driver is now. A driver with no zone at all: the payout waits. Staff see it as pending in the payouts list (GET /admin/payouts); staff limited to some zones do not see a payout without a zone, as today: staff of every zone do.",
     "standardRefused": "v0.18.300 (the owner, 2026-12-25): the switch is not turned on in a country standard: it is done per zone. PUT (the draft), publish and restore of a country standard's driver_app_config that would turn bankPayouts.on from off to on are 409 conflict, reason bank_payouts_zone_only, for every role, before the code and the reason are asked; nothing is saved. A value that is on there from an older server turns no zone on; it is turned off by a Super admin like any other change (draftSave, changeAtPublish). The admin page of a country standard says that it is done per zone and shows no switch.",
@@ -19167,7 +19167,7 @@
       "cardJob": "The card job makes no new claim, no transfer and no release of a held share while the driver's bank is not approved, also when bankPayouts.on is true and the payout account is active; the payout is outside the balance check. A plan stored before is only looked up at Stripe: a transfer Stripe has already made is recorded, one it does not have is not sent. A held share is asked at the moment of its release, not of its payout.",
       "race": "Every change of the bank's state (a save, a new statement, clear, reject, approve) takes the driver's row lock FOR UPDATE, as the claim does; Mark as paid takes the lock that waits for it. So a change and a claim or a payment never cross. What stays, as for the bank change pause: a transfer that was claimed while the bank was approved and is being sent at that moment (the seconds until Stripe answers) is not called back.",
       "open": "Not stopped, because no money leaves: a payout of 0 or less, Driver paid Movera, Create payout, the approval of a payout run, an adjustment.",
-      "payoutDay": "GET /driver/payout-account: nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal, while the driver's bank is not approved or the pause runs.",
+      "payoutDay": "GET /driver/payout-account: nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal, while the driver's bank is not approved or the pause runs. Approved and no pause: the weekly day (payouts.schedule.nextPayout) is shown, also in a typed zone, where staff pay by hand (the owner approved the picture driver-bank-14, 26 December 2026: \"Prochain versement : 29 déc.\"); only a zone in mode stripe whose bank payouts switch is off still holds it back (bankPayouts.payoutDay).",
       "tunisia": "OPEN (owner): a cash-only country has no bank form (countries), so a payout above 0 there is refused too.",
       "oldAdmins": "An older admin page shows the refusal's message; nothing changes in what it sends."
     },
@@ -19175,7 +19175,7 @@
       "since": "0.18.332",
       "note": "The owner, 26 December 2026 (Rules decisions/session-2026-12-22-release-rule.md; pictures bank-step-1 to 3, driver-bank-14, bank-list-2): the bank statement and the typed details are checked together. Two steps. Step 1, Open: the statement alone is marked clear, never approved. Step 2, Bank details: the clear statement beside the typed holder and numbers; there the whole bank is approved or rejected.",
       "state": "none = no details typed. statement_missing = details typed, no statement sent. in_review = both are there and nobody has decided, also while the statement is clear. refused = the newest statement was rejected (step 1) or this bank was rejected (step 2). approved = this bank and this statement were approved together. A new statement file, new numbers or another holder name end an approval at once, in the same transaction. A bank saved again unchanged changes nothing (refused stays refused).",
-      "statementFile": "The statement is the document bank_statement, sent only from Documents, as today. A new file always starts at in review. New numbers or another holder name leave an unchanged clear statement clear (owner's answer open, one line).",
+      "statementFile": "The statement is the document bank_statement, sent only from Documents, as today. A new file always starts at in review. New numbers or another holder name leave an unchanged clear statement clear, also after the whole bank was rejected: the driver types again and no new statement is asked for. Every new file has another documentId or a higher version, so a file staff looked at is never another one under the same two values.",
       "step1": "POST /admin/documents/{documentId}/review (documents.approve), also for a waiting renewal: for this type the decision is clear or rejected. approved (an older admin page) counts as clear. Stored as an approved document, so activation and going online read it as today, and nothing that is stored changes. A rejection needs the note, for staff only. The type takes no end date: expiresAt or issuedAt sent for it is not stored.",
       "step2": "POST /admin/drivers/{driverId}/bank/review (documents.approve) { decision: approved | rejected, note? (needed to reject), documentId, documentVersion, bankId } with the three values the staff member saw (window) -> the statement's Document with bankReview. Decided only from in_review with a clear statement, once, under the driver's row lock. Refusals, nothing written: 404 not_found bank_not_uploaded (no statement); 409 conflict bank_details_missing, bank_statement_not_clear, bank_changed (the bank or the file is another one now, or the three values are not sent: an older admin page), bank_already_decided. A 409 carries details [state:<state>, statement:<statement>] as they are now.",
       "window": "GET /admin/drivers/{driverId}/bank-details/review (documents.approve, the admin's zones; Cache-Control: no-store) -> BankReviewWindow { state, statement { documentId, status, version, uploadedAt } | null, bank { bankId, kind, holderName, se | iban, bankName?, changedAt } | null, decision? { decision, at, by, note? } }: the full details, for the eye. The statement is the newest file (a waiting renewal has its own documentId; its file opens as every document). Each call writes audit bank_details.view, never a number. No code is asked and the right is documents.approve (owner's answer open, one line). The server's key missing: 503 unavailable, reason bank_storage_unavailable. reveal (Super admin, a code) stays, and its answer carries state.",
@@ -19183,29 +19183,29 @@
       "waitingPayouts": "DriverBankDetails.waitingPayouts: the top of My bank (\"En attente pour vous\"): the sum of exactly the finished weeks GET /driver/payouts lists as pending (a run waiting for approval too), a week below 0 taken off with what was paid on it since; never below 0. The running week is not in it (the owner: \"the total of the weeks he worked before the bank is approved\"; picture driver-bank-14). One Money per currency, the currency of the driver's country first, always at least one.",
       "notices": "bank_approved and bank_refused, to the driver only, at step 2; no reason; group money, important, as bank_changed; deepLink movera-driver://bank; data { state }. Step 1 sends no notice when the statement is clear; a rejected statement sends document_rejected without the note (bodyNoNote).",
       "noticeTexts": {
-        "status": "PROPOSED: not approved by the owner yet.",
+        "status": "The owner's words, 26 December 2026: \"No, you only write approve it or refuse it.\" Title = the name of the page, body = the state word the driver app already shows (driver build 108: myBank, swDocumentStatusApproved, swDocumentStatusRejected). Nothing else.",
         "bank_approved": {
           "title": {
-            "sv": "Din bank är godkänd",
-            "fr": "Votre banque est approuvée",
-            "en": "Your bank is approved"
+            "sv": "Min bank",
+            "fr": "Ma banque",
+            "en": "My bank"
           },
           "body": {
-            "sv": "Ditt kontobevis och dina bankuppgifter är godkända.",
-            "fr": "Votre relevé bancaire et vos coordonnées bancaires sont approuvés.",
-            "en": "Your bank statement and your bank details are approved."
+            "sv": "Godkänt",
+            "fr": "Approuvé",
+            "en": "Approved"
           }
         },
         "bank_refused": {
           "title": {
-            "sv": "Din bank godkändes inte",
-            "fr": "Votre banque est refusée",
-            "en": "Your bank was not approved"
+            "sv": "Min bank",
+            "fr": "Ma banque",
+            "en": "My bank"
           },
           "body": {
-            "sv": "Öppna Min bank och kontrollera uppgifterna.",
-            "fr": "Ouvrez Ma banque et vérifiez les informations.",
-            "en": "Open My bank and check the details."
+            "sv": "Avslaget",
+            "fr": "Refusé",
+            "en": "Rejected"
           }
         }
       },

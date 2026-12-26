@@ -4309,9 +4309,13 @@ paths:
         null, for a driver with an active payout account whose next payout belongs to a zone that is off. Payout.payoutDueLocal
         in the driver views is left out, never null, on an unpaid payout of such a driver when the payout''s zone is off.
         A driver without an active payout account is paid by hand and keeps his day exactly as today, in every zone. GET /driver/payout-account:
-        nextPayoutAt is null, as driverView says. v0.18.332 (contract.json#driverBankDetails.approvedBank): GET /driver/payout-account:
-        nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal,
-        while the driver''s bank is not approved or the pause runs.'
+        nextPayoutAt is null, as driverView says. v0.18.332: a zone whose drivers type their bank is paid by hand too and
+        shows the day once the bank is approved (driverBankDetails.approvedBank.payoutDay). v0.18.332 (contract.json#driverBankDetails.approvedBank):
+        GET /driver/payout-account: nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal,
+        nextPayoutTimeZone and Payout.payoutDueLocal, while the driver''s bank is not approved or the pause runs. Approved
+        and no pause: the weekly day (payouts.schedule.nextPayout) is shown, also in a typed zone, where staff pay by hand
+        (the owner approved the picture driver-bank-14, 26 December 2026: "Prochain versement : 29 déc."); only a zone in
+        mode stripe whose bank payouts switch is off still holds it back (bankPayouts.payoutDay).'
   /driver/profile:
     get:
       operationId: getDriverProfile
@@ -27757,7 +27761,10 @@ paths:
         is null while the zone of his next payout is off (never a made-up date). No payoutPause reason and no new text for
         this switch. v0.18.300: heldBalance is the sum the switch holds back: bankPayouts.waitingSum. v0.18.332 (contract.json#driverBankDetails.approvedBank):
         GET /driver/payout-account: nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal,
-        nextPayoutTimeZone and Payout.payoutDueLocal, while the driver''s bank is not approved or the pause runs.'
+        nextPayoutTimeZone and Payout.payoutDueLocal, while the driver''s bank is not approved or the pause runs. Approved
+        and no pause: the weekly day (payouts.schedule.nextPayout) is shown, also in a typed zone, where staff pay by hand
+        (the owner approved the picture driver-bank-14, 26 December 2026: "Prochain versement : 29 déc."); only a zone in
+        mode stripe whose bank payouts switch is off still holds it back (bankPayouts.payoutDay).'
       tags:
       - Driver · Money
       x-actor:
@@ -28631,9 +28638,13 @@ paths:
         next payout belongs to a zone that is off. Payout.payoutDueLocal in the driver views is left out, never null, on an
         unpaid payout of such a driver when the payout''s zone is off. A driver without an active payout account is paid by
         hand and keeps his day exactly as today, in every zone. GET /driver/payout-account: nextPayoutAt is null, as driverView
-        says. v0.18.332 (contract.json#driverBankDetails.approvedBank): GET /driver/payout-account: nextPayoutAt is null,
-        and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal, while
-        the driver''s bank is not approved or the pause runs.'
+        says. v0.18.332: a zone whose drivers type their bank is paid by hand too and shows the day once the bank is approved
+        (driverBankDetails.approvedBank.payoutDay). v0.18.332 (contract.json#driverBankDetails.approvedBank): GET /driver/payout-account:
+        nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal,
+        while the driver''s bank is not approved or the pause runs. Approved and no pause: the weekly day (payouts.schedule.nextPayout)
+        is shown, also in a typed zone, where staff pay by hand (the owner approved the picture driver-bank-14, 26 December
+        2026: "Prochain versement : 29 déc."); only a zone in mode stripe whose bank payouts switch is off still holds it
+        back (bankPayouts.payoutDay).'
       tags:
       - Driver · Money
       x-actor:
