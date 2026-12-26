@@ -1,11 +1,11 @@
 /** Swedish dictionary, area c111-bank-check: the check of a driver's bank. PROPOSED: every word here waits for the owner. */
 export const svC111BankCheck = {
   // the button in Open and its confirm window
-  "Mark clear": "Markera som läsbart",
+  "Mark clear": "Markera som i sin ordning",
   // the state of the bank row and the Earnings box
-  "Clear, not approved": "Läsbart, inte godkänt",
+  "Clear, not approved": "I sin ordning, inte godkänt",
   // Bank details, left half: {0} = Bank statement
-  "{0} \u00b7 Clear": "{0} · Läsbart",
+  "{0} \u00b7 Clear": "{0} · I sin ordning",
   // Bank details, left half
   "Bank statement": "Kontobevis",
   // Bank details, right half
@@ -19,7 +19,7 @@ export const svC111BankCheck = {
   // refusal bank_changed
   "The driver changed the bank or the statement. Check again.": "Föraren har ändrat banken eller kontobeviset. Kontrollera igen.",
   // refusal bank_statement_not_clear
-  "The bank statement is not marked clear yet.": "Kontobeviset är inte markerat som läsbart än.",
+  "The bank statement is not marked clear yet.": "Kontobeviset är inte markerat som i sin ordning än.",
   // Payouts: instead of Mark as paid, and refusal bank_not_approved
   "The bank is not approved. This payout cannot be paid yet.": "Banken är inte godkänd. Utbetalningen kan inte betalas än.",
   // audit log
@@ -39,7 +39,7 @@ export const svC111BankCheck = {
   // Drivers, Banks: a column
   "Waiting since": "Väntar sedan",
   // Drivers, Banks: the statement's word (the key "Clear" alone means erase)
-  "Clear bank statement": "Läsbart",
+  "Clear bank statement": "I sin ordning",
   // refusal bank_already_decided
   "This bank is already approved or rejected.": "Den här banken är redan godkänd eller avslagen.",
 };

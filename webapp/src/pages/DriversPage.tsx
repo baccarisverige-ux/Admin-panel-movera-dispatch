@@ -156,7 +156,7 @@ export function DriversPage() {
       <button data-command="admin.drivers.view" type="button" role="tab" aria-selected={tab === "drivers"} className={tab === "drivers" ? "active" : undefined} onClick={() => go("drivers")}>{trn("{0} Drivers", <Users size={15} aria-hidden="true" />)}</button>
       {bonusesHidden ? null : <button data-command="admin.drivers.view" type="button" role="tab" aria-selected={tab === "bonuses"} className={tab === "bonuses" ? "active" : undefined} onClick={() => go("bonuses")}>{trn("{0} Bonuses", <Flame size={15} aria-hidden="true" />)}</button>}
       {owingShown ? <button data-command="admin.drivers.view" type="button" role="tab" aria-selected={tab === "owing"} className={tab === "owing" ? "active" : undefined} onClick={() => go("owing")}>{trn("{0} Owe Movera", <HandCoins size={15} aria-hidden="true" />)}</button> : null}
-      {banks.shown || tab === "banks" ? <button data-command="admin.drivers.view" type="button" role="tab" aria-selected={tab === "banks"} className={tab === "banks" ? "active" : undefined} onClick={() => go("banks")}>{trn("{0} Banks", <Landmark size={15} aria-hidden="true" />)}{banks.waiting === null ? null : <span className="tab-count">{banks.waiting}</span>}</button> : null}
+      {banks.shown || tab === "banks" ? <button data-command="admin.drivers.view" type="button" role="tab" aria-selected={tab === "banks"} className={tab === "banks" ? "active" : undefined} onClick={() => go("banks")}>{trn("{0} Banks", <Landmark size={15} aria-hidden="true" />)}{!banks.waiting ? null : <span className="tab-count">{banks.waiting}</span>}</button> : null}
     </div>
   );
 
