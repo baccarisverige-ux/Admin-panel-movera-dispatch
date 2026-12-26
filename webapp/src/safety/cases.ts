@@ -146,7 +146,11 @@ export type Case = {
   contactsSms?: ContactsSms;
   /** Live SOS (contract v0.18.148 sosPressTime): when it was pressed on the phone (openedAt = received by Movera). */
   pressedAt?: number;
+  /** Live: the driver's name, car and plate from the case itself. */
+  driver?: CaseDriver;
 };
+/** Car and plate are null when the server sent none: then none is shown, never another car's. */
+export type CaseDriver = { name: string; car: string | null; plate: string | null };
 
 const OPEN = new Set(["queued", "taken"]);
 const LIVE_KINDS = new Set<Kind>(["sos", "car_lost"]);
@@ -207,6 +211,7 @@ export function caseOf(row: DemoRecord, safety: SafetyBook, ops: IncidentOps, no
     escalatedAt: row.escalatedAt ?? null,
     falseAlarm: row.status === "dismissed",
     ...(row.liveRideCheck ? { rideCheck: row.liveRideCheck } : {}),
+    ...(row.liveCaseDriver ? { driver: row.liveCaseDriver } : {}),
     ...(row.liveContactsSms ? { contactsSms: row.liveContactsSms } : {}),
     ...(row.livePressedAt ? { pressedAt: Date.parse(row.livePressedAt) } : {}),
   };

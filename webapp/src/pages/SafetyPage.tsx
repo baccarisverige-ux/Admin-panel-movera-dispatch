@@ -6,7 +6,7 @@ import { RIDE_CHECK_ALERTS_LIST, RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNa
 import { INCIDENT_BY_ID_LIST, OPEN_INCIDENTS_LIST } from "../live/incidents";
 import { caseToRead, pickCase } from "../safety/caseLink";
 import { listQueryOf, setListQuery, subscribeLists } from "../live/liveLists";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NotConnected } from "../live/NotConnected";
 import { LiveEmergencyContacts } from "../live/LiveEmergencyContacts";
 import { LiveRevealContacts } from "../live/LiveReveal";
@@ -86,6 +86,7 @@ import { RouteMap } from "../trips/RouteMap";
 import { CommandButton } from "../ui/CommandButton";
 import { currentLanguage, tr, trx } from "../i18n/core";
 import { ListCount } from "../live/ListCount";
+import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useOpenTrip } from "../live/useOpenTrip";
 
 type Show = "open" | "all" | "solved";
@@ -105,10 +106,10 @@ function useIncidentCases(caseId: string | null) {
   // An incident list (incidents.ts isIncidentList): the stream, the alarm and case commands refresh it like the others.
   const one = useRecords(`${INCIDENT_BY_ID_LIST}${readId ?? ""}`, undefined, { refetchMs: 10_000, enabled: Boolean(readId) });
   const paging = useSyncExternalStore(subscribeLists, () => listQueryOf("incidents"), () => listQueryOf("incidents"));
-  // Each new history page brings closed cases whose owner and steps the safety book has not seen yet.
+  // Each new history page, and a case read by id, brings cases whose owner and steps the safety book has not seen yet.
   useEffect(() => {
-    if (live && history.dataUpdatedAt) void queryClient.invalidateQueries({ queryKey: ["slice", "safetyOps"] });
-  }, [live, history.dataUpdatedAt, queryClient]);
+    if (live && (history.dataUpdatedAt || one.dataUpdatedAt)) void queryClient.invalidateQueries({ queryKey: ["slice", "safetyOps"] });
+  }, [live, history.dataUpdatedAt, one.dataUpdatedAt, queryClient]);
   const data = useMemo(() => {
     if (!open.data && !history.data) return undefined;
     const byId = new Map([...(readId ? one.data ?? [] : []), ...(history.data ?? [])].map((row) => [row.id, row]));
@@ -124,6 +125,28 @@ function useIncidentCases(caseId: string | null) {
   return { data, isLoading: open.isLoading || (history.isLoading && !open.data), caseLoading, error: open.error ?? history.error ?? (readId ? one.error : null), hasMore: live && paging.hasMore && !history.error, loadingMore: history.isFetching, loadMore };
 }
 
+/**
+ * The rows of one list for the zone of a case outside the top bar's choice; no zone = nothing is read. Not useRecords
+ * with a zone: that remembers the zone's country as the last one used, so the top bar would change by itself.
+ */
+function useCaseZoneQuery(name: string, zoneId: string | undefined, refetchMs?: number) {
+  const api = useAdminApi();
+  const { agent } = useSession();
+  return useQuery({ queryKey: ["records", name, JSON.stringify(zoneId ?? null), agent?.id ?? "signed-out"], queryFn: ({ signal }) => api.list(name, zoneId ? [zoneId] : [], signal), enabled: Boolean(zoneId), ...(refetchMs ? { refetchInterval: refetchMs } : {}) });
+}
+const useCaseZoneRecords = (name: string, zoneId: string | undefined, refetchMs?: number) => useCaseZoneQuery(name, zoneId, refetchMs).data;
+
+/**
+ * Live, the incident settings (time limits, what the case page shows) are per country on the server: a case follows its
+ * own country's, whatever the top bar shows. The key starts as the settings slice's, so a save and the stream reload it.
+ */
+function useCaseSettings(ops: IncidentOps, country: string | undefined): IncidentOps {
+  const client = useLiveSessionMaybe()?.client;
+  const live = isLiveData() && Boolean(country);
+  const saved = useQuery({ queryKey: ["slice", INCIDENT_OPS_KEY, "case", country ?? ""], queryFn: () => client!.json<{ rev: number; settings: IncidentOps["settings"] }>(`/admin/incidents/settings?country=${country}`), enabled: live && Boolean(client) }).data;
+  return useMemo(() => (live ? { ...ops, settings: normalizeIncidentOps(saved).settings } : ops), [live, ops, saved]);
+}
+
 export function SafetyPage() {
   const { agent } = useSession();
   const navigate = useNavigate();
@@ -131,15 +154,25 @@ export function SafetyPage() {
   const scope = useMarketScope();
   const place = scope.market;
   const rows = useIncidentCases(params.get("case"));
+  // A case opened by its id can be of another zone than the top bar's choice: its people, trip, car and ride check are
+  // then read for the case's own zone; the page's list and counts stay the choice's.
+  const inChoice = (zoneId: string) => !zoneId || scope.effective === "all" || (Array.isArray(scope.effective) ? scope.effective : [scope.effective]).includes(zoneId);
+  const named = params.get("view") === "ridechecks" ? undefined : rows.data?.find((row) => row.id === params.get("case"));
+  const caseZone = named && !inChoice(named.zoneId) ? named.zoneId : undefined;
   const trips = useRecords("trips");
   const drivers = useRecords("drivers");
   const riders = useRecords("riders");
   const vehicles = useRecords("vehicles");
+  const zoneTrips = useCaseZoneRecords("trips", caseZone);
+  const zoneDrivers = useCaseZoneQuery("drivers", caseZone);
+  const zoneRiders = useCaseZoneRecords("riders", caseZone);
+  const zoneVehicles = useCaseZoneRecords("vehicles", caseZone);
+  const zoneChecks = useCaseZoneRecords(RIDE_CHECK_ALERTS_LIST, caseZone, 10_000);
   // C4 (A15 N15): live, the full ride-check log is read only on the Ride checks view; the cases need only the checks
   // behind an alert. Both follow the stream (no 10 s timer while it is open, every minute while it is not).
   const fullLog = !isLiveData() || params.get("view") === "ridechecks";
   const rideCheckRows = useRecords(fullLog ? "rideChecks" : RIDE_CHECK_ALERTS_LIST, undefined, { refetchMs: 10_000 });
-  const rideChecks = useMemo(() => asRideChecks(rideCheckRows.data), [rideCheckRows.data]);
+  const rideChecks = useMemo(() => asRideChecks(caseZone ? zoneChecks : rideCheckRows.data), [caseZone, zoneChecks, rideCheckRows.data]);
   const rideSlice = useSlice<RideCheckOps>(RIDE_CHECK_KEY, emptyRideCheckOps());
   const rideOps = normalizeRideCheckOps(rideSlice.value);
   const api = useAdminApi();
@@ -154,20 +187,23 @@ export function SafetyPage() {
   const show = (["open", "all", "solved"].includes(params.get("show") ?? "") ? params.get("show") : "all") as Show;
   const levelFilter = (LEVELS.some((item) => item.id === params.get("level")) ? params.get("level") : "") as Level | "";
   const cases = useMemo(() => sortCases((rows.data ?? []).map((row) => caseOf(row, store.value, ops, now))), [rows.data, store.value, ops, now]);
-  const shown = cases.filter((item) => (show === "all" ? true : show === "open" ? item.state !== "solved" : item.state === "solved") && (!levelFilter || item.level === levelFilter));
+  const listed = cases.filter((row) => inChoice(row.zoneId));
+  const shown = listed.filter((item) => (show === "all" ? true : show === "open" ? item.state !== "solved" : item.state === "solved") && (!levelFilter || item.level === levelFilter));
   const selectedId = params.get("case");
   // Keep the case on screen while the list reorders (for example right after Take), instead of jumping to the new first one.
   const lastShown = useRef<string | null>(null);
   // B1.26b fix: a case named in the address opens (read by id when it is not loaded), or says "not found"; never another case.
   const { item, missing } = pickCase(shown, cases, selectedId, lastShown.current, rows.caseLoading);
   lastShown.current = item?.id ?? null;
+  const caseOps = useCaseSettings(ops, item?.country);
   const record = item ? rows.data?.find((row) => row.id === item.id) : undefined;
-  const open = cases.filter((row) => row.state !== "solved");
+  const open = listed.filter((row) => row.state !== "solved");
   const late = open.filter((row) => lateText(row, ops.settings, now));
-  const solved = cases.filter((row) => row.state === "solved" && row.solvedAt && now - row.solvedAt < 30 * 86_400_000);
-  const takeTimes = cases.filter((row) => row.takenAt).map((row) => ((row.takenAt as number) - row.openedAt) / 60_000);
+  const solved = listed.filter((row) => row.state === "solved" && row.solvedAt && now - row.solvedAt < 30 * 86_400_000);
+  const takeTimes = listed.filter((row) => row.takenAt).map((row) => ((row.takenAt as number) - row.openedAt) / 60_000);
   const editable = Boolean(agent && can(agent.role, "safety.edit"));
-  const time = (ms: number) => new Intl.DateTimeFormat(place.locale, { timeZone: place.timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
+  const clockPlace = caseZone && item ? market(item.country) : place;
+  const time = (ms: number) => new Intl.DateTimeFormat(clockPlace.locale, { timeZone: clockPlace.timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
   const view = params.get("view") === "ridechecks" ? "ridechecks" : "cases";
   const shiftMs = demoShift(now, api.demo);
   // When a ride check happened: live ones move with their incident, like an open SOS.
@@ -211,7 +247,7 @@ export function SafetyPage() {
             </label>
           ) : null}
         </header>
-        <IncidentSettingsView ops={ops} editable={editable} loading={opsSlice.loading} />
+        <IncidentSettingsView key={scope.market.id} ops={ops} editable={editable} loading={opsSlice.loading} />
       </div>
     );
   }
@@ -267,7 +303,7 @@ export function SafetyPage() {
           { id: "take", label: tr("Average time to take"), value: takeTimes.length ? Math.round(takeTimes.reduce((sum, value) => sum + value, 0) / takeTimes.length) : 0, previous: null, format: "min", info: tr("Minutes from the moment a case came in until someone took it."), goodDown: true },
         ]}
       />
-      <p className="state-line op-help">{tr("{0} unclaimed SOS incidents", [rows.data?.filter((row) => row.status === "queued" && row.kind !== "ride_check").length ?? "…"])}{rows.data?.some((row) => row.status === "queued" && row.kind === "ride_check") ? ` · ${tr("{0} Ride check not taken", [rows.data.filter((row) => row.status === "queued" && row.kind === "ride_check").length])}` : ""}</p>
+      <p className="state-line op-help">{tr("{0} unclaimed SOS incidents", [rows.data?.filter((row) => inChoice(row.zoneId) && row.status === "queued" && row.kind !== "ride_check").length ?? "…"])}{rows.data?.some((row) => inChoice(row.zoneId) && row.status === "queued" && row.kind === "ride_check") ? ` · ${tr("{0} Ride check not taken", [rows.data.filter((row) => inChoice(row.zoneId) && row.status === "queued" && row.kind === "ride_check").length])}` : ""}</p>
 
       <div className="op-case-grid">
         <aside className="op-case-list" aria-label={tr("Cases")}>
@@ -306,15 +342,16 @@ export function SafetyPage() {
             item={item}
             record={record}
             all={cases}
-            ops={ops}
+            ops={caseOps}
             store={store.value}
             storeLoading={store.loading}
             now={now}
             time={time}
-            trips={trips.data ?? []}
-            drivers={drivers.data ?? []}
-            riders={riders.data ?? []}
-            vehicles={vehicles.data ?? []}
+            trips={(caseZone ? zoneTrips : trips.data) ?? []}
+            drivers={(caseZone ? zoneDrivers : drivers).data ?? []}
+            driversFailed={Boolean((caseZone ? zoneDrivers : drivers).error)}
+            riders={(caseZone ? zoneRiders : riders.data) ?? []}
+            vehicles={(caseZone ? zoneVehicles : vehicles.data) ?? []}
             check={rideChecks.find((row) => row.incidentId === item.id) ?? null}
             chosen={selectedId === item.id}
             rideOps={rideOps}
@@ -341,6 +378,8 @@ type CaseProps = {
   drivers: NonNullable<ReturnType<typeof useRecords>["data"]>;
   riders: NonNullable<ReturnType<typeof useRecords>["data"]>;
   vehicles: NonNullable<ReturnType<typeof useRecords>["data"]>;
+  /** The drivers list could not be read (or this admin may not read it). */
+  driversFailed: boolean;
   /** The ride check behind a "Ride check" incident. */
   check: RideCheck | null;
   /** The admin opened this case (a link, the banner or a click in the list), so its alert counts as opened. */
@@ -351,7 +390,7 @@ type CaseProps = {
   onOpen: (id: string) => void;
 };
 
-function CaseView({ item, record, all, ops, store, storeLoading, now, time, trips, drivers, riders, vehicles, check, chosen, rideOps, rideLoading, checkTime, onOpen }: CaseProps) {
+function CaseView({ item, record, all, ops, store, storeLoading, now, time, trips, drivers, driversFailed, riders, vehicles, check, chosen, rideOps, rideLoading, checkTime, onOpen }: CaseProps) {
   const { agent } = useSession();
   const me = agent?.id ?? "";
   const commands = useCommands();
@@ -365,7 +404,8 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
   const trip = linkedTrip(item, trips);
   // A1/F1: the SOS case view reads its trip context from the Trips list; keep that trip at the 1 s reload, not the 5 s busy gap.
   useOpenTrip(trip?.id ?? item.tripId);
-  const driver = drivers.find((row) => row.id === (item.driverId ?? trip?.driverId));
+  const driverId = item.driverId ?? trip?.driverId;
+  const driver = drivers.find((row) => row.id === driverId);
   const rider = matchRider(riders, { riderId: item.riderId, phone: item.phone, name: item.who });
   const where = positions(item);
   const policy = store.policies[item.zoneId] ?? DEFAULT_SAFETY;
@@ -378,6 +418,13 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
   const emergency = countrySettingsOf(countryBook, item.country).emergencyNumbers.map((row) => ({ label: emergencyLabel(row, currentLanguage()), number: row.number }));
   const lateLine = lateText(item, settings, now);
   const vehicle = vehicles.find((row) => row.driverId === (driver?.id ?? item.driverId)) ?? (check?.vehicleId ? vehicles.find((row) => row.id === check.vehicleId) : undefined);
+  // The case's own facts, whole (an admin without the drivers right has no list; no car on them = none is shown). A
+  // case without them (an older server): the lists, as before.
+  const own = item.driver;
+  const driverName = own?.name ?? driver?.name ?? null;
+  const plate = own ? own.plate : vehicle?.plate ?? null;
+  const carText = own ? own.car ?? "" : `${vehicle?.make ?? ""} ${vehicle?.model ?? ""}`.trim();
+  const plateLink = plate && vehicle?.plate === plate ? <Link to={`/vehicles/${vehicle.id}`}>{plate}</Link> : plate;
   // Ride check: the shift puts a live check's answers at the time the incident opened.
   const shift = check ? checkTime(check) - Date.parse(check.at) : 0;
   const clock = (iso: string) => shifted(iso, shift);
@@ -475,7 +522,7 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
       <header className="op-case-head">
         <span className={`op-level ${item.level}`}><AlertOctagon size={12} aria-hidden="true" /> {trx(LEVELS.find((row) => row.id === item.level)?.label)}</span>
         <h3>{record.id} · {caseStep(record.status)}</h3>
-        <p>{trx(KINDS.find((kind) => kind.id === item.kind)?.label)} · {tr("raised by {0}", [raisedBy === "system" ? "Movera" : personLabel(raisedBy).toLowerCase()])} · {tr("rider {0}", [item.who])}{driver ? ` · ${tr("driver {0}", [driver.name])}` : ""} · {zoneById(item.zoneId)?.name ?? item.zoneId} · {tr("opened {0}", [time(item.openedAt)])}</p>
+        <p>{trx(KINDS.find((kind) => kind.id === item.kind)?.label)} · {tr("raised by {0}", [raisedBy === "system" ? "Movera" : personLabel(raisedBy).toLowerCase()])} · {tr("rider {0}", [item.who])}{driverName ? ` · ${tr("driver {0}", [driverName])}` : ""} · {zoneById(item.zoneId)?.name ?? item.zoneId} · {tr("opened {0}", [time(item.openedAt)])}</p>
         <p className="op-owner"><UserRound size={13} aria-hidden="true" /> {tr("Owner")} {item.owner ? agentName(item.owner) : tr("Unassigned")}{item.owner === me ? ` ${tr("(you)")}` : ""}</p>
       </header>
       {notice ? <p className="dx-note" role="status">{notice}</p> : null}
@@ -513,7 +560,7 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
           </header>
           <p className="op-help">{tr("Card opened {0} in both apps.", [time(clock(check.at))])} {opened ? tr("Alert opened by {0} at {1}.", [agentName(opened.by), time(Date.parse(opened.at))]) : tr("Alert not opened yet.")}</p>
           <div className="rc-answer-grid">
-            <RideAnswer who="driver" name={driver?.name ?? tr("Driver")} answer={check.driver} clock={(iso) => time(clock(iso))} />
+            <RideAnswer who="driver" name={driverName ?? tr("Driver")} answer={check.driver} clock={(iso) => time(clock(iso))} />
             <RideAnswer who="rider" name={rider?.name ?? item.who} answer={check.rider} clock={(iso) => time(clock(iso))} />
           </div>
         </section>
@@ -566,11 +613,11 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
       <div className="op-case-split">
         {settings.liveMap && check && carPoint ? (
           <MapPanel title={item.state === "solved" ? tr("Where the car was") : tr("Where the car is now")} note={<span className={stale ? "op-late" : "op-help"}><MapPin size={12} aria-hidden="true" /> {item.state === "solved" ? tr("At the ride check, {0}.", [time(clock(check.at))]) : stale ? tr("Location updated {0} s ago, older than {1} s: call to check.", [where.secondsAgo, policy.staleSeconds]) : tr("Location updated {0} s ago.", [where.secondsAgo])} {isLiveData() ? tr("Not connected yet") : tr("Demo location until the apps send it.")}</span>}>
-            <RouteMap key={trip?.id ?? "no-trip"} stops={route?.stops ?? []} path={route?.path ?? []} points={[{ id: "car", label: `${vehicle?.plate ?? tr("Car")} · ${driver?.name ?? tr("Driver")}`, at: carPoint, tone: "alert" }]} label={tr("Where the car of {0} is", [item.id])} />
+            <RouteMap key={trip?.id ?? "no-trip"} stops={route?.stops ?? []} path={route?.path ?? []} points={[{ id: "car", label: `${plate ?? tr("Car")} · ${driverName ?? tr("Driver")}`, at: carPoint, tone: "alert" }]} label={tr("Where the car of {0} is", [item.id])} />
           </MapPanel>
         ) : settings.liveMap && where.live ? (
           <MapPanel title={tr("Where they are")} note={<span className="op-help"><MapPin size={12} aria-hidden="true" /> {positionParts(where, policy.staleSeconds).map((part, index, parts) => <span key={part.id} className={part.late ? "op-late" : undefined} data-testid={`position-age-${part.id}`}>{part.text}{index < parts.length - 1 ? ";" : ""}</span>)}</span>}>
-            <RouteMap stops={[]} path={[]} points={[...(item.phoneAt && where.rider ? [{ id: "phone", label: tr("SOS phone"), at: where.rider, tone: "alert" as const }] : []), ...(where.driver ? [{ id: "car", label: `${tr("Car")} · ${driver?.name ?? item.driverId ?? ""}`, at: where.driver, tone: item.kind === "car_lost" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
+            <RouteMap stops={[]} path={[]} points={[...(item.phoneAt && where.rider ? [{ id: "phone", label: tr("SOS phone"), at: where.rider, tone: "alert" as const }] : []), ...(where.driver ? [{ id: "car", label: `${tr("Car")} · ${driverName ?? item.driverId ?? ""}`, at: where.driver, tone: item.kind === "car_lost" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
           </MapPanel>
         ) : settings.liveMap && isLiveData() ? (
           <MapPanel title={tr("Where they are")} note={<span className="op-help"><MapPin size={12} aria-hidden="true" /> {tr("No position from the server for this case.")}</span>}>
@@ -578,15 +625,15 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
           </MapPanel>
         ) : settings.liveMap && where.rider ? (
           <MapPanel title={tr("Where they are now")} note={<span className={stale ? "op-late" : "op-help"}><MapPin size={12} aria-hidden="true" /> {stale ? tr("Location updated {0} s ago, older than {1} s: call to check.", [where.secondsAgo, policy.staleSeconds]) : tr("Location updated {0} s ago.", [where.secondsAgo])} {isLiveData() ? tr("Not connected yet") : tr("Demo location until the apps send it.")}</span>}>
-            <RouteMap stops={[]} path={[]} points={[{ id: "rider", label: item.who, at: where.rider, tone: item.raisedBy === "rider" ? "alert" : "rider" }, ...(where.driver ? [{ id: "driver", label: driver?.name ?? tr("Driver"), at: where.driver, tone: item.raisedBy === "driver" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
+            <RouteMap stops={[]} path={[]} points={[{ id: "rider", label: item.who, at: where.rider, tone: item.raisedBy === "rider" ? "alert" : "rider" }, ...(where.driver ? [{ id: "driver", label: driverName ?? tr("Driver"), at: where.driver, tone: item.raisedBy === "driver" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
           </MapPanel>
         ) : null}
         <section className="op-section" aria-label={tr("People and trip")}>
           <header className="op-section-head"><h3><span aria-hidden="true"><Users size={16} /></span> {tr("People and trip")}</h3></header>
           <div className="op-facts-list">
             <p><UserRound size={13} aria-hidden="true" /> {tr("Rider")} {rider ? <Link to={`/riders/${rider.id}`}>{rider.name}</Link> : item.who}</p>
-            <p><UserRound size={13} aria-hidden="true" /> {tr("Driver")} {driver ? <Link to={`/drivers/${driver.id}`}>{driver.name}</Link> : tr("not known")}</p>
-            {check ? <p><Car size={13} aria-hidden="true" /> {tr("Car")} {vehicle ? <Link to={`/vehicles/${vehicle.id}`}>{vehicle.plate}</Link> : tr("not known")}{vehicle ? ` · ${vehicle.make ?? ""} ${vehicle.model ?? ""}`.trimEnd() : ""}</p> : null}
+            <p><UserRound size={13} aria-hidden="true" /> {!driverName && driversFailed && driverId ? tr("{0} · {1}: could not be read.", [tr("Driver"), driverId]) : <>{tr("Driver")} {driver ? <Link to={`/drivers/${driver.id}`}>{driverName}</Link> : driverName ?? tr("not known")}</>}</p>
+            {(own ? plate || carText : check) ? <p><Car size={13} aria-hidden="true" /> {tr("Car")} {plateLink ?? (carText ? null : tr("not known"))}{plateLink && carText ? " · " : ""}{carText}</p> : null}
             <p><Siren size={13} aria-hidden="true" /> {tr("Trip")} {trip ? <Link to={`/trips/${trip.id}`}>{trip.id}</Link> : tr("not linked")}</p>
             <p className="op-help">{trx(place.name)} · {zoneById(item.zoneId)?.city ?? ""}</p>
           </div>

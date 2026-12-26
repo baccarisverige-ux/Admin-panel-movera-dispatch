@@ -1,3 +1,4 @@
+import type { CaseDriver } from "../safety/cases.ts";
 import { TRIP_STATUSES, type TripStatus } from "../domain/contract.ts";
 import type { CurrencyCode } from "../domain/money.ts";
 import type { ErrorCode } from "./httpClient.ts";
@@ -85,6 +86,8 @@ export type DemoRecord = {
   liveContactsSms?: ContactsSms;
   /** Live SOS incidents (contract v0.18.148 sosPressTime): Incident.pressedAt, when the SOS that opened the case was pressed. */
   livePressedAt?: string;
+  /** Live incidents: Incident.driver, the driver's name, car and plate the case itself carries. */
+  liveCaseDriver?: CaseDriver;
   /** Live build: the record came from the Movera server. Nothing on it may be invented (owner rule, part 3). */
   live?: true;
   /**

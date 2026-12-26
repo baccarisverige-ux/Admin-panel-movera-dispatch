@@ -7,7 +7,7 @@ import { emptyReservationBook, type ReservationBook } from "../reservations/book
  * Commands the server has (driver status, vehicle review, full refund) go to it; any other command is refused.
  */
 import { setDriverAddress, setDriverCountry } from "./driverCountry.ts";
-import { reservationCall, type ServerReservation } from "./reservations.ts";
+import { latestReservations, reservationCall, reservationsPath, type ServerReservation } from "./reservations.ts";
 import { catalogFor } from "../data/catalog.ts";
 import { CURRENCY, TIME_ZONE } from "../domain/contract.ts";
 import { isCurrency } from "../domain/money.ts";
@@ -38,7 +38,7 @@ import { zoneSupplyRecords } from "../dashboard/insights.ts";
 import type { AdminRating, TripTrace, SupportTicket, Approval, AuditEntry, Driver, Fleet, LiveDriverList, LiveDriverRow, LiveMoney, NearbyDriver, Page, Payment, RefundPayout, RideCheckRow, Rider, Trip, TripOffer, Vehicle } from "./types.ts";
 
 /** route-eta-2026-12-01: GET /admin/trips/{id} road lines (contract 0.18.194; the copied Trip type predates them). */
-import { alertCall, bookFromServer, liveCountry, type AlertBookState } from "./liveAlerts.ts";
+import { alertCall, bookFromServer, shownCountry, type AlertBookState } from "./liveAlerts.ts";
 import { ALERTS_KEY, normalizeAlertBook } from "../alerts/engine.ts";
 import { INCIDENT_OPS_KEY, emptyIncidentOps } from "../safety/cases.ts";
 import { REVIEW_OPS_KEY, emptyReviewOps, type ReviewOps } from "../growth/reviews.ts";
@@ -68,7 +68,7 @@ import { offerTimers, pickupPayOn } from "./offerTimers.ts";
 /** Rule 25 (file size): the record mappers and the send notices live in their own files; every name is still exported here. */
 export * from "./recordMappers.ts";
 export * from "./sendNotices.ts";
-import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
+import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, reservationRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
 import { moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
 import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
@@ -278,7 +278,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
 
   /** v0.17.2: a list of the zones picked in the top bar; the server filters, the rows are checked again here. */
   async function list(name: string, scope?: ZoneScope, signal?: AbortSignal): Promise<DemoRecord[]> {
-    const filter = name === "zones" ? NO_FILTER : zoneFilterOf(scope);
+    // One case read by its id is no list: the server's answer is shown (it keeps to the admin's own zones), whatever is
+    // picked in the top bar. An SOS of another of the admin's countries opens from the alarm.
+    const filter = name === "zones" || name.startsWith(INCIDENT_BY_ID_LIST) ? NO_FILTER : zoneFilterOf(scope);
     if (filter.denied) return [];
     const read = await listRaw(name, filter, signal);
     const zones = filter.zones;
@@ -389,6 +391,12 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       if (!riders.size) await readRiders().catch(() => []);
       return rows.map((row) => tripRecord(row, riders.get(row.riderId)));
     }
+    // Dashboard › Work: the booked rides of Admin › Reservations, through that page's own read.
+    if (name === "reservations") {
+      const { items } = await latestReservations(client, reservationsPath(filter));
+      if (!riders.size) await readRiders().catch(() => []);
+      return items.filter((row) => row.kind === "scheduled").map((row) => reservationRecord(row as unknown as Trip, riders.get(row.riderId ?? "")));
+    }
     // v0.18.9 (G7): Incidents › Ride checks from the server (GET /admin/ride-checks), both sides of a check on one row.
     // C4 (audit A15 N15): the ride checks of one trip (?tripId=) and the alert checks (need_help, then both sides of
     // each of those trips) use the server's filters instead of every page of every check.
@@ -430,8 +438,19 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     }
     return base;
   }
-  /** v0.18.15: the top bar's country for the per-country alert and incident settings. */
-  const here = () => liveCountry(client.admin()?.scope.countries);
+  /** v0.18.15: the top bar's country for the per-country alert and incident settings; not known = a plain error. */
+  const here = () => {
+    const country = shownCountry(client.admin());
+    if (!country) throw new ApiError(409, tr("This is not possible right now. Reload the page to see what is true now."), { code: "conflict", retryable: false });
+    return country;
+  };
+  /** The per-country books read this session: a country whose book was not read yet is never saved over. */
+  const readFor = new Set<string>();
+  const hereRead = (key: string) => {
+    const country = here();
+    if (!readFor.has(`${key}|${country}`)) throw new ApiError(409, tr("This is not possible right now. Reload the page to see what is true now."), { code: "conflict", retryable: false });
+    return country;
+  };
   async function command(input: CommandInput): Promise<CommandResult> {
     const done = (message: string, status: CommandResult["status"] = "committed"): CommandResult => ({ message, operationId: input.idempotencyKey ?? input.action, status, rev: 0 });
     const explained = (error: unknown): never => {
@@ -746,8 +765,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     // v0.18.15 incidents (contract.json#incidentDesk): the shared settings, and an audit line for each case report.
     if (input.action === "admin.incident.settings") {
       const next = input.value as { draftRev: number; settings: Record<string, unknown> };
-      const saved = await client.json<{ rev: number; settings: Record<string, unknown> }>("/admin/incidents/settings", { method: "PUT", body: JSON.stringify({ country: here(), expectedRev: next.draftRev - 1, settings: next.settings }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) }).catch(explained);
-      return { ...done("Saved."), slice: { key: INCIDENT_OPS_KEY, value: { ...emptyIncidentOps(), draftRev: saved.rev, settings: { ...emptyIncidentOps().settings, ...saved.settings } } } };
+      const country = hereRead(INCIDENT_OPS_KEY);
+      const saved = await client.json<{ rev: number; settings: Record<string, unknown> }>("/admin/incidents/settings", { method: "PUT", body: JSON.stringify({ country, expectedRev: next.draftRev - 1, settings: next.settings }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) }).catch(explained);
+      return { ...done("Saved."), slice: { key: INCIDENT_OPS_KEY, country, value: { ...emptyIncidentOps(), draftRev: saved.rev, settings: { ...emptyIncidentOps().settings, ...saved.settings } } } };
     }
     if (input.action === "admin.incident.report") {
       await client.post(`/admin/incidents/${encodeURIComponent(input.targetId)}/report`, {}).catch(explained);
@@ -756,10 +776,11 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     // v0.18.15 alerts full flow (contract.json#alertDesk, owner Q5): take, done, snooze, pass, mute, quiet hours, settings, rules.
     if (["admin.alerts.take", "admin.alerts.done", "admin.alerts.snooze", "admin.alerts.pass", "admin.alerts.mute", "admin.alerts.quiet", "admin.alerts.settings", "admin.alerts.rule"].includes(input.action)) {
       const me = client.admin()?.adminId ?? "";
-      const call = alertCall(input.action, input.targetId, normalizeAlertBook(input.value), me, Date.now(), here());
+      const country = hereRead(ALERTS_KEY);
+      const call = alertCall(input.action, input.targetId, normalizeAlertBook(input.value), me, Date.now(), country);
       if (!call) throw new ApiError(400, tr("Nothing changed."), { code: "invalid_request", retryable: false });
       const state = await client.json<AlertBookState>(call.path, { method: call.method, ...(call.body ? { body: JSON.stringify(call.body) } : {}), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) }).catch(explained);
-      return { ...done("Saved."), slice: { key: ALERTS_KEY, value: bookFromServer(state, me) } };
+      return { ...done("Saved."), slice: { key: ALERTS_KEY, country, value: bookFromServer(state, me) } };
     }
     // Pricing, Dispatch, Settings and Tips & limits publish to the server's config documents (contract v0.8.0).
     const settingsCall = settings.command(input.action, { targetId: input.targetId, value: input.value, ...(input.scope ? { scope: input.scope } : {}) });
@@ -1039,12 +1060,19 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       // Live clean-up 1 (rule 1): a book the server does not keep yet is empty on live, never the demo seed.
       if (key === REVIEW_OPS_KEY) return (await liveReviewOps()) as typeof fallback;
       if (key === INCIDENT_OPS_KEY) {
-        const saved = await client.json<{ rev: number; settings: Record<string, unknown> }>(`/admin/incidents/settings?country=${here()}`);
+        const country = here();
+        const saved = await client.json<{ rev: number; settings: Record<string, unknown> }>(`/admin/incidents/settings?country=${country}`);
+        readFor.add(`${key}|${country}`);
         return { ...emptyIncidentOps(), draftRev: saved.rev, settings: { ...emptyIncidentOps().settings, ...saved.settings } } as typeof fallback;
       }
       // v0.18.19 (owner: ONE included waiting for every zone): the reservation policy is the server's.
       if (key === "reservationOps") return (await livePolicyBook()) as typeof fallback;
-      if (key === ALERTS_KEY) return bookFromServer(await client.json<AlertBookState>(`/admin/alerts/book?country=${here()}`), client.admin()?.adminId ?? null) as typeof fallback;
+      if (key === ALERTS_KEY) {
+        const country = here();
+        const state = await client.json<AlertBookState>(`/admin/alerts/book?country=${country}`);
+        readFor.add(`${key}|${country}`);
+        return bookFromServer(state, client.admin()?.adminId ?? null) as typeof fallback;
+      }
       if (key !== "safetyOps") return liveEmptyBook(fallback);
       // B1.26b: the open cases (one small read); the Incidents page's history pages add theirs as they load.
       if (!incidents.size) await list(OPEN_INCIDENTS_LIST).catch(() => []);

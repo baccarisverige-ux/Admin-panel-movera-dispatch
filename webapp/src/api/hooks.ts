@@ -286,7 +286,9 @@ export function useCommands() {
         setMessage(result.message);
       }
       // A command that answers with the slice (live settings) shows it now; the re-read below confirms it.
-      if (result.slice) client.setQueriesData({ queryKey: ["slice", result.slice.key] }, result.slice.value);
+      // A book the server keeps per country goes to that country's screens only (useSlice's key ends with the country).
+      const saved = result.slice;
+      if (saved) client.setQueriesData({ queryKey: ["slice", saved.key], ...(saved.country ? { predicate: (query) => query.queryKey[4] === saved.country } : {}) }, saved.value);
       // G6 live fix (owner live test 2026-11-01): "Please wait" and the screen's follow-up (onDone: notice, clearing
       // the typed money) wait for the re-read at most a moment; a live command's full re-read can take long.
       // Live only: a demo command answers with its revision and the next command needs the fresh slice revision,
@@ -334,8 +336,10 @@ export function useSlice<T>(key: string, fallback: T, options: { enabled?: boole
   const [params]=useSearchParams();
   const requested=params.get("scope");
   const scope=agent ? { ...agent.scope, zones: requested ? canUseZone(agent,requested) ? parseZoneList(requested) : ["__scope-denied__"] : agent.scope.zones } : undefined;
-  // A1 live fix 3: per-country books (alert, incident, review settings on live) are read again when the country changes.
-  const queryKey = ["slice", key, agent?.id, JSON.stringify(scope), params.get("country") ?? ""];
+  // A1 live fix 3: per-country books (alert, incident, review settings on live) are read again when the country changes:
+  // the country the top bar shows, also when the address names none.
+  const { country } = useMarketScope();
+  const queryKey = ["slice", key, agent?.id, JSON.stringify(scope), country];
   const query = useQuery({ queryKey, queryFn: () => readTracked(api, queryKey, () => api.readSlice(key, fallback, agent && scope ? { actorId:agent.id,role:agent.role,scope } : undefined)), enabled:Boolean(agent) && options.enabled !== false, ...(options.refetchMs ? { refetchInterval: options.refetchMs } : {}) });
   const command = useCommand(`admin.${key}.save`);
   return {

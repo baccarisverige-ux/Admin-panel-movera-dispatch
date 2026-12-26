@@ -55,8 +55,8 @@ export function AlertsPage() {
       {view === "open" ? <OpenView /> : null}
       {view === "old" ? <><p className="state-line">{tr("SOS and safety cases never close by themselves. 24 h after the trip ended they move here; close them in Incidents.")}</p><OpenView old /></> : null}
       {view === "history" ? <HistoryView /> : null}
-      {view === "settings" ? <SettingsView /> : null}
-      {view === "rules" ? <RulesView /> : null}
+      {view === "settings" ? <SettingsView key={data.market.id} /> : null}
+      {view === "rules" ? <RulesView key={data.market.id} /> : null}
     </div>
   );
 }
