@@ -135,3 +135,4 @@ tr.live-open td { background: #f6f7fb; }
 .live-bank-typed dt { color: var(--muted, #8a8f8c); font-size: 13px; }
 .live-bank-typed dd { margin: 0 0 18px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .live-bank-actions { margin-top: 16px; }
+.live-bank-actions .secondary-btn:disabled { opacity: .5; cursor: not-allowed; }

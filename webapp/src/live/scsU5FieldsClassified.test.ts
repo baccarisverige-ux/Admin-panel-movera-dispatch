@@ -229,6 +229,8 @@ const ENTRIES: Entry[] = [
       "appUpdate.minVersion", "appUpdate.storeUrls",
       // v0.18.271 / v0.18.272 bank payouts switch: no admin page writes it yet; every save keeps what the server has.
       "bankPayouts",
+      // v0.18.281 (contract.json#driverBankDetails.zoneMode): changed only by its own switch (live/bankDetailsMode.ts), like bankPayouts.
+      "bankDetails", "bankDetails.mode",
     ],
     save: merge,
   },
