@@ -23,27 +23,27 @@ const average = (part: { average?: number; count?: number }) => [part.average ==
 
 const REPORT_KIND: Record<ReportKind, string> = {
   get ride_dispute() { return tr("Ride dispute"); },
-  get safety_ticket() { return tr("Safety ticket"); },
+  get safety_ticket() { return tr("Safety"); },
   get safety_case() { return tr("Safety case"); },
-  get need_help() { return tr("Asked for help on Ride Check"); },
+  get need_help() { return `${tr("Ride Check")}: ${tr("Asked for help")}`; },
   get low_rating() { return tr("Low rating"); },
-  get block() { return tr("Never match again"); },
-  get cleaning_claim() { return tr("Cleaning claim"); },
+  get block() { return tr("Don't match again"); },
+  get cleaning_claim() { return tr("Cleaning fee"); },
 };
 /** Owner 2026-12-25: a rating says that it is a review; a request for help on Ride Check has no state of its own. */
 const reportState = (row: { kind: ReportKind; outcome: string }) => row.kind === "low_rating" ? tr("Reviews") : row.kind === "need_help" ? ""
-  : row.outcome === "open" ? tr("Report: open") : row.outcome === "ended" ? tr("Report: ended") : tr("No longer kept");
+  : row.outcome === "open" ? tr("Ticket: ongoing") : row.outcome === "ended" ? tr("Ticket: closed") : tr("No longer available");
 const WARNING_KIND: Record<WarningKind, string> = {
   get warning() { return tr("Warning"); },
   get pause() { return tr("Paused"); },
   get ban() { return tr("Banned"); },
   get blocked() { return tr("Blocked"); },
-  get low_rating() { return tr("Automatic warning: low rating"); },
+  get low_rating() { return tr("Low rating"); },
 };
 const PAPERS: Record<string, string> = {
-  get all_valid() { return tr("All valid"); },
+  get all_valid() { return tr("All approved"); },
   get ends_soon() { return tr("Ends soon"); },
-  get missing() { return tr("Something is missing"); },
+  get missing() { return tr("Documents missing"); },
   get in_review() { return tr("In review"); },
 };
 
@@ -58,7 +58,7 @@ function accountText(side: Side, person: RiderContext | DriverContext, place: Pl
   if (side === "driver") { const { status, note } = (person as DriverContext).account ?? {}; return [status ? statusLabel(status, "driverAccountStatus") : "", note].filter(Boolean).join(" · "); }
   const { level, reason, until } = (person as RiderContext).account ?? {};
   const words = level === "active" ? tr("Active") : level === "warning" ? tr("Warning") : level === "paused" ? tr("Paused") : level === "banned" ? tr("Banned") : level === "blocked" ? tr("Blocked") : "";
-  return [words, until ? tr("until {0}", [dayClock(until, place)]) : "", reason].filter(Boolean).join(" · ");
+  return [words, until ? tr("Until {0}", [dayClock(until, place)]) : "", reason].filter(Boolean).join(" · ");
 }
 
 /** The safety reports are kept from this admin: said beside the others, so that the list is not read as whole. */
@@ -81,7 +81,7 @@ export function PersonLines({ side, from, reports, place, here, open }: { side: 
   const page = (id: string, name: string, sum: string) => <RowLine testId={`person-line-${id}`} name={name} sum={sum} on={here === id} open={() => open(id)} />;
   const plain = (id: string, name: string, value: string | undefined) => line(id, name, person?.state === "present" ? (value === undefined ? undefined : { state: "present" as const }) : person, () => value ?? "");
   const second = reports.data?.[side];
-  const reported = second || reports.error ? [fact(reports, second, second?.reports, (part) => formatNumber(part.count ?? part.items?.length ?? 0)), second?.reports?.safetyHidden ? noSafety() : ""].filter(Boolean).join(" · ") : tr("Open to read");
+  const reported = second || reports.error ? [fact(reports, second, second?.reports, (part) => formatNumber(part.count ?? part.items?.length ?? 0)), second?.reports?.safetyHidden ? noSafety() : ""].filter(Boolean).join(" · ") : tr("Open");
   const amounts = (part: { amounts?: LiveMoney[] }) => (part.amounts ?? []).map(money).join(" · ");
   const profile = side === "rider" ? rider?.riderId && `/riders/${encodeURIComponent(rider.riderId)}` : driver?.driverId && `/drivers/${encodeURIComponent(driver.driverId)}`;
   return (
@@ -97,16 +97,16 @@ export function PersonLines({ side, from, reports, place, here, open }: { side: 
         side === "driver" && driver?.acceptancePct !== undefined ? tr("accepts {0}%", [String(Math.round(driver.acceptancePct))]) : "",
       ].filter(Boolean).join(" · "))}
       {side === "rider" ? <>
-        {line("paying", tr("Way of paying"), rider?.payment, (part) => [part.lastUsed ? payText(part.lastUsed) : "", part.savedCard ? tr("Saved card") : ""].filter(Boolean).join(" · "))}
-        {line("credit", tr("Credit"), rider?.credit, amounts)}
-        {line("unpaid", tr("Unpaid"), rider?.unpaid, amounts)}
+        {line("paying", tr("Payment method"), rider?.payment, (part) => [...new Set([part.lastUsed ? payText(part.lastUsed) : "", part.savedCard ? tr("Card") : ""])].filter(Boolean).join(" · "))}
+        {line("credit", tr("Movera credit"), rider?.credit, amounts)}
+        {line("unpaid", tr("Unpaid balance"), rider?.unpaid, amounts)}
       </> : <>
         {line("car", tr("Car"), driver?.car, (part) => [`${part.make ?? ""} ${part.model ?? ""}`.trim(), part.plate, part.color, part.year].filter(Boolean).join(" · "))}
         {page("papers", tr("Documents"), fact(from, driver, driver?.papers, (part) => [part.summary ? PAPERS[part.summary] : "", part.endsOn ? shortDate(part.endsOn, uiLocale()) : ""].filter(Boolean).join(" · ")))}
       </>}
       {line("tickets", tr("Other tickets"), person?.earlierTickets, (part) => [part.count === undefined ? "" : formatNumber(part.count), part.lastAt ? dayClock(part.lastAt, place) : ""].filter(Boolean).join(" · "))}
       {plain("joined", tr("Joined"), person?.memberSince ? shortDate(person.memberSince, uiLocale()) : undefined)}
-      {profile ? <p><Link to={profile}>{side === "rider" ? tr("Open the rider's page") : tr("Open the driver's page")}</Link></p> : null}
+      {profile ? <p><Link to={profile}>{side === "rider" ? tr("Open page") : tr("Open the driver's page")}</Link></p> : null}
     </div>
   );
 }
@@ -118,12 +118,12 @@ export function PersonOne({ page, side, from, reports, place }: { page: string; 
   const when = (iso: string) => dayClock(iso, place);
   if (page === "papers") return (
     <Beside id="person-papers" part={inside(from.data?.driver, from.data?.driver?.papers)} from={from}>
-      {(part) => <ul>{(part.items ?? []).map((row, at) => <li key={`${row.type}-${at}`}>{documentTypeName(row.type)}<small>{[statusLabel(row.status), row.expiresOn ? tr("until {0}", [shortDate(row.expiresOn, uiLocale())]) : ""].filter(Boolean).join(" · ")}</small></li>)}</ul>}
+      {(part) => <ul>{(part.items ?? []).map((row, at) => <li key={`${row.type}-${at}`}>{documentTypeName(row.type)}<small>{[statusLabel(row.status), row.expiresOn ? tr("Until {0}", [shortDate(row.expiresOn, uiLocale())]) : ""].filter(Boolean).join(" · ")}</small></li>)}</ul>}
     </Beside>
   );
   if (page === "warnings") return (
     <Beside id="person-warnings" part={inside(second, second?.warnings)} from={reports}>
-      {(part) => <ul>{(part.items ?? []).map((row, at) => <li key={`${row.at}-${at}`}>{WARNING_KIND[row.kind]}<small>{[when(row.at), row.until ? tr("until {0}", [when(row.until)]) : "", row.reason].filter(Boolean).join(" · ")}</small></li>)}</ul>}
+      {(part) => <ul>{(part.items ?? []).map((row, at) => <li key={`${row.at}-${at}`}>{WARNING_KIND[row.kind]}<small>{[when(row.at), row.until ? tr("Until {0}", [when(row.until)]) : "", row.reason].filter(Boolean).join(" · ")}</small></li>)}</ul>}
     </Beside>
   );
   if (page === "rating") return (
@@ -144,7 +144,7 @@ export function PersonOne({ page, side, from, reports, place }: { page: string; 
       <Beside id="person-reports" part={inside(second, second?.reports)} from={reports}>
         {(part) => <><ul>{(part.items ?? []).map((row, at) => (
           <li key={`${row.kind}-${row.ref.id}-${at}`}>{link(row.ref, REPORT_KIND[row.kind])}{row.words ? <p>{row.words}</p> : null}
-            <small>{[row.stars ? starsText(row.stars) : "", row.fromErased ? tr("Account erased") : row.fromFirstName, when(row.at), reportState(row), row.hidden ? tr("Hidden by staff") : ""].filter(Boolean).join(" · ")}</small></li>
+            <small>{[row.stars ? starsText(row.stars) : "", row.fromErased ? tr("Account erased") : row.fromFirstName, when(row.at), reportState(row), row.hidden ? tr("Hidden") : ""].filter(Boolean).join(" · ")}</small></li>
         ))}</ul>{outside}</>}
       </Beside>
       {second?.reports?.state === "none" ? outside : null}

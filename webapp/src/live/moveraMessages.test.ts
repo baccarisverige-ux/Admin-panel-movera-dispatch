@@ -20,7 +20,7 @@ test("one driver uses the single send; several or all the bulk send", () => {
 
 test("one rider: the server's single send to a rider, which has no title (server chat/routes.ts, POST /admin/riders/{riderId}/message)", () => {
   assert.deepEqual(moveraCall("rider", ["R 1"], "", "Text"), { path: "/admin/riders/R%201/message", body: { text: "Text" } });
-  assert.equal(sendIssue("rider", [], "", "B"), "Choose one rider.");
+  assert.equal(sendIssue("rider", [], "", "B"), "Rider id, e.g. R0042");
   assert.equal(sendIssue("rider", ["R1"], "", "B"), null);
   assert.equal(sendIssue("rider", ["R1"], "", " "), "Write the message (1-2000 characters).");
   assert.equal(countCall("rider", ["R1"], "", "B"), null);

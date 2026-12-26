@@ -50,7 +50,7 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
     try {
       const call = moveraCall(mode, ids, title.trim(), body.trim());
       const answer = await sendMovera<{ queued?: number } | undefined>(client, call);
-      onSent(mode === "rider" ? tr("Sent. The rider gets it in the app.") : tr("Sent. {0} drivers will get it.", [String(answer?.queued ?? count)]));
+      onSent(mode === "rider" ? tr("Sent.") : tr("Sent. {0} drivers will get it.", [String(answer?.queued ?? count)]));
       setConfirming(false); setTyped(""); setTitle(""); setBody(""); setIdsText("");
     } catch (failure) {
       setError(failure);
@@ -60,11 +60,11 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
   }
 
   return (
-    <section className="panel" aria-label={tr("Message from Movera")} data-testid="movera-composer">
-      <h3>{tr("Message from Movera")}</h3>
+    <section className="panel" aria-label={tr("New message")} data-testid="movera-composer">
+      <h3>{tr("New message")}</h3>
       <label className="field">{tr("Send to")}
         <select aria-label={tr("Send to")} value={mode} onChange={(event) => { setMode(event.target.value as Recipients); setConfirming(false); setTyped(""); setServerCount(null); }}>
-          <option value="rider">{tr("One rider")}</option>
+          <option value="rider">{tr("Rider")}</option>
           {/* Owner 2026-12-05: Several / All only with drivers.broadcast. */}
           {modes.includes("one") ? <option value="one">{tr("One driver")}</option> : null}
           {modes.includes("several") ? <option value="several">{tr("Several drivers")}</option> : null}
@@ -79,7 +79,7 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
         <button type="button" className="primary-btn" data-command="admin.ticket.view" disabled={Boolean(issue)} onClick={() => void next()}>{tr("Next")}</button>
       ) : (
         <div className="op-inline wrap" data-testid="movera-confirm">
-          <p><b>{mode === "rider" ? tr("One rider gets this message.") : tr("{0} drivers get this message.", [String(count)])}</b></p>
+          <p><b>{mode === "rider" ? `${tr("Send to")}: ${tr("Rider")} ${ids[0] ?? ""}` : tr("{0} drivers get this message.", [String(count)])}</b></p>
           {mode === "all" ? <label className="field">{tr("Type {0} to send to all drivers.", [String(count)])}<input aria-label={tr("Number of drivers")} inputMode="numeric" value={typed} onChange={(event) => setTyped(event.target.value)} /></label> : null}
           <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={busy || Boolean(issue) || !allConfirmed(mode, typed, count) || (mode === "all" && count === 0)} onClick={() => void send()}>{tr("Send")}</button>
           <button type="button" className="secondary-btn" data-command="admin.ticket.view" disabled={busy} onClick={() => { setConfirming(false); setTyped(""); setServerCount(null); }}>{tr("Cancel")}</button>

@@ -12,7 +12,7 @@ const ALL = { admin: { permissions: [...ADMIN.permissions, "support.reply", "set
 async function openTicket(page: Page, menu = true) {
   await page.getByTestId("live-ticket-list").getByRole("button").first().click();
   const ticket = page.getByTestId("chat-pop");
-  if (menu) await ticket.getByRole("button", { name: "Tools" }).click();
+  if (menu) await ticket.getByRole("button", { name: "More" }).click();
   return ticket;
 }
 

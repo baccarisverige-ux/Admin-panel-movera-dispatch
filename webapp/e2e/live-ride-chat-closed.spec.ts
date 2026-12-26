@@ -6,7 +6,7 @@ import { ADMIN, API, fakeTripServer, signIn } from "./live-fake";
  * refuses support too (409 invalid_transition, reason chat_closed). Admin › Chat then shows no answer box and one true
  * line, and the open chat stays the open one: what was typed never lands in another ride's chat.
  */
-const CLOSED = "This ride's chat is closed. Answer in the support conversation.";
+const CLOSED = "The chat is closed.";
 const HEADERS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "content-type": "application/json" };
 const chat = (tripId: string, riderFirstName: string, status = "in_trip") => ({ tripId, zoneId: "Z001", status, riderFirstName, driverFirstName: "Anna", messageCount: 1, lastMessageAt: "2026-10-26T09:13:00Z", lastFrom: "rider" });
 

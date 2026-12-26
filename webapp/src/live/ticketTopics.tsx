@@ -17,7 +17,7 @@ export function categoryLabel(code: string): string {
   // v0.18.188 (contract.json#deletionFollowUp.adminTicket): the server-only follow-up topic, never in TOPIC_CODES.
   if (isDeletionTicket(code)) return tr("Account deleted");
   // A topic this page does not know yet (a newer server): a neutral word, never the code nor another topic.
-  const label = CATEGORY_LABEL[code] ?? "Unknown topic";
+  const label = CATEGORY_LABEL[code] ?? "Not known";
   return tr(label as Parameters<typeof tr>[0]);
 }
 

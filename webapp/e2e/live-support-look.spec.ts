@@ -26,7 +26,7 @@ const open = async (page: Page, init: Record<string, unknown> = {}, size = { wid
 const list = (page: Page) => page.getByTestId("live-ticket-list");
 const row = (page: Page, name: string) => list(page).locator("li").filter({ hasText: name });
 const talk = (page: Page) => page.getByTestId("chat-pop");
-const side = (page: Page, name: "Riders" | "Drivers") => page.getByRole("group", { name: "Who wrote" }).getByRole("button", { name }).click();
+const side = (page: Page, name: "Riders" | "Drivers") => page.getByRole("group", { name: "Who wrote it" }).getByRole("button", { name }).click();
 const openChat = async (page: Page, name = "Anna") => { await row(page, name).getByRole("button").click(); await expect(talk(page)).toBeVisible(); };
 const send = (page: Page) => talk(page).getByRole("button", { name: /send$/i });
 const posts = (state: { calls: { method: string; path: string; body?: unknown }[] }) => state.calls.filter((c) => c.method === "POST" && c.path.includes("/tickets/")).map((c) => `${c.path.split("/tickets/")[1]} ${JSON.stringify(c.body)}`);
@@ -157,9 +157,9 @@ test("the three dots: a short list of lines, each its own small step; no second 
   await openChat(page);
   // Under the messages stand only the field and the send button.
   await expect(talk(page).locator("footer").locator("button, select, input, textarea")).toHaveCount(2);
-  await talk(page).getByRole("button", { name: "Tools" }).click();
+  await talk(page).getByRole("button", { name: "More" }).click();
   const menu = talk(page).getByTestId("chat-menu");
-  await expect(menu.locator(".rr b")).toHaveText(["Ready answers", "Leave ticket", "Hand to a colleague", "Topic", "Waiting for them", "Open a safety case"]);
+  await expect(menu.locator(".rr b")).toHaveText(["Ready answers", "Leave ticket", "Hand over", "Topic", "Waiting for them", "Open a safety case"]);
   await expect(menu.locator("input, select")).toHaveCount(0);
   const inside: [string, string[]][] = [["topic", ["Ticket topic"]], ["assign", ["Hand to", "Reason"]], ["case", ["Reason"]]];
   for (const [id, labels] of inside) {
@@ -330,15 +330,15 @@ test("view ride: the server's read beside the ticket fills the parts, for a norm
   await open(page);
   await giveContext(page, 200, CONTEXT_RIDE, RIDER, DRIVER);
   const ride = await details(page);
-  await expect(ride.getByTestId("ride-line-route")).toContainText("No longer kept · 31 min");
+  await expect(ride.getByTestId("ride-line-route")).toContainText("No longer available · 31 min");
   const into = async (id: string) => { await part(ride, id); return ride.getByTestId("ride-part"); };
   const safety = await into("safety");
   await expect(safety.getByTestId("ride-incidents")).toContainText("Open");
-  await expect(safety.getByTestId("ride-checks")).toContainText("Needs help");
+  await expect(safety.getByTestId("ride-checks")).toContainText("Asked for help");
   await expect(safety.getByTestId("ride-cleaning")).toContainText("Could not be read");
   const route = await into("route");
   await expect(route.getByTestId("ride-route-changes")).toContainText("40,00 kr");
-  await expect(route.getByTestId("ride-driven")).toContainText("No longer kept");
+  await expect(route.getByTestId("ride-driven")).toContainText("No longer available");
   await expect((await into("payment")).getByTestId("ride-refunds")).toContainText("You cannot see this");
   await expect((await into("reviews")).getByTestId("ride-reviews")).toContainText("Too fast");
   await expect((await into("driver")).getByTestId("ride-earlier-drivers")).toContainText("Omar");
@@ -361,12 +361,12 @@ test("the rider's page: its lines; Reports and Rating open their own pages and o
   const ride = await details(page);
   await part(ride, "rider");
   const person = ride.getByTestId("ride-part");
-  await expect(person.locator(".rr b")).toHaveText(["Rating", "Reports", "Warnings", "Rides", "Cancellations", "Way of paying", "Credit", "Unpaid", "Other tickets", "Joined"]);
+  await expect(person.locator(".rr b")).toHaveText(["Rating", "Reports", "Warnings", "Rides", "Cancellations", "Payment method", "Movera credit", "Unpaid balance", "Other tickets", "Joined"]);
   for (const [id, text] of [["rating", "4.6 · 12"], ["warnings", "Late three times"], ["rides", "31"], ["cancellations", "9%"], ["unpaid", "50,00 kr"], ["credit", "None"], ["paying", "Card"]]) await expect(person.getByTestId(`person-line-${id}`)).toContainText(text!);
   expect(asked).toEqual([]);
   await person.getByTestId("person-line-reports").click();
   const reports = ride.getByTestId("person-reports");
-  for (const text of ["Low rating", "Shouted", "Omar", "Hidden by staff", "Safety ticket", "I was afraid", "Account erased", "Some reports are outside your zones."]) await expect(reports).toContainText(text);
+  for (const text of ["Low rating", "Shouted", "Omar", "Hidden", "Safety", "I was afraid", "Account erased", "Some reports are outside your zones."]) await expect(reports).toContainText(text);
   expect(asked).toHaveLength(1);
   await ride.getByRole("button", { name: "Back" }).click();
   await expect(person.getByTestId("person-line-reports")).toContainText("2");
@@ -427,7 +427,7 @@ test("list: every row says its date and time, also today", async ({ page }) => {
 
 test("list: the switch says how many unread each side has", async ({ page }) => {
   await open(page, { tickets: ROWS.map((t) => (t.ticketId === "TK" ? { ...t, unreadForAdmin: true, unreadCountForAdmin: 2 } : { ...t })) });
-  const sides = page.getByRole("group", { name: "Who wrote" });
+  const sides = page.getByRole("group", { name: "Who wrote it" });
   await expect(sides.getByRole("button", { name: "Riders" }).locator(".chat-unread")).toHaveText("1");
   await expect(sides.getByRole("button", { name: "Drivers" }).locator(".chat-unread")).toHaveText("1");
 });
@@ -461,7 +461,7 @@ test("a server from before the two lists: the page works in the old order and sa
   await page.route("**/api/v1/admin/tickets?**", (route) => (/personKind|stage|counts|order/.test(route.request().url()) ? route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "invalid_request", reason: "unknown_filter", message: "No", requestId: "r-1", retryable: false }) }) : route.fallback()));
   await page.reload();
   await expect(page.getByTestId("live-ticket-list").getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByTestId("support-one-list")).toHaveText("Riders and drivers in two lists: not available yet.");
+  await expect(page.getByTestId("support-one-list")).toHaveText("Riders · Drivers: Not available yet");
   await expect(page.locator(".sp-sides")).toHaveCount(0);
 });
 
@@ -477,7 +477,7 @@ test("safety: the one who has the chat sees the cases and the Ride Check; where 
   await openChat(page);
   const again = await details(page);
   await expect(again.getByTestId("ride-line-safety")).toHaveText(/You cannot see this\.$/);
-  await expect(again.getByTestId("ride-line-safety")).not.toContainText(/No case|\d/);
+  await expect(again.getByTestId("ride-line-safety")).not.toContainText(/None|\d/);
 });
 
 test("reports: when the server keeps the safety kinds back, the line and the page say so, never none", async ({ page }) => {
@@ -552,13 +552,13 @@ test("reports: a rating says that it is a review, a request for help on Ride Che
   await ride.getByTestId("person-line-reports").click();
   const rows = ride.getByTestId("person-reports").getByRole("listitem");
   await expect(rows.nth(0)).toContainText("Reviews");
-  await expect(rows.nth(1)).toContainText("Asked for help on Ride Check");
-  await expect(ride.getByTestId("person-reports")).not.toContainText("No longer kept");
+  await expect(rows.nth(1)).toContainText("Ride Check: Asked for help");
+  await expect(ride.getByTestId("person-reports")).not.toContainText("No longer available");
 });
 
 const NOTED = (status = "open") => ({ tickets: ROWS.map((t) => ({ ...t, notes: [], ...(t.ticketId === "TA" ? { status, assignedTo: { adminId: "A1", name: "Nora" } } : {}) })) });
 const noteLine = (page: Page) => talk(page).getByTestId("menu-note");
-const tools = (page: Page) => talk(page).getByRole("button", { name: "Tools" }).click();
+const tools = (page: Page) => talk(page).getByRole("button", { name: "More" }).click();
 
 test("private note: saved on its own, the conversation stays open, and staff read it in the conversation", async ({ page }) => {
   const state = await open(page, NOTED());
@@ -590,7 +590,7 @@ test("private note: an older server sends no notes, so the line is not there", a
 
 test("private note: when the server refuses it, the words stay in the field", async ({ page }) => {
   await open(page, NOTED());
-  await page.route("**/admin/tickets/TA/note", (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "invalid_transition", reason: "ticket_closed", message: "This ticket is closed.", requestId: "r", retryable: false }) }));
+  await page.route("**/admin/tickets/TA/note", (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "invalid_transition", reason: "ticket_closed", message: "Closed", requestId: "r", retryable: false }) }));
   await openChat(page);
   await tools(page);
   await noteLine(page).click();
@@ -750,7 +750,7 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
   test("who left it, answer by and solve by are on the clock the server gives", async ({ page }) => {
     await leftChat(page, { ...CLOCKED[0]!, ...DUE });
     await expect(talk(page).getByTestId("live-ticket-not-finished")).toContainText("26 Oct 2026, 10:10");
-    await talk(page).getByRole("button", { name: "Tools" }).click();
+    await talk(page).getByRole("button", { name: "More" }).click();
     await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Answer by 26 Oct 2026, 10:30");
     await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Solve by 26 Oct 2026, 13:00");
   });
@@ -759,7 +759,7 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
     const { timeZone: _clock, ...bare } = CLOCKED[0]!;
     await leftChat(page, { ...bare, ...DUE });
     await expect(talk(page).getByTestId("live-ticket-not-finished")).toContainText("26 Oct 2026, 09:10");
-    await talk(page).getByRole("button", { name: "Tools" }).click();
+    await talk(page).getByRole("button", { name: "More" }).click();
     await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Answer by 26 Oct 2026, 09:30");
   });
 

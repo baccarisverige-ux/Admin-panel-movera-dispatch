@@ -80,7 +80,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const send = () => {
     if (busy || othersClaim || !text.trim()) return;
     run(id, async () => {
-      await sendAnswer(client, id, text, "pending", () => { throw new Error(tr("This conversation is closed.")); });
+      await sendAnswer(client, id, text, "pending", () => { throw new Error(tr("Ticket: closed")); });
       answerSent(id, text);
     }, tr("Answer sent. It shows in their app."));
   };
@@ -99,7 +99,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
           <small>{rider ? tr("Rider") : tr("Driver")} · {categoryLabel(ticket.category)}</small>
         </div>
         {!over && !othersClaim ? <button type="button" className="chat-close" data-command="admin.ticket.finish" data-testid="ticket-close" {...(text.trim() ? {} : { "aria-label": tr("Close ticket") })} disabled={busy} onClick={finish}>{text.trim() ? tr("Send and finish") : tr("Close")}</button> : null}
-        <button type="button" data-command="admin.ticket.view" aria-label={tr("Tools")} title={tr("Tools")} aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} aria-hidden="true" /></button>
+        <button type="button" data-command="admin.ticket.view" aria-label={tr("More")} title={tr("More")} aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} aria-hidden="true" /></button>
       </header>
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onLeave={onLeave} onNote={saveNote} /> : (
         <div ref={thread} className="chat-thread" tabIndex={0} role="group" aria-label={tr("Conversation")}>
@@ -129,7 +129,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       {result.error ? <ErrorLine error={result.error} /> : null}
       {leaveError ? <div className="chat-note" data-testid="chat-leave-error">{leaveError}</div> : null}
       {othersClaim ? <footer className="chat-locked" data-testid="chat-read-only"><b>{heldText(ticket)}</b><span>{tr("Read only")}</span></footer> : over ? (
-        <footer className="chat-locked" data-testid="chat-ended"><b>{tr("This conversation is closed.")}</b>{ticket.endedBy?.adminFirstName ? <span>{trn("Ended by {0}", <b>{ticket.endedBy.adminFirstName}</b>)}{ticket.endedBy.at ? ` · ${dayClock(ticket.endedBy.at, ticket)}` : ""}</span> : null}</footer>
+        <footer className="chat-locked" data-testid="chat-ended"><b>{tr("Ticket: closed")}</b>{ticket.endedBy?.adminFirstName ? <span>{trn("by {0}", <b>{ticket.endedBy.adminFirstName}</b>)}{ticket.endedBy.at ? ` · ${dayClock(ticket.endedBy.at, ticket)}` : ""}</span> : null}</footer>
       ) : (
         <footer>
           <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={1} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />

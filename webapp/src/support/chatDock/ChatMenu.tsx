@@ -54,7 +54,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
         {TOPIC_CODES.map((code) => <option key={code} value={code}>{categoryLabel(code)}</option>)}
       </select>
     ) },
-    assign: { name: tr("Hand to a colleague"), body: () => <>
+    assign: { name: tr("Hand over"), body: () => <>
       <label>{tr("Hand to")}
         <select aria-label={tr("Hand to")} value={assignee} onChange={(event) => edit({ assignee: event.target.value })}>
           <option value="">{tr("Choose")}</option>
@@ -97,7 +97,7 @@ export function ChatMenu({ ticket, settings, othersClaim, busy, when, desk, onLe
     </div>
   );
   return (
-    <div className="chat-menu" data-testid="chat-menu" role="group" aria-label={tr("Tools")}>
+    <div className="chat-menu" data-testid="chat-menu" role="group" aria-label={tr("More")}>
       <p data-testid="live-ticket-desk">
         {facts.map((fact, at) => <Fragment key={at}>{at ? " · " : null}{fact}</Fragment>)}
       </p>

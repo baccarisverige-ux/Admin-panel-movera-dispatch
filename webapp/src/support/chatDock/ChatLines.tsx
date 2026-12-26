@@ -25,7 +25,7 @@ export function saysText(says: PartSays): string {
   if (says === "failed") return tr("Could not be read.");
   if (says === "no_right") return tr("You cannot see this.");
   if (says === "role") return tr("Your role cannot see this.");
-  return says === "not_kept" ? tr("No longer kept") : tr("Not available yet");
+  return says === "not_kept" ? tr("No longer available") : tr("Not available yet");
 }
 
 /** One read as the page uses it (react-query's own fields). */

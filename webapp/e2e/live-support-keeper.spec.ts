@@ -122,10 +122,10 @@ test("the server refuses to open one (403): its line, no window, also from a lin
   await start(page, [ticket("T1", "Anna", { status: "closed", workedBefore: ["Erik"] })]);
   await page.route(`${API}/api/v1/admin/tickets/T1`, (route) => (route.request().method() === "GET" ? route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", message: "No.", requestId: "r1", retryable: false }) }) : route.fallback()));
   await touch(page, "Anna");
-  await expect(line(page)).toHaveText("You cannot open this conversation.");
+  await expect(line(page)).toHaveText("You cannot see this.");
   await expect(pop(page)).toHaveCount(0);
   await inApp(page, "/riders/R501?tab=support", "T1");
-  await expect(line(page)).toHaveText("You cannot open this conversation.");
+  await expect(line(page)).toHaveText("You cannot see this.");
 });
 
 test("a Super admin reads a colleague's: no field, no send, no Close; nothing is taken; it goes down as a tab here", async ({ page }) => {
@@ -153,7 +153,7 @@ test("a Super admin takes a free one by opening it, and takes over from the menu
   await expect(page.getByTestId("chat-tab-T1")).toHaveCount(1);
   await pop(page).getByRole("button", { name: "Put the chat down" }).click();
   await touch(page, "Ida");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await pop(page).getByRole("button", { name: "Take over" }).click();
   await expect(pop(page).getByRole("button", { name: "Leave ticket" })).toBeVisible();
   expect(posts()).toEqual(["T1/claim", "T2/claim"]);
@@ -174,7 +174,7 @@ test("the marks of a row: who has it, left unfinished, everybody who had it, Saf
 
 test("the two lists: the server gives each side, newest first, with its counts", async ({ page }) => {
   const { state } = await start(page, [ticket("T1", "Anna"), ticket("T2", "Karim", { openedBy: "driver", riderId: undefined, driverId: "D1001" })]);
-  const sides = page.getByRole("group", { name: "Who wrote" });
+  const sides = page.getByRole("group", { name: "Who wrote it" });
   await expect(sides.getByRole("button", { name: /Riders/ })).toHaveAttribute("aria-pressed", "true");
   await expect(row(page, "Karim")).toHaveCount(0);
   await sides.getByRole("button", { name: /Drivers/ }).click();
@@ -206,16 +206,16 @@ test("New message goes to a rider too: text only, by the server's rider call", a
   await box.getByLabel("Rider id").fill("R501");
   await box.getByLabel("Message", { exact: true }).fill("Hello");
   await box.getByRole("button", { name: "Next" }).click();
-  await expect(box).toContainText("One rider gets this message.");
+  await expect(box).toContainText("Send to: Rider R");
   await box.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Sent. The rider gets it in the app.")).toBeVisible();
+  await expect(page.getByText("Sent.", { exact: true })).toBeVisible();
   expect(state.calls.find((c) => c.path === "rider-message")?.body).toEqual({ text: "Hello" });
 });
 
 test("the row says itself if it opens (canOpen): an ended one without me stays shut, says who ended it, and is not read", async ({ page }) => {
   const { state } = await start(page, [ticket("T1", "Anna", { status: "resolved", stage: "closed", canOpen: false, workedBefore: ["Erik"], endedBy: { adminFirstName: "Erik", at: "2026-10-26T09:20:00Z" } })]);
   await touch(page, "Anna");
-  await expect(line(page)).toHaveText("Ended by Erik");
+  await expect(line(page)).toHaveText("Closed by Erik");
   await expect(pop(page)).toHaveCount(0);
   expect(state.calls.some((call) => call.path.endsWith("/tickets/T1"))).toBe(false);
 });
@@ -252,7 +252,7 @@ test("an ended conversation is cut in parts, one per time somebody had it, and s
   expect(at("Anna one")).toBeLessThan(at("10:12 – 10:20"));
   expect(at("10:12 – 10:20")).toBeLessThan(at("Hussam one"));
   expect(at("10:20 – 10:30")).toBeLessThan(at("again"));
-  await expect(pop(page).getByTestId("chat-ended")).toHaveText("This conversation is closed.Ended by Anna · 26 Oct · 10:30");
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Closedby Anna · 26 Oct · 10:30");
   await expect(pop(page).locator("footer textarea")).toHaveCount(0);
   await expect(pop(page).locator("li.joined")).toHaveText("Hussam has joined the conversation");
 });
@@ -261,7 +261,7 @@ test("an old conversation: the name without a time that nobody wrote down, and a
   await start(page, [ticket("T1", "Lina", { status: "closed", stage: "closed", canOpen: true, history: [{ adminFirstName: "Anna", ended: "unknown" }], endedBy: {}, messages: TALK.slice(0, 2) })]);
   await touch(page, "Lina");
   await expect(pop(page).getByTestId("chat-part")).toHaveText("Anna");
-  await expect(pop(page).getByTestId("chat-ended")).toHaveText("This conversation is closed.");
+  await expect(pop(page).getByTestId("chat-ended")).toHaveText("Closed");
 });
 
 test("an open one: parts when several people had it, none when only I have", async ({ page }) => {
@@ -271,14 +271,14 @@ test("an open one: parts when several people had it, none when only I have", asy
   ]);
   await touch(page, "Lina");
   await expect(pop(page).getByTestId("chat-part")).toHaveCount(2);
-  await expect(pop(page).getByTestId("chat-part").nth(1)).toContainText("since 26 Oct · 10:12");
+  await expect(pop(page).getByTestId("chat-part").nth(1)).toContainText("Since 26 Oct · 10:12");
   await expect(pop(page).locator("footer textarea")).toBeVisible();
   await page.getByTestId("chat-tab-T2").getByRole("button").first().click();
   await expect(pop(page)).toContainText("Hussam one");
   await expect(pop(page).getByTestId("chat-part")).toHaveCount(0);
 });
 
-for (const [details, says] of [[["holder"], "A colleague is on it"], [["ended"], "Closed by a colleague"]] as const) {
+for (const [details, says] of [[["holder"], "Another admin works on this ticket."], [["ended"], "Closed"]] as const) {
   test(`the server's refusal without a name (${details[0]}) has its own words`, async ({ page }) => {
     await start(page, [ticket("T1", "Anna", { canOpen: true })]);
     await page.route(`${API}/api/v1/admin/tickets/T1`, (route) => (route.request().method() === "GET" ? route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", reason: "ticket_held_by_other", details, message: "No.", requestId: "r1", retryable: false }) }) : route.fallback()));
@@ -297,14 +297,14 @@ test("an ended conversation is not handed to a colleague: the line is not in its
   for (const [name, lines] of [["Lina", 0], ["Karin", 0], ["Sofia", 1]] as const) {
     await touch(page, name);
     await expect(pop(page)).toContainText(`Hello from ${name}`);
-    await pop(page).getByRole("button", { name: "Tools" }).click();
+    await pop(page).getByRole("button", { name: "More" }).click();
     await expect(pop(page).getByTestId("menu-topic")).toBeVisible();
     await expect(pop(page).getByTestId("menu-assign")).toHaveCount(lines);
-    await pop(page).getByRole("button", { name: "Tools" }).click();
+    await pop(page).getByRole("button", { name: "More" }).click();
   }
 });
 
-for (const [details, says] of [[["holder:Hussam"], "Hussam is on it"], [["holder"], "A colleague is on it"]] as const) {
+for (const [details, says] of [[["holder:Hussam"], "Hussam is on it"], [["holder"], "Another admin works on this ticket."]] as const) {
   test(`New message to somebody a colleague already helps (${details[0]}) says who has it, not that the role cannot`, async ({ page }) => {
     await start(page, [ticket("T1", "Anna")]);
     await page.route(`${API}/api/v1/admin/riders/R501/message`, (route) => (route.request().method() === "POST" ? route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ code: "forbidden", reason: "ticket_held_by_other", details, message: "Another admin works on this ticket.", requestId: "r1", retryable: false }) }) : route.fallback()));
@@ -329,10 +329,10 @@ test("an ended conversation takes no private note", async ({ page }) => {
   for (const [name, lines] of [["Lina", 0], ["Sofia", 1]] as const) {
     await touch(page, name);
     await expect(pop(page)).toContainText(`Hello from ${name}`);
-    await pop(page).getByRole("button", { name: "Tools" }).click();
+    await pop(page).getByRole("button", { name: "More" }).click();
     await expect(pop(page).getByTestId("menu-topic")).toBeVisible();
     await expect(pop(page).getByTestId("menu-note")).toHaveCount(lines);
-    await pop(page).getByRole("button", { name: "Tools" }).click();
+    await pop(page).getByRole("button", { name: "More" }).click();
   }
 });
 
@@ -340,7 +340,7 @@ test("an ended conversation a colleague still has: reopen, topic and safety case
   await start(page, [ticket("T1", "Lina", { status: "resolved", stage: "closed", canOpen: true, tripId: "T2001", assignedTo: ERIK, endedBy: { adminFirstName: "Nora" } })], "super");
   await touch(page, "Lina");
   await expect(pop(page).getByTestId("chat-ended")).toBeVisible();
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await expect(pop(page).getByTestId("live-ticket-desk")).toContainText("Works on it: Erik");
   for (const id of ["reopen", "topic", "case"]) await expect(pop(page).getByTestId(`menu-${id}`)).toBeDisabled();
   await expect(pop(page).getByTestId("menu-over")).toHaveCount(0);

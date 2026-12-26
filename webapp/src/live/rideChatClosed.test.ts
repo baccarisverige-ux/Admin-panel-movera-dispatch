@@ -9,9 +9,9 @@ import { sv } from "../i18n/sv.ts";
  * (409 invalid_transition, reason chat_closed). e2e/live-ride-chat-closed.spec.ts proves where the words show.
  */
 test("a closed ride chat has one true sentence in en, sv and fr, and none says that support can still answer", () => {
-  const key = "This ride's chat is closed. Answer in the support conversation.";
+  const key = "The chat is closed.";
   assert.equal((en as Record<string, string>)[key], key);
-  assert.equal((sv as Record<string, string>)[key], "Resans chatt är stängd. Svara i supportärendet.");
-  assert.equal((fr as Record<string, string>)[key], "Le chat de cette course est fermé. Répondez dans la conversation d'assistance.");
+  assert.equal((sv as Record<string, string>)[key], "Chatten är stängd.");
+  assert.equal((fr as Record<string, string>)[key], "La discussion est fermée.");
   for (const dictionary of [en, sv, fr]) assert.equal(Object.keys(dictionary).some((text) => text.includes("Support can still answer")), false);
 });

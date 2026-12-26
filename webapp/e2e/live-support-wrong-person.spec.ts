@@ -30,7 +30,7 @@ async function open(page: Page, tickets: Record<string, unknown>[]) {
 const sentTo = (state: TripState) => state.calls.filter((c) => c.method === "POST" && c.path.endsWith("/reply")).map((c) => `${c.path.split("/").at(-2)}: ${String((c.body as { text: string }).text)}`);
 const list = (page: Page) => page.getByTestId("live-ticket-list");
 /** The three dots of the open chat: the functions besides reading and answering. */
-const tools = (page: Page) => page.getByTestId("chat-pop").getByRole("button", { name: "Tools" }).click();
+const tools = (page: Page) => page.getByTestId("chat-pop").getByRole("button", { name: "More" }).click();
 const anna = (page: Page) => list(page).getByRole("button", { name: /Anna/ }).click();
 const answer = (page: Page) => page.getByTestId("chat-pop").getByLabel("Write an answer");
 const country = (page: Page, name: string) => page.locator(".country-switch:visible").getByRole("radio", { name }).click();

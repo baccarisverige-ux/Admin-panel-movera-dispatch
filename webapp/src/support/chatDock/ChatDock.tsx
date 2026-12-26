@@ -174,7 +174,7 @@ export function ChatDock() {
                 <span>{personName(chat)} · {chat.subject}</span>
                 {unread ? <b className="chat-unread" aria-label={tr("{0} new messages", [String(unread)])}>{unread}</b> : null}
               </button>
-              {!mine ? <button type="button" className="chat-x" data-command="admin.ticket.view" aria-label={tr("Put away: {0}", [chat.subject])} title={tr("Put away")} onClick={() => { setReading(reading.filter((one) => one !== id)); if (id === openId) show(""); }}><X size={15} aria-hidden="true" /></button> :
+              {!mine ? <button type="button" className="chat-x" data-command="admin.ticket.view" aria-label={`${tr("Hide")}: ${chat.subject}`} title={tr("Hide")} onClick={() => { setReading(reading.filter((one) => one !== id)); if (id === openId) show(""); }}><X size={15} aria-hidden="true" /></button> :
               <button type="button" className="chat-x" data-command="admin.support.claim" aria-label={tr("Leave chat: {0}", [chat.subject])} title={tr("Leave ticket")} disabled={leaving === id} onClick={() => void leave(id)}><X size={15} aria-hidden="true" /></button>}
             </li>
           );

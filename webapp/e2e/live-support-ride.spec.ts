@@ -13,13 +13,13 @@ const open = async (page: Page, tickets: Record<string, unknown>[], init: Parame
   const state = await fakeTripServer(page, { ...SUPPORT, tickets: tickets.map((t) => ({ ...t })), ...init });
   await signIn(page);
   await page.goto("/support");
-  if (tickets[0]!["openedBy"] === "driver") await page.getByRole("group", { name: "Who wrote" }).getByRole("button", { name: "Drivers" }).click();
+  if (tickets[0]!["openedBy"] === "driver") await page.getByRole("group", { name: "Who wrote it" }).getByRole("button", { name: "Drivers" }).click();
   await page.getByTestId("live-ticket-list").getByRole("button").first().click();
   await expect(shown(page)).toBeVisible();
   return state;
 };
 const shown = (page: Page) => page.getByTestId("chat-pop");
-const tools = (page: Page) => shown(page).getByRole("button", { name: "Tools" }).click();
+const tools = (page: Page) => shown(page).getByRole("button", { name: "More" }).click();
 const answer = (page: Page) => shown(page).getByLabel("Write an answer");
 const ride = (page: Page) => shown(page).getByTestId("ticket-ride");
 
@@ -29,7 +29,7 @@ test("point 4: after Close there is no answer box until Reopen", async ({ page }
   await shown(page).getByTestId("ticket-close").click();
   await expect(shown(page)).toHaveCount(0);
   await page.getByTestId("live-ticket-list").getByRole("button").first().click();
-  await expect(shown(page).getByTestId("chat-ended")).toContainText("This conversation is closed.");
+  await expect(shown(page).getByTestId("chat-ended")).toContainText("Closed");
   await expect(answer(page)).toHaveCount(0);
   await expect(shown(page).getByRole("button", { name: /send$/i })).toHaveCount(0);
   await expect(shown(page).getByTestId("ticket-close")).toHaveCount(0);
@@ -46,7 +46,7 @@ test("point 4: a ticket a colleague has closed meanwhile: the refused answer tak
   await answer(page).fill("One more thing");
   state.tickets[0]!["status"] = "closed";
   await shown(page).getByRole("button", { name: /send$/i }).click();
-  await expect(shown(page)).toContainText("This ticket is closed.");
+  await expect(shown(page)).toContainText("Closed");
   await expect(answer(page)).toHaveCount(0);
   await tools(page);
   await expect(shown(page).getByRole("button", { name: "Reopen" })).toBeVisible();
@@ -65,11 +65,11 @@ for (const [code, label] of [["lost_item", "Lost item"], ["payment", "Payment"],
 
 test("point 5: an unknown topic shows a neutral word, never its code or another topic", async ({ page }) => {
   await open(page, [ticket({ category: "brand_new_topic" })]);
-  await expect(page.getByTestId("live-ticket-list")).toContainText("Unknown topic");
-  await expect(shown(page)).toContainText("Unknown topic");
+  await expect(page.getByTestId("live-ticket-list")).toContainText("Not known");
+  await expect(shown(page)).toContainText("Not known");
   await tools(page);
   await shown(page).getByTestId("menu-topic").click();
-  await expect(shown(page).getByLabel("Ticket topic").locator("option:checked")).toHaveText("Unknown topic");
+  await expect(shown(page).getByLabel("Ticket topic").locator("option:checked")).toHaveText("Not known");
   await expect(page.getByTestId("live-support")).not.toContainText("brand_new_topic");
 });
 

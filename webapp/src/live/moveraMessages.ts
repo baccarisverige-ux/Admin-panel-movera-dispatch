@@ -22,7 +22,7 @@ export function parseDriverIds(text: string): { ids: string[]; bad: string[] } {
 
 export function sendIssue(mode: Recipients, ids: readonly string[], title: string, body: string): string | null {
   if (mode === "one" && ids.length !== 1) return "Choose one driver.";
-  if (mode === "rider" && ids.length !== 1) return "Choose one rider.";
+  if (mode === "rider" && ids.length !== 1) return "Rider id, e.g. R0042";
   if (mode === "several" && ids.length === 0) return "Add at least one driver id.";
   if (mode === "several" && ids.length > BULK_MAX_IDS) return "At most 500 drivers at once. Use All drivers.";
   const t = title.trim();

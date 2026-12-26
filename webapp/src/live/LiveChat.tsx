@@ -41,7 +41,7 @@ export function chatOpen(status: string): boolean {
 }
 
 /** Said instead of the answer box when the ride's chat is closed (Chat and the trip page). */
-export const CHAT_CLOSED = "This ride's chat is closed. Answer in the support conversation.";
+export const CHAT_CLOSED = "The chat is closed.";
 
 /** The server's refusal of a message on a ride with no driver on it any more (409 invalid_transition, chat_closed). */
 export const isChatClosed = (error: unknown): boolean => error instanceof ApiError && error.reason === "chat_closed";

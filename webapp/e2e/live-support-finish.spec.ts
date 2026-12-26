@@ -60,7 +60,7 @@ test("window: Close without words sends no text; when the server refuses, the ch
 test("window: a ready answer goes into the box after my own words, nothing is sent", async ({ page }) => {
   const { posts } = await start(page, undefined, SETTINGS);
   await openTab(page, "TKA");
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await pop(page).getByTestId("menu-ready").click();
   await pop(page).getByRole("button", { name: /Hittad/ }).click();
   await expect(box(page)).toHaveValue("Vi har hittat din telefon.");
@@ -75,7 +75,7 @@ test("left chat: the list says it is not finished and who had it; opening it tak
   await menu(page, "Support");
   await expect(page.getByTestId("live-ticket-unfinished")).toHaveText("Not finished · before: Erik");
   await fromList(page);
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await expect(pop(page)).toContainText("Before: Erik, Sara");
   if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/left.png` });
   await expect(page.getByTestId("live-ticket-unfinished")).toHaveCount(0);
@@ -98,7 +98,7 @@ test("first name as the link, stars, comment and a paused rider; never a last na
   await start(page, [{ ...ANNA(), person, feedback: { stars: 4, text: "Quick help", at: "2026-10-27T09:40:00Z" } }], SETTINGS);
   await fromList(page);
   await expect(pop(page).getByRole("link", { name: "Anna", exact: true })).toHaveAttribute("href", /\/riders\/R501$/);
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   await expect(page.getByTestId("live-ticket-feedback").getByRole("img", { name: "4 of 5 stars" })).toHaveText("★★★★☆");
   await expect(page.getByTestId("live-ticket-feedback")).toContainText("Quick help");
   await expect(page.getByTestId("chat-blocked")).toContainText("This rider is paused or banned.");
@@ -267,7 +267,7 @@ test("Tools of a closed conversation: who had it, never that nobody works on it 
   const over = (id: string, extra: Record<string, unknown>) => ({ ...ANNA(), ticketId: id, assignedTo: undefined, status: "closed", stage: "closed", canOpen: true, endedBy: { adminFirstName: "Anna", at: "2026-10-27T10:00:00Z" }, ...extra });
   await start(page, [over("TKC", { workedBefore: ["Anna"] })]);
   await fromList(page);
-  await pop(page).getByRole("button", { name: "Tools" }).click();
+  await pop(page).getByRole("button", { name: "More" }).click();
   const desk = pop(page).getByTestId("live-ticket-desk");
   await expect(desk).toContainText("Before: Anna");
   await expect(desk).not.toContainText("Nobody works on it yet.");
