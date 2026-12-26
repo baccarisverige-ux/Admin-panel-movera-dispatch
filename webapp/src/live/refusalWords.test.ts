@@ -121,3 +121,10 @@ test("card_refund_sent: the card has this refund or is still getting it, in en /
   assert.equal(said.sv, "Kortet har fått återbetalningen eller är på väg att få den. Betala inte nu. Kontrollera igen senare.");
   assert.equal(said.fr, "La carte a reçu ce remboursement ou est en train de le recevoir. Ne payez pas maintenant. Vérifiez plus tard.");
 });
+
+// Contract v0.18.297 (approve after opening): words approved by the owner, 26 December 2026.
+test("a paper that was not opened: plain words in en / sv / fr", async () => {
+  const error = await refusal(409, "conflict", "not_opened");
+  const said = (["en", "sv", "fr"] as const).map((language) => { setLanguage(language); return errorText(error); });
+  assert.deepEqual(said, ["Open the file before you approve it.", "Öppna filen innan du godkänner den.", "Ouvrez le fichier avant de l'approuver."]);
+});
