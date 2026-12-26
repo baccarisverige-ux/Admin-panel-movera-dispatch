@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, Languages, ListX, Plus, Trash2, UserX } from "lucide-react";
 import type { Market } from "../markets/markets";
 import { Card, Choice } from "./fields";
+import { missingStandard, withStandard } from "./standardReasons";
 import { CANCEL_GROUPS, CANCEL_SUBTITLE_MAX, CANCEL_TITLE_MAX, cancelReasonIssues, LANGS, type CancelGroupId, type CancelReason, type CancelReasonBook, type LangId } from "./offers";
 import type { CountryDispatch } from "./rules";
 import { tr, trn, trx } from "../i18n";
@@ -74,6 +75,18 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
                     <button data-command="admin.dispatch.edit" type="button" className="icon-ghost" aria-label={tr("Remove {0}", [item.title.en || item.code])} disabled={disabled || list.length === 1} onClick={() => setGroup(group.id, list.filter((entry) => entry.code !== item.code))}><Trash2 size={14} aria-hidden="true" /></button>
                   </span>
                 )))}
+                {/* C9: a standard driver reason the list does not hold can be switched on again, in its standard place. */}
+                {missingStandard(group.id, list).map((item) => (
+                  <li key={`off-${item.code}`} className="dx-reason">
+                    <span className="dx-reason-texts">
+                      <input className="dx-text" dir={rtl ? "rtl" : undefined} aria-label={tr("Reason text {0}", [item.code])} value={item.title[lang] ?? item.title.en ?? ""} readOnly disabled />
+                      <small><code>{item.code}</code></small>
+                    </span>
+                    <span className="dx-reason-tools">
+                      <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" aria-label={`${tr("Switch on")}: ${item.title.en ?? item.code}`} disabled={disabled} onClick={() => setGroup(group.id, withStandard(group.id, list, item))}>{tr("Switch on")}</button>
+                    </span>
+                  </li>
+                ))}
               </ul>
               {group.fixed ? null : <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" disabled={disabled} onClick={() => setGroup(group.id, [...list, { code: `${group.id === "rider" ? "rider" : "driver"}_custom_${Date.now().toString(36)}`, title: {}, subtitle: {}, counts: true }])}>{trn("{0} Add a reason", <Plus size={13} aria-hidden="true" />)}</button>}
             </Card>

@@ -38,10 +38,10 @@ test("C9-B: the refusal and what was not saved are both in the page's language",
 
 test("C9-B: a refused server answer keeps its kind, code and details when its words are put in the page's language", async () => {
   await inEach((language) => {
-    const error = notSaved(new ApiError(409, CHANGED, { code: "version_conflict", reason: "stale", details: ["x"], retryable: false, serverMessage: true }), ["Orly"]);
+    const error = notSaved(new ApiError(409, CHANGED, { code: "version_mismatch", reason: "stale", details: ["x"], retryable: false, serverMessage: true }), ["Orly"]);
     assert.ok(error instanceof ApiError, language);
     assert.equal(error.status, 409);
-    assert.equal(error.code, "version_conflict");
+    assert.equal(error.code, "version_mismatch");
     assert.equal(error.reason, "stale");
     assert.deepEqual(error.details, ["x"]);
     assert.equal(error.retryable, false);
