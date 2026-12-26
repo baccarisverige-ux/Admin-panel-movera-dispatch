@@ -7,12 +7,14 @@ import { useLiveSession } from "./LiveSessionContext";
 import { useSlice } from "../api/hooks";
 import { ONBOARDING_SETTINGS_KEY, emptySettingsBook, normalizeSettingsBook } from "../drivers/onboardingSettings";
 import { DEFAULT_MARKET, isMarketId, market, type MarketId } from "../markets/markets";
-import { documentHasFile, documentRows, documentTypeName, isAdminCheck, viewableMediaType, type DocumentRow } from "./format";
+import { documentHasFile, documentRows, documentTypeName, isAdminCheck, type DocumentRow } from "./format";
 import { DateText, DecisionDialog, ErrorLine, Status } from "./ui";
 import type { DocumentRecord, DocumentSummary, FleetView } from "./types";
 import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
 import { checkBody, didNotPass, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
+import { FilePreview, LOADING_FILE, loadFile, type FileView } from "./filePreview";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
+import { VatNumberDialog, type VatDocument } from "./VatNumberDialog";
 
 type Props = {
   /** The required types, in the contract's order. */
@@ -30,10 +32,8 @@ type Props = {
 };
 
 type Viewer = { row: DocumentRow; url: string | null; mediaType: string; error: unknown; loading: boolean };
-type FileView = { url: string | null; mediaType: string; error: unknown; loading: boolean };
 /** v0.18.5 (owner G2-D1): the approved document and its renewal, side by side. */
 type Compare = { row: DocumentRow; current: FileView; next: FileView };
-const LOADING: FileView = { url: null, mediaType: "", error: null, loading: true };
 
 /**
  * One row per required document type (plus any extra upload): status, expiry and, for uploads, Open (the file is
@@ -75,6 +75,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const identityRead = identityQuery.isSuccess && !identityQuery.isFetching;
   const [numbers, setNumbers] = useState<NumbersInput>(EMPTY_NUMBERS);
   const [licenceFor, setLicenceFor] = useState<NumberCheck | null>(null);
+  const [vatFor, setVatFor] = useState<VatDocument | null>(null);
   // Every number read (this table's checks and the Onboarding to-do list) is read again after a save or an approval.
   const reloadNumbers = () => void queryClient.invalidateQueries({ queryKey: ["live", "documentNumbers"] });
   const decisionDocId = decision?.row.document?.documentId;
@@ -113,20 +114,11 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     for (const url of [currentUrl, nextUrl]) if (url) URL.revokeObjectURL(url);
   }, [currentUrl, nextUrl]);
 
-  async function fileOf(documentId: string): Promise<FileView> {
-    try {
-      const { blob, mediaType } = await client.blob(`/admin/documents/${encodeURIComponent(documentId)}/file`);
-      return { url: URL.createObjectURL(blob), mediaType: mediaType || blob.type, error: null, loading: false };
-    } catch (error) {
-      return { url: null, mediaType: "", error, loading: false };
-    }
-  }
-
   /** G2-D1: the current (approved) file and the new one side by side; the new one is reviewed with its own id. */
   async function openCompare(row: DocumentRow) {
     if (!row.document || !row.renewal) return;
-    setCompare({ row, current: LOADING, next: LOADING });
-    const [current, next] = await Promise.all([fileOf(row.document.documentId), fileOf(row.renewal.documentId)]);
+    setCompare({ row, current: LOADING_FILE, next: LOADING_FILE });
+    const [current, next] = await Promise.all([loadFile(client, row.document.documentId), loadFile(client, row.renewal.documentId)]);
     setCompare((value) => (value && value.row.type === row.type ? { row, current, next } : value));
   }
 
@@ -141,7 +133,6 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     }
   }
 
-  const kind = viewer?.mediaType ? viewableMediaType(viewer.mediaType) : "download";
   const name = (row: DocumentRow) => documentTypeName(row.type, undefined, country);
 
   return (
@@ -178,6 +169,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                 const identityWaiting = canMarkHeld && row.type === IDENTITY_DOCUMENT ? waiting : null;
                 const renewal = row.renewal;
                 const renewalWaiting = renewal?.status === "in_review";
+                // The company whose VAT answer this document carries, as the server's number check says.
+                const vatFleetId = row.document && can("drivers.activate") ? checksOf(checks, row.document.documentId).find((item) => item.field === "vat")?.fleetId : undefined;
                 return (
                   <Fragment key={row.type}>
                   <tr data-document-type={row.type}>
@@ -186,7 +179,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {!row.required ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
                     <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
-                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
+                      {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} vatButton={Boolean(vatFleetId)} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
                       {identityWaiting ? <small className="vh-help" data-testid="identity-review-line">{" "}{tr("Identity check: {0}.", [trx(reviewReasonText(identityWaiting.reason))])} {tr("No picture of the scan is kept: compare the papers and the profile photo.")}</small> : null}
                       {row.type === IDENTITY_DOCUMENT && identityQuery.error ? <small className="vh-help live-error" role="alert">{" "}{tr("Could not read whether an identity check is waiting. Reload the page.")}</small> : null}</td>
                     <td><DateText value={row.document?.expiresAt} /></td>
@@ -201,6 +194,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {canReject ? <button data-command="admin.server.documentReview" type="button" className="link-action live-danger-link" onClick={() => setDecision({ row, kind: "rejected" })}>{tr("Reject")}</button> : null}
                       {!uploaded && !adminCheck ? <span className="live-muted">{tr("Nothing uploaded yet")}</span> : null}
                       {renewal && mayReview ? <button data-command="admin.server.documentOpen" type="button" className="link-action" onClick={() => void openCompare(row)}>{renewalWaiting ? tr("Compare and review") : tr("Compare")}</button> : null}
+                      {vatFleetId && row.document ? <button data-command="admin.server.fleetSellerDetails" type="button" className="link-action" onClick={() => setVatFor({ documentId: row.document!.documentId, name: name(row), type: row.type, approved: row.status === "approved", fleetId: vatFleetId })}>{tr("VAT number")}</button> : null}
                     </td>
                   </tr>
                   {renewal ? (
@@ -222,16 +216,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
       )}
 
       <Modal open={Boolean(viewer)} title={viewer ? name(viewer.row) : ""} onClose={() => setViewer(null)}>
-        {viewer?.loading ? <p className="state-line">{tr("Loading the file.")}</p> : null}
-        {viewer?.error ? <ErrorLine error={viewer.error} onRetry={() => void open(viewer.row)} /> : null}
-        {viewer?.url && kind === "image" ? <img className="live-file" src={viewer.url} alt={name(viewer.row)} /> : null}
-        {viewer?.url && kind === "pdf" ? <iframe className="live-file live-pdf" src={viewer.url} title={name(viewer.row)} /> : null}
-        {viewer?.url && kind === "download" ? (
-          <p className="state-line">
-            {tr("This file type cannot be shown here.")}{" "}
-            <a className="link-action" href={viewer.url} download={`${viewer.row.type}`}>{tr("Download")}</a>
-          </p>
-        ) : null}
+        {viewer?.error ? <ErrorLine error={viewer.error} onRetry={() => void open(viewer.row)} /> : viewer ? <FilePreview view={viewer} name={name(viewer.row)} type={viewer.row.type} /> : null}
         {viewer?.url && mayReview && viewer.row.status !== "approved" ? (
           <div className="actions">
             <button data-command="admin.server.documentReview" type="button" className="primary-btn" onClick={() => setDecision({ row: viewer.row, kind: "approved" })}>{tr("Approve")}</button>
@@ -339,6 +324,15 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
         }}
       />
       <LicenceNumberDialog open={Boolean(licenceFor)} fleetId={licenceFor?.fleetId} onClose={() => setLicenceFor(null)} onSaved={() => { reloadNumbers(); onChanged(); }} />
+      <VatNumberDialog
+        document={vatFor}
+        onClose={() => setVatFor(null)}
+        onSaved={(fleetId) => {
+          reloadNumbers();
+          for (const key of [["live", "fleet", fleetId], ["live", "fleet-seller-history", fleetId], ["records"]]) void queryClient.invalidateQueries({ queryKey: key });
+          onChanged();
+        }}
+      />
     </section>
   );
 }
@@ -348,31 +342,15 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
  * the VAT answer / address recorded (neutral) or missing — before approval a neutral hint (filled in at Approve), on an
  * approved paper red with where to record it (P1b's Company details (seller) edit on the fleet page).
  */
-function NumberLine({ check, canAdd, onAdd, fleetPage }: { check: NumberCheck; canAdd: boolean; onAdd: (check: NumberCheck) => void; fleetPage?: string }) {
+function NumberLine({ check, canAdd, vatButton, onAdd, fleetPage }: { check: NumberCheck; canAdd: boolean; vatButton: boolean; onAdd: (check: NumberCheck) => void; fleetPage?: string }) {
   const chip = numberChipFor(check);
   if (!chip) return null;
   return (
     <span className="live-number-line" data-testid="number-line" data-field={check.field} data-tone={chip.tone}>
       {" "}<span className={chip.tone === "red" ? "chip bad" : "chip"}>{tr(chip.text)}</span>
-      {chip.hint ? <>{" "}<small className="vh-help" data-testid="number-hint">{tr(chip.hint)}</small></> : null}
+      {chip.hint && !(vatButton && check.field === "vat" && chip.tone === "neutral") ? <>{" "}<small className="vh-help" data-testid="number-hint">{tr(chip.hint)}</small></> : null}
       {chip.sellerEdit && fleetPage ? <>{" "}<Link className="link-action" data-testid="open-company-details" to={fleetPage}>{tr("Open company details")}</Link></> : null}
       {chip.addLicence && canAdd && check.fleetId ? <>{" "}<button data-command="admin.server.licenceNumber" type="button" className="link-action" onClick={() => onAdd(check)}>{tr("Add licence number")}</button></> : null}
     </span>
-  );
-}
-
-/** One file in the window: a picture, a PDF, or a download link for anything else. */
-function FilePreview({ view, name, type }: { view: FileView; name: string; type: string }) {
-  if (view.loading) return <p className="state-line">{tr("Loading the file.")}</p>;
-  if (view.error) return <ErrorLine error={view.error} />;
-  if (!view.url) return null;
-  const kind = viewableMediaType(view.mediaType);
-  if (kind === "image") return <img className="live-file" src={view.url} alt={name} />;
-  if (kind === "pdf") return <iframe className="live-file live-pdf" src={view.url} title={name} />;
-  return (
-    <p className="state-line">
-      {tr("This file type cannot be shown here.")}{" "}
-      <a className="link-action" href={view.url} download={type}>{tr("Download")}</a>
-    </p>
   );
 }

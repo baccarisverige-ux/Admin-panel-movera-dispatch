@@ -11485,4 +11485,6 @@
 ["Phone position {0} ago, older than {1} s: call to check","Telefonens position för {0} sedan, äldre än {1} s: ring och kontrollera"],
 ["Car position {0} ago, older than {1} s: call to check","Bilens position för {0} sedan, äldre än {1} s: ring och kontrollera"],
 ["Phone position: time not known, call to check","Telefonens position: okänd tid, ring och kontrollera"],
-["Car position: time not known, call to check","Bilens position: okänd tid, ring och kontrollera"]]
+["Car position: time not known, call to check","Bilens position: okänd tid, ring och kontrollera"],
+["VAT registered","Momsregistrerad"],
+["Typed from the document","Inskrivet från dokumentet"]]
