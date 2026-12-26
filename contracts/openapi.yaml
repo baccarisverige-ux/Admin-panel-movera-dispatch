@@ -33074,11 +33074,11 @@ paths:
         (documents.approve, the admin''s zones as the drivers list) -> BankReviewPage { items [{ driverId, name, country,
         state, statement, waitingSince?, last4? }], counts { waiting, approved, notApproved, rejected, all }, nextCursor }:
         the tab Banks inside Drivers; its number is counts.waiting. Who: every driver who is paid himself: a company''s owner,
-        or one outside every company who typed a bank or has a payout above 0 that waits; never a member of another person''s
-        company, never an erased account. filter: waiting = in_review; approved; rejected = refused; not_approved = everyone
-        without an approved bank (waiting, rejected and those with a part missing); all (default waiting). waitingSince =
-        the later of the save and the statement''s upload, while in_review. The longest waiting first. No audit row (the window
-        writes it).'
+        or one outside every company who typed a bank, sent a statement or has a payout above 0 that waits (only a statement:
+        state none, so under not_approved and all, never waiting); never a member of another person''s company, never an erased
+        account. filter: waiting = in_review; approved; rejected = refused; not_approved = everyone without an approved bank
+        (waiting, rejected and those with a part missing); all (default waiting). waitingSince = the later of the save and
+        the statement''s upload, while in_review. The longest waiting first. No audit row (the window writes it).'
       tags:
       - Admin · People
       x-actor:
@@ -68896,10 +68896,18 @@ components:
             $ref: '#/components/schemas/Money'
           minItems: 1
           description: 'v0.18.332 (contract.json#driverBankDetails.review.waitingPayouts): DriverBankDetails.waitingPayouts:
-            the top of My bank ("En attente pour vous"): the sum of exactly the finished weeks GET /driver/payouts lists as
-            pending (a run waiting for approval too), a week below 0 taken off with what was paid on it since; never below
-            0. The running week is not in it (the owner: "the total of the weeks he worked before the bank is approved"; picture
-            driver-bank-14). One Money per currency, the currency of the driver''s country first, always at least one.'
+            the top of My bank ("En attente pour vous"): the sum of the finished weeks GET /driver/payouts lists as pending
+            (a run waiting for approval too), of those that are the driver''s (whose weeks, below), a week below 0 taken off
+            with what was paid on it since; never below 0. The running week is not in it (the owner: "the total of the weeks
+            he worked before the bank is approved"; picture driver-bank-14). One Money per currency, the currency of the driver''s
+            country first, always at least one. Whose weeks: for a driver who is not inside another person''s company now
+            (left it, or has their own), only the weeks that will be paid to this driver (approvedBank.whoIsPaid); a week
+            an old company is paid is not in it. For a company''s owner: their own weeks, not the members'' (those are in
+            each member''s list). For a driver inside a company: every waiting week of the list. A week below 0 is the driver''s
+            own debt and is always taken off (companyPay.companyPayout). In the list each week that waits says whose it is:
+            Payout.payee, sent in GET /driver/payouts and /driver/payouts/week while the week is not paid (a week of 0 or
+            less: driver). So the waiting list on My bank of a driver not inside a company leaves out payee.kind company,
+            and the rows and the number are the same weeks.'
       additionalProperties: false
     DriverBankDetailsUpdate:
       type: object
@@ -69364,11 +69372,11 @@ components:
         (documents.approve, the admin''s zones as the drivers list) -> BankReviewPage { items [{ driverId, name, country,
         state, statement, waitingSince?, last4? }], counts { waiting, approved, notApproved, rejected, all }, nextCursor }:
         the tab Banks inside Drivers; its number is counts.waiting. Who: every driver who is paid himself: a company''s owner,
-        or one outside every company who typed a bank or has a payout above 0 that waits; never a member of another person''s
-        company, never an erased account. filter: waiting = in_review; approved; rejected = refused; not_approved = everyone
-        without an approved bank (waiting, rejected and those with a part missing); all (default waiting). waitingSince =
-        the later of the save and the statement''s upload, while in_review. The longest waiting first. No audit row (the window
-        writes it).'
+        or one outside every company who typed a bank, sent a statement or has a payout above 0 that waits (only a statement:
+        state none, so under not_approved and all, never waiting); never a member of another person''s company, never an erased
+        account. filter: waiting = in_review; approved; rejected = refused; not_approved = everyone without an approved bank
+        (waiting, rejected and those with a part missing); all (default waiting). waitingSince = the later of the save and
+        the statement''s upload, while in_review. The longest waiting first. No audit row (the window writes it).'
       required:
       - items
       - counts
