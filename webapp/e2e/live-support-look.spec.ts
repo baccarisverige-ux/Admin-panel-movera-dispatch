@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { OFFERS, COMPLETED_TRIP, TICKETS, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, OFFERS, COMPLETED_TRIP, TICKETS, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * Admin › Support as a chat (the owner's approved picture, 2026-12-25): the list with chips and last words, the
@@ -261,7 +261,7 @@ test("view ride on a computer: the lines stay on the left, the part stands on th
 test("view ride: what the server does not give yet says Not available yet on its line, is not asked for, never none", async ({ page }) => {
   const state = await open(page);
   const ride = await details(page);
-  for (const id of ["safety", "route", "history"]) {
+  for (const id of ["safety", "route"]) {
     await expect(ride.getByTestId(`ride-line-${id}`)).toContainText("Not available yet");
     await expect(ride.getByTestId(`ride-line-${id}`)).not.toContainText(/none|\b0\b/i);
   }
@@ -654,6 +654,64 @@ test("view ride: all other tickets of the ride are counted, and a history that i
   await expect(ride.getByTestId("list-more-note")).toHaveText("Only the first 2 are shown. There are more on the server.");
 });
 
+test("view ride: a role that may not read the history is told so, on the line and inside, and nothing is asked", async ({ page }) => {
+  const role = "Your role cannot see this.";
+  const state = await open(page);
+  const ride = await details(page);
+  await expect(ride.getByTestId("ride-line-history").locator("small")).toHaveText(role);
+  await part(ride, "history");
+  await expect(ride.getByTestId("ride-history")).toHaveText(role);
+  expect(state.calls.filter((call) => /admin\/audit/.test(call.path) && call.path.includes("T2001"))).toEqual([]);
+});
+
+test("view ride: a history the server refuses says that the role cannot see it", async ({ page }) => {
+  await open(page, { admin: { role: "support", permissions: [...PERMISSIONS, "audit.read"] } });
+  await page.route(/\/admin\/audit\?.*targetId=T2001/, (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
+  const ride = await details(page);
+  await expect(ride.getByTestId("ride-line-history").locator("small")).toHaveText("Your role cannot see this.");
+  await part(ride, "history");
+  await expect(ride.getByTestId("ride-history")).toHaveText("Your role cannot see this.");
+});
+
+test.describe("the ride's lines in the rider's first message", () => {
+  const LINES = ["Ride type: Movera", "Date and time: 25 Oct · 09:00", "From: 1 High Street", "To: Airport", "Price: €12.50", "Payment: Pay in car"].join("\n");
+  const says = (messageId: string, text: string) => ({ messageId, from: "rider", text, at: "2026-10-26T09:00:00Z" });
+  const chat = (...texts: string[]) => ({ tickets: [{ ...ROWS[0]!, messages: texts.map((text, n) => says(`M${n}`, text)) }] });
+  const said = (page: Page) => talk(page).locator(".chat-lines li.them > span");
+
+  test("the ride card is shown: only the rider's own words; the same lines in a later message stay", async ({ page }) => {
+    await open(page, chat(`${LINES}\n\nI left my bag in the car.`, `${LINES}\n\nAgain.`));
+    await openChat(page);
+    await expect(talk(page).getByTestId("ticket-ride").getByRole("button", { name: "View ride" })).toBeVisible();
+    await expect(said(page).first()).toHaveText("I left my bag in the car.");
+    await expect(said(page).nth(1)).toContainText("Ride type: Movera");
+  });
+
+  test("the ride could not be read, or this role may not read rides: the whole message", async ({ page }) => {
+    await open(page, chat(`${LINES}\n\nI left my bag in the car.`));
+    await page.route("**/api/v1/admin/trips/T2001", (route) => route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "internal", message: "No", requestId: "r-1", retryable: true }) }));
+    await openChat(page);
+    await expect(talk(page).getByTestId("ticket-ride").getByRole("alert")).toBeVisible({ timeout: 20_000 });
+    await expect(said(page)).toContainText("Ride type: Movera");
+  });
+
+  test("this role may not read rides, so there is no card: the whole message", async ({ page }) => {
+    await open(page, { ...chat(`${LINES}\n\nI left my bag in the car.`), admin: { role: "support", permissions: PERMISSIONS.filter((one) => !one.startsWith("trips.")) } });
+    await openChat(page);
+    await expect(talk(page).getByTestId("ticket-ride")).toHaveCount(0);
+    await expect(said(page)).toContainText("Ride type: Movera");
+  });
+
+  for (const [what, text] of [["only the lines", LINES], ["lines that are not all there", `${LINES.split("\n").slice(1).join("\n")}\n\nMy bag`], ["words alone, as from the receipt", "The price is wrong."]] as const) {
+    test(`the message stays whole: ${what}`, async ({ page }) => {
+      await open(page, chat(text));
+      await openChat(page);
+      await expect(talk(page).getByTestId("ticket-ride").getByRole("button", { name: "View ride" })).toBeVisible();
+      expect(await said(page).textContent()).toBe(text);
+    });
+  }
+});
+
 test("the trip page: a driver without a first name is never his number alone in the waybill", async ({ page }) => {
   await open(page, { trips: [{ ...COMPLETED_TRIP, driver: { ...COMPLETED_TRIP.driver, firstName: undefined } }] });
   for (const path of ["drivers", "vehicles"]) await page.route(`**/api/v1/admin/${path}?**`, (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", message: "No", requestId: "r-1", retryable: false }) }));
@@ -680,6 +738,29 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
     await expect(card).toContainText(wanted);
     await talk(page).getByRole("button", { name: "View ride" }).click();
     await expect(page.getByTestId("ride-details").getByRole("heading").first()).toContainText(wanted);
+  });
+
+  const DUE = { firstReplyDueAt: "2026-10-26T09:30:00Z", solveDueAt: "2026-10-26T12:00:00Z", notFinished: true, leftAt: "2026-10-26T09:10:00Z", leftReason: "left", leftBy: { adminId: "A9", name: "Erik" } };
+  /** Mine, so that opening it does not take it again and take the line about who left away. */
+  const leftChat = async (page: Page, ticket: Record<string, unknown>) => {
+    await open(page, { tickets: [{ ...ticket, assignedTo: { adminId: ADMIN.adminId, name: ADMIN.name } }] });
+    await openChat(page);
+  };
+
+  test("who left it, answer by and solve by are on the clock the server gives", async ({ page }) => {
+    await leftChat(page, { ...CLOCKED[0]!, ...DUE });
+    await expect(talk(page).getByTestId("live-ticket-not-finished")).toContainText("26 Oct 2026, 10:10");
+    await talk(page).getByRole("button", { name: "Tools" }).click();
+    await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Answer by 26 Oct 2026, 10:30");
+    await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Solve by 26 Oct 2026, 13:00");
+  });
+
+  test("an older server gives no clock: who left it, answer by and solve by as before", async ({ page }) => {
+    const { timeZone: _clock, ...bare } = CLOCKED[0]!;
+    await leftChat(page, { ...bare, ...DUE });
+    await expect(talk(page).getByTestId("live-ticket-not-finished")).toContainText("26 Oct 2026, 09:10");
+    await talk(page).getByRole("button", { name: "Tools" }).click();
+    await expect(talk(page).getByTestId("live-ticket-desk")).toContainText("Answer by 26 Oct 2026, 09:30");
   });
 
   test("an older server gives no clock: the zone list's clock as before, else the computer's", async ({ page }) => {

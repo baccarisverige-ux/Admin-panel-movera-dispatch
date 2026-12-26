@@ -51,6 +51,8 @@ test("a row shows the rider's own words, not the ride lines the app put before t
     assert.equal(row([...lines, "", "I left my bag.\nIt is black."].join("\n")), "I left my bag.\nIt is black.");
     assert.equal(row([...lines, "", "I left my bag."].join("\r\n")), "I left my bag.");
   }
+  // The app also writes the day without a word before it.
+  assert.equal(row([RIDE.en[0]!, "Date and time: 25 Dec · 21:38", ...RIDE.en.slice(2), "", "My bag."].join("\n")), "My bag.");
   // A plain space before the colon in French reads the same.
   assert.equal(row([...RIDE.fr.map((line) => line.replace("\u00a0:", " :")), "", "Mon sac."].join("\n")), "Mon sac.");
 });
