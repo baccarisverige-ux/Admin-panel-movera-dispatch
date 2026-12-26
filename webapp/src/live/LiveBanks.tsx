@@ -3,7 +3,6 @@ import { statusLabel } from "../domain/labels";
 import { tr, trx } from "../i18n";
 import { isMarketId, market } from "../markets/markets";
 import { BANK_FILTERS, countOf, type BankFilter } from "./bankCheck";
-import { documentTypeName } from "./format";
 import { BankDetailsButton } from "./LiveBankCheck";
 import { DateText, ErrorLine, LoadMore } from "./ui";
 import { useBanks } from "./useBanks";
@@ -42,7 +41,7 @@ export function LiveBanks() {
                       <td>{isMarketId(row.country) ? trx(market(row.country).name) : row.country}</td>
                       <td>{row.statement === "clear" ? tr("Clear bank statement") : statusLabel(row.statement === "none" ? "missing" : row.statement, "documentStatus")}</td>
                       <td><DateText value={row.waitingSince} /></td>
-                      <td><span className="live-actions"><BankDetailsButton driverId={row.driverId} name={documentTypeName("bank_statement", undefined, row.country)} className="link-action" /></span></td>
+                      <td><span className="live-actions"><BankDetailsButton driverId={row.driverId} name={tr("Bank statement")} className="link-action" /></span></td>
                     </tr>
                   ))}
                 </tbody>

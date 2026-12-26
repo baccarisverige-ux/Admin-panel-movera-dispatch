@@ -76,7 +76,7 @@ import { TabPanel, Tabs } from "../ui/Tabs";
 import { tr, trn, uiLocale, trx, trSentences } from "../i18n";
 import { BankDetailsButton } from "../live/LiveBankCheck";
 import { bankRowState } from "../live/bankCheck";
-import { auditActionText, auditActorText, documentTypeName, mainDocuments, renewalFor } from "../live/format";
+import { auditActionText, auditActorText, documentTypeName, mainDocuments, renewalFor, requiredFor } from "../live/format";
 import { auditDetailText, offlineReasonText } from "../live/offlineReason";
 
 const TABS = ["Overview", "Documents", "Performance", "Earnings", "Trips", "Vehicles", "Messages", "Notes", "Activity"];
@@ -176,7 +176,7 @@ export function DriverDetailPage() {
     {liveData ? <p data-testid="live-bank-status"><strong>{statusLabel(liveBank, "documentStatus")}</strong></p> : <p>{ops.bank.holder} · •••• {ops.bank.last4} · <strong>{statusLabel(ops.bank.status, "documentStatus")}</strong></p>}
     {!liveData && ops.bank.note ? <p className="state-line">{trn("Review note: {0}", ops.bank.note)}</p> : null}
     <div className="fd-action-row">
-      {liveData ? <BankDetailsButton driverId={driver.id} name={documentTypeName("bank_statement", undefined, driver.liveAccount?.country)} className="dash-btn small ghost" /> : (["approved", "rejected", "in_review"] as const).map((status) => (
+      {liveData ? <BankDetailsButton driverId={driver.id} name={driver.liveAccount && requiredFor(driver.liveAccount).company.includes("bank_statement") ? documentTypeName("bank_statement", undefined, driver.liveAccount.country) : tr("Bank statement")} className="dash-btn small ghost" /> : (["approved", "rejected", "in_review"] as const).map((status) => (
         <CommandButton
           command="admin.driver.bankReview"
           key={status}

@@ -33,7 +33,7 @@ type Props = {
   vehicleId?: string;
   /** The driver's bank (contract.json#driverBankDetails), as the server sends it on the driver. */
   bankReview?: BankReview;
-  /** This table gets the bank statement's row also when the driver typed a bank and sent no statement. */
+  /** The person's papers of a driver without a company: the bank statement is here, also when only the details were typed. */
   bankRow?: boolean;
 };
 
@@ -136,7 +136,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
     setViewer({ row, ...file });
   }
 
-  const name = (row: DocumentRow) => documentTypeName(row.type, undefined, country);
+  // Outside the company's papers the bank statement is the driver's own: it does not carry the company's name for it.
+  const name = (row: DocumentRow) => (bankRow && isBankPaper(row.type) ? tr("Bank statement") : documentTypeName(row.type, undefined, country));
   /**
    * What "Open" and "Compare and review" offer. The bank statement (owner 2026-12-26) is only marked clear or rejected; once
    * clear only Reject is left (OPEN with the owner), nothing once the bank is approved, and an older file is not decided.
@@ -193,7 +194,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                   <tr data-document-type={row.type}>
                     <td>
                       {name(row)}
-                      {!row.required && row.document ? <span className="chip">{tr("Extra")}</span> : null}
+                      {!row.required && row.document && !isBankPaper(row.type) ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
                     <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={bankPaper ? bankRowState(row.document, row.renewal, bankReview) : row.status} />}{expiring.has(row.type) && !bankPaper ? <span className="chip">{tr("Expires")}</span> : null}
                       {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} vatButton={Boolean(vatFleetId)} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
