@@ -45,6 +45,7 @@ export const NAV_ICONS = [
   "Radar",
   "Bell",
   "Bug",
+  "CircleCheck",
 ] as const;
 
 export type NavIcon = (typeof NAV_ICONS)[number];
@@ -55,6 +56,8 @@ export type MenuItem = {
   label: string;
   group: MenuGroup;
   permission: string;
+  /** Any of these rights opens the page too. */
+  also?: readonly string[];
   icon: NavIcon;
   coming?: string;
 };
@@ -63,6 +66,8 @@ export const MENU: MenuItem[] = [
   { id: "dashboard", path: "/", label: "Dashboard", group: "Overview", permission: "overview.read", icon: "LayoutDashboard" },
   { id: "reports", path: "/reports", label: "Reports", group: "Overview", permission: "overview.read", icon: "BarChart3" },
   { id: "handover", path: "/handover", label: "Handover", group: "Overview", permission: "overview.read", icon: "ClipboardList" },
+  // Contract 0.18.320: who decides, and who can ask for money (the server lists them only their own requests).
+  { id: "approvals", path: "/approvals", label: "Approvals", group: "Overview", permission: "approval.decide", also: ["finance.edit", "payments.refund", "trips.intervene"], icon: "CircleCheck" },
   { id: "alerts", path: "/alerts", label: "Alerts", group: "Operations", permission: "overview.read", icon: "Bell" },
   { id: "trips", path: "/trips", label: "Trips", group: "Operations", permission: "trips.read", icon: "Route" },
   { id: "reservations", path: "/reservations", label: "Reservations", group: "Operations", permission: "trips.read", icon: "CalendarClock" },
@@ -113,6 +118,9 @@ export const MENU: MenuItem[] = [
  * Promotions stay hidden until later; Release gates and Design are demo tools (live clean-up 1).
  */
 export const LIVE_HIDDEN_PAGES: ReadonlySet<string> = new Set(["promotions", "gates", "design"]);
+
+/** Does one of the page's rights open it? */
+export const opensPage = (item: MenuItem, allowed: (permission: string) => boolean): boolean => [item.permission, ...(item.also ?? [])].some(allowed);
 
 const DETAILS: { pattern: RegExp; id: string }[] = [
   { pattern: /^\/drivers\/[^/]+$/, id: "drivers" },

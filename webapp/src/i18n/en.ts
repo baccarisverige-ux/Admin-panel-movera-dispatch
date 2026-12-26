@@ -139,6 +139,7 @@ import { enC100RideCheck } from "./en/c100-ride-check.ts";
 import { enC101LongRide } from "./en/c101-long-ride.ts";
 import { enC102Reoffer } from "./en/c102-reoffer.ts";
 import { enC103SmallRows } from "./en/c103-small-rows.ts";
+import { enC104ApprovalsPage } from "./en/c104-approvals-page.ts";
 import { enC108PayoutLink } from "./en/c108-payout-link.ts";
 import { enC79DispatchOverview } from "./en/c79-dispatch-overview.ts";
 import { enC107RideCheckAnswers } from "./en/c107-ride-check-answers.ts";
@@ -288,6 +289,7 @@ export const en = {
   ...enC102Reoffer,
   ...enC103ServerWords,
   ...enC103SmallRows,
+  ...enC104ApprovalsPage,
   ...enC108PayoutLink,
   ...enC79DispatchOverview,
   ...enC107RideCheckAnswers,

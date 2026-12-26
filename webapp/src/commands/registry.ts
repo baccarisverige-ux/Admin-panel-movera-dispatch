@@ -365,6 +365,7 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.totpReset", label: "Reset two-step sign-in", reason: false, permission: "team.edit" },
   // v0.18.226 (contract.json#adminApproval): the second approver setting (super; the panel asks the reason and code) and the queue.
   { id: "admin.server.secondApprovalSave", label: "Change the second approver for refunds", reason: false, permission: "finance.read" },
+  { id: "admin.server.approvals", label: "Approvals", reason: false, permission: "overview.read" },
   { id: "admin.server.approvalApprove", label: "Approve a request", reason: false, permission: "approval.decide" },
   { id: "admin.server.approvalReject", label: "Reject a request", reason: false, permission: "approval.decide" },
   { id: "admin.server.selfApprove", label: "Approve it myself", reason: false, permission: "overview.read" },

@@ -140,6 +140,7 @@ import { frC100RideCheck } from "./fr/c100-ride-check.ts";
 import { frC101LongRide } from "./fr/c101-long-ride.ts";
 import { frC102Reoffer } from "./fr/c102-reoffer.ts";
 import { frC103SmallRows } from "./fr/c103-small-rows.ts";
+import { frC104ApprovalsPage } from "./fr/c104-approvals-page.ts";
 import { frC108PayoutLink } from "./fr/c108-payout-link.ts";
 import { frC79DispatchOverview } from "./fr/c79-dispatch-overview.ts";
 import { frC107RideCheckAnswers } from "./fr/c107-ride-check-answers.ts";
@@ -289,6 +290,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC102Reoffer,
   ...frC103ServerWords,
   ...frC103SmallRows,
+  ...frC104ApprovalsPage,
   ...frC108PayoutLink,
   ...frC79DispatchOverview,
   ...frC107RideCheckAnswers,

@@ -10,7 +10,7 @@ import { moneyPost } from "./moneyKey.ts";
  * decides everything; the panel shows the setting, the queue, and the 202 text.
  */
 export type ApprovalSetting = { on: boolean; maxMinor: Record<string, number>; defaults: { on: boolean; maxMinor: Record<string, number> }; updatedAt?: string; updatedBy?: string };
-export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string }; reasonCode?: RefundReasonCode; run?: { count: number; total: { amountMinor: number; currency: string }[] } };
+export type ApprovalItem = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string; amount?: { amountMinor: number; currency: string }; reasonCode?: RefundReasonCode; run?: { count: number; total: { amountMinor: number; currency: string }[] }; moneyDirection?: "added" | "taken" };
 
 const nums = (raw: unknown): Record<string, number> =>
   Object.fromEntries(Object.entries((raw ?? {}) as Record<string, unknown>).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && typeof v === "number" && Number.isInteger(v) && v > 0)) as Record<string, number>;
@@ -40,6 +40,7 @@ export function approvalItemOf(raw: unknown): ApprovalItem | null {
     ...(amount && typeof amount.amountMinor === "number" && typeof amount.currency === "string" ? { amount: { amountMinor: amount.amountMinor, currency: amount.currency } } : {}),
     ...(isRefundReason(r.reasonCode) ? { reasonCode: r.reasonCode } : {}),
     ...(runOf(r.run) ? { run: runOf(r.run)! } : {}),
+    ...(r.moneyDirection === "added" || r.moneyDirection === "taken" ? { moneyDirection: r.moneyDirection } : {}),
   };
 }
 
@@ -140,6 +141,13 @@ export const ACTION_LABEL: Record<string, string> = {
   "money.driver_bonus": "Driver bonus on a trip",
   "money.reverse_no_show": "No-show reversal",
 };
+
+/**
+ * v0.18.319 (contract.json#adminApproval.moneyDirection): add / take money in the words of its form. The two driver pay
+ * kinds carry the field too but show nothing yet (how it looks is not decided). Not sent (an older server) = nothing.
+ */
+export const directionLabel = (item: ApprovalItem): string | null =>
+  item.action !== "money.payout_adjustment" || !item.moneyDirection ? null : item.moneyDirection === "added" ? "Add money (+)" : "Take money (−)";
 
 /** A refund answer for screens that only show a fixed done text: the waiting text when it is held, else the done text. */
 export const refundAnswerText = (answer: unknown, doneText: string) => (pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : doneText);

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createLiveAdminApi } from "./liveAdminApi.ts";
 import { approveRunValue } from "./payoutRunGuard.ts";
+import { aboutLine, signedAmount } from "./approvals.ts";
 import * as sa from "./secondApproval.ts";
 import type { LiveClient } from "./session.ts";
 import { fr } from "../i18n/fr.ts";
@@ -49,7 +50,10 @@ test("Part B: a weekly run's queue row keeps the count and every currency's tota
   const item = sa.approvalItemOf({ approvalId: "apr_9", action: "money.payout_run", targetType: "payout", targetId: "SE:2026-12-14", status: "pending_approval", requestedBy: "adm_1", requestedAt: "2026-12-17T10:00:00.000Z", amount: { amountMinor: 900_000, currency: "TND" }, run: { count: 3, total: [{ amountMinor: 250_000, currency: "SEK" }, { amountMinor: 900_000, currency: "TND" }] } });
   assert.deepEqual(item?.run, { count: 3, total: [{ amountMinor: 250_000, currency: "SEK" }, { amountMinor: 900_000, currency: "TND" }] });
   assert.equal(sa.approvalItemOf({ approvalId: "apr_8", action: "trip.refund", status: "pending_approval" })?.run, undefined);
-  assert.match(src("./LiveSecondApproval.tsx"), /data-testid="approval-run"/);
+  // The queue is the Approvals page now: its row says the count and each currency's own sum.
+  assert.equal(aboutLine(item!), "3 driver payouts");
+  assert.match(signedAmount(item!) ?? "", /^\+2.500,00.kr · \+900\.000.DT$/);
+  assert.match(src("./LiveApprovals.tsx"), /aboutLine\(item\)/);
 });
 
 test("Part B: the run approve and the driver bonus send approvalAware and show a 202 as waiting, not done", async () => {
