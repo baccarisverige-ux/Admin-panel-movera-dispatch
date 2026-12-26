@@ -195,11 +195,11 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {name(row)}
                       {!row.required && row.document ? <span className="chip">{tr("Extra")}</span> : null}
                     </td>
-                    <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={bankPaper ? bankRowState(row.document, row.renewal, bankReview) : row.status} />}{expiring.has(row.type) ? <span className="chip">{tr("Expires")}</span> : null}
+                    <td>{adminCheck && row.status !== "approved" && row.status !== "rejected" ? <span className="chip warn" data-testid="waiting-for-movera">{tr("Waiting for Movera")}</span> : <Status code={bankPaper ? bankRowState(row.document, row.renewal, bankReview) : row.status} />}{expiring.has(row.type) && !bankPaper ? <span className="chip">{tr("Expires")}</span> : null}
                       {checksOf(checks, row.document?.documentId).map((item) => <NumberLine key={item.field} check={item} canAdd={can("drivers.activate")} vatButton={Boolean(vatFleetId)} onAdd={setLicenceFor} {...(driverId ? { fleetPage: `/fleets/${encodeURIComponent(driverId)}` } : {})} />)}
                       {identityWaiting ? <small className="vh-help" data-testid="identity-review-line">{" "}{tr("Identity check: {0}.", [trx(reviewReasonText(identityWaiting.reason))])} {tr("No picture of the scan is kept: compare the papers and the profile photo.")}</small> : null}
                       {row.type === IDENTITY_DOCUMENT && identityQuery.error ? <small className="vh-help live-error" role="alert">{" "}{tr("Could not read whether an identity check is waiting. Reload the page.")}</small> : null}</td>
-                    <td><DateText value={row.document?.expiresAt} /></td>
+                    <td><DateText value={bankPaper ? undefined : row.document?.expiresAt} /></td>
                     <td className="live-actions">
                       {canOpen && mayReview ? <button data-command="admin.server.documentOpen" type="button" className="link-action" onClick={() => void open(row)}>{tr("Open")}</button> : null}
                       {identityWaiting ? <>
