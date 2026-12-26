@@ -60,7 +60,7 @@ export function scheduledRides(reservations: readonly DemoRecord[], drivers: rea
 }
 
 export function rideCounts(rides: readonly ScheduledRide[], nowMs: number) {
-  const upcoming = rides.filter((ride) => ride.pickupAt >= nowMs && ride.status !== "cancelled");
+  const upcoming = rides.filter((ride) => ride.pickupAt >= nowMs && ride.status !== "cancelled" && ride.status !== "failed");
   return {
     upcoming: upcoming.length,
     unassigned: upcoming.filter((ride) => OPEN.has(ride.status) && !ride.driver).length,

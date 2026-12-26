@@ -129,3 +129,128 @@ test("390 px: the window with ready answers, Finish and the paused line stays us
   await pop(page).getByRole("button", { name: "Send", exact: true }).click({ trial: true });
   await pop(page).getByRole("button", { name: "Send and finish" }).click({ trial: true });
 });
+
+/** The server of one call that keeps one answer per Idempotency-Key; its first answers never reach the page. */
+async function losesAnswers(page: Page, verb: "reply" | "finish", lost: number) {
+  const saved = new Map<string, unknown>();
+  let calls = 0;
+  await page.route(`${API}/api/v1/admin/tickets/TKA/${verb}`, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    saved.set((await route.request().headerValue("idempotency-key"))!, route.request().postDataJSON());
+    calls += 1;
+    if (calls <= lost) return route.abort();
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify(ANNA()) });
+  });
+  return { saved: () => [...saved.values()], calls: () => calls };
+}
+const sendNow = (page: Page) => pop(page).getByRole("button", { name: "Send", exact: true }).click();
+
+test("send: the same words pressed again after a lost answer are one message, and the page does not say that nothing was saved", async ({ page }) => {
+  await start(page);
+  const reply = await losesAnswers(page, "reply", 2);
+  await openTab(page, "TKA");
+  await box(page).fill("You get it back today.");
+  await sendNow(page);
+  await expect(pop(page).getByRole("alert")).toContainText("The server did not confirm it in time.");
+  await expect(box(page)).toHaveValue("You get it back today.");
+  await sendNow(page);
+  await expect.poll(reply.calls).toBe(2);
+  await expect(pop(page).getByRole("alert")).toBeVisible();
+  await sendNow(page);
+  await expect(box(page)).toHaveValue("");
+  expect(reply.saved()).toEqual([{ text: "You get it back today.", status: "pending" }]);
+  // Known to have worked: the same words later are a new message; so are other words.
+  await box(page).fill("You get it back today.");
+  await sendNow(page);
+  await expect.poll(() => reply.saved().length).toBe(2);
+});
+
+test("send: other words after a lost answer are another message", async ({ page }) => {
+  await start(page);
+  const reply = await losesAnswers(page, "reply", 1);
+  await openTab(page, "TKA");
+  await box(page).fill("One");
+  await sendNow(page);
+  await expect(pop(page).getByRole("alert")).toBeVisible();
+  await box(page).fill("Two");
+  await sendNow(page);
+  await expect(box(page)).toHaveValue("");
+  expect(reply.saved()).toEqual([{ text: "One", status: "pending" }, { text: "Two", status: "pending" }]);
+});
+
+test("finish with words: pressed again after a lost answer it is one message", async ({ page }) => {
+  await start(page);
+  const finish = await losesAnswers(page, "finish", 1);
+  await openTab(page, "TKA");
+  await box(page).fill("You get it back today.");
+  await pop(page).locator(".chat-finish").click();
+  await expect(pop(page).getByRole("alert")).toContainText("The server did not confirm it in time.");
+  await pop(page).locator(".chat-finish").click();
+  await expect(pop(page)).toHaveCount(0);
+  expect(finish.calls()).toBe(2);
+  expect(finish.saved()).toEqual([{ text: "You get it back today." }]);
+});
+
+test("finish after a send whose answer was lost: the words go once, then the chat ends without them", async ({ page }) => {
+  await start(page);
+  const reply = await losesAnswers(page, "reply", 1);
+  const finish = await losesAnswers(page, "finish", 0);
+  await openTab(page, "TKA");
+  await box(page).fill("You get it back today.");
+  await sendNow(page);
+  await expect(pop(page).getByRole("alert")).toBeVisible();
+  await pop(page).locator(".chat-finish").click();
+  await expect(pop(page)).toHaveCount(0);
+  expect(reply.saved()).toEqual([{ text: "You get it back today.", status: "pending" }]);
+  expect(finish.saved()).toEqual([{}]);
+});
+
+test("send after a finish whose answer was lost: words that did arrive are not sent again", async ({ page }) => {
+  const { state } = await start(page);
+  const reply = await losesAnswers(page, "reply", 0);
+  await losesAnswers(page, "finish", 1);
+  await openTab(page, "TKA");
+  await box(page).fill("You get it back today.");
+  await pop(page).locator(".chat-finish").click();
+  await expect(pop(page).getByRole("alert")).toBeVisible();
+  // The server had ended it with the words, and its own last message after them; this page has not read that yet.
+  const anna = state.tickets.find((one) => one["ticketId"] === "TKA")!;
+  Object.assign(anna, { status: "resolved", messages: [...(anna["messages"] as unknown[]), says("a3", "support", "You get it back today."), { ...says("a4", "support", "This conversation has ended."), auto: "support_finished" }] });
+  await pop(page).getByRole("button", { name: "Send", exact: true }).click();
+  await expect.poll(() => state.calls.filter((c) => c.method === "GET" && c.path.startsWith("/api/v1/admin/tickets/TKA")).length).toBeGreaterThan(1);
+  await expect(page.getByLabel("Write an answer")).not.toHaveValue("You get it back today.");
+  expect(reply.calls()).toBe(0);
+});
+
+test("Finish without words, answer lost: the page does not say that nothing was saved", async ({ page }) => {
+  await start(page);
+  await losesAnswers(page, "finish", 1);
+  await openTab(page, "TKA");
+  await pop(page).locator(".chat-finish").click();
+  await expect(pop(page).getByRole("alert")).toContainText("The server did not confirm it in time.");
+});
+
+test("Support page: the same words pressed again after a lost answer are one message, also when the state after it is changed", async ({ page }) => {
+  await start(page, [ANNA()]);
+  const reply = await losesAnswers(page, "reply", 1);
+  await menu(page, "Support");
+  await chat(page).getByLabel("Answer", { exact: true }).fill("You get it back today.");
+  await chat(page).getByRole("button", { name: "Send answer" }).click();
+  await expect(page.getByText("The server did not confirm it in time.")).toBeVisible();
+  await chat(page).getByTestId("ticket-close").click();
+  await expect(chat(page).getByLabel("Answer", { exact: true })).toHaveValue("");
+  expect(reply.calls()).toBe(2);
+  expect(reply.saved()).toEqual([{ text: "You get it back today.", status: "pending" }]);
+});
+
+test("Support page: finish with words pressed again after a lost answer is one message", async ({ page }) => {
+  await start(page, [ANNA()]);
+  const finish = await losesAnswers(page, "finish", 1);
+  await menu(page, "Support");
+  await chat(page).getByLabel("Answer", { exact: true }).fill("You get it back today.");
+  await chat(page).locator(".chat-finish").click();
+  await expect(page.getByText("The server did not confirm it in time.")).toBeVisible();
+  await chat(page).locator(".chat-finish").click();
+  await expect(chat(page).getByLabel("Answer", { exact: true })).toHaveValue("");
+  expect(finish.saved()).toEqual([{ text: "You get it back today." }]);
+});

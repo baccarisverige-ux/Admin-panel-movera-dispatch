@@ -1,16 +1,17 @@
-import type { Answer, ChoiceId, Outcome, RideCheck, Trigger } from "../safety/rideCheck.ts";
+import { outcomeOf, type Answer, type Outcome, type RideCheck, type Trigger } from "../safety/rideCheck.ts";
+import { answerWith } from "../safety/rideCheckDetails.ts";
 import type { RideCheckRow } from "./types.ts";
 
 /**
  * v0.18.9 (G7, contract.json#onTrip.rideCheck.adminList): GET /admin/ride-checks gives one row per side; the Ride
  * checks list shows one check with both answers. Server triggers map to the list's own; need_help is a red answer.
+ * v0.18.285: a row's reason, follow-up answers and own words come along (safety/rideCheckDetails.ts).
  */
 const TRIGGER: Record<string, Trigger> = { long_stop: "stop", off_route: "route", dropped_far: "far", possible_crash: "crash", longer: "longer" };
 
 function answerOf(row: RideCheckRow | undefined): Answer | null {
   if (!row?.answer || row.answer === "no_answer") return null;
-  const choice: ChoiceId = row.answer === "need_help" ? "unsafe" : "ok";
-  return { at: row.answeredAt ?? row.shownAt ?? String(row["createdAt"] ?? ""), choice };
+  return answerWith(row, row.answer === "need_help", row.answeredAt ?? row.shownAt ?? String(row["createdAt"] ?? ""));
 }
 
 /**
@@ -42,7 +43,8 @@ export function rideCheckRecords(rows: readonly RideCheckRow[], trips: (tripId: 
     const rider = sides.find((row) => row.side === "rider");
     const driver = sides.find((row) => row.side === "driver");
     const answers = [rider?.answer, driver?.answer];
-    const status: Outcome = answers.includes("need_help") ? "help" : answers.every((answer) => answer === "ok") ? "ok" : "none";
+    const said = { rider: answerOf(rider), driver: answerOf(driver) };
+    const status: Outcome = answers.includes("need_help") ? "help" : outcomeOf(said) === "reason" ? "reason" : answers.every((answer) => answer === "ok") ? "ok" : "none";
     const trip = trips(first.tripId);
     out.push({
       id: `${first.tripId}~${first.checkId}`,
@@ -58,8 +60,8 @@ export function rideCheckRecords(rows: readonly RideCheckRow[], trips: (tripId: 
       value: measuredValue(trigger, sides),
       place: "",
       at: first.shownAt ?? String(first["createdAt"] ?? ""),
-      driver: answerOf(driver),
-      rider: answerOf(rider),
+      driver: said.driver,
+      rider: said.rider,
       incidentId: sides.find((row) => row.incidentId)?.incidentId ?? null,
     });
   }

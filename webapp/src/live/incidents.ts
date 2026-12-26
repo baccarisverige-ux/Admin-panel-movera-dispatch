@@ -7,6 +7,7 @@
  * The alarm feed is GET /admin/incidents/stream: Server-Sent Events read with fetch (the bearer token goes in a
  * header, never in a URL); when the stream cannot be held, the same events are polled as JSON every 10 s.
  */
+import type { CaseDriver } from "../safety/cases.ts";
 import type { DemoRecord, LiveRideCheck } from "../api/seed.ts";
 import type { IncidentEvent, SafetyBook } from "../safety/ops.ts";
 import type { LiveClient } from "./session.ts";
@@ -44,7 +45,20 @@ export type ServerIncident = {
   contactsSms?: ContactsSms;
   /** v0.18.148 (contract.json#sosPressTime.incident): when the SOS that opened the case was pressed (openedAt = received). */
   pressedAt?: string;
+  /**
+   * v0.18.295: the case's driver (first and last name, one text for the car, the plate), for every admin who reads
+   * cases; the phone is only behind the logged click. Not in the live feed's events. Absent = no driver to name, or an
+   * older server; car and plate absent = not this ride's car any more, so none is shown.
+   */
+  driver?: { name: string; car?: string; plate?: string };
 };
+
+/** Incident.driver as the case card shows it: a part the server did not send is null. */
+function caseDriverOf(driver: ServerIncident["driver"]): CaseDriver | undefined {
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+  const name = text(driver?.name);
+  return name ? { name, car: text(driver?.car), plate: text(driver?.plate) } : undefined;
+}
 
 export type IncidentFeedEvent = {
   eventId: string;
@@ -117,6 +131,7 @@ export function incidentRecord(incident: ServerIncident): DemoRecord {
     ...(incident.rideCheck ? { liveRideCheck: incident.rideCheck } : {}),
     ...(() => { const sms = contactsSmsOf(incident.contactsSms); return sms ? { liveContactsSms: sms } : {}; })(),
     ...(() => { const pressed = pressedAtOf(incident.pressedAt); return pressed ? { livePressedAt: pressed } : {}; })(),
+    ...(() => { const driver = caseDriverOf(incident.driver); return driver ? { liveCaseDriver: driver } : {}; })(),
     ...(incident.version ? { version: incident.version } : {}),
     // v0.18.9 (G7): the case level is the server's (its kind default, or what an admin set with Change level).
     ...(incident.severity ? { severity: incident.severity } : {}),
@@ -150,7 +165,10 @@ export function ringing(incidents: Iterable<ServerIncident>): ServerIncident[] {
 /** Keeps the newest picture of every incident the feed has told about. */
 export function applyEvent(known: ReadonlyMap<string, ServerIncident>, event: IncidentFeedEvent): Map<string, ServerIncident> {
   const next = new Map(known);
-  next.set(event.incident.incidentId, event.incident);
+  // The feed's events carry no driver facts: the ones already known stay while the case has the same driver.
+  const before = known.get(event.incident.incidentId);
+  const kept = before?.driver && !event.incident.driver && before.driverId === event.incident.driverId ? { driver: before.driver } : {};
+  next.set(event.incident.incidentId, { ...event.incident, ...kept });
   return next;
 }
 

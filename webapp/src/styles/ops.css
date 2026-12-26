@@ -414,10 +414,11 @@
 .op-rc-answer { font-weight: 600; }
 .op-rc-answer[data-answer="need_help"] { color: #b32a2a; }
 .rc-live-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 0; }
-.rc-live-facts div { display: grid; gap: 2px; }
+.rc-live-facts div { display: grid; gap: 2px; align-content: start; }
 .rc-live-facts dt { font-size: 12px; color: var(--muted, #64748b); }
 .rc-live-facts dd { margin: 0; }
 .rc-live-facts dd[data-answer="need_help"] { color: #b32a2a; }
+.rc-live-facts dd[data-worry="true"] { color: #a12525; font-weight: 700; }
 
 /* Driver group 5 (v0.18.7): the live row's ETA and the trip page's eta line; a greyed one is the last known position. */
 .op-live-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

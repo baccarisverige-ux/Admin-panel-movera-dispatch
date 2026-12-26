@@ -2,6 +2,7 @@ import { belongsToRider } from "../riders/match";
 import { TracePersonSwitch } from "../errors/TracePersonSwitch";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
+import { ErrorLine } from "../live/ui";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   AlertTriangle,
@@ -110,7 +111,7 @@ export function RiderDetailPage() {
   useEffect(() => setRevealed(null), [riderId]);
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((item) => item.id === params.get("tab"))?.id ?? "overview";
-  const data = useRidersData("month", null);
+  const data = useRidersData("month", null, { riderId });
   // B1.26b: this page lists the rider's cases of every status. useRidersData no longer reads them (it runs on every
   // page through the alerts); L78-A (v0.18.78): live reads them with the server's riderId filter (an older server:
   // every case, once per session); belongsToRider below still narrows them.
@@ -142,8 +143,9 @@ export function RiderDetailPage() {
     setParams(search, { replace: true });
   }
 
-  if (data.loading) return <p className="state-line">{tr("Loading rider.")}</p>;
+  if (data.loading || data.one.loading) return <p className="state-line">{tr("Loading rider.")}</p>;
   if (!row) {
+    if (data.one.error) return <ErrorLine error={data.one.error} onRetry={() => void data.one.refetch()} />;
     return <NotFoundRecord kind="Rider" id={riderId} list="/riders" back={tr("Back to riders")} />;
   }
 

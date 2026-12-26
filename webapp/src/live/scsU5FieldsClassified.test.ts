@@ -227,6 +227,8 @@ const ENTRIES: Entry[] = [
       "driverProfile", "driverProfile.reviews",
       // v0.18.154 P16c: written by Settings › Minimum app version (config/AppUpdatePanel.tsx) only; kept by every other save.
       "appUpdate.minVersion", "appUpdate.storeUrls",
+      // v0.18.271 / v0.18.272 bank payouts switch: no admin page writes it yet; every save keeps what the server has.
+      "bankPayouts",
     ],
     save: merge,
   },

@@ -73,3 +73,19 @@ test("dispatch: no Alerts limits tab on live", async ({ page }) => {
   await expect(tabs.getByRole("tab", { name: "Rider waiting" })).toBeVisible();
   await expect(tabs.getByRole("tab", { name: "Alerts", exact: true })).toHaveCount(0);
 });
+
+for (const names of ["reads the zone names", "reads no zone at all"] as const) test(`alerts: the Support role, which ${names}, sees and counts the alerts the server sent`, async ({ page }) => {
+  const waiting = (n: number, level: string) => ({ alertId: `ticket_open:tck_${n}.k1`, kind: "ticket_open", level, title: `Ticket ${n} waits`, zoneId: "Z001", country: "SE", since: "2026-10-27T09:44:00Z", state: "open", ref: { ticketId: `tck_${n}` } });
+  await fakeTripServer(page, { admin: { role: "support", permissions: ["overview.read", "trips.read", "trips.annotate", "riders.read", "riders.viewSensitive", "support.reply"] }, serverAlerts: [waiting(1, "important"), waiting(2, "critical")] });
+  await page.route("**/api/v1/admin/zones", (route) => route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "forbidden", reason: "permission_missing", message: "No", requestId: "r", retryable: false }) }));
+  await page.route("**/api/v1/admin/zones/names", (route) => names === "reads no zone at all" ? route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "not_found", message: "No", requestId: "r", retryable: false }) })
+    : route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ zones: [{ zoneId: "Z001", names: { en: "Norrmalm", sv: "Norrmalm", fr: "Norrmalm" }, country: "SE" }] }) }));
+  await signIn(page);
+  await page.goto("/alerts");
+  await expect(page.locator(".al-row")).toHaveCount(2);
+  await expect(page.getByText("Nothing here. Good work.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Alerts, 2 open" })).toBeVisible();
+  // The details name the zone, or say its id when the name is not known; never the whole country.
+  await page.locator(".al-row").first().click();
+  await expect(page.getByRole("complementary", { name: "Alert details" })).toContainText(/Z001|Norrmalm/);
+});

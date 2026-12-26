@@ -5,6 +5,8 @@ import { carFuelShown } from "../live/realOnly";
 import { ONBOARDING_SETTINGS_KEY, emptySettingsBook, normalizeSettingsBook } from "../drivers/onboardingSettings";
 import { useEffect, useMemo, useState } from "react";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
+import { useOneRecord } from "../live/oneRecord";
+import { ErrorLine } from "../live/ui";
 import { Link, useNavigate, useParams } from "react-router";
 import { AlertTriangle, ArrowLeft, Banknote, Camera, CarFront, CheckCircle2, FileText, ListChecks, XCircle } from "lucide-react";
 import { useRecords, useSlice } from "../api/hooks";
@@ -46,7 +48,10 @@ export function VehicleDetailPage() {
   const trips = useRecords("trips", null);
   const navigate = useNavigate();
   const [now] = useState(() => Date.now());
-  const record = vehicles.data?.find((item) => item.id === id);
+  const listed = vehicles.data?.find((item) => item.id === id);
+  // A car outside the loaded list is searched on the server by its exact id.
+  const byId = useOneRecord("vehicle", id, !vehicles.isLoading && !listed);
+  const record = listed ?? byId.one?.record;
   const profile = record ? vehicleOps(store.value, record) : null;
 
   const [year, setYear] = useState("2022");
@@ -81,8 +86,9 @@ export function VehicleDetailPage() {
     return (drivers.data ?? []).filter((driver) => !fleetScope || driver.fleetId === fleetScope);
   }, [agent?.scope.fleetPartnerId, drivers.data]);
 
-  if (vehicles.isLoading || drivers.isLoading || fleets.isLoading || store.loading) return <p className="state-line">{tr("Loading vehicle.")}</p>;
+  if (vehicles.isLoading || drivers.isLoading || fleets.isLoading || store.loading || byId.loading) return <p className="state-line">{tr("Loading vehicle.")}</p>;
   if (!record || !profile) {
+    if (byId.error) return <ErrorLine error={byId.error} onRetry={() => void byId.refetch()} />;
     return <NotFoundRecord kind="Vehicle" id={id} list="/vehicles" back={tr("Back to vehicles")} />;
   }
   if (agent?.scope.fleetPartnerId && record.fleetId !== agent.scope.fleetPartnerId) {

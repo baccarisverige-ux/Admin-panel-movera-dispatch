@@ -603,7 +603,7 @@ export function TripPage() {
 
       <Section id="actions" title={tr("Actions")} icon={<Wrench size={16} />} wide>
         <h4 className="op-sub">{tr("Admin actions")}</h4>
-        {live ? <LiveTripTools tripId={trip.id} facts={facts} hasDriver={Boolean(trip.driverId)} /> : null}
+        {live ? <LiveTripTools tripId={trip.id} facts={facts} hasDriver={Boolean(trip.driverId)} checks={asRideChecks(rideCheckRows.data)} /> : null}
         {live ? <LiveTripMoney tripId={trip.id} /> : null}
         {/* v0.18.226 P1b (contract.json#sellerDetails.invoice.status): the ride's invoice panel. */}
         {live ? <LiveTripInvoice tripId={trip.id} /> : null}

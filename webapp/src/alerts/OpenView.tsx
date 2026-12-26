@@ -133,7 +133,7 @@ function Detail({ alert, onClose, onNotice }: { alert: OpenAlert; onClose: () =>
       </header>
       <dl className="al-facts">
         {alert.detail ? <div><dt>{tr("Details")}</dt><dd>{trx(alert.detail)}</dd></div> : null}
-        <div><dt>{tr("Zone")}</dt><dd><MapPin size={12} aria-hidden="true" /> {data.zones.find((zone) => zone.id === alert.zoneId)?.name ?? tr("Whole country")}</dd></div>
+        <div><dt>{tr("Zone")}</dt><dd><MapPin size={12} aria-hidden="true" /> {data.zones.find((zone) => zone.id === alert.zoneId)?.name ?? alert.zoneId ?? tr("Whole country")}</dd></div>
         <div><dt>{tr("Started")}</dt><dd><Clock size={12} aria-hidden="true" /> {time(alert.since)} · {ago(alert.since, data.now)}</dd></div>
         <div><dt>{tr("Now")}</dt><dd><StatusLine alert={alert} /></dd></div>
         {alert.solved ? <div><dt>{tr("Solved by itself")}</dt><dd className="al-solved-text">{alert.solved.text} · {time(alert.solved.at)}</dd></div> : null}

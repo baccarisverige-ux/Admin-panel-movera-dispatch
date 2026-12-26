@@ -328,7 +328,7 @@ export type TripRouteChange = { changeId: string; status: "pending" | "accepted"
 export type AdminTripFlag = { flagged: boolean; reason?: string; by?: string; at?: string };
 export type AdminTripNote = { noteId: string; tripId: string; text: string; adminId: string; adminName?: string; at: string };
 /** GET /admin/ride-checks rows (contract.json#onTrip.rideCheck.adminList). */
-export type RideCheckRow = { tripId: string; zoneId?: string; checkId: string; side: "rider" | "driver"; trigger: string; origin: "server" | "app"; shownAt?: string; answer?: "ok" | "need_help" | "no_answer"; answeredAt?: string; incidentId?: string; [key: string]: unknown };
+export type RideCheckRow = { tripId: string; zoneId?: string; checkId: string; side: "rider" | "driver"; trigger: string; origin: "server" | "app"; shownAt?: string; answer?: "ok" | "need_help" | "no_answer"; answeredAt?: string; incidentId?: string; /** v0.18.285 (safety.rideCheck.details): what the person answered. */ reasonCode?: string; answers?: { questionId: string; optionId: string }[]; note?: string; [key: string]: unknown };
 
 /** contract Offer (GET /admin/trips/{tripId}/offers). */
 export type TripOffer = { offerId: string; driverId?: string; kind: string; status: string; expiresAt: string; fare: LiveMoney; driverEarnings?: LiveMoney; pickupPay?: LiveMoney; driverBonus?: LiveMoney; priority?: boolean; groupId?: string; source?: string };
@@ -404,7 +404,9 @@ export type Payment = { paymentId: string; tripId: string; amount: LiveMoney; me
 export type RefundPayout = { refundId: string; tripId?: string; amount: LiveMoney; status?: string; reason?: string; createdAt?: string; riderId: string; riderName: string; riderPhone: string; payoutTo: unknown; payoutStatus?: string };
 
 /** GET /admin/audit (AuditEntry). */
-export type AuditEntry = { auditId: string; at: string; actor: string; actorId: string; actorRole?: string; action: string; targetType: string; targetId: string; reason?: string; result: string; after?: Record<string, unknown>; requestId: string };
+export type AuditEntry = { auditId: string; at: string; actor: string; actorId: string; actorRole?: string; action: string; targetType: string; targetId: string; reason?: string; result: string; after?: Record<string, unknown>; requestId: string;
+  /** v0.18.294 (contract.json#auditZone): the one zone the row belongs to; absent for several zones, no zone, or an older server. */
+  zoneId?: string };
 
 /** GET /admin/approvals (Approval). */
 export type Approval = { approvalId: string; action: string; targetType: string; targetId: string; status: "pending_approval" | "approved" | "rejected" | "expired"; requestedBy: string; requestedAt: string; decidedBy?: string; decidedAt?: string; decisionNote?: string };

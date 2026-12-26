@@ -1,5 +1,8 @@
 import type { AlertBook, AlertRecord, FoundAlert } from "../alerts/engine.ts";
-import { adminLabel } from "./format.ts";
+import { scopeFor } from "../markets/countryMemory.ts";
+import type { MarketId } from "../markets/markets.ts";
+import { adminLabel, agentFromAdmin } from "./format.ts";
+import type { AdminMe } from "./types.ts";
 
 /**
  * v0.18.15 alerts full flow (contract.json#alertDesk; owner 2026-11-02 Q5 "FULL FLOW"): the Alerts page's book on
@@ -22,20 +25,15 @@ export type AlertBookState = {
 };
 
 /**
- * The country the top bar shows (?country=, else the remembered one, else the admin's first country, else SE): the
- * alert and incident settings are per country on the server (checker MED).
+ * The country the top bar shows, found with the top bar's own function (markets/countryMemory.ts scopeFor): the alert
+ * and incident settings are per country on the server. Null = not known (signed out, or a zone in the address the admin
+ * may not open): then nothing is read or saved.
  */
-export function liveCountry(adminCountries?: readonly string[]): "SE" | "FR" | "TN" {
-  const ok = (value: unknown): value is "SE" | "FR" | "TN" => value === "SE" || value === "FR" || value === "TN";
-  let remembered: string | null;
-  try {
-    remembered = globalThis.localStorage?.getItem("movera-admin-country") ?? null;
-  } catch {
-    remembered = null;
-  }
-  const fromUrl = typeof globalThis.location === "object" ? new URLSearchParams(globalThis.location.search).get("country") : null;
-  for (const candidate of [fromUrl, remembered, ...(adminCountries ?? [])]) if (ok(candidate)) return candidate;
-  return "SE";
+export function shownCountry(admin: AdminMe | null): MarketId | null {
+  if (!admin) return null;
+  const url = new URLSearchParams(typeof globalThis.location === "object" ? globalThis.location.search : "");
+  const scope = scopeFor(agentFromAdmin(admin).scope, admin.adminId, { country: url.get("country"), scope: url.get("scope") });
+  return scope.denied ? null : scope.country;
 }
 
 /** Admin names the alert lines show ("Nora Lind is working on it"), and the admins one may pass to. */

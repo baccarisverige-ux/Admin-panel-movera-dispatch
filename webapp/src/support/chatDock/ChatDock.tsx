@@ -11,7 +11,8 @@ import { isRiderTicket } from "../../live/supportInbox";
 import type { Page, SupportSettings, SupportTicket } from "../../live/types";
 import { MARKETS } from "../../markets/markets";
 import { useMarketScope } from "../../markets/useMarketScope";
-import { finishCall, writerName } from "./ticketState";
+import { writerName } from "./ticketState";
+import { finishChat, sendAnswer } from "./sendOnce";
 import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
 import "../../styles/chatDock.css";
 import { MY_CHATS_PATH, isMine, myChats, personPath, refreshEvery, unreadCount } from "./dock";
@@ -114,9 +115,8 @@ function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onFin
     setBusy(true);
     setError(null);
     try {
-      const call = finish ? finishCall(id, text) : { path: `/admin/tickets/${encodeURIComponent(id)}/reply`, body: { text: text.trim(), status: "pending" } };
-      await client.post(call.path, call.body);
-      answerSent(id, text);
+      if (finish) await finishChat(client, id, text, () => answerSent(id, text));
+      else { await sendAnswer(client, id, text); answerSent(id, text); }
       if (finish) onFinished();
       void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
       void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] });

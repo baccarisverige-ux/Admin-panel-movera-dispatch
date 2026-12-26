@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Flag, Headset, ShieldCheck, Shuffle, StickyNote } from "lucide-react";
 import { tr } from "../i18n";
 import type { LiveTripFacts } from "../api/seed";
+import { answerLabel, type Answer, type RideCheck } from "../safety/rideCheck";
 import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
 import { liveMoney, adminLabel } from "./format";
 import { routeChangeDriverGets } from "./moneyRows";
@@ -16,10 +17,10 @@ import type { AdminTripFlag, AdminTripNote, Page } from "./types";
  * Trips list "Flagged only" filter), notes for other admins, Open case (the admin chooses whether the person sees
  * it, default internal), Reveal phone with a reason (audited without the number). Returns null in a demo build.
  */
-export function LiveTripTools({ tripId, facts, hasDriver }: { tripId: string; facts: LiveTripFacts | null; hasDriver: boolean }) {
+export function LiveTripTools({ tripId, facts, hasDriver, checks = [] }: { tripId: string; facts: LiveTripFacts | null; hasDriver: boolean; checks?: readonly RideCheck[] }) {
   const live = useLiveSessionMaybe();
   if (!live) return null;
-  return <Tools tripId={tripId} facts={facts} hasDriver={hasDriver} />;
+  return <Tools tripId={tripId} facts={facts} hasDriver={hasDriver} checks={checks} />;
 }
 
 const CASE_CATEGORIES = ["ride_dispute", "help", "lost_item", "payment", "account", "safety", "other"] as const;
@@ -49,6 +50,13 @@ function answerText(answer: string | undefined): string {
   return tr("Waiting for an answer");
 }
 
+/** v0.18.285: with the reason the person gave ("Reported: Traffic or road works"); it comes from the trip's ride checks. */
+function saidText(who: "rider" | "driver", answer: string | undefined, said: Answer | null | undefined): string {
+  if (!said || said.alert === undefined) return answerText(answer);
+  const reason = answerLabel(who, said);
+  return said.alert ? `${tr("I need help")} · ${reason}` : tr("Reported: {0}", [reason]);
+}
+
 function routeStatusText(status: string): string {
   if (status === "pending") return tr("Waiting for the driver");
   if (status === "accepted") return tr("Accepted");
@@ -58,7 +66,7 @@ function routeStatusText(status: string): string {
   return status;
 }
 
-function Tools({ tripId, facts, hasDriver }: { tripId: string; facts: LiveTripFacts | null; hasDriver: boolean }) {
+function Tools({ tripId, facts, hasDriver, checks }: { tripId: string; facts: LiveTripFacts | null; hasDriver: boolean; checks: readonly RideCheck[] }) {
   const { client } = useLiveSession();
   const queryClient = useQueryClient();
   const path = `/admin/trips/${encodeURIComponent(tripId)}`;
@@ -98,6 +106,7 @@ function Tools({ tripId, facts, hasDriver }: { tripId: string; facts: LiveTripFa
   };
 
   const check = facts?.rideCheck ?? null;
+  const said = check ? checks.find((row) => row.id === `${tripId}~${check.checkId}`) : undefined;
   const change = facts?.routeChange ?? null;
   const searching = change ? searchingChangeLines(change) : null;
   const driverGets = change ? routeChangeDriverGets(change) : null;
@@ -107,7 +116,7 @@ function Tools({ tripId, facts, hasDriver }: { tripId: string; facts: LiveTripFa
         <div className="op-action green" data-testid="trip-ride-check">
           <h4><ShieldCheck size={15} aria-hidden="true" /> {tr("Ride check")}</h4>
           <p>{triggerText(check.trigger)}</p>
-          <p>{tr("Rider")}: <b>{answerText(check.answers.rider)}</b> · {tr("Driver")}: <b>{answerText(check.answers.driver)}</b></p>
+          <p>{tr("Rider")}: <b>{saidText("rider", check.answers.rider, said?.rider)}</b> · {tr("Driver")}: <b>{saidText("driver", check.answers.driver, said?.driver)}</b></p>
           {check.alertedAt ? <p className="dx-warn">{tr("No answer in time: the safety team was alerted.")}</p> : null}
         </div>
       ) : null}

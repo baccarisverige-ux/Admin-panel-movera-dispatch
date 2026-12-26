@@ -145,7 +145,11 @@ export function LivePayouts() {
     // BQ-M22: each payout's own 2 lines (the server's summary), nothing added up here; an older server: today's totals.
     return { periodEnd, periodStart: rows[0]!.periodStart, rows, count: rows.length, totals: [...totals].map(([currency, amountMinor]) => ({ amountMinor, currency }) as LiveMoney), summaries: runSummaryRows(rows) };
   });
-  const selected = items.find((item) => item.payoutId === selectedId) ?? items[0];
+  // A named payout (the address or a click) is that one or none, never another driver's; none named = the first.
+  const selected = selectedId ? items.find((item) => item.payoutId === selectedId) : items[0];
+  const notListed = Boolean(selectedId) && payouts.data !== undefined && !payouts.error && !selected;
+  // The bank-change question belongs to one payout: any other card on screen (a row, a link, a country, a new list) closes it.
+  if (bankAsk && bankAsk.payoutId !== selected?.payoutId) setBankAsk(null);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["live", "payouts"] });
     void queryClient.invalidateQueries({ queryKey: ["live", "refund-payouts"] });
@@ -258,6 +262,7 @@ export function LivePayouts() {
         )}
       </section>
 
+      {notListed ? <p className="state-line" role="status" data-testid="live-payout-not-listed">{tr("This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.")}</p> : null}
       {selected ? (
         <article className="panel fn-panel" data-testid="live-payout-detail">
           <h3>{payeeText(selected)} · {day(selected.periodStart)} – {day(selected.periodEnd)}</h3>
@@ -303,7 +308,7 @@ export function LivePayouts() {
           {bankAsk ? (
             <div className="fd-banner red" role="alert" data-testid="payout-bank-hold-ask">
               <p>{bankAsk.text}</p>
-              <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => void markPaid(bankAsk.payoutId, true)}>{tr("Mark paid anyway")}</button>
+              <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => { if (bankAsk.payoutId === selected.payoutId) void markPaid(bankAsk.payoutId, true); else setBankAsk(null); }}>{tr("Mark paid anyway")}</button>
               <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => setBankAsk(null)}>{tr("Cancel")}</button>
             </div>
           ) : null}

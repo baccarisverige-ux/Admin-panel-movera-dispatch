@@ -7,6 +7,7 @@ import type { NearbyDriver as AssignNearbyDriver } from "../dispatch/assign.ts";
 import { zoneById } from "../markets/markets.ts";
 import { vehicleMissing } from "./activation.ts";
 import { requiredForVehicle } from "./format.ts";
+import { inView, type ServerReservation, type View } from "./reservations.ts";
 import { docState, performanceFacts } from "./docState.ts";
 /**
  * The server-record to demo-record mappers of the live admin API (drivers, cars, fleets, trips, riders, payments,
@@ -280,6 +281,20 @@ export function tripRecord(trip: Trip, rider?: Rider): DemoRecord {
   } as DemoRecord;
 }
 
+/** The Reservations page's views that are also a booked ride's state in the panel's lists. */
+const RIDE_STATES: readonly View[] = ["waiting", "assigned", "no_show", "failed", "cancelled"];
+
+/** A booked ride for Dashboard › Work: the trip's row with the state of the Reservations page's own views. */
+export function reservationRecord(trip: Trip, rider?: Rider): DemoRecord {
+  const ride = trip as unknown as ServerReservation;
+  return {
+    ...tripRecord(trip, rider),
+    status: RIDE_STATES.find((view) => inView(ride, view)) ?? trip.status,
+    driverId: trip.driverId ?? ride.driver?.driverId ?? null,
+    category: trip.categoryId as DemoRecord["category"],
+  };
+}
+
 /** A rider row: AdminRider. zoneId is empty, the server keeps no home zone for a rider. */
 export function riderRecord(rider: Rider): DemoRecord {
   return {
@@ -362,13 +377,15 @@ export function ticketRecord(ticket: SupportTicket): DemoRecord {
 
 export function auditRow(entry: AuditEntry): AuditRow {
   const after = entry.after ?? {};
-  const zone = typeof after["zoneId"] === "string" ? (after["zoneId"] as string) : "";
+  // v0.18.294 (contract.json#auditZone): the row says its zone; an older server has it only in some changes.
+  const zone = entry.zoneId ?? (typeof after["zoneId"] === "string" ? (after["zoneId"] as string) : "");
   return {
     id: entry.auditId,
     operationId: entry.requestId,
     at: entry.at,
     actorId: entry.actorId,
     ...(entry.actor === "rider" || entry.actor === "driver" || entry.actor === "admin" || entry.actor === "system" ? { actor: entry.actor } : {}),
+    ...(entry.actorRole ? { actorRole: entry.actorRole } : {}),
     action: entry.action,
     targetId: entry.targetId,
     scope: zone,
