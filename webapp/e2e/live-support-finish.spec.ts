@@ -238,8 +238,16 @@ test("send after a finish whose answer was lost: a chat that did end takes no se
   await losesAnswers(page, "finish", 1);
   await openTab(page, "TKA");
   await box(page).fill("You get it back today.");
+  const read = { list: 0, one: 0 };
+  page.on("requestfinished", (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === "GET" && pathname.endsWith("/admin/tickets")) read.list += 1;
+    if (request.method() === "GET" && pathname.endsWith("/admin/tickets/TKA")) read.one += 1;
+  });
   await pop(page).getByTestId("ticket-close").click();
   await expect(pop(page).getByRole("alert")).toBeVisible();
+  // The page reads the chat again after a lost answer; that read is over before the server's state changes here.
+  await expect.poll(() => Math.min(read.list, read.one)).toBeGreaterThan(0);
   // The server had ended it; this page has not read that yet.
   Object.assign(state.tickets.find((one) => one["ticketId"] === "TKA")!, { status: "resolved", stage: "closed" });
   await sendNow(page);
