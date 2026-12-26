@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { contractJson } from "../contract/load.ts";
-import { LEGAL_COUNTRIES, LEGAL_PLACEHOLDERS, draftChanged, missesWaitingRules, latestReacceptVersion, draftFrom, legalPath, legalProblems, publishBody, unknownPlaceholders, type LegalVersion } from "./legal.ts";
+import { LEGAL_COUNTRIES, LEGAL_PLACEHOLDERS, draftChanged, missesWaitingRules, draftFrom, legalPath, legalProblems, publishBody, unknownPlaceholders, type LegalVersion } from "./legal.ts";
 import { withWaitingParagraphs } from "./legalWaiting.ts";
 
 /**
@@ -63,16 +63,6 @@ test("G1-B2: a published version keeps its company details in the editor; publis
   assert.equal(draft.company.address, "");
   assert.equal(publishBody(draft).reaccept, false);
   assert.equal(draftChanged(draft, published), false);
-});
-
-// Checker (v0.18.5): a version published without the tick after one with "Ask everyone to accept again" — people who
-// have not accepted that one are still asked (server: newest version at or after the latest re-accept version).
-test("G1-B2: the latest re-accept version is found in the live version and the history", () => {
-  const v = (version: number, reaccept: boolean): LegalVersion => ({ ...drafts("SE"), version, source: "admin", reaccept });
-  assert.equal(latestReacceptVersion(drafts("SE"), []), null);
-  assert.equal(latestReacceptVersion(v(3, true), [v(3, true), v(2, false)]), 3);
-  assert.equal(latestReacceptVersion(v(4, false), [v(4, false), v(3, true), v(2, true)]), 3);
-  assert.equal(latestReacceptVersion(v(2, false), [v(2, false), v(1, false)]), null);
 });
 
 test("G6: {waitingRules} is a zone placeholder; paragraphs 3.1–3.5 are added to an older admin text before paragraph 4", () => {

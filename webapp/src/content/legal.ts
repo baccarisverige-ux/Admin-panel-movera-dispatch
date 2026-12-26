@@ -45,7 +45,7 @@ export type LegalVersion = {
 };
 export type LegalAdminView = { live: LegalVersion; history: LegalVersion[] };
 
-export type LegalDraft = { terms: LegalDocument; privacy: LegalDocument; company: Record<LegalCompanyField, string>; reaccept: boolean };
+export type LegalDraft = { terms: LegalDocument; privacy: LegalDocument; company: Record<LegalCompanyField, string> };
 
 export function isLegalCountry(value: unknown): value is LegalCountry {
   return typeof value === "string" && (LEGAL_COUNTRIES as readonly string[]).includes(value);
@@ -60,20 +60,23 @@ const copyDoc = (doc: LegalDocument | undefined): LegalDocument => ({
   text: { sv: doc?.text.sv ?? "", fr: doc?.text.fr ?? "", en: doc?.text.en ?? "" },
 });
 
-/** The editor starts from a version (the live one, or an older one from the history). Re-accept starts off. */
+/** The editor starts from a version (the live one, or an older one from the history). */
 export function draftFrom(version: LegalVersion): LegalDraft {
   const company = Object.fromEntries(LEGAL_PLACEHOLDERS.map((field) => [field, version.company?.[field] ?? ""])) as Record<LegalCompanyField, string>;
-  return { terms: copyDoc(version.terms), privacy: copyDoc(version.privacy), company, reaccept: false };
+  return { terms: copyDoc(version.terms), privacy: copyDoc(version.privacy), company };
 }
 
-/** The publish body: trimmed company fields, only the filled ones (an empty one is removed from the texts). */
+/**
+ * The publish body: trimmed company fields, only the filled ones (an empty one is removed from the texts). Nobody is asked
+ * to accept again: terms never stop a rider or a driver (the owner, 26 December 2026).
+ */
 export function publishBody(draft: LegalDraft): { terms: LegalDocument; privacy: LegalDocument; company: LegalCompany; reaccept: boolean } {
   const company: LegalCompany = {};
   for (const field of LEGAL_PLACEHOLDERS) {
     const value = field === "supportPhone" ? draft.company[field].replace(/\s+/g, "") : draft.company[field].trim();
     if (value) company[field] = value;
   }
-  return { terms: copyDoc(draft.terms), privacy: copyDoc(draft.privacy), company, reaccept: draft.reaccept };
+  return { terms: copyDoc(draft.terms), privacy: copyDoc(draft.privacy), company, reaccept: false };
 }
 
 export type LegalProblem = { key: MessageKey; vars?: readonly unknown[] };
@@ -110,17 +113,7 @@ export function unknownPlaceholders(draft: LegalDraft): string[] {
 /** True when the draft differs from the version it started from (Publish makes a new version only then). */
 export function draftChanged(draft: LegalDraft, from: LegalVersion): boolean {
   const base = draftFrom(from);
-  return JSON.stringify({ ...publishBody(draft), reaccept: false }) !== JSON.stringify({ ...publishBody(base), reaccept: false }) || draft.reaccept;
-}
-
-/**
- * The newest version that asked everyone to accept again (live or in the history), or null. Server rule (v0.18.5
- * checker note): a person must accept the newest version at or after it, so a new version published without the tick
- * still has to be accepted by everyone who has not accepted that version yet.
- */
-export function latestReacceptVersion(live: LegalVersion, history: readonly LegalVersion[]): number | null {
-  const versions = [live, ...history].filter((item) => item.reaccept && item.source === "admin").map((item) => item.version);
-  return versions.length ? Math.max(...versions) : null;
+  return JSON.stringify(publishBody(draft)) !== JSON.stringify(publishBody(base));
 }
 
 /** True when a terms text has no {waitingRules} yet (an admin version published before v0.18.8). */

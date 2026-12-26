@@ -44,7 +44,6 @@ const FIELDS: { key: keyof StudioText; label: string }[] = [
   { key: "riderRecommended", label: "Rider app recommended version" },
   { key: "driverMin", label: "Driver app minimum version" },
   { key: "driverRecommended", label: "Driver app recommended version" },
-  { key: "reaccept", label: "Re-accept" },
 ];
 
 /** What changed between two versions, field by field. */
