@@ -11410,6 +11410,7 @@
 ["Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time","Les appels de prix Google ont utilisé leur part du jour ({0} appels) : les prix sont estimés jusqu'à minuit, heure du Pacifique"],
 ["Rider, no first name","Le passager"],
 ["Driver, no first name","Le chauffeur"],
+["This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.","Ce versement n'est pas dans la liste affichée ici. Choisissez son pays dans la barre du haut ou ouvrez-le depuis la page du chauffeur."],
 ["end","fin"],
 ["What is on in this zone now, in one line.","Ce qui est actif dans cette zone, sur une ligne."],
 ["Computed from this zone's values now, if every driver lets the offer pass. Changes here update it at once.","Calculé à partir des valeurs de cette zone, si chaque chauffeur laisse passer l’offre. Les modifications ici s’affichent tout de suite."],

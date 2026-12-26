@@ -11410,6 +11410,7 @@
 ["Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time","Google price calls used their daily share ({0} calls): prices are estimated until midnight Pacific time"],
 ["Rider, no first name","Rider"],
 ["Driver, no first name","Driver"],
+["This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.","This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page."],
 ["end","end"],
 ["What is on in this zone now, in one line.","What is on in this zone now, in one line."],
 ["Computed from this zone's values now, if every driver lets the offer pass. Changes here update it at once.","Computed from this zone's values now, if every driver lets the offer pass. Changes here update it at once."],

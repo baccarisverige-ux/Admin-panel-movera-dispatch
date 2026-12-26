@@ -6,7 +6,7 @@ import { RIDE_CHECK_ALERTS_LIST, RIDE_CHECKS_OF_TRIP_LIST } from "../live/listNa
 import { INCIDENT_BY_ID_LIST, OPEN_INCIDENTS_LIST } from "../live/incidents";
 import { caseToRead, pickCase } from "../safety/caseLink";
 import { listQueryOf, setListQuery, subscribeLists } from "../live/liveLists";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NotConnected } from "../live/NotConnected";
 import { LiveEmergencyContacts } from "../live/LiveEmergencyContacts";
 import { LiveRevealContacts } from "../live/LiveReveal";
@@ -86,6 +86,7 @@ import { RouteMap } from "../trips/RouteMap";
 import { CommandButton } from "../ui/CommandButton";
 import { currentLanguage, tr, trx } from "../i18n/core";
 import { ListCount } from "../live/ListCount";
+import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useOpenTrip } from "../live/useOpenTrip";
 
 type Show = "open" | "all" | "solved";
@@ -105,10 +106,10 @@ function useIncidentCases(caseId: string | null) {
   // An incident list (incidents.ts isIncidentList): the stream, the alarm and case commands refresh it like the others.
   const one = useRecords(`${INCIDENT_BY_ID_LIST}${readId ?? ""}`, undefined, { refetchMs: 10_000, enabled: Boolean(readId) });
   const paging = useSyncExternalStore(subscribeLists, () => listQueryOf("incidents"), () => listQueryOf("incidents"));
-  // Each new history page brings closed cases whose owner and steps the safety book has not seen yet.
+  // Each new history page, and a case read by id, brings cases whose owner and steps the safety book has not seen yet.
   useEffect(() => {
-    if (live && history.dataUpdatedAt) void queryClient.invalidateQueries({ queryKey: ["slice", "safetyOps"] });
-  }, [live, history.dataUpdatedAt, queryClient]);
+    if (live && (history.dataUpdatedAt || one.dataUpdatedAt)) void queryClient.invalidateQueries({ queryKey: ["slice", "safetyOps"] });
+  }, [live, history.dataUpdatedAt, one.dataUpdatedAt, queryClient]);
   const data = useMemo(() => {
     if (!open.data && !history.data) return undefined;
     const byId = new Map([...(readId ? one.data ?? [] : []), ...(history.data ?? [])].map((row) => [row.id, row]));
@@ -124,6 +125,27 @@ function useIncidentCases(caseId: string | null) {
   return { data, isLoading: open.isLoading || (history.isLoading && !open.data), caseLoading, error: open.error ?? history.error ?? (readId ? one.error : null), hasMore: live && paging.hasMore && !history.error, loadingMore: history.isFetching, loadMore };
 }
 
+/**
+ * The rows of one list for the zone of a case outside the top bar's choice; no zone = nothing is read. Not useRecords
+ * with a zone: that remembers the zone's country as the last one used, so the top bar would change by itself.
+ */
+function useCaseZoneRecords(name: string, zoneId: string | undefined, refetchMs?: number) {
+  const api = useAdminApi();
+  const { agent } = useSession();
+  return useQuery({ queryKey: ["records", name, JSON.stringify(zoneId ?? null), agent?.id ?? "signed-out"], queryFn: ({ signal }) => api.list(name, zoneId ? [zoneId] : [], signal), enabled: Boolean(zoneId), ...(refetchMs ? { refetchInterval: refetchMs } : {}) }).data;
+}
+
+/**
+ * Live, the incident settings (time limits, what the case page shows) are per country on the server: a case follows its
+ * own country's, whatever the top bar shows. The key starts as the settings slice's, so a save and the stream reload it.
+ */
+function useCaseSettings(ops: IncidentOps, country: string | undefined): IncidentOps {
+  const client = useLiveSessionMaybe()?.client;
+  const live = isLiveData() && Boolean(country);
+  const saved = useQuery({ queryKey: ["slice", INCIDENT_OPS_KEY, "case", country ?? ""], queryFn: () => client!.json<{ rev: number; settings: IncidentOps["settings"] }>(`/admin/incidents/settings?country=${country}`), enabled: live && Boolean(client) }).data;
+  return useMemo(() => (live ? { ...ops, settings: normalizeIncidentOps(saved).settings } : ops), [live, ops, saved]);
+}
+
 export function SafetyPage() {
   const { agent } = useSession();
   const navigate = useNavigate();
@@ -131,15 +153,25 @@ export function SafetyPage() {
   const scope = useMarketScope();
   const place = scope.market;
   const rows = useIncidentCases(params.get("case"));
+  // A case opened by its id can be of another zone than the top bar's choice: its people, trip, car and ride check are
+  // then read for the case's own zone; the page's list and counts stay the choice's.
+  const inChoice = (zoneId: string) => !zoneId || scope.effective === "all" || (Array.isArray(scope.effective) ? scope.effective : [scope.effective]).includes(zoneId);
+  const named = params.get("view") === "ridechecks" ? undefined : rows.data?.find((row) => row.id === params.get("case"));
+  const caseZone = named && !inChoice(named.zoneId) ? named.zoneId : undefined;
   const trips = useRecords("trips");
   const drivers = useRecords("drivers");
   const riders = useRecords("riders");
   const vehicles = useRecords("vehicles");
+  const zoneTrips = useCaseZoneRecords("trips", caseZone);
+  const zoneDrivers = useCaseZoneRecords("drivers", caseZone);
+  const zoneRiders = useCaseZoneRecords("riders", caseZone);
+  const zoneVehicles = useCaseZoneRecords("vehicles", caseZone);
+  const zoneChecks = useCaseZoneRecords(RIDE_CHECK_ALERTS_LIST, caseZone, 10_000);
   // C4 (A15 N15): live, the full ride-check log is read only on the Ride checks view; the cases need only the checks
   // behind an alert. Both follow the stream (no 10 s timer while it is open, every minute while it is not).
   const fullLog = !isLiveData() || params.get("view") === "ridechecks";
   const rideCheckRows = useRecords(fullLog ? "rideChecks" : RIDE_CHECK_ALERTS_LIST, undefined, { refetchMs: 10_000 });
-  const rideChecks = useMemo(() => asRideChecks(rideCheckRows.data), [rideCheckRows.data]);
+  const rideChecks = useMemo(() => asRideChecks(caseZone ? zoneChecks : rideCheckRows.data), [caseZone, zoneChecks, rideCheckRows.data]);
   const rideSlice = useSlice<RideCheckOps>(RIDE_CHECK_KEY, emptyRideCheckOps());
   const rideOps = normalizeRideCheckOps(rideSlice.value);
   const api = useAdminApi();
@@ -154,20 +186,23 @@ export function SafetyPage() {
   const show = (["open", "all", "solved"].includes(params.get("show") ?? "") ? params.get("show") : "all") as Show;
   const levelFilter = (LEVELS.some((item) => item.id === params.get("level")) ? params.get("level") : "") as Level | "";
   const cases = useMemo(() => sortCases((rows.data ?? []).map((row) => caseOf(row, store.value, ops, now))), [rows.data, store.value, ops, now]);
-  const shown = cases.filter((item) => (show === "all" ? true : show === "open" ? item.state !== "solved" : item.state === "solved") && (!levelFilter || item.level === levelFilter));
+  const listed = cases.filter((row) => inChoice(row.zoneId));
+  const shown = listed.filter((item) => (show === "all" ? true : show === "open" ? item.state !== "solved" : item.state === "solved") && (!levelFilter || item.level === levelFilter));
   const selectedId = params.get("case");
   // Keep the case on screen while the list reorders (for example right after Take), instead of jumping to the new first one.
   const lastShown = useRef<string | null>(null);
   // B1.26b fix: a case named in the address opens (read by id when it is not loaded), or says "not found"; never another case.
   const { item, missing } = pickCase(shown, cases, selectedId, lastShown.current, rows.caseLoading);
   lastShown.current = item?.id ?? null;
+  const caseOps = useCaseSettings(ops, item?.country);
   const record = item ? rows.data?.find((row) => row.id === item.id) : undefined;
-  const open = cases.filter((row) => row.state !== "solved");
+  const open = listed.filter((row) => row.state !== "solved");
   const late = open.filter((row) => lateText(row, ops.settings, now));
-  const solved = cases.filter((row) => row.state === "solved" && row.solvedAt && now - row.solvedAt < 30 * 86_400_000);
-  const takeTimes = cases.filter((row) => row.takenAt).map((row) => ((row.takenAt as number) - row.openedAt) / 60_000);
+  const solved = listed.filter((row) => row.state === "solved" && row.solvedAt && now - row.solvedAt < 30 * 86_400_000);
+  const takeTimes = listed.filter((row) => row.takenAt).map((row) => ((row.takenAt as number) - row.openedAt) / 60_000);
   const editable = Boolean(agent && can(agent.role, "safety.edit"));
-  const time = (ms: number) => new Intl.DateTimeFormat(place.locale, { timeZone: place.timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
+  const clockPlace = caseZone && item ? market(item.country) : place;
+  const time = (ms: number) => new Intl.DateTimeFormat(clockPlace.locale, { timeZone: clockPlace.timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
   const view = params.get("view") === "ridechecks" ? "ridechecks" : "cases";
   const shiftMs = demoShift(now, api.demo);
   // When a ride check happened: live ones move with their incident, like an open SOS.
@@ -267,7 +302,7 @@ export function SafetyPage() {
           { id: "take", label: tr("Average time to take"), value: takeTimes.length ? Math.round(takeTimes.reduce((sum, value) => sum + value, 0) / takeTimes.length) : 0, previous: null, format: "min", info: tr("Minutes from the moment a case came in until someone took it."), goodDown: true },
         ]}
       />
-      <p className="state-line op-help">{tr("{0} unclaimed SOS incidents", [rows.data?.filter((row) => row.status === "queued" && row.kind !== "ride_check").length ?? "…"])}{rows.data?.some((row) => row.status === "queued" && row.kind === "ride_check") ? ` · ${tr("{0} Ride check not taken", [rows.data.filter((row) => row.status === "queued" && row.kind === "ride_check").length])}` : ""}</p>
+      <p className="state-line op-help">{tr("{0} unclaimed SOS incidents", [rows.data?.filter((row) => inChoice(row.zoneId) && row.status === "queued" && row.kind !== "ride_check").length ?? "…"])}{rows.data?.some((row) => inChoice(row.zoneId) && row.status === "queued" && row.kind === "ride_check") ? ` · ${tr("{0} Ride check not taken", [rows.data.filter((row) => inChoice(row.zoneId) && row.status === "queued" && row.kind === "ride_check").length])}` : ""}</p>
 
       <div className="op-case-grid">
         <aside className="op-case-list" aria-label={tr("Cases")}>
@@ -306,15 +341,15 @@ export function SafetyPage() {
             item={item}
             record={record}
             all={cases}
-            ops={ops}
+            ops={caseOps}
             store={store.value}
             storeLoading={store.loading}
             now={now}
             time={time}
-            trips={trips.data ?? []}
-            drivers={drivers.data ?? []}
-            riders={riders.data ?? []}
-            vehicles={vehicles.data ?? []}
+            trips={(caseZone ? zoneTrips : trips.data) ?? []}
+            drivers={(caseZone ? zoneDrivers : drivers.data) ?? []}
+            riders={(caseZone ? zoneRiders : riders.data) ?? []}
+            vehicles={(caseZone ? zoneVehicles : vehicles.data) ?? []}
             check={rideChecks.find((row) => row.incidentId === item.id) ?? null}
             chosen={selectedId === item.id}
             rideOps={rideOps}
