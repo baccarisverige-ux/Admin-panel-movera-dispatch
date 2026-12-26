@@ -174,11 +174,11 @@ const HANDED = [...AI_CHAT, { messageId: "M4", from: "support", auto: "ai_handed
 const base = { ...TICKETS[0], tripId: undefined, feedback: undefined, person: { firstName: "Anna" }, assignedTo: { adminId: ADMIN.adminId, name: "Nora" } };
 async function openTicket(page: Page, ticket: Json) {
   const messages = ticket["messages"] as Json[];
-  await fakeTripServer(page, { admin: { ...ADMIN, permissions: PERMISSIONS }, tickets: [{ ...base, lastMessage: messages.at(-1), ...ticket }] as never });
+  const state = await fakeTripServer(page, { admin: { ...ADMIN, permissions: PERMISSIONS }, tickets: [{ ...base, lastMessage: messages.at(-1), ...ticket }] as never });
   await signIn(page);
   await page.goto("/support");
   const row = page.getByTestId("live-ticket-list").locator("li").first();
-  return { row, open: async () => { await row.getByRole("button").click(); await expect(page.getByTestId("chat-pop")).toBeVisible(); return page.getByTestId("chat-pop"); } };
+  return { state, row, open: async () => { await row.getByRole("button").click(); await expect(page.getByTestId("chat-pop")).toBeVisible(); return page.getByTestId("chat-pop"); } };
 }
 
 test("chat: the AI's words carry the AI's name, the hand-over is the server's line, and the staff see when and why", async ({ page }) => {
@@ -222,4 +222,40 @@ test("chat: without the AI's fields, or with values this page does not know, eve
   await expect(chat.locator("li.us small")).toContainText("Automatic message · ");
   await expect(chat.locator("[data-testid^=chat-ai]")).toHaveCount(0);
   await expect(chat).not.toContainText("something_new");
+});
+
+/** What the panel sent about the conversation, without the reads. */
+const sent = (state: { calls: { method: string; path: string }[] }) => state.calls.filter((call) => call.method === "POST" && call.path.includes("/tickets/")).map((call) => call.path.split("/tickets/")[1]);
+
+for (const aiState of ["thinking", "talking", "asked", "offered"]) {
+  test(`opening a chat the AI has (${aiState}) only reads it: nothing is sent, and it is still the AI's`, async ({ page }) => {
+    const { state, open } = await openTicket(page, { messages: AI_CHAT, aiState, assignedTo: undefined });
+    const chat = await open();
+    await expect(chat.locator("li.us")).toHaveCount(1);
+    await expect(chat.getByTestId("chat-ai-now")).toHaveText("Movera AI assistant is on it");
+    expect(sent(state)).toEqual([]);
+  });
+}
+
+test("a chat the AI has: Claim under the three dots takes it", async ({ page }) => {
+  const { state, open } = await openTicket(page, { messages: AI_CHAT, aiState: "talking", assignedTo: undefined });
+  const chat = await open();
+  await chat.getByRole("button", { name: "Tools" }).click();
+  expect(sent(state)).toEqual([]);
+  await chat.getByTestId("menu-claim").click();
+  await expect.poll(() => sent(state)).toEqual(["TK1/claim"]);
+});
+
+test("a chat the AI has: an answer takes it, without a claim of its own", async ({ page }) => {
+  const { state, open } = await openTicket(page, { messages: AI_CHAT, aiState: "asked", assignedTo: undefined });
+  const chat = await open();
+  await chat.getByLabel("Write an answer").fill("Hello, Nora here");
+  await chat.getByRole("button", { name: /send$/i }).click();
+  await expect.poll(() => sent(state)).toEqual(["TK1/reply"]);
+});
+
+test("every other free chat is still taken when it is opened, also one the AI handed over", async ({ page }) => {
+  const { state, open } = await openTicket(page, { messages: HANDED, aiState: "handed", handedAt: at("03"), handedReason: "asked_person", assignedTo: undefined });
+  await open();
+  await expect.poll(() => sent(state)).toEqual(["TK1/claim"]);
 });
