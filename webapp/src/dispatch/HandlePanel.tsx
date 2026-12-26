@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Clock, Radar, Send, Target, UserRound, XCircle, Zap } from "lucide-react";
+import type { CommandResult } from "../api/create";
 import { useCommand, useSlice } from "../api/hooks";
 import type { TripOffersView } from "../api/dispatchSim";
 import { can } from "../auth/permissions";
@@ -11,7 +12,7 @@ import { marketOfZone, zoneById } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
 import { canAssign, RADAR_GROUP_MAX } from "./assign";
 import { useAssignPanel } from "./assignContext";
-import { DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, useTripOffers, type MoneyDraft } from "./DriverBonusBox";
+import { DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, sentWords, useRefusedSend, useTripOffers, type MoneyDraft, type RefusedSends } from "./DriverBonusBox";
 import { RideProgress } from "./RideProgress";
 import { actionKindFor, defaultTarget, driversInTarget, groupIssue, handledOf, nearestAble, radarTimerFor, radarZonesFor, recordLiveAction, targetName, zoneChoicesFor, type RadarScope, type RadarTarget } from "./handle";
 import { DISPATCH_KEY, emptyDispatchBook, normalizeDispatchBook, type DispatchBook, type LiveAction } from "./rules";
@@ -62,7 +63,7 @@ export function HandleButton({ ride, candidates, className = "dash-btn small", c
 }
 
 /** What a send carries besides the target: the trip's offers (for the price the driver sees) and the typed money. */
-type Money = { view?: TripOffersView; draft?: MoneyDraft; onSent?: () => void };
+type Money = { view?: TripOffersView; draft?: MoneyDraft; onSent?: () => void; refused?: RefusedSends };
 
 /**
  * Records a send in the dispatch book so every place (Dispatch, Dashboard, both maps) shows "Sent to … by …".
@@ -90,21 +91,27 @@ function useRecordSend() {
 }
 
 /** An exclusive offer to the nearest free driver who may drive the requested category. */
-export function NearestExclusiveButton({ request, candidates, onDone, className = "dash-btn small ghost", view, draft, onSent }: { request: RideRequest; candidates: Candidate[]; onDone: (message: string) => void; className?: string } & Money) {
+export function NearestExclusiveButton({ request, candidates, onDone, className = "dash-btn small ghost", view, draft, onSent, refused }: { request: RideRequest; candidates: Candidate[]; onDone: (message: string) => void; className?: string } & Money) {
   const best = nearestAble(candidates);
-  return <ExclusiveOfferButton ride={rideOf(request)} target={best} className={className} label={tr("Exclusive to nearest")} title={best ? tr("Exclusive offer to the nearest free driver who can drive {0}: {1}, {2} km", [request.categoryLabel, best.driver.name, String(best.km)]) : tr("No free driver nearby")} onDone={onDone} view={view} draft={draft} onSent={onSent} />;
+  return <ExclusiveOfferButton ride={rideOf(request)} target={best} className={className} label={tr("Exclusive to nearest")} title={best ? tr("Exclusive offer to the nearest free driver who can drive {0}: {1}, {2} km", [request.categoryLabel, best.driver.name, String(best.km)]) : tr("No free driver nearby")} onDone={onDone} view={view} draft={draft} onSent={onSent} refused={refused} />;
 }
 
 /**
  * A real exclusive offer to one driver (admin.trip.assign): an offer record with the fare the driver sees (the money
  * added for exclusive offers included), the zone's exclusive countdown, and a line in "Offers sent".
  */
-function ExclusiveOfferButton({ ride, target, className, label, title, onDone, view, draft = EMPTY_MONEY, onSent }: { ride: HandledRide; target: Candidate | null; className: string; label: string; title: string; onDone: (message: string) => void } & Money) {
+function ExclusiveOfferButton({ ride, target, className, label, title, onDone, view, draft = EMPTY_MONEY, onSent, refused }: { ride: HandledRide; target: Candidate | null; className: string; label: string; title: string; onDone: (message: string) => void } & Money) {
   const record = useRecordSend();
   const money = moneyForSend(draft, view, ride.zoneId, "assigned");
   const sees = seesLabel(money, ride.zoneId);
   const status = view?.status ?? ride.status;
   const why = !target ? title : !canAssign(status) ? tr("This trip cannot be assigned now.") : money.blocked ? trx(money.blocked) : title;
+  const value = target ? { driverId: target.driver.id, ...money.params } : undefined;
+  const finish = (to: Candidate, result?: CommandResult) => {
+    record(ride, "exclusive", to.driver.name);
+    if (money.used) onSent?.();
+    return sentWords(`${ride.rider}'s ride offered to ${to.driver.name} (${driverCode(to.driver)}), ${to.etaMin === null ? `${to.km} km away` : `about ${to.etaMin} min away`}.`, result);
+  };
   return (
     <CommandButton
       command="admin.trip.assign"
@@ -118,16 +125,12 @@ function ExclusiveOfferButton({ ride, target, className, label, title, onDone, v
       patch={{ status: "offered" }}
       before={status}
       after={target ? `exclusive offer to ${target.driver.id}` : "exclusive offer"}
-      value={target ? { driverId: target.driver.id, ...money.params } : undefined}
+      value={value}
       disabled={!target || !canAssign(status) || Boolean(money.blocked)}
       title={why}
       summary={target ? <>{target.etaMin === null ? trn("Send an exclusive offer for {0} to {1}, {2} km away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.km) : trn("Send an exclusive offer for {0} to {1}, about {2} min away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.etaMin)}{sees ? ` ${seesSentence(money, ride.zoneId)}` : ""}</> : undefined}
-      onDone={() => {
-        if (!target) return;
-        record(ride, "exclusive", target.driver.name);
-        if (money.used) onSent?.();
-        onDone(`${ride.rider}'s ride offered to ${target.driver.name} (${driverCode(target.driver)}), ${target.etaMin === null ? `${target.km} km away` : `about ${target.etaMin} min away`}.`);
-      }}
+      onDone={(result) => { if (target) onDone(finish(target, result)); }}
+      onError={(error) => { if (target && value && money.used) refused?.note(error, { command: "admin.trip.assign", value, finish: (result) => finish(target, result) }); }}
     >
       {label}{sees ? <small className="hq-sees"> · {sees}</small> : null}
     </CommandButton>
@@ -135,7 +138,7 @@ function ExclusiveOfferButton({ ride, target, className, label, title, onDone, v
 }
 
 /** Quick action: pick one of the nearest free drivers and send the exclusive offer from here. */
-export function QuickNearbyPick({ request, candidates, onDone, view, draft, onSent }: { request: RideRequest; candidates: Candidate[]; onDone: (message: string) => void } & Money) {
+export function QuickNearbyPick({ request, candidates, onDone, view, draft, onSent, refused }: { request: RideRequest; candidates: Candidate[]; onDone: (message: string) => void } & Money) {
   const best = nearestAble(candidates);
   const [chosen, setChosen] = useState("");
   const pick = candidates.find((item) => item.driver.id === chosen) ?? best ?? candidates[0] ?? null;
@@ -150,7 +153,7 @@ export function QuickNearbyPick({ request, candidates, onDone, view, draft, onSe
           ))}
         </select>
       </label>
-      <ExclusiveOfferButton ride={rideOf(request)} target={pick} className="dash-btn small" label={tr("Send exclusive offer")} title={pick ? tr("Exclusive offer to {0}", [pick.driver.name]) : tr("No free driver nearby")} onDone={onDone} view={view} draft={draft} onSent={onSent} />
+      <ExclusiveOfferButton ride={rideOf(request)} target={pick} className="dash-btn small" label={tr("Send exclusive offer")} title={pick ? tr("Exclusive offer to {0}", [pick.driver.name]) : tr("No free driver nearby")} onDone={onDone} view={view} draft={draft} onSent={onSent} refused={refused} />
     </div>
   );
 }
@@ -287,7 +290,7 @@ type SendProps = {
  * inside yet the radar still goes out and shows "On the radar · waiting for drivers" until its timer ends.
  * The send is also recorded in the dispatch book, so every place shows "Sent to … by …".
  */
-export function SendRadarButton({ ride, book, candidates, target, max, onNotice, className = "dash-btn small", view, draft = EMPTY_MONEY, onSent }: SendProps) {
+export function SendRadarButton({ ride, book, candidates, target, max, onNotice, className = "dash-btn small", view, draft = EMPTY_MONEY, onSent, refused }: SendProps) {
   const record = useRecordSend();
   const name = targetName(target, book);
   const drivers = driversInTarget(target, candidates, book, max);
@@ -304,6 +307,12 @@ export function SendRadarButton({ ride, book, candidates, target, max, onNotice,
   // On live, a group or a radar zone goes to the server as it is (it picks the free drivers); whole zones as the drivers.
   const serverTarget = !live ? {} : target.kind === "group" ? { groupId: target.id } : target.kind === "radar_zone" && rule ? { radarZoneId: target.id, ruleId: rule.id, radarZoneName: name } : {};
   const byServer = Object.keys(serverTarget).length > 0;
+  const value = byServer ? { ...serverTarget, target: label, ...money.params } : { driverIds: drivers.map((item) => item.driver.id), target: label, maxDrivers: max, ...money.params };
+  const finish = (result?: CommandResult) => {
+    record(ride, kind, label);
+    if (money.used) onSent?.();
+    return sentWords(result?.notice ?? tr("{0}'s ride was sent to {1}.", [ride.rider, kind === "group" ? name : tr("the radar for {0}", [name])]), result);
+  };
   return (
     <CommandButton
       command="admin.trip.radarGroup"
@@ -316,15 +325,12 @@ export function SendRadarButton({ ride, book, candidates, target, max, onNotice,
       patch={{ status: "offered" }}
       before={status}
       after={`radar ${label}: ${drivers.map((item) => item.driver.id).join(", ") || "nobody inside yet"}`}
-      value={byServer ? { ...serverTarget, target: label, ...money.params } : { driverIds: drivers.map((item) => item.driver.id), target: label, maxDrivers: max, ...money.params }}
+      value={value}
       disabled={Boolean(issue) || (live && !byServer && drivers.length === 0)}
       title={issue ? trx(issue) : drivers.length ? tr("{0} free driver(s) inside right now get the radar", [String(drivers.length)]) : !live ? tr("No free driver inside right now. The radar still goes out and reaches drivers who come in.") : rule?.repeat ? tr("Nobody free inside right now. It goes out again every {0} s and reaches drivers who come in.", [rule.seconds]) : byServer ? tr("Nobody seems free right now; the server checks again when you send.") : tr("No free driver inside right now.")}
       summary={<>{trn("Send {0}'s ride to the radar for {1}: up to {2} drivers see it, {3} right now.", <b>{ride.rider}</b>, <b>{name}</b>, max, drivers.length)}{sees ? ` ${seesSentence(money, ride.zoneId)}` : ""}</>}
-      onDone={(result) => {
-        record(ride, kind, label);
-        if (money.used) onSent?.();
-        onNotice(result?.notice ?? tr("{0}'s ride was sent to {1}.", [ride.rider, kind === "group" ? name : tr("the radar for {0}", [name])]));
-      }}
+      onDone={(result) => onNotice(finish(result))}
+      onError={(error) => { if (money.used) refused?.note(error, { command: "admin.trip.radarGroup", value, finish }); }}
     >{trn("{0} Send radar", <Send size={12} aria-hidden="true" />)}{sees ? <small className="hq-sees"> · {sees}</small> : null}</CommandButton>
   );
 }
@@ -364,7 +370,7 @@ export function CancelRequestButton({ ride, book, onNotice, className = "dash-bt
 }
 
 /** "Radar" with the target picker and its Send button, the same in the small pop-up and the big panel. */
-export function RadarSender({ ride, book, candidates, onNotice, compact = false, view, draft, onSent }: { ride: HandledRide; book: DispatchBook; candidates: Candidate[]; onNotice: (text: string) => void; compact?: boolean } & Money) {
+export function RadarSender({ ride, book, candidates, onNotice, compact = false, view, draft, onSent, refused }: { ride: HandledRide; book: DispatchBook; candidates: Candidate[]; onNotice: (text: string) => void; compact?: boolean } & Money) {
   const [target, setTarget] = useState<RadarTarget>(() => defaultTarget(book, ride.zoneId));
   const [max, setMax] = useState(() => radarTimerFor(book, defaultTarget(book, ride.zoneId), ride.zoneId).maxDrivers);
   const change = (next: RadarTarget) => {
@@ -374,7 +380,7 @@ export function RadarSender({ ride, book, candidates, onNotice, compact = false,
   return (
     <div className="hq-block" data-testid="radar-sender">
       <RadarTargetPicker ride={ride} book={book} candidates={candidates} value={target} onChange={change} max={max} onMax={setMax} compact={compact} />
-      <SendRadarButton ride={ride} book={book} candidates={candidates} target={target} max={max} onNotice={onNotice} view={view} draft={draft} onSent={onSent} />
+      <SendRadarButton ride={ride} book={book} candidates={candidates} target={target} max={max} onNotice={onNotice} view={view} draft={draft} onSent={onSent} refused={refused} />
       <RadarRepeatLine tripId={ride.tripId} book={book} view={view} onNotice={onNotice} />
     </div>
   );
@@ -397,17 +403,18 @@ export function RiderQuickActions({ request, candidates, onNotice }: { request: 
   const view = offers.data;
   const [open, setOpen] = useState<QuickKind | null>(null);
   const [draft, setDraft] = useState<MoneyDraft>(EMPTY_MONEY);
+  const refused = useRefusedSend();
   if (!canAct) return null;
   const status = view?.status ?? request.status;
   const finished = Boolean(view?.accepted) || done?.kind === "cancel" || !canAssign(status);
-  const sent = () => setDraft((value) => ({ ...value, amount: "" }));
+  const sent = () => { refused.drop(); setDraft((value) => ({ ...value, amount: "" })); };
   const toggle = (kind: QuickKind, icon: ReactNode, label: string) => (
     <button data-command="admin.dispatch.view" type="button" className={open === kind ? "dash-btn small active" : "dash-btn small ghost"} aria-pressed={open === kind} aria-expanded={open === kind} onClick={() => setOpen(open === kind ? null : kind)}>{icon} {label}</button>
   );
   return (
     <div className="hq" data-testid="rider-quick-actions">
       {done ? <HandledLine action={done} /> : null}
-      {!finished && view ? <DriverBonusBox compact trip={{ id: ride.tripId, zoneId: ride.zoneId, status }} view={view} canAct={canAct} onDone={onNotice} draft={draft} onDraft={setDraft} /> : null}
+      {!finished && view ? <DriverBonusBox compact trip={{ id: ride.tripId, zoneId: ride.zoneId, status }} view={view} canAct={canAct} onDone={onNotice} draft={draft} onDraft={setDraft} refused={refused} /> : null}
       <div className="hq-actions" role="group" aria-label={tr("Quick actions")}>
         {finished ? null : (
           <>
@@ -418,8 +425,8 @@ export function RiderQuickActions({ request, candidates, onNotice }: { request: 
         )}
         <HandleButton ride={ride} candidates={candidates} className="dash-btn small ghost">{trn("{0} Nearby drivers", <UserRound size={13} aria-hidden="true" />)}</HandleButton>
       </div>
-      {!finished && open === "radar" ? <RadarSender ride={ride} book={book} candidates={candidates} onNotice={onNotice} compact view={view} draft={draft} onSent={sent} /> : null}
-      {!finished && open === "nearby" ? <QuickNearbyPick request={request} candidates={candidates} onDone={onNotice} view={view} draft={draft} onSent={sent} /> : null}
+      {!finished && open === "radar" ? <RadarSender ride={ride} book={book} candidates={candidates} onNotice={onNotice} compact view={view} draft={draft} onSent={sent} refused={refused} /> : null}
+      {!finished && open === "nearby" ? <QuickNearbyPick request={request} candidates={candidates} onDone={onNotice} view={view} draft={draft} onSent={sent} refused={refused} /> : null}
       <RideProgress view={view} />
     </div>
   );
