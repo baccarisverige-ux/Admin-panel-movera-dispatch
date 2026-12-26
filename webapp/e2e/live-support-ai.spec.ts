@@ -52,7 +52,7 @@ async function openSettings(page: Page, options: { role?: string; start?: Json; 
 test("settings: everything is off and empty, what is missing is said in words, and no number is filled in", async ({ page }) => {
   const { box } = await openSettings(page);
   for (const country of ["Sweden", "France", "Tunisia"]) await expect(box.getByRole("switch", { name: `${country} on` })).not.toBeChecked();
-  await expect(box.getByTestId("support-ai-missing")).toHaveText("Missing: the key on the server, the list of danger words, the model, the limits.");
+  await expect(box.getByTestId("support-ai-missing")).toHaveText("Missing: the key on the server, the list of danger words, AI model, Limits.");
   await expect(box.getByLabel("AI model")).toHaveValue("");
   await expect(box.getByLabel("AI model").locator("option")).toHaveText(["Choose", "model-a", "model-b"]);
   for (const [name] of LIMITS) await expect(box.getByLabel(name)).toHaveValue("");
@@ -81,10 +81,10 @@ test("settings: the model, the eight limits and one country are saved in one ste
 test("settings: a wrong number is said and nothing is sent; Undo changes puts back what is stored", async ({ page }) => {
   const { box, writes } = await openSettings(page);
   await box.getByLabel("Answers in one conversation").fill("51");
-  await expect(box.getByRole("alert")).toHaveText("Answers in one conversation: a whole number from 1 to 50.");
+  await expect(box.getByRole("alert")).toHaveText("Answers in one conversation: A whole number from 1 to 50.");
   await expect(box.getByRole("button", { name: "Save settings" })).toBeDisabled();
   await box.getByLabel("Answers in one conversation").fill("5");
-  await expect(box.getByRole("alert")).toHaveText("Fill in all eight limits, or none.");
+  await expect(box.getByRole("alert")).toHaveText("Missing: Answers to one person in 24 hours, Most for one day (US dollars), Most for one month (US dollars), Longest message (characters), Wait for an answer (seconds), Pause after errors in a row, Length of the pause (minutes).");
   await box.getByRole("button", { name: "Undo changes" }).click();
   await expect(box.getByLabel("Answers in one conversation")).toHaveValue("");
   await expect(box.getByRole("alert")).toHaveCount(0);
@@ -95,7 +95,7 @@ test("settings: the server says it is not ready, and the switch stays off", asyn
   const { box, writes } = await openSettings(page);
   await box.getByRole("switch", { name: "Sweden on" }).check();
   await box.getByRole("button", { name: "Save settings" }).click();
-  await expect(box.getByRole("alert")).toHaveText("Missing: the key on the server, the list of danger words, the model, the limits.");
+  await expect(box.getByRole("alert")).toHaveText("Missing: the key on the server, the list of danger words, AI model, Limits.");
   expect(writes()).toHaveLength(1);
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).first().click();
@@ -212,7 +212,7 @@ test("chat: the AI did not work: no line for the person, the staff still see why
   const { open } = await openTicket(page, { messages: [AI_CHAT[0]!], aiState: "handed", handedAt: at("01"), handedReason: "slow" });
   const chat = await open();
   await expect(chat.locator("li.joined")).toHaveCount(0);
-  await expect(chat.getByTestId("chat-ai-handed")).toContainText("The AI was too slow");
+  await expect(chat.getByTestId("chat-ai-handed")).toContainText("Answer late");
 });
 
 test("chat: without the AI's fields, or with values this page does not know, everything is as before", async ({ page }) => {
@@ -240,7 +240,7 @@ for (const aiState of ["thinking", "talking", "asked", "offered"]) {
 test("a chat the AI has: Claim under the three dots takes it", async ({ page }) => {
   const { state, open } = await openTicket(page, { messages: AI_CHAT, aiState: "talking", assignedTo: undefined });
   const chat = await open();
-  await chat.getByRole("button", { name: "Tools" }).click();
+  await chat.getByRole("button", { name: "More" }).click();
   expect(sent(state)).toEqual([]);
   await chat.getByTestId("menu-claim").click();
   await expect.poll(() => sent(state)).toEqual(["TK1/claim"]);

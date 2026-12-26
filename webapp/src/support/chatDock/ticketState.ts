@@ -46,11 +46,11 @@ const HANDED: Record<NonNullable<SupportTicket["handedReason"]>, MessageKey> = {
   no_fact: "The AI had no fact for its answer",
   text_refused: "The AI's text was not allowed",
   too_long: "The message was too long for the AI",
-  limit: "The AI's limit of answers was reached",
-  error: "The AI did not work",
-  slow: "The AI was too slow",
-  budget: "The AI's money was used up",
-  switched_off: "The AI was switched off",
+  limit: "Limit reached",
+  error: "Something failed.",
+  slow: "Answer late",
+  budget: "Budget used up",
+  switched_off: "Switched off",
   staff: "A colleague took it",
 };
 /** Why the AI handed it over; null = it never did. */

@@ -40,10 +40,11 @@ export function aiIssue(draft: AiDraft): string | null {
   for (const { key, label, max, whole } of AI_LIMITS) {
     if (!draft.limits[key].trim()) continue;
     const value = numberOf(draft.limits[key]);
-    if (!(value > 0) || value > max || (whole && !Number.isInteger(value))) return whole ? tr("{0}: a whole number from 1 to {1}.", [tr(label), max]) : tr("{0}: a number above 0, at most {1}.", [tr(label), max]);
+    if (!(value > 0) || value > max || (whole && !Number.isInteger(value))) return whole ? `${tr(label)}: ${tr("A whole number from {0} to {1}.", [1, max])}` : value > max ? tr("{0} can be at most {1}.", [tr(label), max]) : `${tr(label)}: ${tr("The amount must be above 0.")}`;
   }
-  if (AI_LIMITS.some(({ key }) => !draft.limits[key].trim())) return tr("Fill in all eight limits, or none.");
-  return numberOf(draft.limits.usdPerDay) > numberOf(draft.limits.usdPerMonth) ? tr("One day cannot cost more than the month.") : null;
+  const empty = AI_LIMITS.filter(({ key }) => !draft.limits[key].trim());
+  if (empty.length) return tr("Missing: {0}.", [empty.map(({ label }) => tr(label)).join(", ")]);
+  return numberOf(draft.limits.usdPerDay) > numberOf(draft.limits.usdPerMonth) ? tr("{0} can be at most {1}.", [tr("Most for one day (US dollars)"), draft.limits.usdPerMonth.trim()]) : null;
 }
 
 export const saveBody = (draft: AiDraft) => ({
@@ -51,7 +52,7 @@ export const saveBody = (draft: AiDraft) => ({
   limits: isEmpty(draft) ? null : (Object.fromEntries(AI_LIMITS.map(({ key }) => [key, numberOf(draft.limits[key])])) as AiLimits),
 });
 
-const MISSING: Partial<Record<string, MessageKey>> = { key: "the key on the server", danger_words: "the list of danger words", model: "the model", limits: "the limits" };
+const MISSING: Partial<Record<string, MessageKey>> = { key: "the key on the server", danger_words: "the list of danger words", model: "AI model", limits: "Limits" };
 /** What the AI still needs before it can be switched on; null = nothing. */
 export const missingText = (missing: readonly string[]): string | null =>
   missing.length ? tr("Missing: {0}.", [missing.map((part) => { const words = MISSING[part]; return words ? tr(words) : part; }).join(", ")]) : null;
