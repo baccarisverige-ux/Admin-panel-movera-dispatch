@@ -145,7 +145,8 @@ test("the reason of a refusal; a run that had changed says so in plain words, no
 test("if you approve: one sentence per kind of request; the exact one when the method or the direction is known", () => {
   for (const action of Object.keys(ACTION_LABEL)) assert.ok(approveSentence(item({ action, run: { count: 5, total: [SEK(100)] } })), action);
   assert.match(flat(approveSentence(item())), /^The rider is refunded 2 500,00 kr\. Paid in the car: .* Paid by card: /);
-  assert.equal(flat(approveSentence(item(), "card")), "The rider is refunded 2 500,00 kr on their card.");
+  // A card ride has the same sentence as a ride whose way of paying is not known: it says where the money goes for both.
+  assert.equal(approveSentence(item(), "card"), approveSentence(item()));
   assert.equal(flat(approveSentence(item(), "cash")), "The rider is refunded 2 500,00 kr and chooses where the money goes.");
   assert.equal(approveSentence(item(), "wallet"), approveSentence(item()));
   const adjust = (direction?: string) => flat(approveSentence(item({ action: "money.payout_adjustment", moneyDirection: direction })));
@@ -221,7 +222,7 @@ test("the words exist in English, French and Swedish, the French ones as in the 
   const FR: Record<string, string> = {
     "Approvals": "Approbations", "Asked by": "Demandé par", "Who pays": "Qui paie", "If you approve": "Si vous approuvez",
     "Earlier requests, same person": "Demandes précédentes, même personne", "Rejected by": "Refusé par", "Reason for the refusal": "Motif du refus",
-    "Your own request: another admin decides.": "Votre propre demande : un autre administrateur décide.",
+    "A second admin must approve. You asked for this change.": "Un second administrateur doit approuver. Vous avez demandé cette modification.",
     "The driver pays": "Le chauffeur paie", "Movera pays": "Movera paie",
   };
   for (const [key, words] of Object.entries(FR)) {
@@ -229,4 +230,7 @@ test("the words exist in English, French and Swedish, the French ones as in the 
     assert.equal((fr as Record<string, string>)[key], words);
     assert.ok((sv as Record<string, string>)[key]);
   }
+  // The demo's line has the same form as on the page of the cleaning claims.
+  const DEMO = "Live data only: sign in to the Movera server to see the ";
+  assert.equal((sv as Record<string, string>)[`${DEMO}approvals.`], (sv as Record<string, string>)[`${DEMO}claims.`]!.replace("begäranden", "godkännandena"));
 });

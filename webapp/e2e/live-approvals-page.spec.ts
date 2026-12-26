@@ -85,7 +85,7 @@ test("the list: + or − before each sum, no buttons on your own request; approv
   await expect(waitingRow(page, "Weekly payout run")).toContainText("5 driver payouts · Sweden");
   await expect(waitingRow(page, "Payout adjustment")).toContainText("Karim");
   const own = waitingRow(page, "Driver bonus on a trip");
-  await expect(own).toContainText("Your own request: another admin decides.");
+  await expect(own).toContainText("A second admin must approve. You asked for this change.");
   await expect(own.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await waitingRow(page, "Trip refund").getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Approved." })).toBeVisible();
@@ -184,7 +184,7 @@ test("approved, but the list had changed: the page does not say approved", async
 test("an admin who can only ask sees his own request and the reason of a refusal, and no buttons", async ({ page }) => {
   await server(page, { permissions: ["overview.read", "trips.read", "trips.intervene"], waiting: [WAITING[3]!], done: [{ ...DONE[0]!, requestedBy: ADMIN.adminId }] });
   await menuLine(page).click();
-  await expect(page.getByTestId("approvals-waiting")).toContainText("Your own request: another admin decides.");
+  await expect(page.getByTestId("approvals-waiting")).toContainText("A second admin must approve. You asked for this change.");
   await expect(page.getByTestId("approvals-history")).toContainText("The price is right.");
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
 });
