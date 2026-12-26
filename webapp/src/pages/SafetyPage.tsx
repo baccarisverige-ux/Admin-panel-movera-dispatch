@@ -211,7 +211,7 @@ export function SafetyPage() {
             </label>
           ) : null}
         </header>
-        <IncidentSettingsView ops={ops} editable={editable} loading={opsSlice.loading} />
+        <IncidentSettingsView key={scope.market.id} ops={ops} editable={editable} loading={opsSlice.loading} />
       </div>
     );
   }
