@@ -117,6 +117,9 @@ import { frC93BankHold } from "./fr/c93-bank-hold.ts";
 import { frC94TwoFactor } from "./fr/c94-two-factor.ts";
 import { frC95SecondApprover } from "./fr/c95-second-approver.ts";
 import { frC106Refusals } from "./fr/c106-refusals.ts";
+import { frC109ServerSettings } from "./fr/c109-server-settings.ts";
+import { frC107BankPayouts } from "./fr/c107-bank-payouts.ts";
+import { frC110BankDetails } from "./fr/c110-bank-details.ts";
 import { frC99RefundReasons } from "./fr/c99-refund-reasons.ts";
 import { frC92BookMaxSix } from "./fr/c92-book-max-six.ts";
 import { frC95PayInTheApp } from "./fr/c95-pay-in-the-app.ts";
@@ -144,6 +147,7 @@ import { frC108PayoutLink } from "./fr/c108-payout-link.ts";
 import { frC79DispatchOverview } from "./fr/c79-dispatch-overview.ts";
 import { frC107RideCheckAnswers } from "./fr/c107-ride-check-answers.ts";
 import { frC108PositionAge } from "./fr/c108-position-age.ts";
+import { frC107HideDeadSettings } from "./fr/c107-hide-dead-settings.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./fr/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -276,6 +280,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC95SecondApprover,
   ...frC99RefundReasons,
   ...frC106Refusals,
+  ...frC109ServerSettings,
   ...frC97DocumentNumbers,
   ...frC98MoveraFee,
   ...frC92BookMaxSix,
@@ -293,4 +298,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC79DispatchOverview,
   ...frC107RideCheckAnswers,
   ...frC108PositionAge,
+  ...frC107BankPayouts,
+  ...frC110BankDetails,
+  ...frC107HideDeadSettings,
 };

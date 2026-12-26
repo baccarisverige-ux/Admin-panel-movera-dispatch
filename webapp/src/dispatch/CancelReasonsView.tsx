@@ -23,6 +23,8 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
   const setGroup = (id: CancelGroupId, list: CancelReason[]) => setBook({ ...book, groups: { ...book.groups, [id]: list } });
   const issues = cancelReasonIssues(book);
   const disabled = !canEdit;
+  // MONEY: a list that could not be read from the server is not shown and cannot be edited.
+  const unread = Boolean(country.unread?.driver || country.unread?.rider);
 
   const row = (item: CancelReason, onItem: (next: CancelReason) => void, subtitles: boolean, tools: ReactNode, fixedLabel?: string) => (
     <li key={item.code} className="dx-reason">
@@ -46,12 +48,13 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
           <h3 id="dx-reasons-title">{trn("{0} Cancel reasons in {1}", <ListX size={16} aria-hidden="true" />, trx(market.name))}</h3>
           <span className="dx-lang"><Languages size={14} aria-hidden="true" />{/* info-skip: picks the language shown, not a setting */}<Choice label={tr("Language")} value={lang} onChange={setLang} options={LANGS.map((item) => ({ id: item.id, label: item.label }))} /></span>
         </div>
-        <p className="dx-modal-help">{tr("What drivers and riders choose from when they cancel. An empty language shows the English text.")}<SettingInfo id="dispatch.reasons.text" label={tr("Cancel reasons")} /></p>
-        {issues.length ? <ul className="dx-issues" role="alert">{issues.map((line) => <li key={line}><AlertTriangle size={13} aria-hidden="true" /> {line}</li>)}</ul> : null}
+        <p className="dx-modal-help">{tr("For riders you choose which reasons are shown and their order; the words are the app's own.")}<SettingInfo id="dispatch.reasons.text" label={tr("Cancel reasons")} /></p>
+        {unread ? <p className="dx-readonly" role="alert" data-testid="country-unread-reasons">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p> : null}
+        {issues.length && !unread ? <ul className="dx-issues" role="alert">{issues.map((line) => <li key={line}><AlertTriangle size={13} aria-hidden="true" /> {line}</li>)}</ul> : null}
         {!canEdit ? <p className="dx-readonly" role="status">{tr("You can view the reasons. Only Super admin and Operations can change them.")}</p> : null}
       </section>
 
-      <div className="dx-cards">
+      {unread ? null : <div className="dx-cards">
         {CANCEL_GROUPS.map((group) => {
           const list = book.groups[group.id];
           const move = (index: number, by: number) => {
@@ -76,7 +79,7 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
             </Card>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

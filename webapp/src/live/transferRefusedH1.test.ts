@@ -150,3 +150,15 @@ test("H1 wiring: LivePayouts posts through postPayoutPaid with the reason field;
   assert.ok(CARD_UI.includes("/payouts?payout="), "links the payout");
 });
 
+test("a payout Stripe has no transfer for: the refusal asks how it was paid and does not say that Stripe refused (en/sv/fr)", async () => {
+  const { markPaidErrorText } = await helper();
+  const notSent = new ApiError(400, "Server English", { code: "invalid_request", reason: "reason_required", details: ["not_sent"] });
+  const refused = new ApiError(400, "Server English", { code: "invalid_request", reason: "reason_required" });
+  const seen: string[] = [];
+  inLanguages(() => {
+    assert.notEqual(markPaidErrorText(notSent), markPaidErrorText(refused));
+    seen.push(markPaidErrorText(notSent));
+  });
+  assert.equal(seen[0], "Stripe has no transfer for this payout. Write how it was paid to mark it paid.");
+  assert.equal(new Set(seen).size, 3);
+});

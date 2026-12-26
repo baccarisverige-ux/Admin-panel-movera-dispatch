@@ -365,6 +365,12 @@ const RAW_COMMANDS: CommandSpec[] = [
   { id: "admin.server.totpReset", label: "Reset two-step sign-in", reason: false, permission: "team.edit" },
   // v0.18.226 (contract.json#adminApproval): the second approver setting (super; the panel asks the reason and code) and the queue.
   { id: "admin.server.secondApprovalSave", label: "Change the second approver for refunds", reason: false, permission: "finance.read" },
+  // v0.18.272 (contract.json#bankPayouts): the zone's bank payouts switch (super; the panel asks the reason and the code).
+  { id: "admin.server.bankPayoutsSwitch", label: "Turn bank payouts on or off", reason: false, permission: "settings.publish" },
+  // v0.18.281 (contract.json#driverBankDetails): how the zone's drivers give their bank, and the one reveal of a typed bank.
+  { id: "admin.server.bankDetailsMode", label: "Change how drivers add their bank", reason: false, permission: "settings.publish" },
+  { id: "admin.server.bankDetailsReveal", label: "Show the full number", reason: false, permission: "finance.edit" },
+  { id: "admin.server.bankPayoutsUndo", label: "Undo this change", reason: false, permission: "settings.publish" },
   { id: "admin.server.approvalApprove", label: "Approve a request", reason: false, permission: "approval.decide" },
   { id: "admin.server.approvalReject", label: "Reject a request", reason: false, permission: "approval.decide" },
   { id: "admin.server.selfApprove", label: "Approve it myself", reason: false, permission: "overview.read" },

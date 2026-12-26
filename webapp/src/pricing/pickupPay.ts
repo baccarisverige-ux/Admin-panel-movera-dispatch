@@ -294,6 +294,26 @@ export function defaultPickupPay(categoryIds: readonly string[], factor = 1): Pi
   };
 }
 
+/** Nothing set: every category and every offer off, 0 everywhere (never the built-in amounts). */
+export function noPickupPay(categoryIds: readonly string[]): PickupPay {
+  const fee = (): RiderFee => ({ on: false, amount: 0 });
+  return {
+    offers: Object.fromEntries(PICKUP_OFFERS.map((item) => [item.kind, false])) as Record<PickupOfferKind, boolean>,
+    rates: Object.fromEntries(categoryIds.map((id): [string, PickupRate] => [id, { enabled: false, maxPerRide: null, ranges: singleRange(), riderFee: { live: fee(), reservation: fee() } }])),
+  };
+}
+
+/** `pay` with the driver side of `driver`; the rider's fees stay. */
+export function withDriverSide(pay: PickupPay, driver: PickupPay): PickupPay {
+  return {
+    offers: { ...driver.offers },
+    rates: Object.fromEntries(Object.entries(pay.rates).map(([id, rate]) => {
+      const from = driver.rates[id] ?? noPickupPay([id]).rates[id]!;
+      return [id, { ...rate, enabled: from.enabled, maxPerRide: from.maxPerRide, ranges: structuredClone(from.ranges) }];
+    })),
+  };
+}
+
 /** Older saved shape: one rate for every distance plus free first km / minutes, ranges on top. */
 type LegacyRate = Partial<PickupRate> & {
   perKm?: number;
