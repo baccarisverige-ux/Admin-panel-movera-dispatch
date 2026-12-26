@@ -13,11 +13,12 @@ import { deskCall, deskRefusal, settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, waitingSinceText } from "./supportInbox";
-import { finishCall, notFinishedText, starsText, writerName } from "../support/chatDock/ticketState";
+import { notFinishedText, starsText, writerName } from "../support/chatDock/ticketState";
+import { finishChat, sendAnswer } from "../support/chatDock/sendOnce";
 import "../styles/chatDock.css";
 import { answerSent, editAnswerDraft, useAnswerDraft, type AnswerDraft } from "../support/chatDock/answerDrafts";
 import { MoveraComposer } from "./MoveraComposer";
-import { closeCall, showReopen, ticketTags } from "./moveraMessages";
+import { closeCall, isMoveraTicket, showReopen, ticketTags } from "./moveraMessages";
 import { FOLLOW_UP_DAYS_DEFAULT, followUpText, isDeletionTicket, openSinceText } from "./deletedAccounts";
 import { noteOwnSettingsSave } from "../support/autoMessages/drafts";
 
@@ -233,8 +234,8 @@ export function LiveSupport() {
     void run(openId, () => client.post(callIt.path, callIt.body), done, verb);
   };
   // The ticket id and the text come from the same draft, so an answer can only reach the ticket it was written on.
-  const reply = (id: string, draft: AnswerDraft) => void run(id, async () => { await client.post(`/admin/tickets/${encodeURIComponent(id)}/reply`, { text: draft.text.trim(), status: draft.after }); answerSent(id, draft.text); }, tr("Answer sent. It shows in their app."));
-  const finish = (id: string, answer: string) => void run(id, async () => { const call = finishCall(id, answer); await client.post(call.path, call.body); answerSent(id, answer); }, tr("The chat is finished."));
+  const reply = (id: string, draft: AnswerDraft) => void run(id, async () => { await sendAnswer(client, id, draft.text, draft.after); answerSent(id, draft.text); }, tr("Answer sent. It shows in their app."));
+  const finish = (id: string, answer: string) => void run(id, () => finishChat(client, id, answer, () => answerSent(id, answer)), tr("The chat is finished."));
   const ticket = detail.data ?? inList;
   const solved = ticket ? ticket.status === "resolved" || ticket.status === "closed" : false;
   // Checker MED1 (owner "Never" + "Leave ticket"): another admin's claimed ticket is read-only here.
@@ -357,7 +358,7 @@ export function LiveSupport() {
                       <>
                         <button type="button" className="dash-btn ghost" data-command="admin.ticket.solve" disabled={othersClaim || busy} onClick={() => desk("solve", note.trim() ? { note: note.trim() } : {}, tr("Ticket solved."))}>{tr("Solve without a message")}</button>
                         {/* v0.18.202 (moveraSend): Close sends the written answer and closes the ticket (POST /admin/tickets/{id}/reply status closed). */}
-                        <button type="button" className="dash-btn ghost" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(openId, async () => { await client.post(call.path, call.body); editDraft(openId, { text: "" }); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
+                        <button type="button" className="dash-btn ghost" data-command="admin.support.reply" data-testid="ticket-close" disabled={othersClaim || busy || !closeCall(ticket, text)} title={!closeCall(ticket, text) ? tr("Write the message (1-2000 characters).") : undefined} onClick={() => { const call = closeCall(ticket, text); if (call) void run(openId, async () => { if (text.trim() && !isMoveraTicket(ticket)) await sendAnswer(client, openId, text, "closed"); else await client.post(call.path, call.body); editDraft(openId, { text: "" }); }, tr("Ticket closed.")); }}>{tr("Close ticket")}</button>
                         <button type="button" className="dash-btn ghost chat-finish" data-command="admin.ticket.finish" disabled={othersClaim || busy} onClick={() => finish(openId, text)}>{text.trim() ? tr("Send and finish") : tr("Finish chat")}</button>
                       </>
                     ) : (

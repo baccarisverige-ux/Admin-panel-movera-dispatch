@@ -1,3 +1,4 @@
+import { setLiveMarketZones } from "../markets/markets.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { alertCall, bookFromServer, liveAgentName, livePassPeople, type AlertBookState } from "./liveAlerts.ts";
@@ -95,4 +96,18 @@ test("old SOS / safety alerts leave the open list for the Old tab, still open; t
   assert.equal(d(sv, "Old"), "Gamla");
   assert.equal(d(fr, "Old"), "Anciennes");
   assert.equal(d(sv, "Trip ended {0}"), "Resan slutade {0}");
+});
+
+// The server limits the list to the admin's own zones and groups; a role that may not read the zone list knows no zone.
+test("an alert of a zone the page does not know stays; a known zone that is not chosen is left out", async () => {
+  const { alertsFromServer } = await import("../alerts/engine.ts");
+  const at = (alertId: string, zoneId: string) => ({ alertId, kind: "ticket_open" as const, level: "important" as const, title: "Support ticket waiting", zoneId, since: "2026-12-25T09:00:00Z", state: "open" as const });
+  const ids = (zones: { id: string }[]) => alertsFromServer([at("a", "ZX-9"), at("b", "Z002"), at("c", "Z001")], zones).map((a) => [a.id, a.zoneId]);
+  assert.deepEqual(ids([{ id: "Z001" }]), [["a", "ZX-9"], ["c", "Z001"]]);
+  setLiveMarketZones([]);
+  try {
+    assert.deepEqual(ids([]), [["a", "ZX-9"], ["b", "Z002"], ["c", "Z001"]]);
+  } finally {
+    setLiveMarketZones(null);
+  }
 });
