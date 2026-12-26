@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { defaultDoc } from "../src/drivers/onboardingSettings";
 import { ADMIN, API, DRIVER, FLEET, PAYOUTS, fakeTripServer, signIn } from "./live-fake";
 
 /**
@@ -13,7 +14,7 @@ if (SHOTS) test.use({ deviceScaleFactor: 2 });
 type Json = Record<string, unknown>;
 const PAPER = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="640" height="420" fill="#fff"/><g font-family="Arial"><text x="30" y="50" font-size="26" font-weight="700">Relevé d'identité bancaire</text><text x="30" y="90" font-size="16" fill="#777">Example bank</text><text x="30" y="150" font-size="16">Titulaire du compte</text><text x="30" y="176" font-size="20" font-weight="700">Karim Exemple</text><text x="30" y="226" font-size="16">IBAN</text><text x="30" y="252" font-size="20" font-weight="700">${IBAN}</text></g></svg>`;
 
-type Start = { statement?: "in_review" | "clear" | "rejected" | "approved" | null; renewal?: "in_review"; typed?: boolean; decided?: "approved" | "refused"; rights?: string[]; decide?: (route: Route, state: Bank) => Promise<void> | null; person?: boolean; pending?: boolean };
+type Start = { statement?: "in_review" | "clear" | "rejected" | "approved" | null; renewal?: "in_review"; typed?: boolean; decided?: "approved" | "refused"; rights?: string[]; decide?: (route: Route, state: Bank) => Promise<void> | null; person?: boolean; oldDate?: boolean; pending?: boolean };
 type Bank = { statement: string | null; renewal: string | null; typed: boolean; decided: string | null; bankId: string; sent: { path: string; body: Json }[]; reads: number };
 
 async function fake(page: Page, start: Start = {}) {
@@ -26,7 +27,7 @@ async function fake(page: Page, start: Start = {}) {
   const view = () => ({
     ...DRIVER, driverId: "D3001", firstName: "Karim", lastName: "Exemple", country: "FR", cityId: "paris", zoneIds: ["FR-PC"], accountStatus: start.pending ? "pending" : "active", fleet: start.person ? undefined : { fleetId: "F3", name: "Exemple VTC", role: "owner", status: "approved", linkedAt: "2026-10-20T10:00:00Z" }, accountType: start.person ? "driver" : "fleet",
     requiredDocuments: [], requiredFleetDocuments: start.person ? [] : [...others, "bank_statement"],
-    documents: [...(start.person ? [] : others.map((type, i) => ({ documentId: `C${i}`, type, status: "approved", expiresAt: "2028-05-01T00:00:00Z" }))), ...(bank.statement ? [{ documentId: "B1", type: "bank_statement", status: bank.statement === "clear" ? "approved" : bank.statement }] : []), ...(bank.renewal ? [{ documentId: "B2", type: "bank_statement", status: bank.renewal, renewalOf: "B1" }] : [])],
+    documents: [...(start.person ? [] : others.map((type, i) => ({ documentId: `C${i}`, type, status: "approved", expiresAt: "2028-05-01T00:00:00Z" }))), ...(bank.statement ? [{ documentId: "B1", type: "bank_statement", status: bank.statement === "clear" ? "approved" : bank.statement, ...(start.oldDate ? { expiresAt: "2027-03-01T00:00:00Z" } : {}) }] : []), ...(bank.renewal ? [{ documentId: "B2", type: "bank_statement", status: bank.renewal, renewalOf: "B1" }] : [])],
     bankReview: { state: state(), statement: newest(), ...(bank.typed ? { last4: "0189" } : {}) }, version: 3,
   });
   await fakeTripServer(page, { drivers: [view() as unknown as typeof DRIVER], fleets: [{ ...FLEET, fleetId: "F3", name: "Exemple VTC", country: "FR", cityId: "paris", ownerDriverId: "D3001", ownerName: "Karim Exemple" }], admin: { permissions: start.rights ?? [...ADMIN.permissions, "drivers.read", "documents.approve"] } });
@@ -89,6 +90,30 @@ test("Open: only the statement; Mark clear leaves the bank not approved", async 
   expect(bank.sent).toEqual([{ path: "/admin/documents/B1/review", body: { decision: "clear" } }]);
   expect(bank.reads).toBe(0);
   await shot(page, "step-2-after");
+});
+
+test("a bank statement never expires: no Expires and no date, in the row, in Open and in Mark clear, whatever the country's settings list", async ({ page }) => {
+  await fake(page, { oldDate: true });
+  await page.route(`${API}/api/v1/admin/config/onboarding**`, (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const country = (new URL(route.request().url()).searchParams.get("country") ?? "FR") as "SE" | "FR";
+    return route.fulfill({ status: 200, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ doc: "onboarding", country, version: 1, liveVersion: 1, document: { ...defaultDoc(country), expiringTypes: ["rc_pro_insurance", "bank_statement"] } }) });
+  });
+  await documents(page);
+  await expect(page.locator('[data-document-type="rc_pro_insurance"]')).toContainText("Expires");
+  await expect(row(page)).toContainText("In review");
+  await expect(row(page)).not.toContainText("Expires");
+  await expect(row(page).locator("td").nth(2)).toHaveText("—");
+  await row(page).getByRole("button", { name: "Open", exact: true }).click();
+  const open = page.getByRole("dialog").last();
+  await expect(open.locator("img")).toBeVisible();
+  await expect(open).not.toContainText(/expir|valid until/i);
+  await expect(open.locator("input")).toHaveCount(0);
+  await button(page, "Mark clear").click();
+  const confirm = page.getByRole("dialog").last();
+  await expect(confirm.getByRole("button", { name: "Mark clear", exact: true })).toBeEnabled();
+  await expect(page.getByTestId("expires-at")).toHaveCount(0);
+  await expect(confirm.locator("input[type=date]")).toHaveCount(0);
 });
 
 test("Open, Reject: a note is needed and stays in the admin", async ({ page }) => {
