@@ -12,6 +12,8 @@ const SEK = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
 const TAKEN = "No-show reversed. The fee is gone and the driver's share is taken back.";
 const KEPT = "No-show reversed. The fee is gone; the driver keeps their share.";
 const NEUTRAL = "No-show undone";
+/** Approved by the owner, 26 December 2026. */
+const NO_SHARE = "The driver got no share of a fee on this trip, so nothing is taken back.";
 
 /** Presses Confirm on a no-show whose fee gave the driver `share` (null = no fee); the server answers `taken`. */
 async function message(share: number | null, tick: boolean, taken: boolean) {
@@ -33,9 +35,9 @@ async function message(share: number | null, tick: boolean, taken: boolean) {
 test("reverse no-show: the message says what the server did with the driver's share, not what was ticked", async () => {
   assert.equal(await message(6800, true, true), TAKEN);
   assert.equal(await message(6800, false, false), KEPT);
-  assert.equal(await message(null, true, false), NEUTRAL);
-  assert.equal(await message(0, true, false), NEUTRAL);
-  assert.equal(await message(null, false, false), NEUTRAL);
+  assert.equal(await message(null, true, false), NO_SHARE);
+  assert.equal(await message(0, true, false), NO_SHARE);
+  assert.equal(await message(null, false, false), NO_SHARE);
 });
 
 test("reverse no-show without a share: the words exist in sv and fr", () => {
@@ -44,8 +46,10 @@ test("reverse no-show without a share: the words exist in sv and fr", () => {
   try {
     setLanguage("sv");
     assert.equal(tr(NEUTRAL), "Utebliven ångrad");
+    assert.equal(tr(NO_SHARE), "Föraren fick ingen andel av någon avgift för resan, så inget tas tillbaka.");
     setLanguage("fr");
     assert.equal(tr(NEUTRAL), "Absence annulée");
+    assert.equal(tr(NO_SHARE), "Le chauffeur n’a reçu aucune part de frais pour cette course : rien n’est repris.");
   } finally {
     setLanguage("en");
   }
