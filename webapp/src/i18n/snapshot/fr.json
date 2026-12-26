@@ -11478,4 +11478,10 @@
 ["Me","Moi"],
 ["Someone else","Quelqu’un d’autre"],
 ["In their own words","Avec ses propres mots"],
-["The case opened without the alarm sound.","Le dossier s’est ouvert sans son d’alarme."]]
+["The case opened without the alarm sound.","Le dossier s’est ouvert sans son d’alarme."],
+["Phone position {0} ago","Position du téléphone il y a {0}"],
+["Car position {0} ago","Position de la voiture il y a {0}"],
+["Phone position {0} ago, older than {1} s: call to check","Position du téléphone il y a {0}, plus de {1} s : appelez pour vérifier"],
+["Car position {0} ago, older than {1} s: call to check","Position de la voiture il y a {0}, plus de {1} s : appelez pour vérifier"],
+["Phone position: time not known, call to check","Position du téléphone : heure inconnue, appelez pour vérifier"],
+["Car position: time not known, call to check","Position de la voiture : heure inconnue, appelez pour vérifier"]]
