@@ -4309,7 +4309,9 @@ paths:
         null, for a driver with an active payout account whose next payout belongs to a zone that is off. Payout.payoutDueLocal
         in the driver views is left out, never null, on an unpaid payout of such a driver when the payout''s zone is off.
         A driver without an active payout account is paid by hand and keeps his day exactly as today, in every zone. GET /driver/payout-account:
-        nextPayoutAt is null, as driverView says.'
+        nextPayoutAt is null, as driverView says. v0.18.332 (contract.json#driverBankDetails.approvedBank): GET /driver/payout-account:
+        nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal,
+        while the driver''s bank is not approved or the pause runs.'
   /driver/profile:
     get:
       operationId: getDriverProfile
@@ -7260,9 +7262,11 @@ paths:
         not say that Stripe refused it); with one the payout is paid and the claim is closed in the same transaction (the
         reason and the closed claim are in the audit), so the card job never sends it after, also when the zone goes on later.
         A second call is refused as for every paid payout. While the zone is on nothing changes: 409 paid_by_card_transfer.
-        v0.18.332 (contract.json#driverBankDetails.approvedBank): POST /admin/payouts/{payoutId}/paid for a payout above 0
-        that goes to the driver: 409 conflict, reason bank_not_approved, nothing is written and the driver is told nothing.
-        confirmBankHold does not pass it. It comes after already_paid, run_not_approved and the company stop.'
+        v0.18.332 (contract.json#driverBankDetails.approvedBank): POST /admin/payouts/{payoutId}/paid for a payout above 0:
+        409 conflict, reason bank_not_approved, when the bank of the one who is paid is not approved: the driver''s own, or
+        for a payout closed as paid to a company outside Movera the company owner''s. Nothing is written (a transfer Stripe
+        refused stays open too) and the driver is told nothing. confirmBankHold does not pass it. It comes after already_paid,
+        run_not_approved and the company stop.'
       tags:
       - Admin · Money
       x-actor:
@@ -10107,7 +10111,11 @@ paths:
         a security boundary: approval still needs documents.approve and is audited. A legal number (licence number, org number;
         a Swedish sole trader''s org number is his personal number, plate) is never in an error text or a log line. The audit
         (fleet.licence_number with source / documentId / reason, document.confirm with type / field) keeps the last 4 characters
-        only. Org numbers keep today''s visibility (admins see them; not widened, not narrowed).'
+        only. Org numbers keep today''s visibility (admins see them; not widened, not narrowed). v0.18.332 (contract.json#driverBankDetails.review.step1):
+        POST /admin/documents/{documentId}/review (documents.approve), also for a waiting renewal: for this type the decision
+        is clear or rejected. approved (an older admin page) counts as clear. Stored as an approved document, so activation
+        and going online read it as today, and nothing that is stored changes. A rejection needs the note, for staff only.
+        The type takes no end date: expiresAt or issuedAt sent for it is not stored.'
       tags:
       - Admin · People
       x-actor:
@@ -13413,7 +13421,15 @@ paths:
         has no endpoint. POST /admin/drivers/{driverId}/bank/review { decision: approved | rejected, note? } (documents.approve)
         → Document: the review of the account''s bank details document (bank_statement: Kontobevis in Sweden, RIB in France),
         like POST /admin/documents/{documentId}/review (no expiry date: the type does not expire by default). No such document
-        uploaded: 404 not_found, reason bank_not_uploaded. Rejecting needs a note (400 invalid_request, reason note_required).'
+        uploaded: 404 not_found, reason bank_not_uploaded. Rejecting needs a note (400 invalid_request, reason note_required).
+        v0.18.332: step 2 of driverBankDetails.review replaces this: it decides the statement and the typed details together.
+        v0.18.332 (contract.json#driverBankDetails.review.step2): POST /admin/drivers/{driverId}/bank/review (documents.approve)
+        { decision: approved | rejected, note? (needed to reject), documentId, documentVersion, bankId } with the three values
+        the staff member saw (window) -> the statement''s Document with bankReview. Decided only from in_review with a clear
+        statement, once, under the driver''s row lock. Refusals, nothing written: 404 not_found bank_not_uploaded (no statement);
+        409 conflict bank_details_missing, bank_statement_not_clear, bank_changed (the bank or the file is another one now,
+        or the three values are not sent: an older admin page), bank_already_decided. A 409 carries details [state:<state>,
+        statement:<statement>] as they are now.'
       tags:
       - Admin · People
       x-actor:
@@ -27739,7 +27755,9 @@ paths:
         an older app ignores it). The driver app shows on My bank and in the wallet: driverAppTexts.paused with the date and
         time in his time zone. v0.18.271 (contract.json#bankPayouts): GET /driver/payout-account: DriverPayoutAccount.nextPayoutAt
         is null while the zone of his next payout is off (never a made-up date). No payoutPause reason and no new text for
-        this switch. v0.18.300: heldBalance is the sum the switch holds back: bankPayouts.waitingSum.'
+        this switch. v0.18.300: heldBalance is the sum the switch holds back: bankPayouts.waitingSum. v0.18.332 (contract.json#driverBankDetails.approvedBank):
+        GET /driver/payout-account: nextPayoutAt is null, and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal,
+        nextPayoutTimeZone and Payout.payoutDueLocal, while the driver''s bank is not approved or the pause runs.'
       tags:
       - Driver · Money
       x-actor:
@@ -28613,7 +28631,9 @@ paths:
         next payout belongs to a zone that is off. Payout.payoutDueLocal in the driver views is left out, never null, on an
         unpaid payout of such a driver when the payout''s zone is off. A driver without an active payout account is paid by
         hand and keeps his day exactly as today, in every zone. GET /driver/payout-account: nextPayoutAt is null, as driverView
-        says.'
+        says. v0.18.332 (contract.json#driverBankDetails.approvedBank): GET /driver/payout-account: nextPayoutAt is null,
+        and GET /driver/payouts leaves out nextPayoutAt, nextPayoutLocal, nextPayoutTimeZone and Payout.payoutDueLocal, while
+        the driver''s bank is not approved or the pause runs.'
       tags:
       - Driver · Money
       x-actor:
@@ -32793,11 +32813,11 @@ paths:
         go out when a save starts a pause; a first add without a pause sends none (its text speaks of a pause). This version
         stores and shows only: it moves no money, marks nothing paid, plans no transfer and touches no payout''s status. Paying
         (by hand from Movera''s bank) and marking paid stay the existing steps (ownerOpen.q1, q14). v0.18.332: still true
-        of these calls; when a payout may leave says approvedBank. Reasons only, no words in this version: 403 reauth_required;
-        403 forbidden super_admin_only, invalid_totp_code, totp_not_enrolled; 409 conflict recent_contact_change, company_driver_no_bank,
-        bank_country_not_supported, bank_details_mode_stripe, bank_details_publish_only; 400 invalid_request holder_missing,
-        holder_name_differs, invalid_iban, iban_country_not_supported, invalid_bic, invalid_clearing, invalid_account; 429
-        rate_limited reveal_limit, sign_in_locked; 503 unavailable bank_storage_unavailable. the stored idempotency row''s
+        of these calls; when a payout may leave says approvedBank, who approves says review. Reasons only, no words in this
+        version: 403 reauth_required; 403 forbidden super_admin_only, invalid_totp_code, totp_not_enrolled; 409 conflict recent_contact_change,
+        company_driver_no_bank, bank_country_not_supported, bank_details_mode_stripe, bank_details_publish_only; 400 invalid_request
+        holder_missing, holder_name_differs, invalid_iban, iban_country_not_supported, invalid_bic, invalid_clearing, invalid_account;
+        429 rate_limited reveal_limit, sign_in_locked; 503 unavailable bank_storage_unavailable. the stored idempotency row''s
         hash of a save''s body is a KEYED hash, HMAC-SHA-256 with a server key from the environment (not the encryption key;
         rotated with it), never a plain hash (an account number is too short for one). The same rule for any other stored
         hash of a bank number. a save refused with recent_contact_change (nothing stored) also sends an alert to the admins
@@ -32975,6 +32995,109 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ZoneNameList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/drivers/{driverId}/bank-details/review:
+    get:
+      operationId: adminGetBankReview
+      summary: The bank statement and the typed bank details, to compare
+      description: 'v0.18.332 (contract.json#driverBankDetails.review.window): GET /admin/drivers/{driverId}/bank-details/review
+        (documents.approve, the admin''s zones; Cache-Control: no-store) -> BankReviewWindow { state, statement { documentId,
+        status, version, uploadedAt } | null, bank { bankId, kind, holderName, se | iban, bankName?, changedAt } | null, decision?
+        { decision, at, by, note? } }: the full details, for the eye. The statement is the newest file (a waiting renewal
+        has its own documentId; its file opens as every document). Each call writes audit bank_details.view, never a number.
+        No code is asked and the right is documents.approve (owner''s answer open, one line). The server''s key missing: 503
+        unavailable, reason bank_storage_unavailable. reveal (Super admin, a code) stays, and its answer carries state.'
+      tags:
+      - Admin · People
+      x-actor:
+      - admin
+      x-permission: documents.approve
+      parameters:
+      - $ref: '#/components/parameters/DriverId'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankReviewWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/bank-reviews:
+    get:
+      operationId: adminListBankReviews
+      summary: 'Banks to check: the list and its counts'
+      description: 'v0.18.332 (contract.json#driverBankDetails.review.list): GET /admin/bank-reviews?filter=&zoneId=&cursor=&limit=
+        (documents.approve, the admin''s zones as the drivers list) -> BankReviewPage { items [{ driverId, name, country,
+        state, statement, waitingSince?, last4? }], counts { waiting, approved, notApproved, rejected, all }, nextCursor }:
+        the tab Banks inside Drivers; its number is counts.waiting. Who: every driver who is paid himself: a company''s owner,
+        or one outside every company who typed a bank or has a payout above 0 that waits; never a member of another person''s
+        company, never an erased account. filter: waiting = in_review; approved; rejected = refused; not_approved = everyone
+        without an approved bank (waiting, rejected and those with a part missing); all (default waiting). waitingSince =
+        the later of the save and the statement''s upload, while in_review. The longest waiting first. No audit row (the window
+        writes it).'
+      tags:
+      - Admin · People
+      x-actor:
+      - admin
+      x-permission: documents.approve
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: filter
+        in: query
+        schema:
+          type: string
+          enum:
+          - waiting
+          - approved
+          - not_approved
+          - rejected
+          - all
+          default: waiting
+      - $ref: '#/components/parameters/ListZoneId'
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Request-Id:
+              description: Echo of the request id (server-generated if absent).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankReviewPage'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -35928,6 +36051,10 @@ components:
             the approved one as it was and the renewal shows rejected. A new upload while a renewal exists replaces that renewal
             (one per document). A type that was never approved (in review, rejected) is still replaced as before. The file
             endpoints take the renewal''s documentId too. SE and FR alike.'
+        bankReview:
+          allOf:
+          - $ref: '#/components/schemas/AdminBankReview'
+          description: Admin view only. v0.18.332 (contract.json#driverBankDetails.review.adminViews).
     Driver:
       type: object
       required:
@@ -36226,6 +36353,10 @@ components:
           - $ref: '#/components/schemas/AdminStripePayouts'
           description: 'v0.18.226 (contract.json#payoutHold.bankChange): admin view only; absent = Stripe pays out on the
             account''s usual schedule.'
+        bankReview:
+          allOf:
+          - $ref: '#/components/schemas/AdminBankReview'
+          description: Admin view only. v0.18.332 (contract.json#driverBankDetails.review.adminViews).
     DriverScheduledRides:
       type: object
       description: 'Owner decision 2 (v0.4.2): an admin''s reservations on/off for this one driver (CONTRACT.md §6.1). Missing
@@ -37240,7 +37371,8 @@ components:
         reason (the admin''s note) when there is one. A document goes to the account it belongs to (a car document to the
         car''s fleet owner); a car to its fleet owner (a car without fleet: its driver). The driver app also re-reads documents
         and reminders when a screen comes back and every 60 s while open (no server change). Push to a closed phone follows
-        the push decision (R7, not part of 0.18.3). v0.18.5 (G2-D4): v0.18.5 (owner G2-D4 "Notice to the other (Recommended)"):
+        the push decision (R7, not part of 0.18.3). v0.18.332: for the type bank_statement no note reaches the driver, and
+        clear sends no notice (driverBankDetails.review). v0.18.5 (G2-D4): v0.18.5 (owner G2-D4 "Notice to the other (Recommended)"):
         when an owner removes a driver, the driver gets a bell notice (and push); when a driver leaves, the owner gets one.
         Kind fleet_membership, in the person''s language. SE and FR. data { fleetId, driverId, change: removed | left }. v0.18.5
         (G9): The server writes no stored notification (GET /notifications) for a chat message, so no bell line carries a
@@ -39081,6 +39213,10 @@ components:
             /driver/payouts): the company payouts with payee kind company and memberLines (each member''s name, amount and
             rides), as well as his own payouts (payee kind driver). An owner is never a member of his own company: his own
             rides stay in his own payouts.'
+        bankReview:
+          allOf:
+          - $ref: '#/components/schemas/AdminBankReview'
+          description: Admin view only. v0.18.332 (contract.json#driverBankDetails.review.adminViews).
       description: 'v0.18.13: v0.18.13 (audit M1): one payout is in ONE currency: the unpaid entries of a driver''s period
         are paid per currency (a driver with kr and € entries gets two payouts); amounts of different currencies are never
         added.'
@@ -48184,6 +48320,8 @@ components:
           enum:
           - approved
           - rejected
+          - clear
+          description: 'v0.18.332: clear only for the type bank_statement (contract.json#driverBankDetails.review.step1).'
         expiresAt:
           $ref: '#/components/schemas/Timestamp'
         note:
@@ -50163,7 +50301,15 @@ components:
       description: 'POST /admin/drivers/{driverId}/bank/review { decision: approved | rejected, note? } (documents.approve)
         → Document: the review of the account''s bank details document (bank_statement: Kontobevis in Sweden, RIB in France),
         like POST /admin/documents/{documentId}/review (no expiry date: the type does not expire by default). No such document
-        uploaded: 404 not_found, reason bank_not_uploaded. Rejecting needs a note (400 invalid_request, reason note_required).'
+        uploaded: 404 not_found, reason bank_not_uploaded. Rejecting needs a note (400 invalid_request, reason note_required).
+        v0.18.332: step 2 of driverBankDetails.review replaces this: it decides the statement and the typed details together.
+        v0.18.332 (contract.json#driverBankDetails.review.step2): POST /admin/drivers/{driverId}/bank/review (documents.approve)
+        { decision: approved | rejected, note? (needed to reject), documentId, documentVersion, bankId } with the three values
+        the staff member saw (window) -> the statement''s Document with bankReview. Decided only from in_review with a clear
+        statement, once, under the driver''s row lock. Refusals, nothing written: 404 not_found bank_not_uploaded (no statement);
+        409 conflict bank_details_missing, bank_statement_not_clear, bank_changed (the bank or the file is another one now,
+        or the three values are not sent: an older admin page), bank_already_decided. A 409 carries details [state:<state>,
+        statement:<statement>] as they are now.'
       required:
       - decision
       properties:
@@ -50175,6 +50321,18 @@ components:
         note:
           type: string
           maxLength: 1000
+        documentId:
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          description: BankReviewWindow.statement.documentId as it was seen.
+        documentVersion:
+          type: integer
+          minimum: 1
+          description: BankReviewWindow.statement.version as it was seen.
+        bankId:
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          description: BankReviewWindow.bank.bankId as it was seen.
     StopVisit:
       type: object
       description: 'v0.7.1: one extra stop the driver arrived at (contract.json#stopWaits); stop_waiting runs from arrivedAt
@@ -68702,6 +68860,29 @@ components:
           $ref: '#/components/schemas/Timestamp'
         holdUntil:
           $ref: '#/components/schemas/Timestamp'
+        state:
+          type: string
+          enum:
+          - none
+          - statement_missing
+          - in_review
+          - refused
+          - approved
+          description: none = no details typed. statement_missing = details typed, no statement sent. in_review = both are
+            there and nobody has decided, also while the statement is clear. refused = the newest statement was rejected (step
+            1) or this bank was rejected (step 2). approved = this bank and this statement were approved together. A new statement
+            file, new numbers or another holder name end an approval at once, in the same transaction. A bank saved again
+            unchanged changes nothing (refused stays refused).
+        waitingPayouts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
+          minItems: 1
+          description: 'v0.18.332 (contract.json#driverBankDetails.review.waitingPayouts): DriverBankDetails.waitingPayouts:
+            the top of My bank ("En attente pour vous"): the sum of exactly the finished weeks GET /driver/payouts lists as
+            pending (a run waiting for approval too), a week below 0 taken off with what was paid on it since; never below
+            0. The running week is not in it (the owner: "the total of the weeks he worked before the bank is approved"; picture
+            driver-bank-14). One Money per currency, the currency of the driver''s country first, always at least one.'
       additionalProperties: false
     DriverBankDetailsUpdate:
       type: object
@@ -68835,6 +69016,19 @@ components:
                 - pending
                 - none
             additionalProperties: false
+        state:
+          type: string
+          enum:
+          - none
+          - statement_missing
+          - in_review
+          - refused
+          - approved
+          description: none = no details typed. statement_missing = details typed, no statement sent. in_review = both are
+            there and nobody has decided, also while the statement is clear. refused = the newest statement was rejected (step
+            1) or this bank was rejected (step 2). approved = this bank and this statement were approved together. A new statement
+            file, new numbers or another holder name end an approval at once, in the same transaction. A bank saved again
+            unchanged changes nothing (refused stays refused).
       additionalProperties: false
     BankDetailsRevealCommand:
       type: object
@@ -68927,6 +69121,19 @@ components:
         nameDiffers:
           type: boolean
           description: The holder's name differs from the driver's verified name.
+        state:
+          type: string
+          enum:
+          - none
+          - statement_missing
+          - in_review
+          - refused
+          - approved
+          description: none = no details typed. statement_missing = details typed, no statement sent. in_review = both are
+            there and nobody has decided, also while the statement is clear. refused = the newest statement was rejected (step
+            1) or this bank was rejected (step 2). approved = this bank and this statement were approved together. A new statement
+            file, new numbers or another holder name end an approval at once, in the same transaction. A bank saved again
+            unchanged changes nothing (refused stays refused).
       additionalProperties: false
     ZoneNameEntry:
       type: object
@@ -68975,3 +69182,256 @@ components:
           type: string
           minLength: 1
           description: The plate of that same car.
+    AdminBankReview:
+      type: object
+      description: 'v0.18.332 (contract.json#driverBankDetails.review.adminViews): AdminBankReview { state, statement: none
+        | in_review | clear | rejected | approved, last4? } (staff only, never a full number) as bankReview on Driver (admin
+        view), on Payout (admin view: of the one who is PAID, approvedBank.whoIsPaid) and on the statement''s Document. Document.status
+        keeps its five values, so an older admin page still reads it.'
+      required:
+      - state
+      - statement
+      properties:
+        state:
+          type: string
+          enum:
+          - none
+          - statement_missing
+          - in_review
+          - refused
+          - approved
+          description: none = no details typed. statement_missing = details typed, no statement sent. in_review = both are
+            there and nobody has decided, also while the statement is clear. refused = the newest statement was rejected (step
+            1) or this bank was rejected (step 2). approved = this bank and this statement were approved together. A new statement
+            file, new numbers or another holder name end an approval at once, in the same transaction. A bank saved again
+            unchanged changes nothing (refused stays refused).
+        statement:
+          type: string
+          enum:
+          - none
+          - in_review
+          - clear
+          - rejected
+          - approved
+          description: 'The newest statement file: none = not sent; clear = step 1 done, not approved; approved = approved
+            together with the bank.'
+        last4:
+          type: string
+          pattern: ^[0-9A-Z]{4}$
+          description: Last 4 characters of the account number or IBAN; absent = no details typed.
+      additionalProperties: false
+    BankReviewWindow:
+      type: object
+      description: 'v0.18.332 (contract.json#driverBankDetails.review.window): GET /admin/drivers/{driverId}/bank-details/review
+        (documents.approve, the admin''s zones; Cache-Control: no-store) -> BankReviewWindow { state, statement { documentId,
+        status, version, uploadedAt } | null, bank { bankId, kind, holderName, se | iban, bankName?, changedAt } | null, decision?
+        { decision, at, by, note? } }: the full details, for the eye. The statement is the newest file (a waiting renewal
+        has its own documentId; its file opens as every document). Each call writes audit bank_details.view, never a number.
+        No code is asked and the right is documents.approve (owner''s answer open, one line). The server''s key missing: 503
+        unavailable, reason bank_storage_unavailable. reveal (Super admin, a code) stays, and its answer carries state.'
+      required:
+      - state
+      - statement
+      - bank
+      properties:
+        state:
+          type: string
+          enum:
+          - none
+          - statement_missing
+          - in_review
+          - refused
+          - approved
+          description: none = no details typed. statement_missing = details typed, no statement sent. in_review = both are
+            there and nobody has decided, also while the statement is clear. refused = the newest statement was rejected (step
+            1) or this bank was rejected (step 2). approved = this bank and this statement were approved together. A new statement
+            file, new numbers or another holder name end an approval at once, in the same transaction. A bank saved again
+            unchanged changes nothing (refused stays refused).
+        statement:
+          oneOf:
+          - type: object
+            required:
+            - documentId
+            - status
+            - version
+            properties:
+              documentId:
+                $ref: '#/components/schemas/Id'
+              status:
+                type: string
+                enum:
+                - in_review
+                - clear
+                - rejected
+                - approved
+              version:
+                type: integer
+                minimum: 1
+              uploadedAt:
+                $ref: '#/components/schemas/Timestamp'
+            additionalProperties: false
+          - type: 'null'
+        bank:
+          oneOf:
+          - type: object
+            required:
+            - bankId
+            - kind
+            - holderName
+            - changedAt
+            properties:
+              bankId:
+                $ref: '#/components/schemas/Id'
+              kind:
+                type: string
+                enum:
+                - se
+                - iban
+              holderName:
+                type: string
+                maxLength: 120
+              se:
+                type: object
+                required:
+                - clearingNumber
+                - accountNumber
+                properties:
+                  clearingNumber:
+                    type: string
+                  accountNumber:
+                    type: string
+                additionalProperties: false
+              iban:
+                type: object
+                required:
+                - iban
+                properties:
+                  iban:
+                    type: string
+                  bic:
+                    type: string
+                additionalProperties: false
+              bankName:
+                type: string
+                maxLength: 120
+              changedAt:
+                $ref: '#/components/schemas/Timestamp'
+            additionalProperties: false
+          - type: 'null'
+        decision:
+          type: object
+          description: The last decision on exactly this bank and this statement; absent = none.
+          required:
+          - decision
+          - at
+          properties:
+            decision:
+              type: string
+              enum:
+              - approved
+              - rejected
+            at:
+              $ref: '#/components/schemas/Timestamp'
+            by:
+              type: string
+              description: The staff member's name.
+            note:
+              type: string
+              maxLength: 1000
+              description: For staff only.
+          additionalProperties: false
+      additionalProperties: false
+    BankReviewPage:
+      type: object
+      description: 'v0.18.332 (contract.json#driverBankDetails.review.list): GET /admin/bank-reviews?filter=&zoneId=&cursor=&limit=
+        (documents.approve, the admin''s zones as the drivers list) -> BankReviewPage { items [{ driverId, name, country,
+        state, statement, waitingSince?, last4? }], counts { waiting, approved, notApproved, rejected, all }, nextCursor }:
+        the tab Banks inside Drivers; its number is counts.waiting. Who: every driver who is paid himself: a company''s owner,
+        or one outside every company who typed a bank or has a payout above 0 that waits; never a member of another person''s
+        company, never an erased account. filter: waiting = in_review; approved; rejected = refused; not_approved = everyone
+        without an approved bank (waiting, rejected and those with a part missing); all (default waiting). waitingSince =
+        the later of the save and the statement''s upload, while in_review. The longest waiting first. No audit row (the window
+        writes it).'
+      required:
+      - items
+      - counts
+      - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - driverId
+            - name
+            - state
+            - statement
+            properties:
+              driverId:
+                $ref: '#/components/schemas/Id'
+              name:
+                type: string
+              country:
+                type: string
+                pattern: ^[A-Z]{2}$
+              state:
+                type: string
+                enum:
+                - none
+                - statement_missing
+                - in_review
+                - refused
+                - approved
+                description: none = no details typed. statement_missing = details typed, no statement sent. in_review = both
+                  are there and nobody has decided, also while the statement is clear. refused = the newest statement was
+                  rejected (step 1) or this bank was rejected (step 2). approved = this bank and this statement were approved
+                  together. A new statement file, new numbers or another holder name end an approval at once, in the same
+                  transaction. A bank saved again unchanged changes nothing (refused stays refused).
+              statement:
+                type: string
+                enum:
+                - none
+                - in_review
+                - clear
+                - rejected
+                - approved
+                description: 'The newest statement file: none = not sent; clear = step 1 done, not approved; approved = approved
+                  together with the bank.'
+              waitingSince:
+                $ref: '#/components/schemas/Timestamp'
+              last4:
+                type: string
+                pattern: ^[0-9A-Z]{4}$
+                description: Last 4 characters of the account number or IBAN; absent = no details typed.
+            additionalProperties: false
+        counts:
+          type: object
+          description: The same on every page, whatever the filter.
+          required:
+          - waiting
+          - approved
+          - notApproved
+          - rejected
+          - all
+          properties:
+            waiting:
+              type: integer
+              minimum: 0
+            approved:
+              type: integer
+              minimum: 0
+            notApproved:
+              type: integer
+              minimum: 0
+            rejected:
+              type: integer
+              minimum: 0
+            all:
+              type: integer
+              minimum: 0
+          additionalProperties: false
+        nextCursor:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
