@@ -58,8 +58,10 @@ export const QUESTIONS: Record<QuestionId, string> = {
   can_continue: "Can you continue the trip?",
 };
 
-export type FollowUp = { q: QuestionId; a: string; at: string };
-export type Answer = { at: string; choice: ChoiceId; follow?: FollowUp[]; text?: string };
+/** `q` is one of QUESTIONS, or an id a newer app sent that this panel does not know (shown as it is). */
+export type FollowUp = { q: string; a: string; at: string };
+/** Live: `alert` is the server's word (need_help or not) and wins over the row's colour; `code` is a reason this panel does not know. */
+export type Answer = { at: string; choice: ChoiceId; follow?: FollowUp[]; text?: string; code?: string; alert?: boolean };
 
 /** How a check ended, the most serious of the two answers. */
 export type Outcome = "help" | "call112" | "reason" | "ok" | "none";
@@ -122,11 +124,11 @@ export function choiceLabel(who: Person, choice: ChoiceId): string {
 }
 
 export function answerLabel(who: Person, answer: Answer | null): string {
-  return answer ? choiceLabel(who, answer.choice) : tr("No answer yet");
+  return answer ? answer.code ?? choiceLabel(who, answer.choice) : tr("No answer yet");
 }
 
 export function isRed(answer: Answer | null): boolean {
-  return Boolean(answer && CHOICES[answer.choice]?.red);
+  return Boolean(answer && (answer.alert ?? CHOICES[answer.choice]?.red));
 }
 
 /** A follow-up answer an admin should look at: someone hurt, in danger, not safe or not sure. */
@@ -139,8 +141,12 @@ export function worrying(follow: FollowUp): boolean {
   return false;
 }
 
+export function questionLabel(q: string): string {
+  return Object.hasOwn(QUESTIONS, q) ? trx(QUESTIONS[q as QuestionId]) : q;
+}
+
 export function followText(follow: FollowUp): string {
-  return `${trx(QUESTIONS[follow.q] ?? follow.q)} ${trx(follow.a)}`;
+  return `${questionLabel(follow.q)} ${trx(follow.a)}`;
 }
 
 export function answerKind(answer: Answer | null): Outcome {
@@ -187,7 +193,7 @@ export function worries(check: Pick<RideCheck, "driver" | "rider">): { who: Pers
 export function alertTitle(check: Pick<RideCheck, "driver" | "rider">): string {
   const first = alertBy(check);
   if (!first) return tr("Ride check");
-  return `${choiceLabel(first.who, first.answer.choice)} (${trx(first.who)})`;
+  return `${answerLabel(first.who, first.answer)} (${trx(first.who)})`;
 }
 
 /* ------------------------------------------------------------------ demo clock */

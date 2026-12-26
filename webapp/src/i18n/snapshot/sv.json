@@ -11472,4 +11472,16 @@
 ["Repeat at {0} km: Exclusive to new drivers","Upprepa på {0} km: Exklusiv till nya förare"],
 ["Exclusive off","Exklusiv av"],
 ["Radar and Exclusive are off: no offers go out","Radar och Exklusiv är av: inga erbjudanden skickas"],
-["End of the search","Sökningen slutar"]]
+["End of the search","Sökningen slutar"],
+["Reported: {0}","Rapporterat: {0}"],
+["Late answer: {0}","Sent svar: {0}"],
+["Me","Jag"],
+["Someone else","Någon annan"],
+["In their own words","Med egna ord"],
+["The case opened without the alarm sound.","Ärendet öppnades utan larmljud."],
+["Phone position {0} ago","Telefonens position för {0} sedan"],
+["Car position {0} ago","Bilens position för {0} sedan"],
+["Phone position {0} ago, older than {1} s: call to check","Telefonens position för {0} sedan, äldre än {1} s: ring och kontrollera"],
+["Car position {0} ago, older than {1} s: call to check","Bilens position för {0} sedan, äldre än {1} s: ring och kontrollera"],
+["Phone position: time not known, call to check","Telefonens position: okänd tid, ring och kontrollera"],
+["Car position: time not known, call to check","Bilens position: okänd tid, ring och kontrollera"]]

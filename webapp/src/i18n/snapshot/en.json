@@ -11472,4 +11472,16 @@
 ["Repeat at {0} km: Exclusive to new drivers","Repeat at {0} km: Exclusive to new drivers"],
 ["Exclusive off","Exclusive off"],
 ["Radar and Exclusive are off: no offers go out","Radar and Exclusive are off: no offers go out"],
-["End of the search","End of the search"]]
+["End of the search","End of the search"],
+["Reported: {0}","Reported: {0}"],
+["Late answer: {0}","Late answer: {0}"],
+["Me","Me"],
+["Someone else","Someone else"],
+["In their own words","In their own words"],
+["The case opened without the alarm sound.","The case opened without the alarm sound."],
+["Phone position {0} ago","Phone position {0} ago"],
+["Car position {0} ago","Car position {0} ago"],
+["Phone position {0} ago, older than {1} s: call to check","Phone position {0} ago, older than {1} s: call to check"],
+["Car position {0} ago, older than {1} s: call to check","Car position {0} ago, older than {1} s: call to check"],
+["Phone position: time not known, call to check","Phone position: time not known, call to check"],
+["Car position: time not known, call to check","Car position: time not known, call to check"]]

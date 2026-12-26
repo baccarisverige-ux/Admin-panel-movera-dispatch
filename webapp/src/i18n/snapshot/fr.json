@@ -11472,4 +11472,16 @@
 ["Repeat at {0} km: Exclusive to new drivers","Répéter à {0} km : Exclusive aux nouveaux chauffeurs"],
 ["Exclusive off","Exclusive désactivée"],
 ["Radar and Exclusive are off: no offers go out","Radar et Exclusive sont désactivés : aucune offre ne part"],
-["End of the search","Fin de la recherche"]]
+["End of the search","Fin de la recherche"],
+["Reported: {0}","Signalé : {0}"],
+["Late answer: {0}","Réponse tardive : {0}"],
+["Me","Moi"],
+["Someone else","Quelqu’un d’autre"],
+["In their own words","Avec ses propres mots"],
+["The case opened without the alarm sound.","Le dossier s’est ouvert sans son d’alarme."],
+["Phone position {0} ago","Position du téléphone il y a {0}"],
+["Car position {0} ago","Position de la voiture il y a {0}"],
+["Phone position {0} ago, older than {1} s: call to check","Position du téléphone il y a {0}, plus de {1} s : appelez pour vérifier"],
+["Car position {0} ago, older than {1} s: call to check","Position de la voiture il y a {0}, plus de {1} s : appelez pour vérifier"],
+["Phone position: time not known, call to check","Position du téléphone : heure inconnue, appelez pour vérifier"],
+["Car position: time not known, call to check","Position de la voiture : heure inconnue, appelez pour vérifier"]]

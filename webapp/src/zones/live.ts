@@ -1,5 +1,6 @@
 import type { MarketId, MarketZone } from "../markets/markets.ts";
-import { isMarketId } from "../markets/markets.ts";
+import { isMarketId, market } from "../markets/markets.ts";
+import { COUNTRY_LABEL } from "../i18n/countries.ts";
 import { CITIES, citiesOf } from "./cities.ts";
 import { makeZone, type ZoneShape } from "./releases.ts";
 
@@ -94,6 +95,15 @@ export function shapeOfServerZone(zone: ServerZone, language: string): ZoneShape
 export function marketZoneOf(zone: ServerZone, language: string): MarketZone & { country: string } {
   const city = CITIES.find((item) => item.id === cityOfZone(zone));
   return { id: zone.zoneId, name: zoneName(zone.names, language), city: city?.name ?? zone.country, kind: kindOf(zone.kind), center: [zone.center.lat, zone.center.lng], country: zone.country, open: zone.open };
+}
+
+/** GET /admin/zones/names: what every admin may read of their own zones, whatever their role. */
+export type ZoneName = Pick<ServerZone, "zoneId" | "names" | "country">;
+
+/** The top bar's entry of a zone known by its name only: grouped under its country, on the country's own centre. */
+export function marketZoneOfName(zone: ZoneName, language: string): MarketZone & { country: string } {
+  const place = isMarketId(zone.country) ? zone.country : null;
+  return { id: zone.zoneId, name: zoneName(zone.names, language), city: place ? COUNTRY_LABEL[place] : zone.country, kind: "operating", center: place ? market(place).center : [0, 0], country: zone.country };
 }
 
 /** Problems the server would refuse a new zone for (400), checked before sending. Empty when it can go. */
