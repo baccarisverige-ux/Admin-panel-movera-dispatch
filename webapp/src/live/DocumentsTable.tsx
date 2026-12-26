@@ -11,6 +11,7 @@ import { documentHasFile, documentRows, documentTypeName, isAdminCheck, viewable
 import { DateText, DecisionDialog, ErrorLine, Status } from "./ui";
 import type { DocumentRecord, DocumentSummary, FleetView } from "./types";
 import { EMPTY_NUMBERS, approveBlocked, checkFor, checksFromError, checksOf, fieldsFor, isStaleValue, numberChipFor, numberFieldFor, numbersBody, startInput, type ChecksState, type NumberCheck, type NumbersInput } from "./documentNumbers";
+import { isNewFile } from "./newFile";
 import { checkBody, didNotPass, driverReview, IDENTITY_DOCUMENT, IDENTITY_REVIEWS_KEY, reviewReasonText } from "./identityCheck";
 import { DocumentNumberFields, LicenceNumberDialog } from "./LicenceNumberDialog";
 
@@ -52,6 +53,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [decision, setDecision] = useState<{ row: DocumentRow; kind: "approved" | "rejected"; renewal?: boolean } | null>(null);
   const [compare, setCompare] = useState<Compare | null>(null);
+  // R4 + R5: the decision refused because the driver sent a new file: its dialog says so and can no longer be confirmed.
+  const [outdated, setOutdated] = useState<typeof decision>(null);
   // v0.18.226 (contract.json#documentNumbers): the number checks of these documents (GET /admin/document-numbers), read
   // only when a licence, company or car registration is in the table; an older server answers 404 and nothing changes.
   const numbersWanted = rows.some((row) => numberFieldFor(row.type) !== null) && Boolean(vehicleId ?? driverId);
@@ -278,7 +281,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
         timeZone={isMarketId(country) ? market(country).timeZone : market(DEFAULT_MARKET).timeZone}
         danger={decision?.kind === "rejected"}
         // v0.18.226 (contract.json#documentNumbers.fields): the typed numbers / the tick on Approve of the number types.
-        {...(decision && decision.kind === "approved" && numberFieldFor(decision.row.type) ? { extra: <DocumentNumberFields fields={decisionFields} checks={checks} orgValue={checkFor(checks, decision.row.type, decisionDocId, "orgNumber")?.value} input={numbers} onInput={setNumbers} />, confirmBlocked: approveBlocked(decision.row.type, checks, numbers, decisionDocId) } : {})}
+        {...(decision && decision.kind === "approved" && numberFieldFor(decision.row.type) ? { extra: <DocumentNumberFields fields={decisionFields} checks={checks} orgValue={checkFor(checks, decision.row.type, decisionDocId, "orgNumber")?.value} input={numbers} onInput={setNumbers} />, confirmBlocked: decision === outdated || approveBlocked(decision.row.type, checks, numbers, decisionDocId) } : { confirmBlocked: decision !== null && decision === outdated })}
         onClose={() => setDecision(null)}
         onConfirm={async ({ note, expiresAt, issuedAt }) => {
           // G2-D1: a renewal is reviewed with its own documentId; approving it moves its file onto the approved one.
@@ -298,6 +301,13 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
             if (isStaleValue(failure)) {
               setNumbers((value) => ({ ...value, ticked: false }));
               reloadNumbers();
+            }
+            // R4 + R5: the picture shown is not the driver's file any more: close it and read the list again.
+            if (isNewFile(failure)) {
+              setOutdated(decision);
+              setViewer(null);
+              setCompare(null);
+              onChanged();
             }
             throw failure;
           }
