@@ -1,4 +1,3 @@
-import { postOnce, unconfirmed, unsure } from "./sendOnce";
 import { Fragment, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +16,8 @@ import { useMarketScope } from "../../markets/useMarketScope";
 import { answerSent, editAnswerDraft, noteSaved, useAnswerDraft } from "./answerDrafts";
 import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
-import { clockText, dayClock, dayText, finishCall, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
+import { finishChat, sendAnswer } from "./sendOnce";
+import { clockText, dayClock, dayText, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
 
 /** With its map: loaded when "View ride" is touched. */
 const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default: file.RideDetails })));
@@ -71,34 +71,15 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const noted = notesAt(ticket);
   const notes = (at: number) => noted.filter((one) => one.at === at).map(({ note }, n) => <li key={`note-${at}-${n}`} className="ah staff-note" data-testid="chat-staff-note"><b>{tr("Private note")}{note.adminFirstName ? ` · ${note.adminFirstName}` : ""}</b><span>{dayClock(note.at, ticket)}</span><p>{note.text}</p></li>);
   const saveNote = (note: string) => run(id, async () => { const call = deskCall(id, "note", { note: note.trim() }); await client.post(call.path, call.body); noteSaved(id, note); }, tr("Private note saved. It is not sent to the app."), { verb: "note" });
-  const answer = { path: `/admin/tickets/${encodeURIComponent(id)}/reply`, body: { text: text.trim(), status: "pending" } };
   const send = () => {
     if (busy || othersClaim || !text.trim()) return;
     run(id, async () => {
-      const ended = finishCall(id, text);
-      // The same words went out with a finish whose answer was lost: if that one arrived, the chat is over and has them.
-      if (unsure(ended.path, ended.body)) {
-        const now = await client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(id)}`);
-        if (isOver(now)) {
-          if (!now.messages?.some((message) => message.from === "support" && message.text === text.trim())) throw new Error(tr("This conversation is closed."));
-          answerSent(id, text);
-          return;
-        }
-      }
-      await postOnce(client, answer.path, answer.body);
+      await sendAnswer(client, id, text, "pending", () => { throw new Error(tr("This conversation is closed.")); });
       answerSent(id, text);
     }, tr("Answer sent. It shows in their app."));
   };
   /** The one way to end (owner 2026-12-25): the server's finish, with the written words if there are any. A ticket from Movera without words: its own close, which sends the driver nothing. */
-  const finish = () => run(id, async () => {
-    let words = text.trim();
-    // The same words went out with Send, whose answer was lost: they are made sure of there, and the chat ends without them.
-    if (words && unsure(answer.path, answer.body)) { await postOnce(client, answer.path, answer.body); answerSent(id, text); words = ""; }
-    const call = finishCall(id, words);
-    if (call.body.text) await postOnce(client, call.path, { text: call.body.text });
-    else { const plain = isMoveraTicket(ticket) ? closeCall(ticket, "") ?? call : call; await client.post(plain.path, plain.body).catch((error: unknown) => { throw unconfirmed(error); }); }
-    answerSent(id, text);
-  }, tr("The chat is finished."), { closes: true });
+  const finish = () => run(id, () => finishChat(client, id, text, () => answerSent(id, text), (isMoveraTicket(ticket) && closeCall(ticket, "")) || undefined), tr("The chat is finished."), { closes: true });
   const label = (message: TicketMessage) => `${message.from === "support" ? writerName(message) : personName(ticket)} · ${clockText(message.at, ticket)}`;
 
   return (
