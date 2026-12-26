@@ -70,6 +70,11 @@ const CASES: [Role, string, string][] = [
 ];
 for (const [role, path, text] of CASES) test(`${role} sees ${path}`, async ({ page }) => {
   await open(page, role, path);
+  if (path.startsWith("/tickets/")) {
+    // A conversation opens in the chat window, and only by a touch: an address alone shows the list.
+    await page.getByTestId("live-ticket-list").getByRole("listitem").first().getByRole("button").click();
+    return expect(page.getByTestId("chat-pop")).toContainText(text);
+  }
   await expect(page.locator("main")).toContainText(text);
 });
 
