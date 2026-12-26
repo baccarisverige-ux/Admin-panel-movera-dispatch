@@ -43,3 +43,4 @@
   .am-langs button, .am-box select, .am-time input { height: 40px; }
   .am-time input { width: 64px; }
 }
+.ai-limits { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; align-items: end; }

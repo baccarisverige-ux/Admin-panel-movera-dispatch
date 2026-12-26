@@ -85,8 +85,9 @@ body:has(.chat-pop) .incident-ring { position: relative; z-index: 29; }
 .ah b { font-size: 15px; }
 .chat-lines .ah span { margin-left: auto; padding: 0; border-radius: 0; background: none; color: #6a707a; font-size: 13px; }
 .chat-lines .staff-note { background: #fff3da; flex-wrap: wrap; row-gap: 2px; }
-.staff-note p { flex-basis: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-lines .joined { align-self: center; max-width: none; margin: 8px 0; color: #6a707a; font-size: 12.5px; text-align: center; }
+.chat-lines .ai-handed { flex-wrap: wrap; row-gap: 2px; }
+:is(.staff-note, .ai-handed) p { flex-basis: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-lines .joined { white-space: pre-line; align-self: center; max-width: none; margin: 8px 0; color: #6a707a; font-size: 12.5px; text-align: center; }
 
 /* "View ride": the ride as lines. */
 .ride-details { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 14px; }
