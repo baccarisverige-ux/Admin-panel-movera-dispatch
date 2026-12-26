@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { registerDictionary, setLanguage, tr } from "../i18n/core.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
 import { createLiveAdminApi } from "./liveAdminApi.ts";
+import { noShowReversedText } from "./noShowReversed.ts";
 import type { LiveClient } from "./session.ts";
 
 const SEK = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
@@ -47,4 +49,11 @@ test("reverse no-show without a share: the words exist in sv and fr", () => {
   } finally {
     setLanguage("en");
   }
+});
+
+test("reverse no-show with the admin's own code reads the same answer; an answer without a cancellation claims nothing", () => {
+  const button = readFileSync(new URL("../trips/ReverseNoShow.tsx", import.meta.url), "utf8");
+  assert.match(button, /doneText=\{\(answer\) => trx\(noShowReversedText\(answer, takeBack\)\)\}/);
+  assert.doesNotMatch(button, /No-show reversed/);
+  for (const answer of [undefined, null, {}, { cancellation: undefined }]) assert.equal(noShowReversedText(answer, false), NEUTRAL);
 });

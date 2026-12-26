@@ -71,6 +71,7 @@ export * from "./sendNotices.ts";
 import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, reservationRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
 import { moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
 import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
+import { noShowReversedText } from "./noShowReversed.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
 const ALERT_TRIP_MAX_AGE_MS = FALLBACK_POLL_MS;
 /** No-answer checks older than this belong to trips long over (the map shows checks of trips going on now). */
@@ -726,7 +727,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const next = await moneyPost<Trip>(client, `reverse-no-show:${trip.tripId}`, `/admin/trips/${encodeURIComponent(trip.tripId)}/reverse-no-show`, { expectedVersion: trip.version, reason: reason.slice(0, 1000), takeBackDriverShare: takeBack, approvalAware: true });
       if (isPendingApproval(next)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: the fee given back waits
       if (next?.tripId) trips.set(next.tripId, next);
-      return done(takeBack ? "No-show reversed. The fee is gone and the driver's share is taken back." : "No-show reversed. The fee is gone; the driver keeps their share.");
+      return done(noShowReversedText(next, takeBack));
     }
     if (input.action === "admin.dispatch.control") {
       // Dispatch › Live: pause, force a mode, resume or back to the rules (PUT /admin/zones/{zoneId}/dispatch-control).
