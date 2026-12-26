@@ -65,10 +65,18 @@ test("Content: app versions has two pairs (rider and driver app) sent as version
   await expect.poll(() => (server.sent.find((s) => s.path === "/api/v1/admin/content/app-versions/publish")?.body as { versions?: unknown } | undefined)?.versions).toEqual({ rider: { min: "1.2.0", recommended: "1.4.0" }, driver: { min: "2.0.0", recommended: "2.1.0" } });
 });
 
-test("Content: legal keeps 'users must accept again' and lists who accepted", async ({ page }) => {
-  await open(page);
+// Terms never stop anyone (owner, 26 December 2026): the page no longer offers to ask again; what was stored and who accepted stay.
+test("Content: legal does not offer 'users must accept again', publishes without asking, and lists who accepted", async ({ page }) => {
+  const server = await open(page, "scope=Z001");
   await page.getByLabel("Innehållsplats").selectOption("legal");
-  await expect(page.getByText("Användarna måste godkänna igen").first()).toBeVisible();
+  await expect(page.getByLabel("Svenskt innehåll")).toHaveValue("Villkor v1");
+  await expect(page.getByText("Användarna måste godkänna igen")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("kan resenären inte boka");
+  await page.getByLabel("Svenskt innehåll").fill("Villkor v2");
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await confirm(page);
+  // The stored text was published with the ask: the new one is not.
+  await expect.poll(() => (server.sent.find((s) => s.path === "/api/v1/admin/content/legal/publish")?.body as { reaccept?: unknown } | undefined)?.reaccept).toBe(false);
   const list = page.getByTestId("live-acceptances");
   await expect(list).toContainText("R1");
   await expect(list).toContainText("D1001");
