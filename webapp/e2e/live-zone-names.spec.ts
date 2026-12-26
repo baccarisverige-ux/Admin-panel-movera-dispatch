@@ -109,7 +109,7 @@ test("the Zones page stays closed for a role without zones.read", async ({ page 
 });
 
 for (const [word, role, fail] of [["the zone list", "support", { zones: 503 }], ["the zone names", "support", { names: 503 }], ["the zone list", "finance", { zones: 500 }]] as [string, Role, { zones?: number; names?: number }][]) test(`${role}: when ${word} cannot be read the page says so with Try again, never an empty list`, async ({ page }) => {
-  const path = role === "finance" ? "/payouts" : "/support";
+  const path = role === "finance" ? "/payouts" : "/trips";
   const { options } = await open(page, role, "/waitlist");
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
   options.fail = fail;
@@ -117,8 +117,15 @@ for (const [word, role, fail] of [["the zone list", "support", { zones: 503 }], 
   const main = page.locator("main");
   const line = main.getByRole("alert").filter({ has: page.getByRole("button", { name: "Try again" }) });
   await expect(line).toHaveCount(1);
-  await expect(main).not.toContainText(role === "finance" ? "No payouts yet." : "No tickets.");
+  await expect(main).not.toContainText(role === "finance" ? "No payouts yet." : "No trips match.");
   options.fail = {};
   await line.getByRole("button", { name: "Try again" }).click();
-  await expect(main).toContainText(role === "finance" ? "2026-10-19" : "Charged too much");
+  await expect(main).toContainText(role === "finance" ? "2026-10-19" : "T2001");
+});
+
+for (const [word, fail] of [["the zone list", { zones: 503 }], ["the zone names", { names: 503 }]] as [string, { zones?: number; names?: number }][]) test(`support: when ${word} cannot be read the Support page still shows the conversations the server gives`, async ({ page }) => {
+  await open(page, "support", "/support", { fail });
+  const main = page.locator("main");
+  await expect(main).toContainText("Charged too much");
+  await expect(main).not.toContainText("No tickets.");
 });
