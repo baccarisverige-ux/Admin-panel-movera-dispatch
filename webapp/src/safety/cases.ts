@@ -237,15 +237,29 @@ export function lateText(item: Case, settings: IncidentSettings, now: number): s
 }
 
 /**
+ * `secondsAgo` is the age of the newest position. Live, each position has its own age: `phoneSecondsAgo` and
+ * `carSecondsAgo` (absent without that position, null when the server sent no time for it).
+ */
+export type Positions = { rider: LatLng | null; driver: LatLng | null; secondsAgo: number; live?: boolean; phoneSecondsAgo?: number | null; carSecondsAgo?: number | null };
+
+/**
  * Where rider and driver are now. Live: the GPS the SOS phone sent and the car's latest position from the server.
  * Demo: positions near the zone, with how fresh they are.
  */
-export function positions(item: Case, now = Date.now(), live = isLiveData()): { rider: LatLng | null; driver: LatLng | null; secondsAgo: number; live?: boolean } {
+export function positions(item: Case, now = Date.now(), live = isLiveData()): Positions {
   if (item.phoneAt || item.carAt) {
     const point = (p: CasePosition | null): LatLng | null => (p ? [p.lat, p.lng] : null);
     const times = [item.phoneAt?.at, item.carAt?.at].filter((at): at is string => Boolean(at)).map((at) => Date.parse(at));
     const latest = times.length ? Math.max(...times) : now;
-    return { rider: point(item.phoneAt) ?? (point(item.carAt) as LatLng), driver: point(item.carAt), secondsAgo: Math.max(0, Math.round((now - latest) / 1000)), live: true };
+    const age = (p: CasePosition): number | null => {
+      const seconds = Math.round((now - Date.parse(p.at ?? "")) / 1000);
+      return Number.isFinite(seconds) ? Math.max(0, seconds) : null;
+    };
+    return {
+      rider: point(item.phoneAt) ?? (point(item.carAt) as LatLng), driver: point(item.carAt), secondsAgo: Math.max(0, Math.round((now - latest) / 1000)), live: true,
+      ...(item.phoneAt ? { phoneSecondsAgo: age(item.phoneAt) } : {}),
+      ...(item.carAt ? { carSecondsAgo: age(item.carAt) } : {}),
+    };
   }
   // Fable round 5: live data with no position from the server: position unknown (never a made-up zone-centre point).
   if (live) return { rider: null, driver: null, secondsAgo: 0 };
@@ -255,6 +269,24 @@ export function positions(item: Case, now = Date.now(), live = isLiveData()): { 
   const dLng = (((seed >>> 8) % 200) - 100) / 12_000;
   const rider: LatLng = [center[0] + dLat, center[1] + dLng];
   return { rider, driver: item.driverId || item.raisedBy === "driver" ? [rider[0] + 0.0006, rider[1] - 0.0009] : null, secondsAgo: 4 + (seed % 50) };
+}
+
+/** The note under a live case's map: the age of the phone position and of the car position, each marked late on its own. */
+export function positionParts(where: Positions, staleSeconds: number): { id: "phone" | "car"; text: string; late: boolean }[] {
+  const time = (seconds: number) => (seconds > 90 ? tr("{0} min", [Math.round(seconds / 60)]) : tr("{0} s", [seconds]));
+  const parts: { id: "phone" | "car"; text: string; late: boolean }[] = [];
+  const phone = where.phoneSecondsAgo;
+  if (phone !== undefined) {
+    const late = phone === null || phone > staleSeconds;
+    parts.push({ id: "phone", late, text: phone === null ? tr("Phone position: time not known, call to check") : late ? tr("Phone position {0} ago, older than {1} s: call to check", [time(phone), staleSeconds]) : tr("Phone position {0} ago", [time(phone)]) });
+  }
+  const car = where.carSecondsAgo;
+  if (car !== undefined) {
+    const late = car === null || car > staleSeconds;
+    const text = car === null ? tr("Car position: time not known, call to check") : late ? tr("Car position {0} ago, older than {1} s: call to check", [time(car), staleSeconds]) : tr("Car position {0} ago", [time(car)]);
+    parts.push({ id: "car", late, text: parts.length ? text.charAt(0).toLowerCase() + text.slice(1) : text });
+  }
+  return parts;
 }
 
 export function sortCases(cases: readonly Case[]): Case[] {

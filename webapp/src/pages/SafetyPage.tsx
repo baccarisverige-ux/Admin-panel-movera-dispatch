@@ -46,6 +46,7 @@ import {
   logCall,
   normalizeIncidentOps,
   pastCases,
+  positionParts,
   positions,
   setLevel,
   sortCases,
@@ -568,7 +569,7 @@ function CaseView({ item, record, all, ops, store, storeLoading, now, time, trip
             <RouteMap key={trip?.id ?? "no-trip"} stops={route?.stops ?? []} path={route?.path ?? []} points={[{ id: "car", label: `${vehicle?.plate ?? tr("Car")} · ${driver?.name ?? tr("Driver")}`, at: carPoint, tone: "alert" }]} label={tr("Where the car of {0} is", [item.id])} />
           </MapPanel>
         ) : settings.liveMap && where.live ? (
-          <MapPanel title={tr("Where they are")} note={<span className="op-help"><MapPin size={12} aria-hidden="true" /> {tr("Phone GPS sent with the SOS; car position from the server, {0} s ago.", [where.secondsAgo])}</span>}>
+          <MapPanel title={tr("Where they are")} note={<span className="op-help"><MapPin size={12} aria-hidden="true" /> {positionParts(where, policy.staleSeconds).map((part, index, parts) => <span key={part.id} className={part.late ? "op-late" : undefined} data-testid={`position-age-${part.id}`}>{part.text}{index < parts.length - 1 ? ";" : ""}</span>)}</span>}>
             <RouteMap stops={[]} path={[]} points={[...(item.phoneAt && where.rider ? [{ id: "phone", label: tr("SOS phone"), at: where.rider, tone: "alert" as const }] : []), ...(where.driver ? [{ id: "car", label: `${tr("Car")} · ${driver?.name ?? item.driverId ?? ""}`, at: where.driver, tone: item.kind === "car_lost" ? "alert" as const : "driver" as const }] : [])]} label={tr("Where the people of {0} are", [item.id])} />
           </MapPanel>
         ) : settings.liveMap && isLiveData() ? (

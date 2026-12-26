@@ -11478,4 +11478,10 @@
 ["Me","Me"],
 ["Someone else","Someone else"],
 ["In their own words","In their own words"],
-["The case opened without the alarm sound.","The case opened without the alarm sound."]]
+["The case opened without the alarm sound.","The case opened without the alarm sound."],
+["Phone position {0} ago","Phone position {0} ago"],
+["Car position {0} ago","Car position {0} ago"],
+["Phone position {0} ago, older than {1} s: call to check","Phone position {0} ago, older than {1} s: call to check"],
+["Car position {0} ago, older than {1} s: call to check","Car position {0} ago, older than {1} s: call to check"],
+["Phone position: time not known, call to check","Phone position: time not known, call to check"],
+["Car position: time not known, call to check","Car position: time not known, call to check"]]
