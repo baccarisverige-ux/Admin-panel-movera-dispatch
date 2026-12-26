@@ -17,7 +17,6 @@ import {
   draftChanged,
   draftFrom,
   isLegalCountry,
-  latestReacceptVersion,
   legalPath,
   legalProblems,
   publishBody,
@@ -47,7 +46,7 @@ const COMPANY_LABEL: Record<LegalCompanyField, "Company name" | "Company number"
 /**
  * v0.18.5 (owner G1-B2 "Real texts from admin (Recommended)"): Content › Legal. Per country (SE, FR): the terms of use
  * and the privacy policy in Svenska / Français / English, the company details the texts use (shown in the apps only
- * when filled), "Ask everyone to accept again", the version history and the lawyer note. Read and published on the
+ * when filled), the version history and the lawyer note. Read and published on the
  * server (GET /admin/legal/{country}, POST /admin/legal/{country}/publish, audited legal.publish).
  */
 export function LegalEditor({ country: preferred, onNotice }: { country: string; onNotice: (text: string) => void }) {
@@ -102,7 +101,6 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
   const patchDoc = (id: LegalDocumentId, part: "title" | "text", value: string) => setDraft({ ...draft, [id]: { ...draft[id], [part]: { ...draft[id][part], [language]: value } } });
   const patchCompany = (field: LegalCompanyField, value: string) => setDraft({ ...draft, company: { ...draft.company, [field]: value } });
   const countryName = trx(COUNTRY_LABEL[country]);
-  const askedBefore = latestReacceptVersion(current, history);
 
   return (
     <section className="panel gr-panel legal-editor" data-testid="legal-editor">
@@ -150,12 +148,6 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
             </label>
           ))}
         </div>
-
-        <label className="legal-reaccept">
-          <input type="checkbox" checked={draft.reaccept} onChange={(event) => setDraft({ ...draft, reaccept: event.target.checked })} data-testid="legal-reaccept" />
-          {" "}{tr("Ask everyone to accept again")}<SettingInfo id="content.legal.reaccept" label={tr("Ask everyone to accept again")} />
-        </label>
-        <p className="gr-help">{tr("At the next app start (never during a trip) riders and drivers in {0} see the new texts with \"I accept\". Until then a rider cannot book and a driver cannot go online.", [countryName])}</p>
       </fieldset>
 
       {unknown.length ? <p className="gr-warn" data-testid="legal-unknown"><TriangleAlert size={13} aria-hidden="true" /> {tr("Not a company field, shown as written: {0}", [unknown.map((name) => `{${name}}`).join(", ")])}</p> : null}
@@ -192,7 +184,7 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
         who={tr("Every rider and driver of {0}.", [countryName])}
         undo={tr("There is no one-press undo: copy an earlier version into the editor (History) and publish it again as a new version.")}
         title={tr("Publish terms and privacy")}
-        summary={<>{tr("Version {0} for {1} goes live in the rider and driver apps at their next start.", [String(current.version + 1), countryName])}{draft.reaccept ? <> {tr("Everyone is asked to accept it again.")}</> : askedBefore !== null ? <> <span data-testid="legal-still-asked">{tr("People who have not accepted version {0} yet will still be asked to accept the new texts.", [String(askedBefore)])}</span></> : null}</>}
+        summary={<>{tr("Version {0} for {1} goes live in the rider and driver apps at their next start.", [String(current.version + 1), countryName])}</>}
         confirmLabel={tr("Publish")}
         note="none"
         onClose={() => setConfirm(false)}
