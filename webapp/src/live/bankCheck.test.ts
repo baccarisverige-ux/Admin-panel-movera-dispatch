@@ -1,3 +1,5 @@
+import { frC111BankCheck } from "../i18n/fr/c111-bank-check.ts";
+import { svC111BankCheck } from "../i18n/sv/c111-bank-check.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../api/httpClient.ts";
@@ -91,4 +93,13 @@ test("every refusal has its sentence", () => {
   assert.equal(bankChanged(of("bank_changed")), true);
   assert.equal(bankChanged(of("bank_details_missing")), true, "the window reads again, so the missing part shows");
   assert.equal(bankChanged(of("bank_not_approved")), false);
+});
+
+test("Swedish and French: clear means in order, not readable (owner 2026-12-26)", () => {
+  assert.equal(svC111BankCheck["Mark clear"], "Markera som i sin ordning");
+  assert.equal(frC111BankCheck["Mark clear"], "Marquer comme en règle");
+  assert.equal(svC111BankCheck["Clear, not approved"], "I sin ordning, inte godkänt");
+  assert.equal(frC111BankCheck["Clear, not approved"], "En règle, non approuvé");
+  assert.doesNotMatch(Object.values(svC111BankCheck).join(" "), /läsbar/i);
+  assert.doesNotMatch(Object.values(frC111BankCheck).join(" "), /lisible/i);
 });

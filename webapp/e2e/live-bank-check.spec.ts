@@ -261,6 +261,15 @@ for (const [name, path] of [["Onboarding", "/onboarding?country=FR"], ["the flee
   await expect(row(page).getByRole("button")).toHaveText(["Open", "Bank details"]);
 });
 
+test("Onboarding on live data: nothing there approves a bank by itself", async ({ page }) => {
+  await fake(page, { statement: "clear", pending: true });
+  await page.goto("/onboarding?country=FR");
+  await expect(row(page)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bank verification" })).toHaveCount(0);
+  await expect(page.locator('[data-command="admin.driver.bankReview"]')).toHaveCount(0);
+  await expect(row(page).getByRole("button", { name: "Bank details", exact: true })).toBeVisible();
+});
+
 test("phone: the window fits, one part under the other", async ({ page }) => {
   await fake(page, { statement: "clear" });
   await documents(page);
@@ -382,7 +391,8 @@ test("Banks: an empty list says so, and the next page is read on request", async
   await banks(page, { empty: true });
   await page.goto("/drivers?view=banks");
   await expect(page.getByText("No drivers match.")).toBeVisible();
-  await expect(page.getByRole("tab", { name: /Banks/ })).toHaveText(/Banks\s*0/);
+  // Nobody waits: no number on the tab (owner 2026-12-26).
+  await expect(page.getByRole("tab", { name: /Banks/ })).toHaveText(/^\s*Banks\s*$/);
 });
 
 test("Banks: Load more adds the next page", async ({ page }) => {
