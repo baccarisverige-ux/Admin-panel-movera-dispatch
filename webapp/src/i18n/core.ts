@@ -130,7 +130,7 @@ export function fill(text: string, vars?: Vars): string {
 }
 
 /** The few keys whose English text is not the key itself; i18n.test.ts names each one and says why. */
-const OWN_ENGLISH: Readonly<Record<string, string>> = { "Finish chat": "Finish", "Earlier: {0}": "Before: {0}", "Open cases": "Open", "Solved cases": "Solved", "Open error": "Open", "Fixed error": "Fixed", "Open card": "Open", "Rider, no first name": "Rider", "Driver, no first name": "Driver" };
+const OWN_ENGLISH: Readonly<Record<string, string>> = { "Finish chat": "Finish", "Report: open": "Open", "Report: ended": "Ended", "Reports about them": "Reports", "Earlier: {0}": "Before: {0}", "Tickets: all": "All", "Tickets: new": "New", "Tickets: ongoing": "Ongoing", "Tickets: closed": "Closed", "Ticket: new": "New", "Ticket: ongoing": "Ongoing", "Ticket: closed": "Closed", "Open cases": "Open", "Solved cases": "Solved", "Open error": "Open", "Fixed error": "Fixed", "Open card": "Open", "Rider, no first name": "Rider", "Driver, no first name": "Driver" };
 
 /** The text of a key in a language; the key itself (its English) when the language has nothing for it. */
 export function translate(language: AppLanguage, key: string, vars?: Vars): string {

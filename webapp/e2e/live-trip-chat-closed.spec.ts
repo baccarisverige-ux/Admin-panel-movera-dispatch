@@ -2,8 +2,9 @@ import { expect, test, type Route } from "@playwright/test";
 import { ADMIN, API, fakeTripServer, signIn } from "./live-fake";
 
 /**
- * Contract §22 / v0.18.56 §78: a finished trip leaves Admin › Chat; its chat is read on the trip page. When the trip
- * has ended the rider and the driver can no longer write, but support (support.reply) may still write — on the trip page.
+ * contract.json#chat.window, v0.18.231: a finished trip leaves Admin › Chat; its chat is read on the trip page. The
+ * server refuses support's messages too when no driver is on the trip (409 chat_closed), so the trip page shows the
+ * messages, one true line and no answer box.
  */
 
 const SUPPORT = [...ADMIN.permissions, "support.reply"];
@@ -11,7 +12,7 @@ const HEADERS = { "access-control-allow-origin": "*", "access-control-allow-head
 
 type Message = { messageId: string; tripId: string; from: string; text: string; at: string };
 
-test("trip page chat: a finished trip says it has ended and support can still send", async ({ page }) => {
+test("trip page chat: a finished trip shows its messages, says the chat is closed and has no answer box", async ({ page }) => {
   await fakeTripServer(page, { admin: { permissions: SUPPORT } });
   // The fake trip T2001 (live-fake.ts) is completed, driver Anna.
   const messages: Message[] = [{ messageId: "msg1", tripId: "T2001", from: "rider", text: "Tack för resan!", at: "2026-10-25T08:30:00Z" }];
@@ -34,11 +35,9 @@ test("trip page chat: a finished trip says it has ended and support can still se
   const chat = page.getByTestId("trip-chat");
   await chat.getByRole("button", { name: "Show messages" }).click();
   await expect(chat.getByTestId("trip-chat-messages")).toContainText("Tack för resan!");
-  const reply = chat.getByTestId("trip-chat-reply");
-  await expect(reply).toContainText("The trip has ended: the rider and the driver can no longer write. Support can still answer.");
-  await reply.getByLabel("Message as Support").fill("Hej, Support här.");
-  await reply.getByRole("button", { name: "Send" }).click();
-  await expect(chat.getByTestId("trip-chat-messages")).toContainText("Hej, Support här.");
-  expect(posts).toEqual([{ tripId: "T2001", body: { text: "Hej, Support här." }, key: expect.any(String) }]);
-  await expect(reply.getByLabel("Message as Support")).toHaveValue("");
+  await expect(chat).toContainText("This ride's chat is closed. Answer in the support conversation.");
+  await expect(chat).not.toContainText("Support can still answer");
+  await expect(chat.getByLabel("Message as Support")).toHaveCount(0);
+  await expect(chat.getByRole("button", { name: "Send" })).toHaveCount(0);
+  expect(posts).toEqual([]);
 });

@@ -32,9 +32,12 @@ test("support marks the deletion ticket with its age; the deleted accounts page 
   await page.getByLabel("Email").waitFor({ timeout: 90_000 });
   await signIn(page);
   await page.goto("/support");
+  await page.getByRole("group", { name: "Who wrote" }).getByRole("button", { name: "Drivers" }).click();
   const mark = page.getByTestId("live-ticket-list").getByTestId("ticket-deletion-mark");
   await expect(mark).toHaveText("Account deleted · Open 3 days");
-  const ticket = page.getByTestId("live-ticket");
+  await page.getByTestId("live-ticket-list").getByRole("button").first().click();
+  const ticket = page.getByTestId("chat-pop");
+  await ticket.getByRole("button", { name: "Tools" }).click();
   await expect(ticket.getByTestId("ticket-deletion-mark")).toBeVisible();
   await expect(ticket).toContainText("Follow-up only: the deletion cannot be blocked or undone from here.");
   // Owner "Yes, 30 days alert": past the Support setting the ticket says it is overdue (here a 2-day setting).

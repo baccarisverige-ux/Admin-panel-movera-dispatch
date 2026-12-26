@@ -32,9 +32,19 @@ const isEnding = (key: string) => key.length <= 7 && /^[a-z ]+$/.test(key);
 const OWN_ENGLISH: Readonly<Record<string, string>> = {
   // "Finish" is also the zone drawing tool's button, with another Swedish word (Slutför, not Avsluta).
   "Finish chat": "Finish",
+  "Report: open": "Open",
+  "Report: ended": "Ended",
+  "Reports about them": "Reports",
   // "Before: {0}" also means the old value of a change (Före), not who worked on the chat before (Tidigare).
   "Earlier: {0}": "Before: {0}",
   "Open cases": "Open",
+  "Tickets: all": "All",
+  "Tickets: new": "New",
+  "Tickets: ongoing": "Ongoing",
+  "Tickets: closed": "Closed",
+  "Ticket: new": "New",
+  "Ticket: ongoing": "Ongoing",
+  "Ticket: closed": "Closed",
   "Solved cases": "Solved",
   "Open error": "Open",
   "Fixed error": "Fixed",

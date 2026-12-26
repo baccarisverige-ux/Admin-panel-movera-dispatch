@@ -1,51 +1,141 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Minus, X } from "lucide-react";
+import { X } from "lucide-react";
 import { tr } from "../../i18n";
+import { heldRefusalText } from "../../live/format";
 import { useLiveSession } from "../../live/LiveSessionContext";
+import { ApiError } from "../../api/httpClient";
 import { ErrorLine } from "../../live/ui";
 import { readUncounted } from "../../live/listTotalParam";
 import { deskCall, deskRefusal } from "../../live/supportDesk";
-import { isRiderTicket } from "../../live/supportInbox";
-import type { Page, SupportSettings, SupportTicket } from "../../live/types";
-import { MARKETS } from "../../markets/markets";
-import { useMarketScope } from "../../markets/useMarketScope";
-import { writerName } from "./ticketState";
-import { finishChat, sendAnswer } from "./sendOnce";
-import { answerSent, editAnswerDraft, useAnswerDraft } from "./answerDrafts";
+import type { Page, SupportTicket } from "../../live/types";
+import { ChatWindow, type ChatResult, type RunChat } from "./ChatWindow";
+import { heldByOther, heldText, isOver, personName } from "./ticketState";
+import { openChat, openNow, readingNow, sayLine, setReading, useLine, useOpenChat, useReading } from "./answerDrafts";
 import "../../styles/chatDock.css";
-import { MY_CHATS_PATH, isMine, myChats, personPath, refreshEvery, unreadCount } from "./dock";
-
-/** The first name; without one (an older server, an erased account) "Rider" or "Driver". */
-const who = (ticket: SupportTicket) => ticket.person?.firstName ?? (isRiderTicket(ticket) ? tr("Rider") : tr("Driver"));
+import { MY_CHATS_PATH, myChats, refreshEvery, unreadCount } from "./dock";
 
 /**
  * Job 19 (owner 2026-12-22): the chats I work on are tabs at the bottom of every page. A click opens a small window;
- * "−" puts it back (still mine), "X" leaves the chat, so it waits for any admin again.
+ * "−" puts it back (still mine), "X" on the tab leaves the chat, so it waits for any admin again. The Support list and a
+ * link to one ticket open the same window (openChat). Owner 2026-12-25: opening a free chat takes it; a chat of a
+ * colleague opens only for a Super admin, to read, and an ended one is read only until it is opened again.
  */
 export function ChatDock() {
   const { client, admin, can } = useLiveSession();
   const queryClient = useQueryClient();
   const on = can("support.reply");
-  const [openId, setOpenId] = useState("");
+  const openId = useOpenChat();
+  const [results, setResults] = useState<Record<string, ChatResult>>({});
+  const running = useRef(new Set<string>());
+  /** The window closed with the chat (finished): the tabs' place says so. */
+  const [over, setOver] = useState("");
   const [seen, setSeen] = useState<Record<string, string>>({});
   const [leaving, setLeaving] = useState("");
   const [error, setError] = useState<{ id: string; failure: unknown } | null>(null);
   const list = useQuery({ queryKey: ["live", "tickets", "dock"], queryFn: () => readUncounted<Page<SupportTicket>>(client, MY_CHATS_PATH), enabled: on, refetchInterval: (query) => refreshEvery(myChats(query.state.data?.items ?? [], admin?.adminId)) });
   const chats = myChats(list.data?.items ?? [], admin?.adminId);
   // The messages of the open chat and of those where the person waits (for the number on the tab).
-  const wanted = [...new Set([...chats.filter((c) => c.unreadForAdmin || c.waitingSince).map((c) => c.ticketId), ...(openId ? [openId] : [])])];
-  const read = useQueries({ queries: wanted.map((id) => ({ queryKey: ["live", "ticket", id], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(id)}`), enabled: on, refetchInterval: refreshEvery(chats.filter((c) => c.ticketId === id)) })) });
+  const reading = useReading();
+  const line = useLine();
+  const wanted = [...new Set([...reading, ...chats.filter((c) => c.unreadForAdmin || c.waitingSince).map((c) => c.ticketId), ...(openId ? [openId] : [])])];
+  const read = useQueries({ queries: wanted.map((id) => ({ queryKey: ["live", "ticket", id], queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(id)}`), enabled: on, refetchInterval: (query: { state: { data?: SupportTicket } }) => refreshEvery(query.state.data ? [query.state.data] : chats.filter((c) => c.ticketId === id)) })) });
   const details = new Map(wanted.map((id, at) => [id, read[at]?.data]));
-  const open = details.get(openId) ?? chats.find((c) => c.ticketId === openId);
+  const superAdmin = admin?.role === "super";
+  const me = admin?.adminId;
+  /** The chat whose window may show: read from the server after the touch, and mine, free before, over, or read by a Super. */
+  const [admitted, setAdmitted] = useState("");
+  const [refused, setRefused] = useState<unknown>(null);
+  const opening = useRef("");
+  const isIn = Boolean(openId) && admitted === openId;
+  const open = isIn ? details.get(openId) : undefined;
+  const denied = (failure: unknown): failure is ApiError => failure instanceof ApiError && failure.status === 403;
+  /** Not for me: no window, one short line. */
+  const away = (words: string) => { openChat(""); sayLine(words); };
 
-  /** Opens another chat, or none; what was on screen counts as seen. */
+  const enter = async (id: string) => {
+    if (opening.current === id) return;
+    opening.current = id;
+    setRefused(null);
+    const key = ["live", "ticket", id];
+    const readNow = () => queryClient.fetchQuery({ queryKey: key, queryFn: () => client.json<SupportTicket>(`/admin/tickets/${encodeURIComponent(id)}`), staleTime: 0, retry: false });
+    try {
+      let ticket = await readNow();
+      if (openNow() !== id) return;
+      if (!isOver(ticket) && !ticket.assignedTo) {
+        try {
+          const call = deskCall(id, "claim");
+          await client.post(call.path, call.body);
+        } catch (failure) {
+          // Two at the same second: the first has it. Read who; anything else is said as it is.
+          if (!(failure instanceof ApiError && failure.reason === "ticket_claimed")) throw failure;
+        }
+        void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
+        ticket = await readNow();
+      }
+      if (openNow() !== id) return;
+      if (!isOver(ticket) && heldByOther(ticket, me)) {
+        if (!superAdmin) { away(heldText(ticket)); return; }
+      }
+      setAdmitted(id);
+    } catch (failure) {
+      if (openNow() !== id) return;
+      if (denied(failure)) away(heldRefusalText(failure));
+      else setRefused(failure);
+    } finally {
+      if (opening.current === id) opening.current = "";
+    }
+  };
+  const enterNow = useRef(enter);
+  enterNow.current = enter;
+  useEffect(() => {
+    setAdmitted("");
+    if (!on || !openId) return;
+    sayLine("");
+    void enterNow.current(openId);
+  }, [on, openId]);
+  // While it is open: handed to, or taken over by, a colleague. Then it is his, and my window goes; my words are kept.
+  const gone = isIn ? read[wanted.indexOf(openId)]?.error : null;
+  const lost = open && !superAdmin && !isOver(open) && heldByOther(open, me) ? heldText(open) : denied(gone) ? heldRefusalText(gone) : "";
+  useEffect(() => { if (lost) { openChat(""); sayLine(lost); } }, [lost]);
+  // A Super admin's window stays, to read: then it is a tab of this device.
+  const watched = Boolean(open && superAdmin && !isOver(open) && heldByOther(open, me));
+  useEffect(() => { if (watched && !readingNow().includes(openId)) setReading([...readingNow(), openId]); }, [watched, openId]);
+  useEffect(() => {
+    if (!line) return;
+    const timer = setTimeout(() => sayLine(""), 6000);
+    return () => clearTimeout(timer);
+  }, [line]);
+  // The chats of colleagues I read: a tab until it is put away, becomes mine or ends.
+  const others = reading.flatMap((id) => { const ticket = details.get(id); return ticket && !isOver(ticket) && heldByOther(ticket, me) ? [ticket] : []; });
+
+  // What was on screen counts as seen, whoever closes the window (the list opens another chat, a tab, "−").
+  const lastShown = open?.messages?.at(-1)?.messageId;
+  useEffect(() => { if (openId && lastShown) setSeen((all) => ({ ...all, [openId]: lastShown })); }, [openId, lastShown]);
+  // "Answer sent." has been read when its window goes; an error stays until the next try.
+  useEffect(() => () => { if (openId) setResults((all) => (all[openId]?.notice ? { ...all, [openId]: {} } : all)); }, [openId]);
   const show = (next: string) => {
-    const last = details.get(openId)?.messages?.at(-1);
-    if (last) setSeen((all) => ({ ...all, [openId]: last.messageId }));
-    setOpenId(next);
+    openChat(next);
     setError(null);
+    setOver("");
+  };
+  const reread = (id: string) => {
+    void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
+    void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] });
+  };
+  /** One action on one chat at a time: two quick touches send one answer. */
+  const run: RunChat = (id, work, done, options) => {
+    if (running.current.has(id)) return;
+    running.current.add(id);
+    const say = (result: ChatResult) => setResults((all) => ({ ...all, [id]: result }));
+    say({ busy: true });
+    void work().then(() => {
+      say({ notice: options?.closes ? "" : done });
+      if (options?.closes) { if (openNow() === id) openChat(""); setOver(done); }
+    }, (failure: unknown) => say({ error: options?.verb ? deskRefusal(options.verb, failure) : failure })).finally(() => {
+      running.current.delete(id);
+      reread(id);
+    });
   };
   const leave = async (id: string) => {
     if (leaving) return;
@@ -59,108 +149,37 @@ export function ChatDock() {
       setError({ id, failure: deskRefusal("leave", failure) });
     } finally {
       setLeaving("");
-      void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
-      void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] });
+      reread(id);
     }
   };
 
   // A chat that could not be left: inside the open window (never over its answer box), with the name when it is another one.
   const failed = error ? <>{error.id !== openId ? <b>{chats.find((c) => c.ticketId === error.id)?.subject}: </b> : null}<ErrorLine error={error.failure} onRetry={() => setError(null)} /></> : null;
 
-  if (!on || (!chats.length && !open)) return null;
+  if (!on || (!chats.length && !others.length && !openId && !over && !line)) return null;
   return (
     <div className="chat-dock" data-testid="chat-dock">
-      {open ? <ChatPopUp key={openId} ticket={open} mine={isMine(open, admin?.adminId)} leaveError={failed} loadError={read[wanted.indexOf(openId)]?.error} leaving={leaving === openId} onDown={() => show("")} onFinished={() => show("")} onLeave={() => void leave(openId)} /> : null}
-      {failed && !open ? <div className="chat-dock-error" data-testid="chat-dock-error">{failed}</div> : null}
+      {openId ? <ChatWindow key={openId} id={openId} ticket={open} result={results[openId] ?? {}} leaveError={failed} loadError={refused ?? (isIn ? read[wanted.indexOf(openId)]?.error : null)} run={run} onRetry={() => (isIn ? reread(openId) : void enter(openId))} onDown={() => show("")} onLeave={() => void leave(openId)} /> : null}
+      {line && !openId ? <p className="chat-dock-error" role="status" data-testid="chat-held">{line}</p> : null}
+      {over && !openId ? <p className="chat-dock-error" role="status">{over}</p> : null}
+      {failed && !openId ? <div className="chat-dock-error" data-testid="chat-dock-error">{failed}</div> : null}
       <ul className="chat-tabs" aria-label={tr("My chats")}>
-        {chats.map((chat) => {
+        {[...chats, ...others].map((chat) => {
           const id = chat.ticketId;
+          const mine = !others.includes(chat);
           const unread = id === openId ? 0 : unreadCount(details.get(id)?.messages, seen[id]);
           return (
             <li key={id} className={id === openId ? "chat-tab open" : "chat-tab"} data-testid={`chat-tab-${id}`}>
               <button type="button" className="chat-tab-name" data-command="admin.ticket.view" aria-expanded={id === openId} onClick={() => show(id === openId ? "" : id)}>
-                <span>{who(chat)} · {chat.subject}</span>
+                <span>{personName(chat)} · {chat.subject}</span>
                 {unread ? <b className="chat-unread" aria-label={tr("{0} new messages", [String(unread)])}>{unread}</b> : null}
               </button>
-              <button type="button" className="chat-x" data-command="admin.support.claim" aria-label={tr("Leave chat: {0}", [chat.subject])} title={tr("Leave ticket")} disabled={leaving === id} onClick={() => void leave(id)}><X size={15} aria-hidden="true" /></button>
+              {!mine ? <button type="button" className="chat-x" data-command="admin.ticket.view" aria-label={tr("Put away: {0}", [chat.subject])} title={tr("Put away")} onClick={() => { setReading(reading.filter((one) => one !== id)); if (id === openId) show(""); }}><X size={15} aria-hidden="true" /></button> :
+              <button type="button" className="chat-x" data-command="admin.support.claim" aria-label={tr("Leave chat: {0}", [chat.subject])} title={tr("Leave ticket")} disabled={leaving === id} onClick={() => void leave(id)}><X size={15} aria-hidden="true" /></button>}
             </li>
           );
         })}
       </ul>
     </div>
-  );
-}
-
-function ChatPopUp({ ticket, mine, leaveError, loadError, leaving, onDown, onFinished, onLeave }: { ticket: SupportTicket; mine: boolean; leaveError: ReactNode; loadError: unknown; leaving: boolean; onDown: () => void; onFinished: () => void; onLeave: () => void }) {
-  const { client } = useLiveSession();
-  const queryClient = useQueryClient();
-  const id = ticket.ticketId;
-  const { text } = useAnswerDraft(id);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const messages = ticket.messages ?? [];
-  const thread = useRef<HTMLOListElement>(null);
-  const last = messages.at(-1)?.messageId;
-  useEffect(() => { if (thread.current) thread.current.scrollTop = thread.current.scrollHeight; }, [last]);
-  const person = personPath(ticket);
-  const name = ticket.person?.firstName ?? `${who(ticket)} ${(isRiderTicket(ticket) ? ticket.riderId : ticket.driverId) ?? ""}`.trim();
-  // The ready answers of the ticket's own country (the Support page keeps them under the same key).
-  const chosen = useMarketScope().market.id;
-  const country = MARKETS.find((m) => m.zones.some((zone) => zone.id === ticket.zoneId))?.id ?? chosen;
-  const settings = useQuery({ queryKey: ["live", "supportSettings", country], queryFn: () => client.json<SupportSettings>(`/admin/support/settings?country=${country}`) });
-  const ready = settings.data?.replies ?? [];
-
-  const send = async (finish: boolean) => {
-    if (busy || !mine || (!finish && !text.trim())) return;
-    setBusy(true);
-    setError(null);
-    try {
-      if (finish) await finishChat(client, id, text, () => answerSent(id, text));
-      else { await sendAnswer(client, id, text); answerSent(id, text); }
-      if (finish) onFinished();
-      void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] });
-      void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] });
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section className="chat-pop" role="dialog" aria-label={`${name} · ${ticket.subject}`} data-testid="chat-pop" onKeyDown={(event) => { if (event.key === "Escape") onDown(); }}>
-      <header>
-        <h3>{person ? <Link to={person}>{name}</Link> : name} · {ticket.subject}</h3>
-        <button type="button" data-command="admin.ticket.view" aria-label={tr("Put the chat down")} title={tr("Put the chat down")} onClick={onDown}><Minus size={18} aria-hidden="true" /></button>
-        <button type="button" data-command="admin.support.claim" aria-label={mine ? tr("Leave ticket") : tr("Close")} title={mine ? tr("Leave ticket") : tr("Close")} disabled={leaving} onClick={mine ? onLeave : onDown}><X size={18} aria-hidden="true" /></button>
-      </header>
-      <ol ref={thread} className="chat-thread" aria-label={tr("Messages")} tabIndex={0}>
-        {messages.map((message) => (
-          <li key={message.messageId} className={message.from === "support" ? "us" : "them"}>
-            <span>{message.text}</span>
-            {message.from === "support" ? <small>{writerName(message)}</small> : null}
-          </li>
-        ))}
-      </ol>
-      {loadError ? <ErrorLine error={loadError} onRetry={() => void queryClient.invalidateQueries({ queryKey: ["live", "ticket", id] })} /> : null}
-      {ticket.person?.blocked ? <p className="chat-note" data-testid="chat-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
-      <div className="chat-row">
-        <Link className="chat-full" to={`/tickets/${encodeURIComponent(id)}`} onClick={onDown}>{tr("Open the full conversation")}</Link>
-        <button type="button" className="chat-finish" data-command="admin.ticket.finish" disabled={busy || !mine} onClick={() => void send(true)}><Check size={14} aria-hidden="true" /> {text.trim() ? tr("Send and finish") : tr("Finish chat")}</button>
-      </div>
-      {!mine ? <p className="chat-note" role="status" data-testid="chat-not-mine">{tr("You no longer work on this chat. Your words are kept.")}</p> : null}
-      {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
-      {leaveError ? <div className="chat-note" data-testid="chat-leave-error">{leaveError}</div> : null}
-      {ready.length && mine ? (
-        <div className="chat-ready" role="group" aria-label={tr("Ready answers")}>
-          <b>{tr("Ready answers")}</b>
-          {ready.map((r) => <button key={r.id} type="button" data-command="admin.ticket.view" lang={r.lang} title={r.text} onClick={() => editAnswerDraft(id, { text: text.trim() ? `${text.trimEnd()}\n${r.text}` : r.text })}><small>{r.lang}</small> {r.title}</button>)}
-        </div>
-      ) : null}
-      <footer>
-        <textarea aria-label={tr("Write an answer")} placeholder={tr("Write an answer")} rows={2} maxLength={5000} value={text} onChange={(event) => editAnswerDraft(id, { text: event.target.value })} />
-        <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={busy || !mine || !text.trim()} onClick={() => void send(false)}>{tr("Send")}</button>
-      </footer>
-    </section>
   );
 }

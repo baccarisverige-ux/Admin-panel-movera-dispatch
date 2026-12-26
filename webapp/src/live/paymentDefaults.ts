@@ -33,7 +33,7 @@ export async function loadPaymentDefaults(client: LiveClient, riderId: string): 
 }
 
 /** A known method by its panel label; one this panel does not know yet as the server sends it; none → None. */
-function methodText(method: string | null): string {
+export function methodText(method: string | null): string {
   if (method === null) return tr("None");
   const label = (PAYMENT_METHOD_LABEL as Record<string, string>)[method];
   return label ? trx(label) : method;

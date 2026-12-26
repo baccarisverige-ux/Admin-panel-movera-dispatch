@@ -29,6 +29,7 @@ export function unreadCount(messages: readonly TicketMessage[] | undefined, seen
 
 /** The page of the person who wrote (or was written to). */
 export function personPath(ticket: SupportTicket): string | null {
+  if (ticket.personErased) return null;
   if (ticket.riderId && ticket.openedBy !== "driver") return `/riders/${encodeURIComponent(ticket.riderId)}`;
   return ticket.driverId ? `/drivers/${encodeURIComponent(ticket.driverId)}` : null;
 }

@@ -225,6 +225,7 @@ export function tripFacts(trip: Trip): LiveTripFacts {
       ? { target: roads(trip).leg!.target === "dropoff" ? "dropoff" : "pickup", points: decodePolyline(roads(trip).leg!.polyline), version: roads(trip).leg!.version }
       : typeof roads(trip).legRoute?.polyline === "string" ? { target: roads(trip).legRoute!.target === "dropoff" ? "dropoff" : "pickup", points: decodePolyline(roads(trip).legRoute!.polyline) } : null,
     etaLegVersion: typeof (trip.eta as { legVersion?: unknown } | undefined)?.legVersion === "number" ? ((trip.eta as unknown as { legVersion: number }).legVersion) : 0,
+    driver: trip.driver?.firstName ? { firstName: trip.driver.firstName, plate: trip.driver.vehicle?.plate ?? "", car: `${trip.driver.vehicle?.make ?? ""} ${trip.driver.vehicle?.model ?? ""}`.trim() } : null,
     rider: trip.rider?.firstName ? { firstName: trip.rider.firstName, rating: typeof trip.rider.rating === "number" ? trip.rider.rating : null } : null,
     terms: trip.terms ? {
       currency: trip.terms.currency, freeWaitMin: trip.terms.freeWaitMin, waitPerMinMinor: trip.terms.waitPerMin?.amountMinor ?? 0, waitPerMinShownMinor: typeof trip.terms.waitPerMinShown?.amountMinor === "number" ? trip.terms.waitPerMinShown.amountMinor : null, noShowAfterMin: trip.terms.noShowAfterMin, noShowFeeMinor: trip.terms.noShowFee?.amountMinor ?? 0,
