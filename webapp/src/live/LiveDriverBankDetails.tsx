@@ -1,3 +1,5 @@
+import { statusLabel } from "../domain/labels";
+import { bankRowState } from "./bankCheck";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Landmark } from "lucide-react";
@@ -94,6 +96,7 @@ export function LiveDriverBankDetails({ driverId }: { driverId: string }) {
       {full ? (
         <div data-testid="driver-bank-full" style={{ display: "grid", gap: 8 }}>
           {/* contract.json#driverBankDetails.beforeTyped.revealShowsHold: what stops a payment by hand stands before the number. */}
+          {full.state ? <p className={full.state === "approved" ? undefined : "fd-banner red"} role={full.state === "approved" ? undefined : "alert"} data-testid="driver-bank-approval">{tr("Bank details")}: {full.state === "statement_missing" ? tr("Missing bank statement") : statusLabel(bankRowState(null, null, { state: full.state, statement: "in_review" }), "documentStatus")}</p> : null}
           {full.holdUntil ? <p className="fd-banner red" role="alert">{tr(W.hold, [when(full.holdUntil)])}</p> : null}
           {full.manualHold ? <p className="fd-banner red" role="alert">{tr(W.manualHold)}</p> : null}
           {full.nameDiffers ? <p className="fd-banner red" role="alert">{tr(W.nameDiffers)}</p> : null}

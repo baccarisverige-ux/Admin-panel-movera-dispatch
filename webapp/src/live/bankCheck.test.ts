@@ -89,5 +89,6 @@ test("every refusal has its sentence", () => {
   assert.equal(errorText(of("bank_storage_unavailable")), "The bank details cannot be read on the server now.");
   assert.equal(bankChanged(of("bank_already_decided")), true);
   assert.equal(bankChanged(of("bank_changed")), true);
-  assert.equal(bankChanged(of("bank_details_missing")), false);
+  assert.equal(bankChanged(of("bank_details_missing")), true, "the window reads again, so the missing part shows");
+  assert.equal(bankChanged(of("bank_not_approved")), false);
 });

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { statusLabel } from "../domain/labels";
 import { tr, trn } from "../i18n";
 import { Modal } from "../ui/Modal";
-import { BANK_CHECK_RIGHT, FULL_NUMBER_STAYS_MS, bankChanged, canDecideBank, decideBank, decideBody, readBankCheck, type BankCheck } from "./bankCheck";
+import { BANK_CHECK_RIGHT, BANK_LIST_KEY, FULL_NUMBER_STAYS_MS, bankChanged, canDecideBank, decideBank, decideBody, readBankCheck, type BankCheck } from "./bankCheck";
 import { BANK_DETAILS_WORDS } from "./bankDetailsWords";
 import { FilePreview, LOADING_FILE, loadFile, type FileView } from "./filePreview";
 import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
@@ -18,7 +18,7 @@ export function BankDetailsButton({ driverId, name, className, onChanged }: { dr
   const close = useCallback(() => setOpen(false), []);
   if (!session?.can(BANK_CHECK_RIGHT)) return null;
   const changed = () => {
-    for (const queryKey of [["live", "driver", driverId], ["records"], ["live", "onboarding"]]) void queries.invalidateQueries({ queryKey });
+    for (const queryKey of [["live", "driver", driverId], ["records"], ["live", "onboarding"], BANK_LIST_KEY]) void queries.invalidateQueries({ queryKey });
     onChanged?.();
   };
   return (

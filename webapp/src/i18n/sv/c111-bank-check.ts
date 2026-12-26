@@ -20,8 +20,8 @@ export const svC111BankCheck = {
   "The driver changed the bank or the statement. Check again.": "Föraren har ändrat banken eller kontobeviset. Kontrollera igen.",
   // refusal bank_statement_not_clear
   "The bank statement is not marked clear yet.": "Kontobeviset är inte markerat som läsbart än.",
-  // Payouts, refusal bank_not_approved
-  "The driver's bank is not approved. This payout cannot be paid yet.": "Förarens bank är inte godkänd. Utbetalningen kan inte betalas än.",
+  // Payouts: instead of Mark as paid, and refusal bank_not_approved
+  "The bank is not approved. This payout cannot be paid yet.": "Banken är inte godkänd. Utbetalningen kan inte betalas än.",
   // audit log
   "Bank approved": "Bank godkänd",
   // audit log
@@ -30,4 +30,16 @@ export const svC111BankCheck = {
   "Full bank number shown": "Fullt kontonummer visat",
   // audit log
   "Bank save refused": "Bank inte sparad",
+  // the tab in Drivers
+  "{0} Banks": "{0} Banker",
+  // the tab's name for screen readers
+  "Banks": "Banker",
+  // Drivers, Banks: a filter
+  "Not approved": "Inte godkänd",
+  // Drivers, Banks: a column
+  "Waiting since": "Väntar sedan",
+  // Drivers, Banks: the statement's word (the key "Clear" alone means erase)
+  "Clear bank statement": "Läsbart",
+  // refusal bank_already_decided
+  "This bank is already approved or rejected.": "Den här banken är redan godkänd eller avslagen.",
 };

@@ -34,6 +34,7 @@ const OWN_ENGLISH: Readonly<Record<string, string>> = {
   "Finish chat": "Finish",
   // "Before: {0}" also means the old value of a change (Före), not who worked on the chat before (Tidigare).
   "Earlier: {0}": "Before: {0}",
+  "Clear bank statement": "Clear",
   "Open cases": "Open",
   "Solved cases": "Solved",
   "Open error": "Open",

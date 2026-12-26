@@ -1,3 +1,4 @@
+import type { BankReviewState } from "./types.ts";
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
 import type { BankDetailsWord } from "./bankDetailsWords.ts";
@@ -28,6 +29,8 @@ export type FullBank = {
   holdUntil?: string;
   manualHold?: boolean;
   nameDiffers: boolean;
+  /** v0.18.332 (contract.json#driverBankDetails.review): whether this bank is approved; absent from an older server. */
+  state?: BankReviewState;
 };
 
 type Raw = Record<string, unknown>;

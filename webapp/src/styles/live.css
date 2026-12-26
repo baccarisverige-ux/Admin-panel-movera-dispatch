@@ -136,3 +136,5 @@ tr.live-open td { background: #f6f7fb; }
 .live-bank-typed dd { margin: 0 0 18px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .live-bank-actions { margin-top: 16px; }
 .live-bank-actions .secondary-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Drivers, Banks (picture bank-list-2): the number on the tab. */
+.dash-tabs .tab-count { min-width: 22px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; background: var(--text); color: #fff; font-size: 11px; display: inline-grid; place-items: center; }

@@ -233,7 +233,9 @@ export function errorText(error: unknown): string {
   if (error.reason === "bank_statement_not_clear") return tr("The bank statement is not marked clear yet.");
   if (error.reason === "bank_details_missing") return tr("Missing bank details");
   if (error.reason === "bank_changed") return tr("The driver changed the bank or the statement. Check again.");
-  if (error.reason === "bank_not_approved") return tr("The driver's bank is not approved. This payout cannot be paid yet.");
+  if (error.reason === "bank_already_decided") return tr("This bank is already approved or rejected.");
+  if (error.reason === "bank_storage_unavailable") return tr("The bank details cannot be read on the server now.");
+  if (error.reason === "bank_not_approved") return tr("The bank is not approved. This payout cannot be paid yet.");
   // v0.18.76 G30 (owner Q6, contract.json#emailVerified.texts.approvalRefused): the country needs a verified e-mail before approval.
   if (error.reason === "email_not_verified") return tr("The driver's e-mail is not verified yet.");
   // v0.18.159 (contract.json#fleetNeedsCar.refusal): a fleet with no car is never approved while the country's setting is on.

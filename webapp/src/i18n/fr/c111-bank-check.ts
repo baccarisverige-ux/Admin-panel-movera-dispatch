@@ -20,8 +20,8 @@ export const frC111BankCheck = {
   "The driver changed the bank or the statement. Check again.": "Le chauffeur a modifié la banque ou le relevé. Vérifiez à nouveau.",
   // refusal bank_statement_not_clear
   "The bank statement is not marked clear yet.": "Le relevé bancaire n’est pas encore marqué comme lisible.",
-  // Payouts, refusal bank_not_approved
-  "The driver's bank is not approved. This payout cannot be paid yet.": "La banque du chauffeur n’est pas approuvée. Ce versement ne peut pas encore être payé.",
+  // Payouts: instead of Mark as paid, and refusal bank_not_approved
+  "The bank is not approved. This payout cannot be paid yet.": "La banque n’est pas approuvée. Ce versement ne peut pas encore être payé.",
   // audit log
   "Bank approved": "Banque approuvée",
   // audit log
@@ -30,4 +30,16 @@ export const frC111BankCheck = {
   "Full bank number shown": "Numéro complet affiché",
   // audit log
   "Bank save refused": "Banque non enregistrée",
+  // the tab in Drivers
+  "{0} Banks": "{0} Banques",
+  // the tab's name for screen readers
+  "Banks": "Banques",
+  // Drivers, Banks: a filter
+  "Not approved": "Non approuvé",
+  // Drivers, Banks: a column
+  "Waiting since": "En attente depuis",
+  // Drivers, Banks: the statement's word (the key "Clear" alone means erase)
+  "Clear bank statement": "Lisible",
+  // refusal bank_already_decided
+  "This bank is already approved or rejected.": "Cette banque est déjà approuvée ou refusée.",
 };

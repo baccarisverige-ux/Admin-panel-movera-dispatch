@@ -144,7 +144,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
       const open = renewal ? row.renewal?.status === "in_review" : row.status !== "approved";
       return { yes: open, no: open };
     }
-    const status = renewal ? row.renewal?.status : row.status;
+    const status = bankReview?.statement ?? (renewal ? row.renewal?.status : row.status);
     if (bankReview?.state === "approved" || status === "approved" || (!renewal && row.renewal) || (renewal && status === "rejected")) return { yes: false, no: false };
     return { yes: status !== "clear", no: true };
   }
@@ -210,7 +210,7 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
                       {bankPaper && driverId ? <BankDetailsButton driverId={driverId} name={name(row)} className="link-action" onChanged={onChanged} /> : null}
                     </td>
                   </tr>
-                  {renewal && !(bankPaper && renewal.status === "clear") ? (
+                  {renewal ? (
                     <tr className="live-renewal-row" data-renewal-of={row.type} data-testid="renewal-row">
                       <td colSpan={4}>
                         <span className={renewalWaiting ? "chip warn" : "chip"}>{renewalWaiting ? tr("Renewal waiting") : tr("Renewal rejected")}</span>{" "}

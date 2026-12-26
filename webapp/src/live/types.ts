@@ -33,11 +33,12 @@ export type AdminSession = {
 
 export type DriverAccountStatus = "pending" | "active" | "on_hold" | "suspended";
 export type DriverOnlineStatus = "offline" | "going_online" | "online" | "on_trip" | "suspended";
-export type DocumentStatus = "missing" | "in_review" | "clear" | "approved" | "rejected" | "expired";
+export type DocumentStatus = "missing" | "in_review" | "approved" | "rejected" | "expired";
 
-/** The driver's bank as a whole (contract.json#driverBankDetails); "none" = no details typed. */
-export type BankReviewState = "none" | "in_review" | "rejected" | "approved";
-export type BankReview = { state: BankReviewState; last4?: string };
+/** AdminBankReview (0.18.332, contract.json#driverBankDetails.review): the bank as a whole and its newest statement; never a full number. */
+export type BankReviewState = "none" | "statement_missing" | "in_review" | "refused" | "approved";
+export type BankStatementState = "none" | "in_review" | "clear" | "rejected" | "approved";
+export type BankReview = { state: BankReviewState; statement: BankStatementState; last4?: string };
 export type ReviewStatus = "pending" | "approved" | "rejected" | "blocked";
 
 /**
