@@ -13,6 +13,7 @@ import { NO_FILTER, zoneFilterOf } from "./zoneFilter";
 import { useLiveZonesFailure } from "./LiveZones";
 import { ApiError } from "../api/httpClient";
 import { settingsIssue } from "./supportDesk";
+import { SupportAiSettings } from "../support/ai/SupportAiSettings";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, oldInbox, rememberSide, rememberedSide, waitingSinceText, type InboxPage } from "./supportInbox";
@@ -229,7 +230,7 @@ export function LiveSupport() {
         {view === "tickets" ? <button type="button" data-command="admin.ticket.view" aria-label={tr("Settings")} title={tr("Settings")} onClick={() => setView("settings")}><Settings size={17} aria-hidden="true" /></button> : null}
         {view === "tickets" ? <button type="button" data-command="admin.ticket.view" aria-expanded={filters} onClick={() => setFilters(!filters)}>{picked ? tr("Filters · {0}", [String(picked)]) : tr("Filters")}</button> : null}
       </header>
-      {view === "settings" ? <><LiveAutoMessages country={country} /><LiveSupportSettings country={country} /></> : (
+      {view === "settings" ? <><LiveAutoMessages country={country} /><LiveSupportSettings country={country} /><SupportAiSettings country={country} /></> : (
         <>
           {composing ? <MoveraComposer onSent={(done) => { setComposed(done); setComposing(false); void queryClient.invalidateQueries({ queryKey: ["live", "tickets"] }); }} /> : null}
           {composed ? <p role="status">{composed}</p> : null}

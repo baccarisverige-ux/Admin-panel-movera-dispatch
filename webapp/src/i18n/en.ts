@@ -139,6 +139,7 @@ import { enC100RideCheck } from "./en/c100-ride-check.ts";
 import { enC101LongRide } from "./en/c101-long-ride.ts";
 import { enC102Reoffer } from "./en/c102-reoffer.ts";
 import { enC108SupportChatRide } from "./en/c108-support-chat-ride.ts";
+import { enC109SupportAi } from "./en/c109-support-ai.ts";
 import { enC103SmallRows } from "./en/c103-small-rows.ts";
 import { enC79DispatchOverview } from "./en/c79-dispatch-overview.ts";
 
@@ -288,6 +289,7 @@ export const en = {
   ...enC103SmallRows,
   ...enC79DispatchOverview,
   ...enC108SupportChatRide,
+  ...enC109SupportAi,
 } as const;
 
 export type MessageKey = keyof typeof en;

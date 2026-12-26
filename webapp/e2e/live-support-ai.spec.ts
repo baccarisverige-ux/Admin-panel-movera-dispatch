@@ -53,8 +53,8 @@ test("settings: everything is off and empty, what is missing is said in words, a
   const { box } = await openSettings(page);
   for (const country of ["Sweden", "France", "Tunisia"]) await expect(box.getByRole("switch", { name: `${country} on` })).not.toBeChecked();
   await expect(box.getByTestId("support-ai-missing")).toHaveText("Missing: the key on the server, the list of danger words, the model, the limits.");
-  await expect(box.getByLabel("Model")).toHaveValue("");
-  await expect(box.getByLabel("Model").locator("option")).toHaveText(["Choose", "model-a", "model-b"]);
+  await expect(box.getByLabel("AI model")).toHaveValue("");
+  await expect(box.getByLabel("AI model").locator("option")).toHaveText(["Choose", "model-a", "model-b"]);
   for (const [name] of LIMITS) await expect(box.getByLabel(name)).toHaveValue("");
   await expect(box.getByTestId("support-ai-testers")).toContainText("Nobody");
   await expect(box.getByRole("button", { name: "Save settings" })).toBeDisabled();
@@ -68,7 +68,7 @@ test("settings: only a Super admin sees them, and nobody else's page asks for th
 
 test("settings: the model, the eight limits and one country are saved in one step, with the version that was read", async ({ page }) => {
   const { box, writes } = await openSettings(page, { start: { missing: ["model", "limits"] } });
-  await box.getByLabel("Model").selectOption("model-b");
+  await box.getByLabel("AI model").selectOption("model-b");
   for (const [name, value] of LIMITS) await box.getByLabel(name).fill(value);
   await box.getByRole("switch", { name: "France on" }).check();
   await box.getByRole("button", { name: "Save settings" }).click();
@@ -104,19 +104,19 @@ test("settings: the server says it is not ready, and the switch stays off", asyn
 
 test("settings: somebody else saved first: nothing is overwritten, the typed words stay until Undo changes", async ({ page }) => {
   const { box, change } = await openSettings(page);
-  await box.getByLabel("Model").selectOption("model-a");
+  await box.getByLabel("AI model").selectOption("model-a");
   change({ rev: 4, model: "model-b" });
   await box.getByRole("button", { name: "Save settings" }).click();
   await expect(box.getByRole("alert")).toContainText("Somebody else saved first. Your changes are still here.");
-  await expect(box.getByLabel("Model")).toHaveValue("model-a");
+  await expect(box.getByLabel("AI model")).toHaveValue("model-a");
   await box.getByRole("button", { name: "Undo changes" }).click();
-  await expect(box.getByLabel("Model")).toHaveValue("model-b");
+  await expect(box.getByLabel("AI model")).toHaveValue("model-b");
 });
 
 test("test list: a rider or a driver is added and taken away at once, apart from the rest of the form", async ({ page }) => {
   const { box, writes } = await openSettings(page);
   const list = box.getByTestId("support-ai-testers");
-  await box.getByLabel("Model").selectOption("model-a");
+  await box.getByLabel("AI model").selectOption("model-a");
   await list.getByLabel("Rider id").fill(" R1001 ");
   await list.getByRole("button", { name: "Add" }).click();
   await expect(list.getByRole("listitem")).toContainText(["Rider · R1001"]);
@@ -134,7 +134,7 @@ test("test list: a rider or a driver is added and taken away at once, apart from
     { method: "POST", path: "/admin/support/ai/testers/remove", body: { person: "rider", personId: "R1001" } },
   ]);
   // What was typed above is still there, not saved and not lost.
-  await expect(box.getByLabel("Model")).toHaveValue("model-a");
+  await expect(box.getByLabel("AI model")).toHaveValue("model-a");
   await list.getByRole("combobox").selectOption("rider");
   await list.getByLabel("Rider id").fill("R404");
   await list.getByRole("button", { name: "Add" }).click();
@@ -151,7 +151,7 @@ test("the older support settings and the AI's do not touch each other, both ways
   expect(writes()).toEqual([]);
   const saves = () => state.calls.filter((call) => call.method === "PUT" && call.path.startsWith("/api/v1/admin/support/settings"));
   expect(JSON.stringify(saves()[0]!.body)).not.toMatch(/model|testers|limits|countries/);
-  await box.getByLabel("Model").selectOption("model-a");
+  await box.getByLabel("AI model").selectOption("model-a");
   await box.getByRole("button", { name: "Save settings" }).click();
   await expect(box.getByRole("status")).toHaveText("Saved.");
   expect(saves()).toHaveLength(1);
