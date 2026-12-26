@@ -6,6 +6,8 @@
  * the panel never works an amount out (moneyBase).
  */
 
+import { tr } from "../i18n/core.ts";
+
 export type IncomeMoney = { amountMinor: number; currency: string };
 export const MONEY_FIELDS = ["grossFares", "tips", "bonuses", "adjustments", "pickupPay", "feeShare", "moveraCommission", "moveraFees", "netEarnings", "cashCollectedByDriver", "paidOutByMovera"] as const;
 export type IncomeMoneyField = (typeof MONEY_FIELDS)[number];
@@ -41,6 +43,8 @@ export type IncomeRow = IncomeTotals & {
   ownPartOnly?: boolean;
   /** v0.18.153 review SHOULD-4: this payee also has money outside the zones in view. */
   partial?: boolean;
+  /** v0.18.287 (driverIncomeYear.payee): lines and payouts the server could not place with proof; they stand under today's payee: check by hand. */
+  unstampedCheck?: { entries: number; payouts: number; driverIds: string[] };
   quarters: IncomeQuarter[];
   months?: IncomeMonth[];
 };
@@ -89,12 +93,19 @@ export function csvFileName(year: number, detail: IncomeDetail, month?: string |
   return `movera-driver-income-${year}${month ? `-${month.slice(5)}` : ""}-${detail}.csv`;
 }
 
+/** The line at the top: how many payees carry the mark (a payee has one row per currency). Null without any; the list is read in pages. */
+export function checkByHandCount(rows: readonly Pick<IncomeRow, "payeeId" | "unstampedCheck">[], more: boolean): string | null {
+  const count = new Set(rows.filter((row) => row.unstampedCheck).map((row) => row.payeeId)).size;
+  if (!count) return null;
+  return more ? tr("Payees to check by hand so far: {0}. Load more to see the rest.", [count]) : tr("Payees to check by hand: {0}", [count]);
+}
+
 export const monthChoices = (year: number): string[] => Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
 
 /** The (i) text of each column (owner: English only). */
 export const COLUMN_INFO: Record<"payee" | "orgNumber" | "rides" | "partial" | IncomeTableField, string> = {
   partial: "This company or driver also earned or was paid in zones you do not cover. The row shows only your zones; an admin with every zone sees the whole amount for the tax report.",
-  payee: "Who is reported: the taxi company (fleet) the driver drives for, or the driver himself when he has no company.",
+  payee: "Who is reported: the taxi company (fleet) the driver drove for at the time of the ride, or the driver himself when he had no company then.",
   orgNumber: "The company's organisation number. Empty for a driver without a company: Movera does not store a personal ID number.",
   rides: "Paid rides of the period (pay in the car included).",
   grossFares: "What riders paid for the rides, VAT included, tips not included.",

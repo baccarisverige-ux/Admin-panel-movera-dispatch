@@ -11485,4 +11485,8 @@
 ["Phone position {0} ago, older than {1} s: call to check","Position du téléphone il y a {0}, plus de {1} s : appelez pour vérifier"],
 ["Car position {0} ago, older than {1} s: call to check","Position de la voiture il y a {0}, plus de {1} s : appelez pour vérifier"],
 ["Phone position: time not known, call to check","Position du téléphone : heure inconnue, appelez pour vérifier"],
-["Car position: time not known, call to check","Position de la voiture : heure inconnue, appelez pour vérifier"]]
+["Car position: time not known, call to check","Position de la voiture : heure inconnue, appelez pour vérifier"],
+["Check by hand","À vérifier à la main"],
+["Not placed with proof: earning lines {0}, payouts {1}. Check these drivers by hand:","Non attribué avec certitude : lignes de revenus {0}, paiements {1}. Vérifiez ces chauffeurs à la main :"],
+["Payees to check by hand: {0}","Bénéficiaires à vérifier à la main : {0}"],
+["Payees to check by hand so far: {0}. Load more to see the rest.","Bénéficiaires à vérifier à la main jusqu’ici : {0}. Chargez-en plus pour voir le reste."]]
