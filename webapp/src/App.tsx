@@ -98,6 +98,13 @@ function TripRoute() {
   const { tripId = "" } = useParams();
   return <TripPage key={tripId} />;
 }
+/** On live a booked ride is a server trip: its page is the trip page, as "Open" on Reservations. */
+function ReservationRoute() {
+  const { id = "" } = useParams();
+  const { search } = useLocation();
+  if (useLiveSessionMaybe()) return <Navigate to={`/trips/${encodeURIComponent(id)}${search}`} replace />;
+  return <ReservationDetailPage key={id} />;
+}
 const AdminPage = lazyPage(() => import("./pages/AdminPage"), "AdminPage");
 const VehicleDetailPage = lazyPage(() => import("./pages/VehicleDetailPage"), "VehicleDetailPage");
 const ZoneDetailPage = lazyPage(() => import("./pages/ZoneDetailPage"), "ZoneDetailPage");
@@ -252,7 +259,7 @@ function Authed() {
         <Route path="trips" element={<Screen id="trips" />} />
         <Route path="trips/:tripId" element={<TripRoute />} />
         <Route path="reservations" element={<Screen id="reservations" />} />
-        <Route path="reservations/:id" element={<ById param="id"><ReservationDetailPage /></ById>} />
+        <Route path="reservations/:id" element={<ReservationRoute />} />
         {/* Dispatch: one section with four tabs; the old Live map and Radar · Exclusive · Reservations pages open their tab. */}
         <Route path="dispatch/map" element={<Screen id="dispatch" />} />
         <Route path="dispatch/radar" element={<Screen id="dispatch" />} />

@@ -3,17 +3,16 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CalendarClock, CreditCard } from "lucide-react";
-import { tr, trx } from "../i18n";
+import { formatNumber, tr, trx } from "../i18n";
 import { marketOfZone, market } from "../markets/markets";
 import { useLiveRefetch, zonedLabel } from "../api/hooks";
 import { cardRenewalLine, cardRenewalOf } from "./cardRenewal";
 import { useLiveSession } from "./LiveSessionContext";
 import { LIST_CUT_WORDS, readAllPages } from "./allPages";
-import { readUncounted } from "./listTotalParam";
 import { ErrorLine } from "./ui";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
-import { atRisk, inView, raiseAmountMinor, isOverdue, needsAttention, notStarted, reservationActions, reservationCall, reservationStateLabel, reservationsPath, sortReservations, type ReservationAction, type ServerReservation, type View } from "./reservations";
+import { atRisk, inView, raiseAmountMinor, isOverdue, needsAttention, notStarted, readReservations, reservationActions, reservationCall, reservationStateLabel, reservationsPath, sortReservations, type ReservationAction, type ServerReservation, type View } from "./reservations";
 import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
 import { postMaybeMoney } from "./moneyKey";
 
@@ -54,7 +53,7 @@ export function LiveReservations() {
   // reads trips on live). The key keeps the ["live", "reservations"] prefix, so saves and live events still reload it.
   const scope = useMarketScope();
   const path = reservationsPath(zoneFilterOf(scope.effective));
-  const list = useQuery({ queryKey: ["live", "reservations", path], queryFn: () => (path ? readUncounted<{ items: ServerReservation[] }>(client, path) : Promise.resolve({ items: [] as ServerReservation[] })), refetchInterval });
+  const list = useQuery({ queryKey: ["live", "reservations", path], queryFn: () => readReservations(client, path), refetchInterval });
   const [view, setView] = useState<View>("all");
   const [open, setOpen] = useState<{ tripId: string; action: Exclude<ReservationAction, "open"> } | null>(null);
   const [reason, setReason] = useState("");
@@ -95,6 +94,7 @@ export function LiveReservations() {
       </div>
       {notice ? <p className="dx-note" role="status">{notice}</p> : null}
       {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
+      {list.data?.cut ? <p className="dx-note warn" role="status" data-testid="reservations-list-cut">{tr("Only the first {0} are shown. There are more on the server.", [formatNumber(list.data.items.length)])}</p> : null}
       {list.isLoading ? <p className="state-line">{tr("Loading reservations.")}</p> : list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : rows.length === 0 ? <p className="state-line">{tr("No booked rides in this view.")}</p> : (
         <table className="data-table">
           <thead>
