@@ -1,6 +1,7 @@
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
 import type { BankReview, BankReviewState, BankStatementState, DocumentSummary, LiveMoney } from "./types.ts";
+import { isNewFile } from "./newFile.ts";
 
 /**
  * The check of a driver's bank (contract.json#driverBankDetails.review, 0.18.332; owner 2026-12-26). Two steps: the bank statement alone is
@@ -71,7 +72,8 @@ export const statementReviewBody = (decision: Decision): { decision: "clear" | "
 
 /** Refused because something is other than on the screen (also: another admin decided first): the window reads again. */
 const STALE: readonly unknown[] = ["bank_changed", "bank_already_decided", "bank_statement_not_clear", "bank_details_missing"];
-export const bankChanged = (error: unknown): boolean => error instanceof ApiError && STALE.includes(error.reason);
+/** Also a new statement file sent after it was opened (409 version_mismatch with the document as it is now, newFile.ts). */
+export const bankChanged = (error: unknown): boolean => (error instanceof ApiError && STALE.includes(error.reason)) || isNewFile(error);
 
 /**
  * The one state of the bank row, the Earnings box and the payout card, as a word of domain/labels.ts. The server's own
