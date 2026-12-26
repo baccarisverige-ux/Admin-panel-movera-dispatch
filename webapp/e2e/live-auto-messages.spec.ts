@@ -90,3 +90,23 @@ test("somebody else saved first: nothing is sent; Tickets and back keeps what wa
   await expect(text).toHaveValue("Mine");
   expect(puts).toEqual([]);
 });
+
+test("a list from before the reopened message offers it in the choice of an added message under End, and keeps every other message as it was", async ({ page }) => {
+  const { box, puts } = await openSettings(page, "super");
+  const end = box.getByRole("group", { name: "End", exact: true });
+  await expect(box).not.toContainText("When support opens the conversation again");
+  await end.getByRole("button", { name: "Add a message" }).click();
+  await end.getByRole("combobox").selectOption({ label: "When support opens the conversation again" });
+  await expect(end.getByLabel("When support opens the conversation again (English)")).toHaveValue("Support opened your conversation again.");
+  // There is one such message: a second added one cannot be the same.
+  await end.getByRole("button", { name: "Add a message" }).click();
+  await expect(end.getByRole("combobox")).toHaveCount(1);
+  await end.getByRole("button", { name: "Remove" }).last().click();
+  await expect(box.getByRole("switch", { name: "When support opens the conversation again" })).not.toBeChecked();
+  await box.getByRole("switch", { name: "When support opens the conversation again" }).check();
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("status")).toHaveText("Saved.");
+  const sent = puts[0]!["autoMessages"] as Record<string, unknown>[];
+  expect(JSON.stringify(sent.slice(0, 5))).toBe(JSON.stringify(start().autoMessages));
+  expect(sent.slice(5)).toEqual([{ id: "reopened", when: "reopened", on: true, text: { en: "Support opened your conversation again.", sv: "Supporten har öppnat ditt ärende igen.", fr: "L'assistance a rouvert votre conversation." } }]);
+});

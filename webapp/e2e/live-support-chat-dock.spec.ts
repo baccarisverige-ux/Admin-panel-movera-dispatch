@@ -64,11 +64,15 @@ test("put down: still mine, nothing sent, the half-typed text stays with its own
   await menu(page, "Riders");
   await openTab(page, "TKA");
   await expect(box(page)).toHaveValue("Half a sen");
-  await pop(page).getByRole("link", { name: "Open the full conversation" }).click();
-  // FREE is first in the list: the link must open Anna's ticket, not the first one.
-  await expect(page.getByTestId("live-ticket").getByRole("heading", { level: 3 })).toHaveText("Charged twice");
-  await expect(page.getByTestId("live-ticket").getByLabel("Answer", { exact: true })).toHaveValue("Half a sen");
+  // The window is the full conversation: no link to a second one. The Support page opens the same window, same words.
+  await expect(pop(page).getByRole("link", { name: "Open the full conversation" })).toHaveCount(0);
+  await pop(page).getByRole("button", { name: "Put the chat down" }).click();
+  await menu(page, "Support");
   await expect(pop(page)).toHaveCount(0);
+  // FREE is first in the list: the row must open Anna's ticket, not the first one.
+  await page.getByTestId("live-ticket-list").getByRole("button", { name: /Charged twice/ }).click();
+  await expect(pop(page).getByTestId("chat-subject")).toHaveText("Charged twice");
+  await expect(box(page)).toHaveValue("Half a sen");
   expect(posts()).toEqual([]);
 });
 
@@ -77,6 +81,7 @@ test("X leaves the chat: from the tab and from the window", async ({ page }) => 
   await tab(page, "TKB").getByRole("button", { name: "Leave chat: Lost phone" }).click();
   await expect(tab(page, "TKB")).toHaveCount(0);
   await openTab(page, "TKA");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await pop(page).getByRole("button", { name: "Leave ticket" }).click();
   await expect(page.getByTestId("chat-dock")).toHaveCount(0);
   expect(posts()).toEqual(["TKB/leave {}", "TKA/leave {}"]);
@@ -90,16 +95,13 @@ test("the name opens the person's page and the window stays open", async ({ page
   await expect(pop(page)).toContainText("I paid twice.");
 });
 
-test("a colleague takes the chat while I write: my words stay, nothing can be sent", async ({ page }) => {
-  const { state, posts, changed } = await start(page);
+test("a Super admin takes the chat over while I write: the window closes and says who has it, nothing is sent", async ({ page }) => {
+  const { state, posts, changed } = await start(page, undefined, { admin: { role: "support", permissions: [...ADMIN.permissions, "support.reply"] } } as never);
   await openTab(page, "TKA");
   await box(page).fill("My half answer");
   state.tickets.find((t) => t["ticketId"] === "TKA")!["assignedTo"] = { adminId: "A2", name: "Erik" };
   changed("TKA");
-  await expect(page.getByTestId("chat-not-mine")).toBeVisible({ timeout: 15_000 });
-  await expect(box(page)).toHaveValue("My half answer");
-  await expect(pop(page).getByRole("button", { name: "Send", exact: true })).toBeDisabled();
-  await pop(page).getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("chat-held")).toHaveText("Erik is on it", { timeout: 15_000 });
   await expect(pop(page)).toHaveCount(0);
   expect(posts()).toEqual([]);
 });
@@ -126,6 +128,7 @@ test("leaving fails: the reason shows inside the open window, above the answer b
   for (const id of ["TKA", "TKB"]) await page.route(`${API}/api/v1/admin/tickets/${id}/leave`, (route) => route.fulfill({ status: 409, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", reason: "ticket_not_yours", message: "This chat cannot be left now.", requestId: "r1", retryable: false }) }));
   await openTab(page, "TKA");
   await box(page).fill("Keep me");
+  await pop(page).getByRole("button", { name: "Tools" }).click();
   await pop(page).getByRole("button", { name: "Leave ticket" }).click();
   const failed = pop(page).getByTestId("chat-leave-error");
   await expect(failed).toContainText("Only the admin who works on this ticket can leave it."); // question 45: the panel's words

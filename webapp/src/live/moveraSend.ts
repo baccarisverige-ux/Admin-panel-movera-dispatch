@@ -5,6 +5,7 @@ import { newKey } from "./session.ts";
  * One composed Movera message = one request (contract.json#driverNoticeGroups.moveraSend.bulk: the same Idempotency-Key
  * with the same body replays the first answer and sends nothing again). The key is kept until the server gave a definite
  * answer or the message (its text, title or recipients) changed; a press while it is being sent joins that send.
+ * One rider's own call (POST /admin/riders/{riderId}/message) follows the same rule.
  * Kept for this browser tab (module memory), so closing and opening the box keeps it.
  */
 type Client = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
