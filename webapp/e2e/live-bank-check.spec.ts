@@ -385,7 +385,7 @@ const LIST = [
   { driverId: "D3005", name: "Lars Exempel", country: "SE", state: "statement_missing", statement: "none", last4: "6666" },
   { driverId: "D3006", name: "Maja Exempel", country: "SE", state: "approved", statement: "approved", last4: "7777" },
 ];
-async function banks(page: Page, start: Start & { answer?: number; empty?: boolean; more?: boolean } = {}) {
+async function banks(page: Page, start: Start & { answer?: number; empty?: boolean; more?: boolean; onlyStatement?: boolean } = {}) {
   const bank = await fake(page, { statement: "clear", ...start });
   const asked: URLSearchParams[] = [];
   await page.route(`${API}/api/v1/admin/bank-reviews**`, (route) => {
@@ -394,7 +394,7 @@ async function banks(page: Page, start: Start & { answer?: number; empty?: boole
     asked.push(query);
     const json = (status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
     if (start.answer) return json(start.answer, { code: start.answer === 404 ? "not_found" : "unavailable", message: "No.", requestId: "r", retryable: false });
-    const all = start.empty ? [] : LIST.map((one) => (one.driverId === "D3001" && bank.decided ? { ...one, state: bank.decided, waitingSince: undefined } : one));
+    const all = start.empty ? [] : start.onlyStatement ? [{ driverId: "D3001", name: "Karim Exemple", country: "FR", state: "none", statement: "in_review" }] : LIST.map((one) => (one.driverId === "D3001" && bank.decided ? { ...one, state: bank.decided, waitingSince: undefined } : one));
     const of = (filter: string) => all.filter((one) => (filter === "all" ? true : filter === "waiting" ? one.state === "in_review" : filter === "not_approved" ? one.state !== "approved" : filter === "rejected" ? one.state === "refused" : one.state === "approved"));
     const picked = of(query.get("filter") ?? "waiting");
     const second = query.get("cursor") === "next";
@@ -446,6 +446,22 @@ test("Banks: an empty list says so, and the next page is read on request", async
   await expect(page.getByText("No drivers match.")).toBeVisible();
   // Nobody waits: no number on the tab (owner 2026-12-26).
   await expect(page.getByRole("tab", { name: /Banks/ })).toHaveText(/^\s*Banks\s*$/);
+});
+
+test("Banks: a driver who sent only a statement stands under Not approved and All, not Waiting; the window says what is missing", async ({ page }) => {
+  const { rows, chip, tab } = await banks(page, { person: true, typed: false, statement: "in_review", onlyStatement: true });
+  await page.goto("/drivers?view=banks");
+  await expect(page.getByText("No drivers match.")).toBeVisible();
+  await expect(tab).toHaveText(/^\s*Banks\s*$/);
+  for (const name of ["Not approved", "All"]) {
+    await chip(name).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.locator("td")).toHaveText(["Karim Exemple", "France", "In review", "—", "Bank details"]);
+  }
+  await rows.getByRole("button", { name: "Bank details", exact: true }).click();
+  await expect(windowOf(page)).toContainText("Missing bank details");
+  await expect(windowOf(page).getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  await expect(windowOf(page).getByRole("button", { name: "Reject", exact: true })).toBeDisabled();
 });
 
 test("Banks: Load more adds the next page", async ({ page }) => {
