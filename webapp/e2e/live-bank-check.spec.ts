@@ -213,6 +213,34 @@ test("details typed without a statement: the row is there with Missing and Bank 
   await expect(row(page).getByRole("button")).toHaveText(["Bank details"]);
 });
 
+test("a driver without a company: the paper is a Bank statement, not a company's, and never Extra", async ({ page }) => {
+  await fake(page, { person: true });
+  await documents(page);
+  await expect(row(page).locator("td").first()).toHaveText("Bank statement");
+  await row(page).getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Bank statement" })).toBeVisible();
+  await button(page, "Mark clear").click();
+  const confirm = page.getByRole("dialog").last();
+  await expect(confirm).toContainText("Bank statement.");
+  await confirm.getByRole("button", { name: "Mark clear", exact: true }).click();
+  await expect(row(page)).toContainText("Clear, not approved");
+  await row(page).getByRole("button", { name: "Bank details" }).click();
+  await expect(windowOf(page).locator("img")).toHaveAttribute("alt", "Bank statement");
+  await expect(page.locator("body")).not.toContainText("Company bank");
+  await page.goto("/drivers/D3001?tab=overview&country=FR");
+  await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await page.waitForTimeout(1500);
+  await expect(page.locator("body")).not.toContainText("Company bank");
+});
+
+test("a company owner's paper keeps its name, without Extra", async ({ page }) => {
+  await fake(page);
+  await documents(page);
+  await expect(row(page).locator("td").first()).toHaveText("Company bank details (RIB)");
+  await row(page).getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Company bank details (RIB)" })).toBeVisible();
+});
+
 test("a new file on an older statement: Mark clear is for the new file, and nothing says the old one stays valid", async ({ page }) => {
   const bank = await fake(page, { statement: "clear", renewal: "in_review" });
   await documents(page);
