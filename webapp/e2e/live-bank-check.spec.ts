@@ -273,6 +273,60 @@ for (const [reason, says] of [["bank_changed", "The driver changed the bank or t
   expect(bank.sent.map((one) => one.body["bankId"])).toEqual(["BK1", "BK2"]);
 });
 
+test("Mark clear is refused when the file was not opened: the Open window says so, nothing is clear, and after opening it is", async ({ page }) => {
+  // The stand-in server keeps which statement files were opened (GET .../file); its first opening is "missed".
+  const opened = new Set<string>();
+  let first = true;
+  const bank = await fake(page, { decide: (route) => {
+    const id = /\/admin\/documents\/(B[12])\/review$/.exec(new URL(route.request().url()).pathname)?.[1];
+    if (!id || opened.has(id)) return null;
+    return route.fulfill({ status: 409, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ code: "conflict", message: "Open the file before you approve it.", requestId: "r", retryable: false, reason: "not_opened" }) });
+  } });
+  await page.route(`${API}/api/v1/admin/documents/*/file`, (route) => {
+    const id = /\/documents\/(B[12])\/file$/.exec(new URL(route.request().url()).pathname)?.[1];
+    if (id && !first) opened.add(id);
+    first = false;
+    return route.fallback();
+  });
+  await documents(page);
+  await row(page).getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("dialog").last().locator("img")).toBeVisible();
+  await button(page, "Mark clear").click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Mark clear", exact: true }).click();
+  await expect(page.getByText("Open the file before you approve it.")).toBeVisible();
+  expect(bank.statement).toBe("in_review");
+  await page.getByRole("dialog").last().getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Close" }).click();
+  await expect(row(page)).toContainText("In review");
+  await row(page).getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("dialog").last().locator("img")).toBeVisible();
+  await expect.poll(() => opened.has("B1")).toBe(true);
+  await button(page, "Mark clear").click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Mark clear", exact: true }).click();
+  await expect(row(page)).toContainText("Clear, not approved");
+  expect(bank.sent.map((one) => one.path)).toEqual(["/admin/documents/B1/review", "/admin/documents/B1/review"]);
+});
+
+test("Bank details: when the driver sent a new file, the window says so and shows the new file", async ({ page }) => {
+  let once = true;
+  let files = 0;
+  const bank = await fake(page, { statement: "clear", decide: (route) => {
+    if (!once) return null;
+    once = false;
+    return route.fulfill({ status: 409, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify({ code: "version_mismatch", message: "The driver sent a new file after you opened it. Open it again before you approve.", requestId: "r", retryable: false, projection: { documentId: "B1", ownerId: "D3001", type: "bank_statement", status: "in_review", version: 4 } }) });
+  } });
+  await page.route(`${API}/api/v1/admin/documents/B1/file`, (route) => { files += 1; return route.fallback(); });
+  await documents(page);
+  await row(page).getByRole("button", { name: "Bank details" }).click();
+  await expect(windowOf(page).locator("img")).toBeVisible();
+  await windowOf(page).getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(windowOf(page)).toContainText("The driver sent a new file after you opened this one. Open the new file, then approve.");
+  await expect.poll(() => bank.reads).toBe(2);
+  await expect.poll(() => files).toBe(2);
+  expect(bank.decided).toBeNull();
+});
+
 test("the full number is only in the open window: read once, gone when it closes, in no storage", async ({ page }) => {
   const bank = await fake(page, { statement: "clear" });
   await documents(page);
