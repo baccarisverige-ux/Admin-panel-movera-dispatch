@@ -11,7 +11,6 @@ import type { ReadyReply, SupportSettings, SupportTicket } from "./types";
 import { useMarketScope } from "../markets/useMarketScope";
 import { NO_FILTER, zoneFilterOf } from "./zoneFilter";
 import { useLiveZonesFailure } from "./LiveZones";
-import { ApiError } from "../api/httpClient";
 import { settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
@@ -194,9 +193,8 @@ export function LiveSupport() {
   const linkedSide = linkedTicket ? (isRiderTicket(linkedTicket) ? "rider" : "driver") : null;
   useEffect(() => { if (linkedSide) setSide(linkedSide); }, [linkedSide]);
   // v0.17.2: the tickets of the country and zones picked in the top bar.
-  // A role that may not read the zones has none to pick from: then no filter is sent, and the server gives his own zones.
-  const zonesRefused = useLiveZonesFailure()?.error;
-  const zoneFilter = zonesRefused instanceof ApiError && zonesRefused.status === 403 ? NO_FILTER : zoneFilterOf(scope.effective);
+  // No zone could be read, so there is none to pick from: then no filter is sent, and the server gives his own zones.
+  const zoneFilter = useLiveZonesFailure()?.empty ? NO_FILTER : zoneFilterOf(scope.effective);
   const zoneQuery = new URLSearchParams(zoneFilter.params).toString();
   const country = (["SE", "FR", "TN"] as const).find((c) => c === scope.market.id) ?? "SE";
   // Another country closes the chat ("Hand to" and the ready answers are that country's). Its half-written text stays.
