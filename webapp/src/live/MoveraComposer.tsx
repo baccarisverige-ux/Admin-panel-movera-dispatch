@@ -49,7 +49,7 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
     setError(null);
     try {
       const call = moveraCall(mode, ids, title.trim(), body.trim());
-      const answer = await (mode === "rider" ? client.post<{ queued?: number } | undefined>(call.path, call.body) : sendMovera<{ queued?: number } | undefined>(client, call));
+      const answer = await sendMovera<{ queued?: number } | undefined>(client, call);
       onSent(mode === "rider" ? tr("Sent. The rider gets it in the app.") : tr("Sent. {0} drivers will get it.", [String(answer?.queued ?? count)]));
       setConfirming(false); setTyped(""); setTitle(""); setBody(""); setIdsText("");
     } catch (failure) {
