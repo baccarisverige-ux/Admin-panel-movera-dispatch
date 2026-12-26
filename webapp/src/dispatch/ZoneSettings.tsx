@@ -8,6 +8,7 @@ import { CardDebtRetryCard } from "./CardDebtRetryCard";
 import { LongRideCard } from "./LongRideCard";
 import { LivePickupEtaCard } from "./LivePickupEtaCard";
 import { GuestBookingCard } from "./GuestBookingCard";
+import { OwnTurnsCard } from "./OwnTurnsCard";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -360,6 +361,9 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
         <small className="as-help" data-testid="dx-road-lines-note">{tr("A safety ceiling on all of one trip's Google calls (the price, every first route, every re-route). It never stops a normal trip, only a runaway one. 10 to 50; 20 by default.")}</small>
         <small className="as-help" data-testid="dx-live-traffic-note">{tr("The price, the first route of each leg (always), then the re-routes allowed above, all under the safety ceiling and the daily budget. If Google does not answer, no road line is drawn (never a straight line) and admins get an alert.")}</small>
       </Card>
+
+      {/* The turns (contract.json#ownTurns.adminSwitch): "Directions for the driver", directly under Live traffic, starts on. */}
+      <OwnTurnsCard zone={zone} onChange={onChange} disabled={disabled} />
 
       {/* v0.18.204 (contract.json#livePickupEta.admin; Fable live ETA step 3): next to Live traffic. */}
       <LivePickupEtaCard zone={zone} onChange={onChange} disabled={disabled} />
