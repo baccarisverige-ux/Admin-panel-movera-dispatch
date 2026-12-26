@@ -26,7 +26,7 @@ function unconfirmed(error: unknown): unknown {
 }
 
 /** `words`: what makes it the same message; an answer's status after it does not. */
-export async function postOnce<T>(client: Pick<Client, "post">, path: string, body: unknown, words = JSON.stringify(body)): Promise<T> {
+async function postOnce<T>(client: Pick<Client, "post">, path: string, body: unknown, words = JSON.stringify(body)): Promise<T> {
   const at = slot(path, words);
   const one = open.get(at) ?? { key: newKey(), body };
   open.set(at, one);

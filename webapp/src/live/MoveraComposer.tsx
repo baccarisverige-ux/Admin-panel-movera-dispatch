@@ -2,7 +2,6 @@ import { useState } from "react";
 import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
-import { postOnce } from "../support/chatDock/sendOnce";
 import { BROADCAST_PERMISSION, allConfirmed, countCall, recipientModes, moveraCall, parseDriverIds, recipientCount, sendIssue, type Recipients } from "./moveraMessages";
 
 /**
@@ -49,7 +48,7 @@ export function MoveraComposer({ onSent }: { onSent: (text: string) => void }) {
     setError(null);
     try {
       const call = moveraCall(mode, ids, title.trim(), body.trim());
-      const answer = await postOnce<{ queued?: number } | undefined>(client, call.path, call.body);
+      const answer = await client.post(call.path, call.body) as { queued?: number } | undefined;
       onSent(tr("Sent. {0} drivers will get it.", [String(answer?.queued ?? count)]));
       setConfirming(false); setTyped(""); setTitle(""); setBody(""); setIdsText("");
     } catch (failure) {
