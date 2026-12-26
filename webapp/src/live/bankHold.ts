@@ -2,12 +2,15 @@ import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
 import { errorText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
+import { switchCodeOf, twoFactorErrorText } from "./twoFactor.ts";
 
 /**
  * v0.18.226 (Fable fix plan step 12, owner Q4 2026-12-16; contract.json#payoutHold.bankChange): when a driver's Stripe
  * bank account changes, the SERVER pauses all his payouts for some hours (default 72). The admin reads it on the driver
  * page (Driver.bankHold, apart from the manual payoutHold), can Release early (finance.edit, reason), changes the hours
  * (settings.publish, reason) and must confirm a Mark as paid by hand during the pause (409 bank_hold_active).
+ * v0.18.301 (whoMayShorten, freshCode): Release early and SHORTER hours are for a Super admin, with a fresh code (the
+ * app's 6 digits or a recovery code). Longer hours need no code.
  */
 export type BankHoldNotice = { channel: "sms" | "email" | "app"; status: "sent" | "failed" | "pending" | "none" };
 export type BankHold = { since: string; until: string; newLast4: string; oldLast4?: string; bankName?: string; notices: BankHoldNotice[] };
@@ -64,20 +67,30 @@ export async function loadBankHold(client: LiveClient, driverId: string): Promis
   return { hold: bankHoldOf(driver), stripePayouts: stripePayoutsOf(driver) };
 }
 
-export async function releaseBankHold(client: LiveClient, driverId: string, reason: string): Promise<void> {
+/** The code of the change, as the server wants it; no readable code = nothing is sent. */
+function freshCode(raw: string): { totpCode: string } | { recoveryCode: string } {
+  const proof = switchCodeOf(raw, false);
+  if (!proof) throw new Error(tr("Enter the 6-digit code from your authenticator app."));
+  return proof;
+}
+
+export async function releaseBankHold(client: LiveClient, driverId: string, reason: string, code: string): Promise<void> {
   const why = reason.trim();
   if (why.length < 3) throw new Error(tr("Write a reason."));
-  await client.post(`/admin/drivers/${encodeURIComponent(driverId)}/bank-hold/release`, { reason: why.slice(0, 300) });
+  const proof = freshCode(code);
+  await client.post(`/admin/drivers/${encodeURIComponent(driverId)}/bank-hold/release`, { reason: why.slice(0, 300), ...proof });
 }
 
 export async function loadBankHoldSetting(client: LiveClient): Promise<BankHoldSetting | null> {
   return bankHoldSettingOf(await client.json("/admin/payments/bank-change-hold"));
 }
 
-export async function saveBankHoldSetting(client: LiveClient, hours: number, reason: string): Promise<BankHoldSetting | null> {
+/** `now` = the hours the page shows; the server compares with its own and refuses a shorter pause without a code. */
+export async function saveBankHoldSetting(client: LiveClient, { hours, now, reason, code }: { hours: number; now: number; reason: string; code: string }): Promise<BankHoldSetting | null> {
   const why = reason.trim();
   if (why.length < 3) throw new Error(tr("Write a reason."));
-  return bankHoldSettingOf(await client.put("/admin/payments/bank-change-hold", { hours, reason: why.slice(0, 300) }));
+  const proof = hours < now ? freshCode(code) : {};
+  return bankHoldSettingOf(await client.put("/admin/payments/bank-change-hold", { hours, reason: why.slice(0, 300), ...proof }));
 }
 
 /**
@@ -95,7 +108,9 @@ export function bankHoldWarning(error: unknown, formatTime: (iso: string) => str
 
 export function bankHoldErrorText(error: unknown): string {
   if (error instanceof ApiError && error.reason === "bank_hold_not_found") return tr("No bank change pause is running for this driver any more. The page was reloaded.");
-  if (error instanceof ApiError && error.reason === "reason_required") return tr("Write a reason.");
+  if (error instanceof ApiError && error.reason === "super_admin_only") return tr("Only the Super admin can change this.");
+  const twoFactor = twoFactorErrorText(error);
+  if (twoFactor) return twoFactor;
   if (error instanceof ApiError && error.status === 400) return tr("A whole number from {0} to {1}.", ["0", String(BANK_HOLD_HOURS_MAX)]);
   if (error instanceof ApiError && error.status === 403) return tr("Your role cannot do that.");
   return errorText(error);
