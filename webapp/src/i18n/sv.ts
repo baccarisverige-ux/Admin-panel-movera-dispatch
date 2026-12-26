@@ -121,6 +121,7 @@ import { svC109ServerSettings } from "./sv/c109-server-settings.ts";
 import { svC107BankPayouts } from "./sv/c107-bank-payouts.ts";
 import { svC110BankDetails } from "./sv/c110-bank-details.ts";
 import { svC111BankCheck } from "./sv/c111-bank-check.ts";
+import { svC107NewFile } from "./sv/c107-new-file.ts";
 import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
 import { svC95PayInTheApp } from "./sv/c95-pay-in-the-app.ts";
@@ -283,6 +284,7 @@ export const sv: Record<MessageKey, string> = {
   ...svC99RefundReasons,
   ...svC106Refusals,
   ...svC109ServerSettings,
+  ...svC107NewFile,
   ...svC97DocumentNumbers,
   ...svC98MoveraFee,
   ...svC92BookMaxSix,

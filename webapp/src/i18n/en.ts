@@ -120,6 +120,7 @@ import { enC109ServerSettings } from "./en/c109-server-settings.ts";
 import { enC107BankPayouts } from "./en/c107-bank-payouts.ts";
 import { enC110BankDetails } from "./en/c110-bank-details.ts";
 import { enC111BankCheck } from "./en/c111-bank-check.ts";
+import { enC107NewFile } from "./en/c107-new-file.ts";
 import { enC99RefundReasons } from "./en/c99-refund-reasons.ts";
 import { enC92BookMaxSix } from "./en/c92-book-max-six.ts";
 import { enC95PayInTheApp } from "./en/c95-pay-in-the-app.ts";
@@ -282,6 +283,7 @@ export const en = {
   ...enC99RefundReasons,
   ...enC106Refusals,
   ...enC109ServerSettings,
+  ...enC107NewFile,
   ...enC97DocumentNumbers,
   ...enC98MoveraFee,
   ...enC92BookMaxSix,
