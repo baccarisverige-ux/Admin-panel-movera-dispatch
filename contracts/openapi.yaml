@@ -32794,13 +32794,17 @@ paths:
         old contact are told (beforeTyped.recentChangeAlert). The first e-mail of an account (none before) is no change. A
         driver of a company (fleet) who is not its owner: 409 conflict, reason company_driver_no_bank. The company is paid
         as today (Driver.payoutTo). So today only the company''s owner saves for a company, compared with the owner''s own
-        name (ownerOpen.q18 A). Swedish details (kind se) and an IBAN whose country is in countries (defaults SE, FR; ownerOpen.q4).
-        Another IBAN country: 400 invalid_request, reason iban_country_not_supported. A driver whose zones are only cash-only
-        countries (Tunisia): 409 conflict, reason bank_country_not_supported (ownerOpen.q9). Before storing: holderName trimmed
-        2..120 (else reason holder_missing); IBAN upper case without spaces, its length for its country and the mod-97 check
-        digits (else invalid_iban); BIC format when given (else invalid_bic); Swedish clearing number 4-5 digits and in the
-        banks'' clearing table, account number of the length that bank uses (the table of the driver app''s bank_account.dart;
-        else invalid_clearing / invalid_account). All 400 invalid_request with that reason. L 4, the owner 2026-12-25 (a different
+        name (ownerOpen.q18 A). The way back (the owner, 26 December 2026: "if driver swich to his own company or remove fleet
+        from his account it come back bank can add details"): from the moment the driver leaves, is taken out or starts a
+        company of their own, PUT /driver/bank-details is open again and the review is the same. A bank from before the company
+        comes back as it is: the same bank and the same statement file keep their decision, anything changed is checked again.
+        Swedish details (kind se) and an IBAN whose country is in countries (defaults SE, FR; ownerOpen.q4). Another IBAN
+        country: 400 invalid_request, reason iban_country_not_supported. A driver whose zones are only cash-only countries
+        (Tunisia): 409 conflict, reason bank_country_not_supported (ownerOpen.q9). Before storing: holderName trimmed 2..120
+        (else reason holder_missing); IBAN upper case without spaces, its length for its country and the mod-97 check digits
+        (else invalid_iban); BIC format when given (else invalid_bic); Swedish clearing number 4-5 digits and in the banks''
+        clearing table, account number of the length that bank uses (the table of the driver app''s bank_account.dart; else
+        invalid_clearing / invalid_account). All 400 invalid_request with that reason. L 4, the owner 2026-12-25 (a different
         name is refused until it is fixed; whose name: a driver of a company = the company owner''s, no company = the driver''s
         own): the holder''s name is compared with that person''s first_name and last_name in Movera before anything is stored.
         Another name: 400 invalid_request, reason holder_name_differs, nothing stored; details [whose:own | whose:company,
@@ -36191,7 +36195,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DocumentType'
-          description: 'v0.5.3: the person''s documents this account must have approved (contract.json#driverOnboarding.documents.required[country].driver).'
+          description: 'v0.5.3: the person''s documents this account must have approved (contract.json#driverOnboarding.documents.required[country].driver).
+            v0.18.332: in the driver''s own answer, for a driver without a company who types a bank, bank_statement is the
+            last entry; it is not needed for the activation (contract.json#driverBankDetails.review.statementFile).'
         requiredFleetDocuments:
           type: array
           items:
