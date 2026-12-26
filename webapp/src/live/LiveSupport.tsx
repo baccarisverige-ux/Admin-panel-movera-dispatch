@@ -3,7 +3,7 @@ import { ArrowLeft, Settings, SquarePen } from "lucide-react";
 import "../styles/support.css";
 import { useLocation, useNavigationType, useParams } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tr, uiLocale } from "../i18n";
+import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { readUncounted } from "./listTotalParam";
 import { ErrorLine, LoadMore } from "./ui";
@@ -16,7 +16,7 @@ import { settingsIssue } from "./supportDesk";
 import { LiveAutoMessages } from "../support/autoMessages/LiveAutoMessages";
 import { adminLabel } from "./format";
 import { inboxPath, isRiderTicket, joinInboxPages, oldInbox, rememberSide, rememberedSide, waitingSinceText, type InboxPage } from "./supportInbox";
-import { isShut, lastWords, personName, rideTimeText, rowMark, rowTime, shutText, stageChip } from "../support/chatDock/ticketState";
+import { isShut, lastWords, personName, rideTimeText, rowMark, rowTime, shutText, stageChip, whenOf } from "../support/chatDock/ticketState";
 import "../styles/chatDock.css";
 import { openChat, sayLine, useOpenChat } from "../support/chatDock/answerDrafts";
 import { MoveraComposer } from "./MoveraComposer";
@@ -31,10 +31,6 @@ import { noteOwnSettingsSave } from "../support/autoMessages/drafts";
  * (the person answers back chat-style in the app) in the chat window of every page (support/chatDock), and keeps the
  * topics and time limits per country (Support settings).
  */
-
-function when(iso: string): string {
-  return new Date(iso).toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short" });
-}
 
 function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   const { client, can } = useLiveSession();
@@ -151,6 +147,7 @@ function TicketRow({ item, open, me, shut, onOpen }: { item: SupportTicket; open
   const safety = item.category === "safety";
   const at = item.lastMessage?.at ?? item.lastMessageAt ?? item.updatedAt;
   const ride = item.trip;
+  const when = whenOf(item.timeZone);
   return (
     <li>
       <button type="button" className={open ? "sp-row active" : "sp-row"} data-command="admin.ticket.view" aria-expanded={open} title={[shut ? "" : item.subject, waitingSinceText(item, when)].filter(Boolean).join(" · ")} onClick={onOpen}>

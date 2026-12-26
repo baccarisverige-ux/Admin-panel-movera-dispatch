@@ -2,7 +2,7 @@ import { Fragment, Suspense, lazy, useEffect, useRef, useState, type ReactNode }
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUp, Minus, MoreHorizontal } from "lucide-react";
-import { tr, trn, uiLocale } from "../../i18n";
+import { tr, trn } from "../../i18n";
 import { useLiveSession } from "../../live/LiveSessionContext";
 import { TicketRide, useTicketRide } from "../../live/TicketRide";
 import { categoryLabel } from "../../live/ticketTopics";
@@ -18,7 +18,7 @@ import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
 import { wordsAfterRideLines } from "./rideLines";
 import { finishChat, sendAnswer } from "./sendOnce";
-import { clockText, dayClock, dayText, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
+import { clockText, dayClock, dayText, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, whenOf, writerName } from "./ticketState";
 
 /** With its map: loaded when "View ride" is touched. */
 const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default: file.RideDetails })));
@@ -27,8 +27,6 @@ const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default
 export type ChatResult = { busy?: boolean; notice?: string; error?: unknown };
 export type RunChat = (ticketId: string, work: () => Promise<unknown>, done: string, options?: { verb?: Parameters<typeof deskCall>[1]; closes?: boolean }) => void;
 
-/** On the clock the server gives with the ticket; an older server gives none, then the computer's. */
-const whenOf = (timeZone: string | undefined) => (iso: string) => new Date(iso).toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short", ...(timeZone ? { timeZone } : {}) });
 const letter = (name: string) => name.trim().charAt(0).toUpperCase();
 
 export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onRetry, onDown, onLeave }: {

@@ -68,6 +68,9 @@ export function rowTime(iso: string, place?: Place, now = new Date().toISOString
   return `${inZone(iso, place, { day: "numeric", month: "short", ...(year(iso) === year(now) ? {} : { year: "numeric" }) })} · ${clockText(iso, place)}`;
 }
 
+/** On the clock the server gives with the ticket; an older server gives none, then the computer's. */
+export const whenOf = (timeZone: string | undefined) => (iso: string) => new Date(iso).toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short", ...(timeZone ? { timeZone } : {}) });
+
 /** Somebody else has it: nobody but a Super admin opens it, and only to read. */
 export const heldByOther = (ticket: SupportTicket, adminId: string | undefined): boolean => Boolean(ticket.assignedTo && ticket.assignedTo.adminId !== adminId);
 export const heldText = (ticket: SupportTicket): string => tr("{0} is on it", [adminLabel(ticket.assignedTo?.name)]);
