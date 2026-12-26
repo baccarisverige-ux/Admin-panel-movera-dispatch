@@ -2,6 +2,7 @@ import { isLiveData } from "../live/realData.ts";
 import type { Role } from "../auth/permissions.ts";
 import { csvCell } from "../reports/csv.ts";
 import { tr, trx } from "../i18n/core.ts";
+import { zoneById } from "../markets/markets.ts";
 import { cardAlertTitle } from "../live/transferRefused.ts";
 import { parkedJobDetail } from "./parkedJobs.ts";
 import { ERROR_KINDS, kindLabelKey, type ErrorKind } from "../errors/errors.ts";
@@ -356,7 +357,9 @@ function foundPath(alert: FoundAlert): string | undefined {
 
 /**
  * Live (v0.18.20, server-side alerts): the alerts are the server's, never worked out in the panel; only the zones the
- * top bar shows. rideCheckOf finds the panel's ride check of an incident (for the red banner).
+ * top bar shows. The server already limits them to the admin's own zones and rights (movera-server admin/alerts.ts
+ * liveAlerts), so an alert of a zone this page does not know (a role that may not read the zone list) is shown, never
+ * dropped. rideCheckOf finds the panel's ride check of an incident (for the red banner).
  */
 /**
  * L-ADMIN-LANGUAGE B5 (server detector.ts appCrashCauses): "New crash in the {0} app ({1}): {2}" sends the app (rider /
@@ -382,7 +385,7 @@ export function alertsFromServer(found: readonly FoundAlert[], zones: readonly {
   const inZones = new Set(zones.map((zone) => zone.id));
   return found
     .filter((item) => KINDS.some((def) => def.id === item.kind) || item.kind === "rule")
-    .filter((item) => !item.zoneId || inZones.has(item.zoneId))
+    .filter((item) => !item.zoneId || inZones.has(item.zoneId) || !zoneById(item.zoneId))
     .map((item) => {
       const def = kindDef(item.kind);
       const incidentId = item.ref?.incidentId;

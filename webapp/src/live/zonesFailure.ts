@@ -23,8 +23,8 @@ export function useLiveZonesFailure(): ZonesFailure | null {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** Pages that read no zone (or, for Zones, show the failure themselves): they open without the zone list. */
-const WITHOUT_ZONE_LIST: ReadonlySet<string> = new Set(["zones", "waitlist", "errors", "audit", "system", "gates", "design", "cleaning-claims", "deleted-accounts"]);
+/** Pages that read no zone (or, for Zones, show the failure themselves; Alerts shows what the server sent, whatever its zone): they open without the zone list. */
+const WITHOUT_ZONE_LIST: ReadonlySet<string> = new Set(["zones", "alerts", "waitlist", "errors", "audit", "system", "gates", "design", "cleaning-claims", "deleted-accounts"]);
 
 /** Whether a page would read as empty because the zones could not be read. */
 export function pageNeedsZones(pageId: string): boolean {
