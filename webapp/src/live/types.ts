@@ -390,6 +390,8 @@ export type Rider = {
   /** v0.18.28 (fix job 6, owner Q4): every non-zero wallet balance, one per currency. */
   wallets?: LiveMoney[];
   language?: string;
+  /** contract.json#noticeLanguage.appLanguage: the language the rider's app shows; null = none reported, no key = an older server. Typed by hand until the contract copy has it. */
+  appLanguage?: "sv" | "fr" | "en" | null;
   deletionRequestedAt?: string;
   /** v0.18.175 (contract.json#pinPerZone.riderChoice): the rider's own PIN choice. */
   safety?: { pinAlways: boolean };

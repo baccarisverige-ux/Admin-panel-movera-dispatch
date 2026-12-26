@@ -28,6 +28,7 @@ import { useAudit, useRecords, useSlice } from "../api/hooks";
 import { useRefundPolicy } from "../payments/useRefundPolicy";
 import { can } from "../auth/permissions";
 import { useSession } from "../auth/SessionContext";
+import { LANGUAGE_LABEL } from "../config/countrySettings";
 import { AccountChip, Avatar, ContactActions, MessagesPanel, Stat } from "../fleet/ui";
 import { market, zoneById } from "../markets/markets";
 import { NumberField } from "../pricing/NumberField";
@@ -151,6 +152,8 @@ export function RiderDetailPage() {
 
   const { rider, profile } = row;
   const country = profile.country;
+  // contract.json#noticeLanguage.appLanguage: the language the rider's app shows, else the account's.
+  const liveLanguage = isLiveData() ? liveRiderOf(rider)?.language : undefined;
   // v0.18.7 (G5 Q3): what the rider owes per currency (unpaid cancel / no-show fees); the owed trips can be waived.
   const owed = isLiveData() ? owedByCurrency(liveRiderOf(rider)) : [];
   // v0.18.28 (fix job 6, owner Q4): live, each wallet balance in its own currency (a France refund shows in €).
@@ -326,7 +329,7 @@ export function RiderDetailPage() {
                     <div><dt>{tr("Email")}</dt><dd><SensitiveValue value={profile.email} permission="riders.viewSensitive" command="admin.rider.revealSensitive" targetId={rider.id} label={tr("Email")} />{rider.live ? <EmailVerifiedBadge email={rider.email} verifiedAt={rider.emailVerifiedAt} /> : null}</dd></div>
                   </>
                 )}
-                <div><dt>{trn("{0} Language", <Languages size={13} aria-hidden="true" />)}</dt><dd>{profile.language}</dd></div>
+                <div><dt>{trn("{0} Language", <Languages size={13} aria-hidden="true" />)}</dt><dd>{liveLanguage ? trx(LANGUAGE_LABEL[liveLanguage]) : profile.language}</dd></div>
                 {liveData ? <div data-testid="rider-ride-profile"><dt>{tr("Ride profile")}</dt><dd>{tr(rideProfileText(rideProfileOf(liveRiderOf(rider))))}</dd></div> : null}
                 {liveData ? <LiveWorkEmailRow riderId={rider.id} /> : null}
                 {liveData ? <LivePaymentDefaultsRow riderId={rider.id} /> : null}

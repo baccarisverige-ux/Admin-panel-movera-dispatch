@@ -8,6 +8,7 @@ import { zoneById } from "../markets/markets.ts";
 import { vehicleMissing } from "./activation.ts";
 import { requiredForVehicle } from "./format.ts";
 import { inView, type ServerReservation, type View } from "./reservations.ts";
+import { isAppLanguage, type AppLanguage } from "../i18n/languages.ts";
 import { docState, performanceFacts } from "./docState.ts";
 /**
  * The server-record to demo-record mappers of the live admin API (drivers, cars, fleets, trips, riders, payments,
@@ -295,8 +296,16 @@ export function reservationRecord(trip: Trip, rider?: Rider): DemoRecord {
   };
 }
 
+/** The language the rider's app shows, else the account's (contract.json#noticeLanguage.appLanguage); a server without the field: none. */
+function riderLanguage(rider: Rider): AppLanguage | undefined {
+  if (rider.appLanguage === undefined) return undefined;
+  const language = rider.appLanguage ?? rider.language;
+  return isAppLanguage(language) ? language : undefined;
+}
+
 /** A rider row: AdminRider. zoneId is empty, the server keeps no home zone for a rider. */
 export function riderRecord(rider: Rider): DemoRecord {
+  const language = riderLanguage(rider);
   return {
     id: rider.riderId,
     name: rider.firstName,
@@ -309,6 +318,7 @@ export function riderRecord(rider: Rider): DemoRecord {
     ...(rider.sensitiveMasked ? { liveSensitiveMasked: true } : {}),
     live: true,
     liveRider: {
+      ...(language ? { language } : {}),
       rating: typeof rider.rating === "number" ? rider.rating : null,
       walletMinor: minorOf(rider.wallet),
       outstandingMinor: rider.outstanding ? rider.outstanding.amountMinor : null,

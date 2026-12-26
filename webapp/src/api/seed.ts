@@ -8,6 +8,7 @@ const SEED_TRIP_STATUSES = TRIP_STATUSES.filter((status) => status !== "cancelle
 import { MARKETS } from "../markets/markets.ts";
 import type { RideCheck } from "../safety/rideCheck.ts";
 import type { ContactsSms } from "../config/sosContactsSms.ts";
+import type { AppLanguage } from "../i18n/languages.ts";
 import { marketRows } from "./marketSeed.ts";
 import { sosDriverId } from "./presence.ts";
 import { seedRideChecks } from "./rideCheckSeed.ts";
@@ -293,6 +294,8 @@ export type LiveRiderFacts = {
   pinAlways?: boolean | null;
   /** v0.18.208 (job 1 section J, R7): the rider's saved ride profile, read-only here; missing = personal. */
   rideProfile?: "personal" | "business" | null;
+  /** contract.json#noticeLanguage.appLanguage: the language the rider's app shows, else the account's; missing = none, or an older server. */
+  language?: AppLanguage;
 };
 
 /** A trip row: a DemoRecord whose status is a contract TripStatus. */
