@@ -93,3 +93,33 @@ test("the button is off while the message is sent; two presses at once are one s
   await expect(page.getByText("Sent. 2 drivers will get it.")).toBeVisible();
   expect(sent).toHaveLength(1);
 });
+
+/** One rider has a call of its own (POST /admin/riders/{riderId}/message) and its own sentence. */
+test("to one rider: no answer from the server, the next press is the same message; another text is a new one", async ({ page }) => {
+  await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "support.reply", "drivers.broadcast"] }, tickets: TICKETS.map((t) => ({ ...t })) });
+  const sent: Sent[] = [];
+  await page.route(`${API}/api/v1/admin/riders/R501/message`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "*" } });
+    sent.push({ key: route.request().headers()["idempotency-key"], body: route.request().postDataJSON() as Record<string, unknown> });
+    return sent.length === 1 ? route.abort("connectionreset") : route.fulfill({ status: 201, headers: cors, body: JSON.stringify({ ticketId: "tck_new" }) });
+  });
+  await signIn(page);
+  await page.goto("/support");
+  const write = async (text: string) => {
+    if (!(await box(page).isVisible())) await page.getByTestId("movera-new").click();
+    await box(page).getByLabel("Send to").selectOption("rider");
+    await box(page).getByLabel("Rider id").fill("R501");
+    await box(page).getByLabel("Message", { exact: true }).fill(text);
+    await box(page).getByRole("button", { name: "Next" }).click();
+  };
+  await write("We found your bag.");
+  await press(page, sent, 1);
+  await expect(sendButton(page)).toBeEnabled();
+  await press(page, sent, 2);
+  await expect(page.getByText("Sent. The rider gets it in the app.")).toBeVisible();
+  expect(sent[0]!.key).toBeTruthy();
+  expect(sent[1]).toEqual(sent[0]);
+  await write("We found your phone.");
+  await press(page, sent, 3);
+  expect(sent[2]!.key).not.toBe(sent[0]!.key);
+});
