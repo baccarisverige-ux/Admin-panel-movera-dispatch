@@ -126,7 +126,8 @@ function Facts({ trip, ticketId, place, path, setPath }: { trip: Trip; ticketId:
   const callsSay = hadDriver ? readSays(calls, true, (rows) => !rows.length) : "none";
   const ticketsSay = readSays(tickets, true, (page) => !others(page.items).length);
   const notesSay = readSays(notes, true, (page) => !page.items.length);
-  const auditSay = readSays(audit, auditOn, (page) => !page.items.length);
+  const auditRead = readSays(audit, true, (page) => !page.items.length);
+  const auditSay = !auditOn || auditRead === "no_right" ? "role" : auditRead;
 
   /** Several parts on one line: what is there; else what could not be shown; "none" only when each of them says none. */
   const joined = (parts: { name: string; says: ReturnType<typeof partSays>; text?: string }[], none: string): string => {

@@ -12,11 +12,12 @@ import { tripMoney } from "./tripLive";
 import type { Trip } from "./types";
 import { ErrorLine } from "./ui";
 
-/** The ride of a ticket, from the trip page's own read (GET /admin/trips/{tripId}, trips.read). */
-export function useTicketRide(tripId: string) {
+/** The ride of a ticket, from the trip page's own read (GET /admin/trips/{tripId}, trips.read). `enabled` false: not asked for. */
+export function useTicketRide(tripId: string, enabled = true) {
   const { client } = useLiveSession();
   return useQuery({
     queryKey: ["live", "ticket-ride", tripId],
+    enabled,
     queryFn: () => client.json<Trip>(`/admin/trips/${encodeURIComponent(tripId)}`),
     // A ride still going on is read again, so its status and driver follow.
     refetchInterval: (query) => (query.state.data && !isTerminal(query.state.data.status) ? 30_000 : false),

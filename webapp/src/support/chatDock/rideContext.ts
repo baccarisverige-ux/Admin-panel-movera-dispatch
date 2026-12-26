@@ -43,7 +43,7 @@ export type PersonReports = PartState & {
   rating?: Rated & { spread?: Record<"5" | "4" | "3" | "2" | "1", number>; reviews?: { stars: number; words: string; at: string; tripId: string; firstName?: string; erased?: boolean }[] };
 };
 export type TicketReports = { rider: PersonReports; driver: PersonReports };
-export type PartSays = "show" | "none" | "loading" | "failed" | "no_right" | "not_kept" | "not_yet";
+export type PartSays = "show" | "none" | "loading" | "failed" | "no_right" | "not_kept" | "not_yet" | "role";
 
 /** What one part says. An older server has no such read (404), or not that part: not available yet, never "none". */
 export function partSays(part: PartState | undefined, error: unknown, loading: boolean): PartSays {

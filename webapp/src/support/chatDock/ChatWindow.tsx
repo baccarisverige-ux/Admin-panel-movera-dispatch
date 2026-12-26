@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUp, Minus, MoreHorizontal } from "lucide-react";
 import { tr, trn, uiLocale } from "../../i18n";
 import { useLiveSession } from "../../live/LiveSessionContext";
-import { TicketRide } from "../../live/TicketRide";
+import { TicketRide, useTicketRide } from "../../live/TicketRide";
 import { categoryLabel } from "../../live/ticketTopics";
 import { deskCall } from "../../live/supportDesk";
 import { closeCall, isMoveraTicket } from "../../live/moveraMessages";
@@ -16,6 +16,7 @@ import { useMarketScope } from "../../markets/useMarketScope";
 import { answerSent, editAnswerDraft, noteSaved, useAnswerDraft } from "./answerDrafts";
 import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
+import { wordsAfterRideLines } from "./rideLines";
 import { finishChat, sendAnswer } from "./sendOnce";
 import { clockText, dayClock, dayText, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, writerName } from "./ticketState";
 
@@ -26,7 +27,8 @@ const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default
 export type ChatResult = { busy?: boolean; notice?: string; error?: unknown };
 export type RunChat = (ticketId: string, work: () => Promise<unknown>, done: string, options?: { verb?: Parameters<typeof deskCall>[1]; closes?: boolean }) => void;
 
-const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short" });
+/** On the clock the server gives with the ticket; an older server gives none, then the computer's. */
+const whenOf = (timeZone: string | undefined) => (iso: string) => new Date(iso).toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short", ...(timeZone ? { timeZone } : {}) });
 const letter = (name: string) => name.trim().charAt(0).toUpperCase();
 
 export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onRetry, onDown, onLeave }: {
@@ -37,6 +39,11 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const [menu, setMenu] = useState(false);
   const [ride, setRide] = useState(false);
   const messages = ticket?.messages ?? [];
+  const withRide = Boolean(ticket?.tripId && can("trips.read"));
+  // The card says the ride's facts: the lines the rider app put before the first words are then not said twice. Only the view; without the card, or without words of the rider after them, the message stays whole.
+  const cardShown = Boolean(useTicketRide(ticket?.tripId ?? "", withRide).data) && withRide;
+  const first = messages.find((message) => message.from === "rider");
+  const words = (message: TicketMessage) => (cardShown && message === first && wordsAfterRideLines(message.text)) || message.text;
   const thread = useRef<HTMLDivElement>(null);
   const last = messages.at(-1)?.messageId;
   // The newest words are at the bottom.
@@ -54,6 +61,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
     </section>
   );
 
+  const when = whenOf(ticket.timeZone);
   const busy = Boolean(result.busy);
   const rider = isRiderTicket(ticket);
   const path = personPath(ticket);
@@ -97,7 +105,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
       </header>
       {menu ? <ChatMenu ticket={ticket} settings={settings.data} othersClaim={othersClaim} busy={busy} when={when} desk={desk} onLeave={onLeave} onNote={saveNote} /> : (
         <div ref={thread} className="chat-thread" tabIndex={0} role="group" aria-label={tr("Conversation")}>
-          {ticket.tripId && can("trips.read") ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} place={ticket} onView={() => setRide(true)} /> : null}
+          {ticket.tripId && withRide ? <TicketRide key={ticket.tripId} tripId={ticket.tripId} place={ticket} onView={() => setRide(true)} /> : null}
           {ticket.subject === categoryLabel(ticket.category) ? null : <p className="chat-day" data-testid="chat-subject">{ticket.subject}</p>}
           <ol className="chat-lines" aria-label={tr("Messages")}>
             {messages.map((message, at) => {
@@ -107,7 +115,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
                   {at === 0 || dayText(messages[at - 1]!.at, ticket) !== day ? <li className="chat-day" data-testid="talk-day">{day}</li> : null}
                   {bars(at)}
                   {notes(at)}
-                  {message.auto === "support_joined" ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{message.text}</span><small>{label(message)}</small></li>}
+                  {message.auto === "support_joined" ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{words(message)}</span><small>{label(message)}</small></li>}
                 </Fragment>
               );
             })}
