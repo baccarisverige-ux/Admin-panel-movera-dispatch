@@ -49,7 +49,7 @@ test("reverse no-show without a share: the words exist in sv and fr", () => {
     assert.equal(tr(NO_SHARE), "Föraren fick ingen andel av någon avgift för resan, så inget tas tillbaka.");
     setLanguage("fr");
     assert.equal(tr(NEUTRAL), "Absence annulée");
-    assert.equal(tr(NO_SHARE), "Le chauffeur n’a reçu aucune part de frais pour cette course : rien n’est repris.");
+    assert.equal(tr(NO_SHARE), "Le chauffeur n’a reçu aucune part de frais pour cette course\u00a0: rien n’est repris.");
   } finally {
     setLanguage("en");
   }
