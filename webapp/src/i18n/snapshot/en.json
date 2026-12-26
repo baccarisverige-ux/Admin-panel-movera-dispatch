@@ -10981,6 +10981,7 @@
 ["There are no invoices in this country.","There are no invoices in this country."],
 ["There is no card refund of this amount left to change.","There is no card refund of this amount left to change."],
 ["This fee was not paid by card, so there is no card payment to refund.","This fee was not paid by card, so there is no card payment to refund."],
+["Open the file before you approve it.","Open the file before you approve it."],
 ["Licence number","Licence number"],
 ["Type the licence number shown on the document.","Type the licence number shown on the document."],
 ["Org. number typed by the company: {0}","Org. number typed by the company: {0}"],
