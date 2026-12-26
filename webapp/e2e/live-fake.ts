@@ -803,7 +803,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       }
       if (one[2] === "/reverse-no-show") {
         // v0.18.8 (G6): POST /admin/trips/{tripId}/reverse-no-show: idempotent; the status stays no_show.
-        const cancellation = trip.cancellation as { feeStatus?: string; reversal?: unknown } | undefined;
+        const cancellation = trip.cancellation as { feeStatus?: string; driverShare?: { amountMinor: number }; reversal?: unknown } | undefined;
         if (trip.status !== "no_show") return json(route, 409, { code: "invalid_transition", message: "Not a no-show", requestId: "r-409n", retryable: false, reason: "not_a_no_show" });
         if (cancellation?.reversal) return json(route, 200, trip);
         if (body.expectedVersion !== trip.version) return json(route, 409, { code: "version_mismatch", message: "Stale version", requestId: "r-409r", retryable: false, projection: trip });
@@ -811,7 +811,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
         if (cancellation) {
           if (cancellation.feeStatus === "paid") Object.assign(cancellation, { refundedAt: "2026-10-26T10:00:00Z", refundedToWallet: true });
           cancellation.feeStatus = "waived";
-          cancellation.reversal = { at: "2026-10-26T10:00:00Z", by: "A1", reason: body.reason, driverShareTakenBack: Boolean(body.takeBackDriverShare) };
+          cancellation.reversal = { at: "2026-10-26T10:00:00Z", by: "A1", reason: body.reason, driverShareTakenBack: Boolean(body.takeBackDriverShare) && (cancellation.driverShare?.amountMinor ?? 0) > 0 }; // true only when something was taken
         }
         trip.fare = { ...(trip.fare as object), amountMinor: 0 };
         trip.version = Number(trip.version) + 1;
