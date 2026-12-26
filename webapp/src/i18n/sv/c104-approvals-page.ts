@@ -3,7 +3,6 @@ import type { enC104ApprovalsPage } from "../en/c104-approvals-page.ts";
 
 export const svC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, string> = {
   "{0} waiting for a second admin": "{0} väntar på en andra administratör",
-  "Your own request: another admin decides.": "Din egen begäran: en annan administratör beslutar.",
   "{0} driver payouts": "{0} utbetalningar",
   "Asked by": "Begärd av",
   "Approved by": "Godkänd av",
@@ -16,7 +15,6 @@ export const svC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, strin
   "If you approve": "Om du godkänner",
   "Earlier requests, same person": "Tidigare begäranden, samma person",
   "The rider is refunded {0}. Paid in the car: they choose where the money goes. Paid by card: it goes back to the card.": "Resenären får tillbaka {0}. Betalt i bilen: resenären väljer vart pengarna går. Betalt med kort: de går tillbaka till kortet.",
-  "The rider is refunded {0} on their card.": "Resenären får tillbaka {0} på sitt kort.",
   "The rider is refunded {0} and chooses where the money goes.": "Resenären får tillbaka {0} och väljer vart pengarna går.",
   "The refund is noted as paid. The money was already sent by hand.": "Återbetalningen noteras som betald. Pengarna är redan skickade för hand.",
   "The fee is refunded to the rider's card.": "Avgiften betalas tillbaka till resenärens kort.",
@@ -31,7 +29,7 @@ export const svC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, strin
   "The fee is given back to the rider and the trip becomes {0}.": "Avgiften ges tillbaka till resenären och resan blir {0}.",
   "The list has changed since the request: nothing was paid.": "Listan har ändrats sedan begäran: inget betalades.",
   "The payout changed since it was asked. Ask again.": "Utbetalningen har ändrats sedan den begärdes. Begär igen.",
-  "Live data only: sign in to the Movera server to see the approvals.": "Bara riktiga data: logga in mot Movera-servern för att se godkännandena.",
+  "Live data only: sign in to the Movera server to see the approvals.": "Endast livedata: logga in på Movera-servern för att se godkännandena.",
   "1 driver payout": "1 utbetalning",
   "The payout can be paid to the driver. If the list has changed since the request, nothing is paid and the request is refused.": "Utbetalningen kan betalas till föraren. Om listan har ändrats sedan begäran betalas inget och begäran avslås.",
 };

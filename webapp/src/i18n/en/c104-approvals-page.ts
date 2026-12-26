@@ -1,7 +1,6 @@
 /** English texts, area c104-approvals-page: the Approvals page (contract 0.18.320 contract.json#adminApproval.page). Merged in ../en.ts. */
 export const enC104ApprovalsPage = {
   "{0} waiting for a second admin": "{0} waiting for a second admin",
-  "Your own request: another admin decides.": "Your own request: another admin decides.",
   "{0} driver payouts": "{0} driver payouts",
   "Asked by": "Asked by",
   "Approved by": "Approved by",
@@ -14,7 +13,6 @@ export const enC104ApprovalsPage = {
   "If you approve": "If you approve",
   "Earlier requests, same person": "Earlier requests, same person",
   "The rider is refunded {0}. Paid in the car: they choose where the money goes. Paid by card: it goes back to the card.": "The rider is refunded {0}. Paid in the car: they choose where the money goes. Paid by card: it goes back to the card.",
-  "The rider is refunded {0} on their card.": "The rider is refunded {0} on their card.",
   "The rider is refunded {0} and chooses where the money goes.": "The rider is refunded {0} and chooses where the money goes.",
   "The refund is noted as paid. The money was already sent by hand.": "The refund is noted as paid. The money was already sent by hand.",
   "The fee is refunded to the rider's card.": "The fee is refunded to the rider's card.",

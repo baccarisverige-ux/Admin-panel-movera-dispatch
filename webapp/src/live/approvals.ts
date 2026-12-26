@@ -234,7 +234,6 @@ const SENTENCE: Record<string, MessageKey> = {
   "money.reverse_no_show": "The fee is given back to the rider and the trip becomes {0}.",
 };
 function sentenceKey(item: ApprovalRequest, paymentMethod?: string): MessageKey | undefined {
-  if (item.action === "trip.refund" && paymentMethod === "card") return "The rider is refunded {0} on their card.";
   if (item.action === "trip.refund" && paymentMethod === "cash") return "The rider is refunded {0} and chooses where the money goes.";
   if (item.action === "money.payout_adjustment" && item.moneyDirection === "added") return "{0} is added to the driver's next payout.";
   if (item.action === "money.payout_adjustment" && item.moneyDirection === "taken") return "{0} is taken from the driver's next payout.";

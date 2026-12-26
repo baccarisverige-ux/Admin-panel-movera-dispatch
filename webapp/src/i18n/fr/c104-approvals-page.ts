@@ -3,7 +3,6 @@ import type { enC104ApprovalsPage } from "../en/c104-approvals-page.ts";
 
 export const frC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, string> = {
   "{0} waiting for a second admin": "{0} en attente d’un second administrateur",
-  "Your own request: another admin decides.": "Votre propre demande : un autre administrateur décide.",
   "{0} driver payouts": "{0} versements",
   "Asked by": "Demandé par",
   "Approved by": "Approuvé par",
@@ -16,7 +15,6 @@ export const frC104ApprovalsPage: Record<keyof typeof enC104ApprovalsPage, strin
   "If you approve": "Si vous approuvez",
   "Earlier requests, same person": "Demandes précédentes, même personne",
   "The rider is refunded {0}. Paid in the car: they choose where the money goes. Paid by card: it goes back to the card.": "Le passager est remboursé de {0}. Payé à bord : il choisit où va la somme. Payé par carte : elle retourne sur la carte.",
-  "The rider is refunded {0} on their card.": "Le passager est remboursé de {0} sur sa carte.",
   "The rider is refunded {0} and chooses where the money goes.": "Le passager est remboursé de {0} et choisit où va la somme.",
   "The refund is noted as paid. The money was already sent by hand.": "Le remboursement est noté comme payé. L’argent a déjà été envoyé à la main.",
   "The fee is refunded to the rider's card.": "Les frais sont remboursés sur la carte du passager.",

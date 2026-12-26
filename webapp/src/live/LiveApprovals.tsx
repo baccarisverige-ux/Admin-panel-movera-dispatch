@@ -96,7 +96,7 @@ export function LiveApprovals() {
         <ul className="ap-list" data-testid="approvals-waiting">
           {items.map((item) => (
             <Row key={item.approvalId} item={item} me={me} onOpen={show}>
-              {mayDecide(item, me, canDecide) ? <DecideButtons item={item} busy={busy} onDecide={decide} /> : item.requestedBy === me ? <p className="ap-own">{tr("Your own request: another admin decides.")}</p> : null}
+              {mayDecide(item, me, canDecide) ? <DecideButtons item={item} busy={busy} onDecide={decide} /> : item.requestedBy === me ? <p className="ap-own">{tr("A second admin must approve. You asked for this change.")}</p> : null}
             </Row>
           ))}
         </ul>
@@ -149,7 +149,7 @@ function RequestWindow({ row, me, canDecide, busy, error, onDecide, onClose }: {
       <ErrorLine error={read.error} onRetry={() => void read.refetch()} />
       <ErrorLine error={error} />
       {mayDecide(item, me, canDecide) ? <DecideButtons item={item} busy={busy} onDecide={onDecide} /> : null}
-      {waits && item.requestedBy === me ? <p className="ap-own">{tr("Your own request: another admin decides.")}</p> : null}
+      {waits && item.requestedBy === me ? <p className="ap-own">{tr("A second admin must approve. You asked for this change.")}</p> : null}
     </Modal>
   );
 }
