@@ -32,6 +32,7 @@ import { LIST_PAGE, PAGE_LIMIT, all, paged, readUncounted, type ListCounting } f
 export { LIST_PAGE };
 import { DUE_PAYOUTS_LIST, LIVE_PAGE, createListReaders } from "./listReaders.ts";
 export { DUE_PAYOUTS_LIST, LIVE_PAGE };
+import { PAYOUT_BY_ID_LIST } from "./payoutById.ts";
 import { LIVE_CARD_LIST } from "../dashboard/liveCard.ts";
 import { ridersOnlineRecords } from "../dashboard/riders.ts";
 import { zoneSupplyRecords } from "../dashboard/insights.ts";
@@ -279,8 +280,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
   /** v0.17.2: a list of the zones picked in the top bar; the server filters, the rows are checked again here. */
   async function list(name: string, scope?: ZoneScope, signal?: AbortSignal): Promise<DemoRecord[]> {
     // One case read by its id is no list: the server's answer is shown (it keeps to the admin's own zones), whatever is
-    // picked in the top bar. An SOS of another of the admin's countries opens from the alarm.
-    const filter = name === "zones" || name.startsWith(INCIDENT_BY_ID_LIST) ? NO_FILTER : zoneFilterOf(scope);
+    // picked in the top bar. An SOS of another of the admin's countries opens from the alarm. A payout by its id too.
+    const filter = name === "zones" || name.startsWith(INCIDENT_BY_ID_LIST) || name.startsWith(PAYOUT_BY_ID_LIST) ? NO_FILTER : zoneFilterOf(scope);
     if (filter.denied) return [];
     const read = await listRaw(name, filter, signal);
     const zones = filter.zones;
@@ -332,7 +333,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const rows = await all<{ refundId: string; tripId?: string; amount: LiveMoney; reason: string; status: string; createdAt?: string }>(client, "/admin/refunds", filter);
       return rows.map((row) => ({ id: row.refundId, name: row.tripId ? `pay_${row.tripId}` : "", phone: "", zoneId: row.tripId ? trips.get(row.tripId)?.zoneId ?? "" : "", status: row.status === "done" ? "refunded" : row.status, ...(row.tripId ? { tripId: row.tripId } : {}), fareOre: row.amount.amountMinor, ...(row.createdAt ? { createdAt: row.createdAt } : {}), notes: row.reason, live: true }));
     }
-    if (name === "payouts" || name === DUE_PAYOUTS_LIST) return readPayouts(name, filter);
+    if (name === "payouts" || name === DUE_PAYOUTS_LIST || name.startsWith(PAYOUT_BY_ID_LIST)) return readPayouts(name, filter);
     if (name === "refundPayouts") {
       const answer = await client.json<Page<RefundPayout>>("/admin/refunds/payouts?payoutStatus=pending");
       return answer.items.map(refundPayoutRecord);
