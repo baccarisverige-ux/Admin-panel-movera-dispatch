@@ -150,7 +150,9 @@ const ENTRIES: Entry[] = [
     ownedWhenSet: ["reoffer", "reoffer.afterExclusive", "reoffer.afterRadar", "reoffer.as", "reoffer.othersFirst", "reoffer.waitSeconds", "exclusive.oldPositionSeconds", "limits.maxPickupKm", "neighbours.afterStep", "liveTraffic", "liveTraffic.offRouteMeters", "liveTraffic.offRouteSeconds", "liveTraffic.behindMinutes", "liveTraffic.roadLines", "livePickupEta", "livePickupEta.pollAfterSeconds", "livePickupEta.staleAfterSeconds", "livePickupEta.freshFixSeconds", "guestBooking"],
     kept: ["radar.steps", "radar.reaskAfterSeconds", "exclusive.steps", "exclusive.reaskAfterSeconds",
       // v0.18.219 (contract.json#oldPositionOffers): the radar side has no admin setting; kept as stored.
-      "radar.oldPositionSeconds"],
+      "radar.oldPositionSeconds",
+      // v0.18.336 (contract.json#ownTurns.setting): no admin page writes it yet (its card waits); every save keeps what the server has.
+      "ownTurns"],
     save: merge,
   },
   {
