@@ -4,6 +4,7 @@ import { recordPageState } from "../ui/recordState";
 import { formatZoneMoney, marketOfZone } from "../markets/markets";
 import { useRecords } from "../api/hooks";
 import { INCIDENT_BY_ID_LIST } from "../live/incidents";
+import { PAYOUT_BY_ID_LIST } from "../live/payoutById";
 import { isLiveData } from "../live/realData";
 import { statusLabel } from "../domain/labels";
 import { StatusDot } from "../ui/kit";
@@ -16,7 +17,8 @@ export function RecordPage({ kind, label, list, back }: { kind: Kind; label: str
   const params = useParams();
   const id = params.id ?? "";
   // B1.26b: live, an incident address reads that one case (GET /admin/incidents/{id}), so a case past the first page opens.
-  const records = useRecords(kind === "incidents" && isLiveData() ? `${INCIDENT_BY_ID_LIST}${id}` : kind, null);
+  // v0.18.312: a payout address reads that one payout (GET /admin/payouts/{payoutId}) in the same way.
+  const records = useRecords(isLiveData() ? `${kind === "incidents" ? INCIDENT_BY_ID_LIST : PAYOUT_BY_ID_LIST}${id}` : kind, null);
   const row = records.data?.find((item) => item.id === id);
 
   // Launch fix 2026-11-20: a failed read of a wrong link shows "not found", not "Loading" for ever.
