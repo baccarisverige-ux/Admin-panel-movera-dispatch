@@ -1,3 +1,4 @@
+import { isHidden } from "./dispatch/hiddenSettings.ts";
 import { dispatchHref } from "./dispatch/section.ts";
 export const MENU_GROUPS = [
   "Overview",
@@ -113,6 +114,18 @@ export const MENU: MenuItem[] = [
  * Promotions stay hidden until later; Release gates and Design are demo tools (live clean-up 1).
  */
 export const LIVE_HIDDEN_PAGES: ReadonlySet<string> = new Set(["promotions", "gates", "design"]);
+
+/** Rights that open a tab of Riders › Promotions other than Badges & look (riders/promotions/RidersPromotionsPage.tsx). */
+const RIDER_PROMOTION_RIGHTS = ["riders.read", "riders.promotions", "riders.promotions.start", "riders.promotions.look"] as const;
+
+/**
+ * Live: may this person open the page from the menu? Its own right, and for Rider promotions also a right that opens
+ * one of its tabs while Badges & look (settings.read) is not shown.
+ */
+export function liveMenuAllows(item: MenuItem, can: (permission: string) => boolean): boolean {
+  if (!can(item.permission)) return false;
+  return item.id !== "rider-promotions" || !isHidden("badges-look") || RIDER_PROMOTION_RIGHTS.some((right) => can(right));
+}
 
 const DETAILS: { pattern: RegExp; id: string }[] = [
   { pattern: /^\/drivers\/[^/]+$/, id: "drivers" },

@@ -36,6 +36,8 @@ function server(options: { driverReadFails?: boolean } = {}) {
       if (key === "driver_app_config:Z002" && driverFails > 0) { driverFails -= 1; throw Object.assign(new Error("down"), { status: 503 }); }
       const found = drafts[key];
       if (!found) throw Object.assign(new Error("not found"), { status: 404 });
+      // The server's History of a scope with a live document: its newest row is that document.
+      if (path.includes("/history")) return { items: [{ version: found.liveVersion, document: structuredClone(found.document) }] } as T;
       return structuredClone(found) as T;
     },
     put: async <T,>(path: string, body: unknown) => { calls.push({ method: "PUT", path, body }); return { version: (body as { expectedVersion: number }).expectedVersion + 1 } as T; },

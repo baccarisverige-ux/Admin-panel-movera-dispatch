@@ -117,6 +117,7 @@ import { svC93BankHold } from "./sv/c93-bank-hold.ts";
 import { svC94TwoFactor } from "./sv/c94-two-factor.ts";
 import { svC95SecondApprover } from "./sv/c95-second-approver.ts";
 import { svC106Refusals } from "./sv/c106-refusals.ts";
+import { svC109ServerSettings } from "./sv/c109-server-settings.ts";
 import { svC107NewFile } from "./sv/c107-new-file.ts";
 import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
@@ -143,6 +144,7 @@ import { svC102Reoffer } from "./sv/c102-reoffer.ts";
 import { svC103SmallRows } from "./sv/c103-small-rows.ts";
 import { svC108PayoutLink } from "./sv/c108-payout-link.ts";
 import { svC79DispatchOverview } from "./sv/c79-dispatch-overview.ts";
+import { svC107HideDeadSettings } from "./sv/c107-hide-dead-settings.ts";
 import { svC107RideCheckAnswers } from "./sv/c107-ride-check-answers.ts";
 import { svC108PositionAge } from "./sv/c108-position-age.ts";
 
@@ -277,6 +279,7 @@ export const sv: Record<MessageKey, string> = {
   ...svC95SecondApprover,
   ...svC99RefundReasons,
   ...svC106Refusals,
+  ...svC109ServerSettings,
   ...svC107NewFile,
   ...svC97DocumentNumbers,
   ...svC98MoveraFee,
@@ -293,6 +296,7 @@ export const sv: Record<MessageKey, string> = {
   ...svC103SmallRows,
   ...svC108PayoutLink,
   ...svC79DispatchOverview,
+  ...svC107HideDeadSettings,
   ...svC107RideCheckAnswers,
   ...svC108PositionAge,
 };

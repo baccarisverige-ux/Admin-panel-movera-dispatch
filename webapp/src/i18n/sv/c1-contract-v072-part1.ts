@@ -24,8 +24,6 @@ export const svC1ContractV072Part1: Record<keyof typeof enC1ContractV072Part1, s
   "Driver app minimum version": "Lägsta version, förarappen",
   "Driver app recommended version": "Rekommenderad version, förarappen",
   "Below the minimum the app shows \"Update the app\" and is blocked (after a trip; SOS always works). Below the recommended version a message the user can close.": "Under lägsta versionen visar appen \"Uppdatera appen\" och är spärrad (efter en resa; SOS fungerar alltid). Under rekommenderad version visas ett meddelande som kan stängas.",
-  "Users must accept again": "Användarna måste godkänna igen",
-  "At the next app start (never during a trip) riders and drivers see the new terms with \"I accept\". Until then the rider cannot book and the driver cannot go online.": "Vid nästa appstart (aldrig under en resa) ser resenärer och förare de nya villkoren med \"Jag godkänner\". Till dess kan resenären inte boka och föraren inte gå online.",
   "{0}: published.": "{0}: publicerat.",
   "{0}: rolled back.": "{0}: återställt.",
   "Rolled back.": "Återställt.",

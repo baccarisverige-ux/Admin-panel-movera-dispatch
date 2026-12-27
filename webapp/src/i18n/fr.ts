@@ -117,6 +117,7 @@ import { frC93BankHold } from "./fr/c93-bank-hold.ts";
 import { frC94TwoFactor } from "./fr/c94-two-factor.ts";
 import { frC95SecondApprover } from "./fr/c95-second-approver.ts";
 import { frC106Refusals } from "./fr/c106-refusals.ts";
+import { frC109ServerSettings } from "./fr/c109-server-settings.ts";
 import { frC107NewFile } from "./fr/c107-new-file.ts";
 import { frC99RefundReasons } from "./fr/c99-refund-reasons.ts";
 import { frC92BookMaxSix } from "./fr/c92-book-max-six.ts";
@@ -143,6 +144,7 @@ import { frC102Reoffer } from "./fr/c102-reoffer.ts";
 import { frC103SmallRows } from "./fr/c103-small-rows.ts";
 import { frC108PayoutLink } from "./fr/c108-payout-link.ts";
 import { frC79DispatchOverview } from "./fr/c79-dispatch-overview.ts";
+import { frC107HideDeadSettings } from "./fr/c107-hide-dead-settings.ts";
 import { frC107RideCheckAnswers } from "./fr/c107-ride-check-answers.ts";
 import { frC108PositionAge } from "./fr/c108-position-age.ts";
 
@@ -277,6 +279,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC95SecondApprover,
   ...frC99RefundReasons,
   ...frC106Refusals,
+  ...frC109ServerSettings,
   ...frC107NewFile,
   ...frC97DocumentNumbers,
   ...frC98MoveraFee,
@@ -293,6 +296,7 @@ export const fr: Record<MessageKey, string> = {
   ...frC103SmallRows,
   ...frC108PayoutLink,
   ...frC79DispatchOverview,
+  ...frC107HideDeadSettings,
   ...frC107RideCheckAnswers,
   ...frC108PositionAge,
 };
