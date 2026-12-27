@@ -4,6 +4,10 @@ name: Admin browser acceptance evidence
 # the label starts it; every later push while the label is on runs it again),
 # on pushes to main, or manually. The fast Chromium e2e runs on every push in
 # webapp-ci.yml. (Before: it ran only for two old branches, r17 and r18.)
+# S2 (account 3, 2026-12-27): the one job hit its 60-minute limit. Now one job per
+# browser side by side, each with all its tests and the same 60 minutes, and the last
+# job `browsers` (the old check name) needs the three, checks they are green and that
+# together they ran the same number of tests as `playwright test --list` of the old single run.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
@@ -29,7 +33,8 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  browsers:
+  browser:
+    name: browser (${{ matrix.project }})
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.pull_request.draft != true &&
@@ -37,6 +42,10 @@ jobs:
        (github.event.action != 'labeled' || github.event.label.name == 'ready-to-merge'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
     defaults:
       run:
         working-directory: webapp
@@ -48,15 +57,68 @@ jobs:
           cache: npm
           cache-dependency-path: webapp/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: xvfb-run --auto-servernum npx playwright test --config playwright.matrix.config.ts ${GREP:+--grep "$GREP"}
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+      # Same config, same retries and time-outs as before; only --project picks this job's browser.
+      # The json reporter is added next to the config's list and html reporters for the count check.
+      - run: xvfb-run --auto-servernum npx playwright test --config playwright.matrix.config.ts --project "$PROJECT" --reporter=list,html,json ${GREP:+--grep "$GREP"}
         env:
+          PROJECT: ${{ matrix.project }}
           GREP: ${{ github.event.inputs.grep || '' }}
           LIBGL_ALWAYS_SOFTWARE: "1"
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results-${{ matrix.project }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: admin-browser-evidence
+          name: admin-browser-evidence-${{ matrix.project }}
           path: |
             webapp/playwright-report
             webapp/test-results
+            webapp/results-${{ matrix.project }}.json
+  browsers:
+    # The old check name: everything that waits for `browsers` keeps working.
+    needs: browser
+    if: >-
+      always() && (
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft != true &&
+       contains(github.event.pull_request.labels.*.name, 'ready-to-merge') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ready-to-merge'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: webapp
+    steps:
+      - name: All three browser jobs green
+        working-directory: .
+        run: |
+          echo "browser jobs: $RESULT"
+          [ "$RESULT" = "success" ] || { echo "A browser job is not green"; exit 1; }
+        env:
+          RESULT: ${{ needs.browser.result }}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+      - run: npm ci
+      - name: Count of the old single run on this commit
+        run: npx playwright test --config playwright.matrix.config.ts --list ${GREP:+--grep "$GREP"} > ../list.txt; tail -1 ../list.txt
+        env:
+          GREP: ${{ github.event.inputs.grep || '' }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: admin-browser-evidence-*
+          path: reports
+      - name: Same number of tests as before the split
+        working-directory: .
+        run: node .github/scripts/browser-count.mjs reports list.txt
+      # The evidence keeps its old name: the three browsers' reports in one artifact, one folder each.
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: admin-browser-evidence
+          pattern: admin-browser-evidence-*
+          separate-directories: true
