@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, Languages, ListX, Plus, Trash2, UserX } from "lucide-react";
 import type { Market } from "../markets/markets";
 import { Card, Choice } from "./fields";
+import { missingStandard, withStandard } from "./standardReasons";
 import { CANCEL_GROUPS, CANCEL_SUBTITLE_MAX, CANCEL_TITLE_MAX, cancelReasonIssues, LANGS, type CancelGroupId, type CancelReason, type CancelReasonBook, type LangId } from "./offers";
 import type { CountryDispatch } from "./rules";
 import { tr, trn, trx } from "../i18n";
@@ -23,6 +24,8 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
   const setGroup = (id: CancelGroupId, list: CancelReason[]) => setBook({ ...book, groups: { ...book.groups, [id]: list } });
   const issues = cancelReasonIssues(book);
   const disabled = !canEdit;
+  // MONEY: a list that could not be read from the server is not shown and cannot be edited.
+  const unread = Boolean(country.unread?.driver || country.unread?.rider);
 
   const row = (item: CancelReason, onItem: (next: CancelReason) => void, subtitles: boolean, tools: ReactNode, fixedLabel?: string) => (
     <li key={item.code} className="dx-reason">
@@ -46,12 +49,13 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
           <h3 id="dx-reasons-title">{trn("{0} Cancel reasons in {1}", <ListX size={16} aria-hidden="true" />, trx(market.name))}</h3>
           <span className="dx-lang"><Languages size={14} aria-hidden="true" />{/* info-skip: picks the language shown, not a setting */}<Choice label={tr("Language")} value={lang} onChange={setLang} options={LANGS.map((item) => ({ id: item.id, label: item.label }))} /></span>
         </div>
-        <p className="dx-modal-help">{tr("What drivers and riders choose from when they cancel. An empty language shows the English text.")}<SettingInfo id="dispatch.reasons.text" label={tr("Cancel reasons")} /></p>
-        {issues.length ? <ul className="dx-issues" role="alert">{issues.map((line) => <li key={line}><AlertTriangle size={13} aria-hidden="true" /> {line}</li>)}</ul> : null}
+        <p className="dx-modal-help">{tr("For riders you choose which reasons are shown and their order; the words are the app's own.")}<SettingInfo id="dispatch.reasons.text" label={tr("Cancel reasons")} /></p>
+        {unread ? <p className="dx-readonly" role="alert" data-testid="country-unread-reasons">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p> : null}
+        {issues.length && !unread ? <ul className="dx-issues" role="alert">{issues.map((line) => <li key={line}><AlertTriangle size={13} aria-hidden="true" /> {line}</li>)}</ul> : null}
         {!canEdit ? <p className="dx-readonly" role="status">{tr("You can view the reasons. Only Super admin and Operations can change them.")}</p> : null}
       </section>
 
-      <div className="dx-cards">
+      {unread ? null : <div className="dx-cards">
         {CANCEL_GROUPS.map((group) => {
           const list = book.groups[group.id];
           const move = (index: number, by: number) => {
@@ -71,12 +75,24 @@ export function CancelReasonsView({ market, country, onCountry, canEdit }: Props
                     <button data-command="admin.dispatch.edit" type="button" className="icon-ghost" aria-label={tr("Remove {0}", [item.title.en || item.code])} disabled={disabled || list.length === 1} onClick={() => setGroup(group.id, list.filter((entry) => entry.code !== item.code))}><Trash2 size={14} aria-hidden="true" /></button>
                   </span>
                 )))}
+                {/* C9: a standard driver reason the list does not hold can be switched on again, in its standard place. */}
+                {missingStandard(group.id, list).map((item) => (
+                  <li key={`off-${item.code}`} className="dx-reason">
+                    <span className="dx-reason-texts">
+                      <input className="dx-text" dir={rtl ? "rtl" : undefined} aria-label={tr("Reason text {0}", [item.code])} value={item.title[lang] ?? item.title.en ?? ""} readOnly disabled />
+                      <small><code>{item.code}</code></small>
+                    </span>
+                    <span className="dx-reason-tools">
+                      <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" aria-label={`${tr("Switch on")}: ${item.title.en ?? item.code}`} disabled={disabled} onClick={() => setGroup(group.id, withStandard(group.id, list, item))}>{tr("Switch on")}</button>
+                    </span>
+                  </li>
+                ))}
               </ul>
               {group.fixed ? null : <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" disabled={disabled} onClick={() => setGroup(group.id, [...list, { code: `${group.id === "rider" ? "rider" : "driver"}_custom_${Date.now().toString(36)}`, title: {}, subtitle: {}, counts: true }])}>{trn("{0} Add a reason", <Plus size={13} aria-hidden="true" />)}</button>}
             </Card>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

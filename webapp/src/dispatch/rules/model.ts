@@ -631,6 +631,11 @@ export type CountryDispatch = {
   cancelReasons: CancelReasonBook;
   /** Q44: the driver's share of the no-show fee, the same in every zone of the country. The waiting fee is always 100 % to the driver (Q43). */
   noShowDriverSharePct: number;
+  /**
+   * Live only (MONEY): the country's document that could not be read from the server. driver: the rest, the no-show share
+   * and the drivers' cancel reasons; rider: the riders' cancel reasons. Not shown, not editable and never sent then.
+   */
+  unread?: { driver: boolean; rider: boolean };
 };
 
 export type DispatchEvent = {
@@ -687,6 +692,8 @@ export type Version = {
   approvedBy?: string;
   note: string;
   zoneIds: string[];
+  /** The countries whose own rules (rest, no-show share, cancel reasons) this version changed. */
+  countryIds?: string[];
   lines: string[];
   live: Record<string, ZoneDispatch>;
   liveCountries: Record<string, CountryDispatch>;

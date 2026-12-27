@@ -116,6 +116,7 @@ import { enC93BankHold } from "./en/c93-bank-hold.ts";
 import { enC94TwoFactor } from "./en/c94-two-factor.ts";
 import { enC95SecondApprover } from "./en/c95-second-approver.ts";
 import { enC106Refusals } from "./en/c106-refusals.ts";
+import { enC109ServerSettings } from "./en/c109-server-settings.ts";
 import { enC107NewFile } from "./en/c107-new-file.ts";
 import { enC99RefundReasons } from "./en/c99-refund-reasons.ts";
 import { enC92BookMaxSix } from "./en/c92-book-max-six.ts";
@@ -142,6 +143,7 @@ import { enC102Reoffer } from "./en/c102-reoffer.ts";
 import { enC103SmallRows } from "./en/c103-small-rows.ts";
 import { enC108PayoutLink } from "./en/c108-payout-link.ts";
 import { enC79DispatchOverview } from "./en/c79-dispatch-overview.ts";
+import { enC107HideDeadSettings } from "./en/c107-hide-dead-settings.ts";
 import { enC107RideCheckAnswers } from "./en/c107-ride-check-answers.ts";
 import { enC108PositionAge } from "./en/c108-position-age.ts";
 
@@ -276,6 +278,7 @@ export const en = {
   ...enC95SecondApprover,
   ...enC99RefundReasons,
   ...enC106Refusals,
+  ...enC109ServerSettings,
   ...enC107NewFile,
   ...enC97DocumentNumbers,
   ...enC98MoveraFee,
@@ -292,6 +295,7 @@ export const en = {
   ...enC103SmallRows,
   ...enC108PayoutLink,
   ...enC79DispatchOverview,
+  ...enC107HideDeadSettings,
   ...enC107RideCheckAnswers,
   ...enC108PositionAge,
 } as const;

@@ -274,3 +274,33 @@ test("v0.18.16 A2 (owner G12 Q-D): Tips & limits sets the largest Add money to w
   await confirm(page);
   await expect.poll(() => server.sent.filter((s) => s.method === "PUT" && s.path.includes("country_rules")).map((s) => (s.body?.["document"] as { walletCreditMax?: unknown } | undefined)?.walletCreditMax)).toEqual([{ amountMinor: 150_000, currency: "SEK" }]);
 });
+
+test("Settings › Features shows what the server has per zone, sends only the switch that was set, and says when it could not be read", async ({ page }) => {
+  await fakeTripServer(page, { admin: { ...SV_ADMIN, language: "en" } });
+  const server = await fakeSettings(page);
+  const wallet = (key: string, on: unknown) => { const entry = server.docs.get(key)!; server.docs.set(key, { ...entry, document: { ...entry.document, features: { ...(entry.document["features"] as Record<string, unknown>), wallet: on } } }); };
+  wallet("rider_app_config:standard-SE", false);
+  wallet("rider_app_config:Z001", false);
+  await signIn(page, "Dashboard");
+  await page.goto("/settings?scope=Z001,Z002");
+  const panel = page.locator("article.panel", { has: page.getByRole("heading", { name: "Features", exact: true }) });
+  const box = panel.getByRole("checkbox", { name: /^Wallet/ });
+  await expect(box).toHaveAttribute("aria-checked", "mixed");
+  await expect(page.getByTestId("config-mixed-wallet")).toContainText("Off in: Stockholm County");
+  await page.goto("/settings?scope=Z001");
+  await expect(box).not.toBeChecked();
+  expect(server.sent.filter((s) => s.method !== "GET")).toEqual([]);
+  await box.click();
+  await expect(box).toBeChecked();
+  await page.getByRole("button", { name: "Save draft" }).first().click();
+  await expect(page.getByText("Draft saved in this session.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await tickWhere(page);
+  await confirm(page);
+  await expect.poll(() => server.sent.filter((s) => s.method === "POST").map((s) => [s.path, s.body?.["zoneId"]])).toEqual([["/api/v1/admin/config/rider_app_config/publish", "Z001"]]);
+  await expect(box).toBeChecked();
+  wallet("rider_app_config:Z002", "yes");
+  await page.goto("/settings?scope=Z002");
+  await expect(page.getByTestId("config-unread-wallet")).toContainText("Could not be read from the server.");
+  await expect(box).toHaveCount(0);
+});

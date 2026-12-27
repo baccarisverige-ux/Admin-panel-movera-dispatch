@@ -8,6 +8,7 @@ import {
   type DriverGroup, type OfferMode, type ReservationTimelineStep, type ZoneDispatch,
   radarListShown,
 } from "./rules";
+import { isHidden, shownZone } from "./hiddenSettings";
 import { tr, trn, trx, trSentences, uiLocale } from "../i18n";
 import { market } from "../markets/markets";
 import { commissionOfMajor, type CommissionRule } from "../pricing/commissionSteps";
@@ -37,7 +38,7 @@ export function DriverOfferPreview({ zone, money, country, commission = { pct: 2
   const current: OfferView = shown === "radar" ? radarView : exclusiveView;
   const stack = shown === "radar" ? app.popup : current === "driving" ? (driving.on ? driving.count : 0) : 1;
   const seconds = shown === "radar" ? zone.radar.seconds : zone.exclusive.seconds;
-  const badges = card.badges ? zone.extras.filter((extra) => extra.on && extra.badge && (extra.id === "child_seat" || extra.id === "long_trip")).map((extra) => EXTRAS.find((item) => item.id === extra.id)!.badge) : [];
+  const badges = card.badges ? shownZone(zone).extras.filter((extra) => extra.on && extra.badge && (extra.id === "child_seat" || extra.id === "long_trip")).map((extra) => EXTRAS.find((item) => item.id === extra.id)!.badge) : [];
   const stops = card.stops && zone.stops.on ? Math.min(1, zone.stops.max) : 0;
   // J5b (contract v0.18.86): the net fare uses the zone's commission steps when it has them (the shared function).
   const fare = card.netFare ? commissionOfMajor(commission, sample.price, market(country).minorUnits).driver : sample.price;
@@ -212,7 +213,7 @@ const RESV_VIEWS: { id: ResvView; label: string }[] = [
 /** A scheduled ride on the driver's phone: the Home popup, a ride given by Movera, Leave now and the late warning. */
 export function ReservationDriverPreview({ zone, money, country }: { zone: ZoneDispatch; money: (value: number) => string; country: MarketId }) {
   const sample = SAMPLE[country];
-  const resv = zone.reservation;
+  const resv = shownZone(zone).reservation;
   const [view, setView] = useState<ResvView>("popup");
   const shown: ResvView = view === "popup" && !resv.homePopup ? "assigned" : view === "late" && !resv.lateWarn ? "assigned" : view;
   const spare = resv.types.normal.spareMin;
@@ -225,7 +226,7 @@ export function ReservationDriverPreview({ zone, money, country }: { zone: ZoneD
   return (
     <figure className="dp-phone dx-phone" aria-label={tr("Driver reservation preview")}>
       <div className="dx-step-pick" role="group" aria-label={tr("Reservation screen")}>
-        {RESV_VIEWS.map((item) => {
+        {RESV_VIEWS.filter((item) => item.id !== "late" || !isHidden("running-late")).map((item) => {
           const able = item.id === "popup" ? resv.homePopup : item.id === "late" ? resv.lateWarn : true;
           return <button data-command="admin.dispatch.view" key={item.id} type="button" aria-pressed={shown === item.id} className={shown === item.id ? "on" : undefined} disabled={!able} onClick={() => setView(item.id)}>{trx(item.label)}</button>;
         })}

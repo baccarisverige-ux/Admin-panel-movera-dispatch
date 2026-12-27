@@ -772,7 +772,9 @@ test("checker #204 HIGH 2: a Settings publish reaches every target, also one pub
     "driver_app_config:Z001": { version: 2, liveVersion: 2, usesStandard: false, document: { ...sample("driver_app_config"), zoneId: "Z001" } },
     "driver_app_config:Z002": { version: 2, liveVersion: 2, usesStandard: false, document: { ...sample("driver_app_config"), zoneId: "Z002" } },
   });
-  const settings = createLiveSettings(server.http, () => "2026-11-02T10:00:00Z");
+  // The server's History: the newest row of a zone is its live document.
+  const http = { ...server.http, json: async <T,>(path: string) => { const found = await server.http.json<{ liveVersion: number; document: Doc }>(path); return (path.includes("/history") ? { items: [{ version: found.liveVersion, document: found.document }] } : found) as T; } };
+  const settings = createLiveSettings(http, () => "2026-11-02T10:00:00Z");
   const start = emptyConfig();
   await settings.readSlice("config", start);
   const value = { ...start, published: { ...start.published, switches: start.published.switches.map((item) => (item.app === "rider" && item.id === "wallet" ? { ...item, on: false } : item)) } };

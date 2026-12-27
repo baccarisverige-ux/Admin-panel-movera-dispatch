@@ -10,6 +10,7 @@ import { PickupLockCard } from "./PickupLockCard";
 import { standardZoneId } from "../markets/markets";
 import { FEATURE_INDEX, featureTarget } from "../dispatch/featureIndex";
 import { SettingInfo } from "../ui/SettingInfo";
+import { isHidden } from "../dispatch/hiddenSettings";
 import { market } from "../markets/markets";
 import { CLEANING_ASK_HOURS, cleaningMaxMinor, type CleaningClaims } from "./cleaningClaims";
 
@@ -103,31 +104,38 @@ type RoutesProps = {
   onChange: (routes: FixedRoute[]) => void;
 };
 
-/** Flat prices for a known trip, like the airport to the city centre. */
+/** Flat prices for a known trip, like the airport to the city centre. Not shown on the live page (dispatch/hiddenSettings.ts). */
 export function FixedRoutes({ currency, categories, routes, problems, canEdit, zoneId, onChange }: RoutesProps) {
   const bad = new Set(problems.map((problem) => problem.path));
   const patch = (id: string, change: Partial<FixedRoute>) => onChange(routes.map((route) => (route.id === id ? { ...route, ...change } : route)));
+  if (isHidden("fixed-routes")) return null;
   return (
-    <div className="routes">
-      {routes.length === 0 ? <p className="state-line">{tr("No fixed-price route in this zone. Riders pay by km and min.")}</p> : (
-        <ul className="route-list">
-          {routes.map((route) => (
-            <li key={route.id} className={bad.has(`routes.${route.id}`) ? "invalid" : undefined}>
-              <Route size={16} aria-hidden="true" />
-              <input aria-label={tr("Route from")} placeholder={tr("From, e.g. Arlanda")} value={route.from} disabled={!canEdit} onChange={(event) => patch(route.id, { from: event.target.value })} /><SettingInfo id="pricing.route.places" label={tr("Route from")} />
-              <span aria-hidden="true">→</span>
-              <input aria-label={tr("Route to")} placeholder={tr("To, e.g. City")} value={route.to} disabled={!canEdit} onChange={(event) => patch(route.id, { to: event.target.value })} /><SettingInfo id="pricing.route.places" label={tr("Route to")} />
-              <select aria-label={tr("Route category")} value={route.categoryId} disabled={!canEdit} onChange={(event) => patch(route.id, { categoryId: event.target.value })}>
-                {categories.map((category) => <option key={category.id} value={category.id}>{trx(category.label)}</option>)}
-              </select><SettingInfo id="pricing.route.category" label={tr("Route category")} />
-              <NumberField info="pricing.route.price" label={tr("Route price")} value={route.price} unit={currencySymbol(currency)} step={inputStep(currency)} max={routeMax(currency)} disabled={!canEdit} onChange={(value) => patch(route.id, { price: value })} />
-              <button data-command="admin.pricing.edit" type="button" className="icon-ghost" aria-label={tr("Remove route {0} to {1}", [route.from, route.to])} disabled={!canEdit} onClick={() => onChange(routes.filter((item) => item.id !== route.id))}><Trash2 size={15} aria-hidden="true" /></button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" disabled={!canEdit} onClick={() => onChange([...routes, { id: `${zoneId}-route-${routes.length + 1}-${Date.now() % 100000}`, from: "", to: "", categoryId: categories[0]?.id ?? "economy", price: 0 }])}>{trn("{0} Add fixed route", <Plus size={14} aria-hidden="true" />)}</button>
-    </div>
+    <section className="dash-card" aria-labelledby="routes-title">
+      <div className="card-head">
+        <h3 id="routes-title">{trn("{0} Fixed-price routes", <Route size={16} aria-hidden="true" />)}</h3>
+        <span className="fine-print">{tr("A flat price instead of km and min")}</span>
+      </div>
+      <div className="routes">
+        {routes.length === 0 ? <p className="state-line">{tr("No fixed-price route in this zone. Riders pay by km and min.")}</p> : (
+          <ul className="route-list">
+            {routes.map((route) => (
+              <li key={route.id} className={bad.has(`routes.${route.id}`) ? "invalid" : undefined}>
+                <Route size={16} aria-hidden="true" />
+                <input aria-label={tr("Route from")} placeholder={tr("From, e.g. Arlanda")} value={route.from} disabled={!canEdit} onChange={(event) => patch(route.id, { from: event.target.value })} /><SettingInfo id="pricing.route.places" label={tr("Route from")} />
+                <span aria-hidden="true">→</span>
+                <input aria-label={tr("Route to")} placeholder={tr("To, e.g. City")} value={route.to} disabled={!canEdit} onChange={(event) => patch(route.id, { to: event.target.value })} /><SettingInfo id="pricing.route.places" label={tr("Route to")} />
+                <select aria-label={tr("Route category")} value={route.categoryId} disabled={!canEdit} onChange={(event) => patch(route.id, { categoryId: event.target.value })}>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{trx(category.label)}</option>)}
+                </select><SettingInfo id="pricing.route.category" label={tr("Route category")} />
+                <NumberField info="pricing.route.price" label={tr("Route price")} value={route.price} unit={currencySymbol(currency)} step={inputStep(currency)} max={routeMax(currency)} disabled={!canEdit} onChange={(value) => patch(route.id, { price: value })} />
+                <button data-command="admin.pricing.edit" type="button" className="icon-ghost" aria-label={tr("Remove route {0} to {1}", [route.from, route.to])} disabled={!canEdit} onClick={() => onChange(routes.filter((item) => item.id !== route.id))}><Trash2 size={15} aria-hidden="true" /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" disabled={!canEdit} onClick={() => onChange([...routes, { id: `${zoneId}-route-${routes.length + 1}-${Date.now() % 100000}`, from: "", to: "", categoryId: categories[0]?.id ?? "economy", price: 0 }])}>{trn("{0} Add fixed route", <Plus size={14} aria-hidden="true" />)}</button>
+      </div>
+    </section>
   );
 }
 
