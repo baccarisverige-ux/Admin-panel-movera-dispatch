@@ -307,7 +307,7 @@ async function legalServer(page: Page, permissions = ["overview.read", "settings
   return sent;
 }
 
-test("G1-B2: Content › Legal per country: SE drafts, lawyer note, edit sv/fr/en, company fields, ask again, publish", async ({ page }) => {
+test("G1-B2: Content › Legal per country: SE drafts, lawyer note, edit sv/fr/en, company fields, publish without asking again", async ({ page }) => {
   const sent = await legalServer(page);
   await page.goto("/content?view=legal");
   const editor = page.getByTestId("legal-editor");
@@ -325,7 +325,9 @@ test("G1-B2: Content › Legal per country: SE drafts, lawyer note, edit sv/fr/e
   await expect(editor.getByTestId("legal-problems")).toContainText("The support e-mail is not an e-mail address.");
   await expect(editor.getByRole("button", { name: "Publish for Sweden" })).toBeDisabled();
   await editor.locator('[data-company="supportEmail"]').fill("");
-  await editor.getByTestId("legal-reaccept").check();
+  await expect(editor.getByTestId("legal-reaccept")).toHaveCount(0);
+  await expect(editor.getByText("Ask everyone to accept again")).toHaveCount(0);
+  await expect(editor).not.toContainText("cannot book");
   await shot(page, "g1-b2-legal-se-editor");
   await editor.getByRole("button", { name: "Publish for Sweden" }).click();
   const modal = page.locator(".modal.open").last();
@@ -336,7 +338,7 @@ test("G1-B2: Content › Legal per country: SE drafts, lawyer note, edit sv/fr/e
   expect(body.terms.title).toEqual({ sv: "Terms of use sv", fr: "Terms of use fr", en: "Terms of use 2026" });
   expect(body.privacy.text.en).toBe("We keep your data safe.");
   expect(body.company).toEqual({ companyName: "Movera AB", supportPhone: "+46812345678" });
-  expect(body.reaccept).toBe(true);
+  expect(body.reaccept).toBe(false);
   expect(body.idempotencyKey).toBe(true);
 });
 
@@ -360,7 +362,7 @@ test("G1-B2: a role without settings.publish can read but not publish", async ({
   await expect(editor.getByRole("button", { name: "Publish for Sweden" })).toBeDisabled();
 });
 
-test("G1-B2: publishing without the tick after a re-accept version says those who have not accepted are still asked", async ({ page }) => {
+test("G1-B2: after a version that asked again, a new one says nothing about asking; the history still shows it", async ({ page }) => {
   LEGAL_FR.reaccept = true;
   try {
     await legalServer(page);
@@ -370,7 +372,10 @@ test("G1-B2: publishing without the tick after a re-accept version says those wh
     await editor.getByTestId("legal-language").getByRole("button", { name: "English" }).click();
     await editor.getByLabel("Privacy policy text (English)").fill("Updated privacy text.");
     await editor.getByRole("button", { name: "Publish for France" }).click();
-    await expect(page.locator(".modal.open").last().getByTestId("legal-still-asked")).toHaveText("People who have not accepted version 2 yet will still be asked to accept the new texts.");
+    const modal = page.locator(".modal.open").last();
+    await expect(modal).toContainText("Version 3 for France goes live");
+    await expect(modal).not.toContainText("asked to accept");
+    await expect(editor.getByTestId("legal-history")).toContainText("Accept again");
   } finally {
     LEGAL_FR.reaccept = false;
   }
