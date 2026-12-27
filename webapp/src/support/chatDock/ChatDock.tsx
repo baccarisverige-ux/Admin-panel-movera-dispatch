@@ -10,7 +10,7 @@ import { readUncounted } from "../../live/listTotalParam";
 import { deskCall, deskRefusal } from "../../live/supportDesk";
 import type { Page, SupportTicket } from "../../live/types";
 import { ChatWindow, type ChatResult, type RunChat } from "./ChatWindow";
-import { heldByOther, heldText, isOver, personName } from "./ticketState";
+import { aiHasIt, heldByOther, heldText, isOver, personName } from "./ticketState";
 import { openChat, openNow, readingNow, sayLine, setReading, useLine, useOpenChat, useReading } from "./answerDrafts";
 import "../../styles/chatDock.css";
 import { MY_CHATS_PATH, myChats, refreshEvery, unreadCount } from "./dock";
@@ -62,7 +62,8 @@ export function ChatDock() {
     try {
       let ticket = await readNow();
       if (openNow() !== id) return;
-      if (!isOver(ticket) && !ticket.assignedTo) {
+      // A chat the AI has is only read (contract.json#supportDesk.aiFirst.handOver): "Claim" or an answer takes it.
+      if (!isOver(ticket) && !ticket.assignedTo && !aiHasIt(ticket)) {
         try {
           const call = deskCall(id, "claim");
           await client.post(call.path, call.body);

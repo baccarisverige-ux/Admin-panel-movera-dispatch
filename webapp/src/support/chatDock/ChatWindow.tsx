@@ -18,7 +18,7 @@ import { ChatMenu, type Desk } from "./ChatMenu";
 import { personPath } from "./dock";
 import { wordsAfterRideLines } from "./rideLines";
 import { finishChat, sendAnswer } from "./sendOnce";
-import { clockText, dayClock, dayText, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, whenOf, writerName } from "./ticketState";
+import { aiHasIt, aiNowText, clockText, dayClock, dayText, handedAtLine, handedText, heldByOther, heldText, isOver, notFinishedText, notesAt, partTime, partsAt, personName, stageChip, stoodAlone, whenOf, writerName } from "./ticketState";
 
 /** With its map: loaded when "View ride" is touched. */
 const RideDetails = lazy(() => import("./RideDetails").then((file) => ({ default: file.RideDetails })));
@@ -76,6 +76,9 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const desk: Desk = (verb, body, done) => { const call = deskCall(id, verb, body); run(id, () => client.post(call.path, call.body), done, { verb }); };
   const noted = notesAt(ticket);
   const notes = (at: number) => noted.filter((one) => one.at === at).map(({ note }, n) => <li key={`note-${at}-${n}`} className="ah staff-note" data-testid="chat-staff-note"><b>{tr("Private note")}{note.adminFirstName ? ` · ${note.adminFirstName}` : ""}</b><span>{dayClock(note.at, ticket)}</span><p>{note.text}</p></li>);
+  // The AI's part (v0.18.323): one bar where it handed over, with when and why. For the staff only; the look is the other bars'.
+  const handedLine = handedAtLine(ticket);
+  const handed = (at: number) => (at === handedLine ? <li className="ah ai-handed" data-testid="chat-ai-handed"><b>{tr("Handed over by the AI")}</b><span>{dayClock(ticket.handedAt!, ticket)}</span>{handedText(ticket) === tr("Handed over by the AI") ? null : <p>{handedText(ticket)}</p>}</li> : null);
   const saveNote = (note: string) => run(id, async () => { const call = deskCall(id, "note", { note: note.trim() }); await client.post(call.path, call.body); noteSaved(id, note); }, tr("Private note saved. It is not sent to the app."), { verb: "note" });
   const send = () => {
     if (busy || othersClaim || !text.trim()) return;
@@ -111,18 +114,21 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
               return (
                 <Fragment key={message.messageId}>
                   {at === 0 || dayText(messages[at - 1]!.at, ticket) !== day ? <li className="chat-day" data-testid="talk-day">{day}</li> : null}
+                  {handed(at)}
                   {bars(at)}
                   {notes(at)}
-                  {message.auto === "support_joined" ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{words(message)}</span><small>{label(message)}</small></li>}
+                  {stoodAlone(message) ? <li className="joined">{message.text}</li> : <li className={message.from === "support" ? "us" : "them"}><span>{words(message)}</span><small>{label(message)}</small></li>}
                 </Fragment>
               );
             })}
+            {handed(messages.length)}
             {bars(messages.length)}
             {notes(messages.length)}
           </ol>
           {loadError ? <ErrorLine error={loadError} onRetry={onRetry} /> : null}
         </div>
       )}
+      {aiHasIt(ticket) ? <p className="chat-note" role="status" data-testid="chat-ai-now">{aiNowText()}</p> : null}
       {ticket.notFinished ? <p className="chat-note" role="status" data-testid="live-ticket-not-finished">{notFinishedText(ticket, when)}</p> : null}
       {ticket.person?.blocked ? <p className="chat-note" data-testid="chat-blocked"><b className="danger-text">{tr("This rider is paused or banned.")}</b> {tr("They can still read and write here.")}</p> : null}
       {result.notice ? <p className="chat-note" role="status">{result.notice}</p> : null}
