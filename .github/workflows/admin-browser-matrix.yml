@@ -57,7 +57,8 @@ jobs:
           cache: npm
           cache-dependency-path: webapp/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.project }}
+      # e2e/touch-draw.spec.ts starts Chromium itself in every project, so each job also has Chromium.
+      - run: npx playwright install --with-deps chromium ${{ matrix.project }}
       # Same config, same retries and time-outs as before; only --project picks this job's browser.
       # The json reporter is added next to the config's list and html reporters for the count check.
       - run: xvfb-run --auto-servernum npx playwright test --config playwright.matrix.config.ts --project "$PROJECT" --reporter=list,html,json ${GREP:+--grep "$GREP"}
