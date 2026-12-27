@@ -11,13 +11,18 @@ import { sv } from "../i18n/sv.ts";
 
 /**
  * Payouts (live): the payout the address names is the one on screen, or none. A named payout that is not in the loaded
- * list shows no card, no Mark as paid and no ledger, and a line says so. No payout named: the first of the list.
+ * list is read by its id (contract v0.18.312): it opens in the same card; the server has none = the panel's "not found";
+ * an older server without that read: no card, no Mark as paid and no ledger, and a line says so. No payout named: the
+ * first of the list.
  * LivePayouts is bundled with esbuild and drawn with react-dom/server; the payout list comes from a filled query cache.
  */
 const here = fileURLToPath(new URL(".", import.meta.url));
 const LINE = "This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.";
 /** `asked`: the bank-change question that is open (LivePayouts' 8th useState), as after a refused Mark as paid. */
-type Draw = (search: string, items: unknown[] | null, asked?: { payoutId: string; text: string }) => string;
+type Draw = (search: string, items: unknown[] | null, asked?: { payoutId: string; text: string }, byId?: unknown) => string;
+/** What the read by id gave: an older server without it, or no such payout. */
+const OLD_SERVER = { kind: "unsupported" };
+const MISSING = { kind: "missing" };
 
 async function bundle(): Promise<{ draw: Draw; done: () => void }> {
   const dir = mkdtempSync(join(tmpdir(), "payout-named-"));
@@ -26,12 +31,13 @@ async function bundle(): Promise<{ draw: Draw; done: () => void }> {
   await build({
     stdin: {
       contents: `import { createElement } from "react"; import { renderToStaticMarkup } from "react-dom/server"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query"; import { LivePayouts } from "./LivePayouts.tsx";
-export const draw = (search, items, asked) => {
+export const draw = (search, items, asked, byId) => {
   globalThis.__payoutSeeds = asked ? [, , , , , , , asked] : [];
   globalThis.window = { location: { search } };
   try {
     const cache = new QueryClient();
     if (items) cache.setQueryData(["live", "payouts", "zoneId=Z001"], { items, nextCursor: null });
+    if (byId) cache.setQueryData(["live", "payouts", "one", new URLSearchParams(search).get("payout")], byId);
     cache.setQueryData(["live", "refund-payouts"], { items: [], nextCursor: null });
     cache.setQueryData(["live", "payout-drivers"], { items: [], cut: false });
     return renderToStaticMarkup(createElement(QueryClientProvider, { client: cache }, createElement(LivePayouts)));
@@ -54,6 +60,7 @@ export const draw = (search, items, asked) => {
           LivePayoutSettings: "export const LivePayoutSettings = () => null;",
           LiveMoveraCredit: "export const LiveMoveraCredit = () => null;",
           LiveCreditLedger: `import { createElement } from "react"; export const LiveCreditLedger = ({ payout }) => createElement("i", { "data-ledger": payout.payoutId });`,
+          NotFoundRecord: `import { createElement } from "react"; export const NotFoundRecord = ({ kind, id }) => createElement("i", { "data-not-found": kind + " " + id });`,
           LivePayoutParts: "export const LivePayoutParts = () => null;",
           LiveSecondApproval: "export const SelfApproveCode = () => null;",
           LiveCardMoney: `export const CARD_MONEY_KEY = ["live", "card-money"];`,
@@ -77,10 +84,10 @@ const card = (html: string) => /data-testid="live-payout-detail"><h3>([^·<]+?) 
 const ledger = (html: string) => /data-ledger="([^"]+)"/.exec(html)?.[1];
 const plain = (html: string) => html.replaceAll("&#x27;", "'");
 
-test("a named payout that is not in the list: no card, no Mark as paid, no ledger, and a line says so", async () => {
+test("an older server, a named payout that is not in the list: no card, no Mark as paid, no ledger, and a line says so", async () => {
   const { draw, done } = await bundle();
   try {
-    const html = plain(draw("?payout=PYX", LIST));
+    const html = plain(draw("?payout=PYX", LIST, undefined, OLD_SERVER));
     assert.equal(card(html), undefined, "no other driver's payout is opened");
     assert.doesNotMatch(html, /Mark as paid/);
     assert.equal(ledger(html), undefined);
@@ -88,9 +95,26 @@ test("a named payout that is not in the list: no card, no Mark as paid, no ledge
     assert.ok(html.includes(LINE), "the line is shown");
     assert.match(html, /data-payout="PYA"[\s\S]*data-payout="PYB"/, "the list itself stays");
     // An empty list with a named payout says it too.
-    const empty = plain(draw("?payout=PYX", []));
+    const empty = plain(draw("?payout=PYX", [], undefined, OLD_SERVER));
     assert.equal(card(empty), undefined);
     assert.ok(empty.includes(LINE));
+  } finally {
+    done();
+  }
+});
+
+test("a named payout that is not in the list, read by its id: its own card and ledger; none on the server: not found", async () => {
+  const { draw, done } = await bundle();
+  try {
+    const html = plain(draw("?payout=PYX", LIST, undefined, { kind: "found", payout: payout("PYX", "Driver X") }));
+    assert.equal(card(html), "Driver X");
+    assert.equal(ledger(html), "PYX");
+    assert.ok(!html.includes(LINE));
+    const none = plain(draw("?payout=PYX", LIST, undefined, MISSING));
+    assert.match(none, /data-not-found="Payout PYX"/);
+    assert.equal(card(none), undefined);
+    assert.doesNotMatch(none, /Mark as paid/);
+    assert.ok(!none.includes(LINE), "the panel's not-found words, not the older line");
   } finally {
     done();
   }
