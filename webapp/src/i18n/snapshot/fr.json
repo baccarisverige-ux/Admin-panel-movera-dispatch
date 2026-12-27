@@ -11488,4 +11488,6 @@
 ["Phone position {0} ago, older than {1} s: call to check","Position du téléphone il y a {0}, plus de {1} s : appelez pour vérifier"],
 ["Car position {0} ago, older than {1} s: call to check","Position de la voiture il y a {0}, plus de {1} s : appelez pour vérifier"],
 ["Phone position: time not known, call to check","Position du téléphone : heure inconnue, appelez pour vérifier"],
-["Car position: time not known, call to check","Position de la voiture : heure inconnue, appelez pour vérifier"]]
+["Car position: time not known, call to check","Position de la voiture : heure inconnue, appelez pour vérifier"],
+["Directions for the driver","Indications pour le chauffeur"],
+["Turn right, turn left, roundabouts, in the driver app. Off: only the line on the map, no turns. The price does not change.","Tourner à droite, tourner à gauche, ronds-points, dans l'application chauffeur. Désactivé : seulement le tracé sur la carte, sans indications. Le prix ne change pas."]]

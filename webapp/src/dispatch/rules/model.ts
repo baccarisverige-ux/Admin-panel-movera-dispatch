@@ -462,6 +462,8 @@ export type ZoneDispatch = {
   livePickupEta?: { on: boolean; pollAfterSeconds: number; staleAfterSeconds: number; freshFixSeconds: number };
   /** v0.18.205 (contract.json#guestBooking): "Book for someone else". Undefined = not set: on (rules/guestBooking.ts). */
   guestBooking?: { on: boolean };
+  /** The turns (contract.json#ownTurns.setting): "Directions for the driver". Undefined = not set: on (rules/ownTurns.ts). */
+  ownTurns?: { on: boolean };
   /** v0.18.39 §63 (boss 1 for the owner): a driver who let this many offers of a trip pass is not asked again in that search (1–5, default 2). */
   reaskLimit: number;
   /** Search limit (owner 2026-12-22): a live ride with no driver ends by itself after these minutes (5–120, default 15; rules/searchStop.ts). */
