@@ -10,7 +10,7 @@ import { sv } from "../i18n/sv.ts";
 import { fr } from "../i18n/fr.ts";
 
 /**
- * The turns (contract working name NEXT, contract.json#ownTurns.adminSwitch): Dispatch › the zone › Rides, the card
+ * The turns (contract v0.18.336, contract.json#ownTurns.adminSwitch): Dispatch › the zone › Rides, the card
  * "Directions for the driver" directly under Live traffic. One switch per zone, on when the document has no ownTurns;
  * saving Off writes { on: false }. Fails on main (the card and its rule are new).
  */

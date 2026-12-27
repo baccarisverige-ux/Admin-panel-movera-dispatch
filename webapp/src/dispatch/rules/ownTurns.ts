@@ -1,7 +1,7 @@
 import type { ZoneDispatch } from "./model.ts";
 
 /**
- * The turns (contract working name NEXT, contract.json#ownTurns.setting / adminSwitch): per zone,
+ * The turns (contract v0.18.336, contract.json#ownTurns.setting / adminSwitch): per zone,
  * DispatchDocument.ownTurns { on }. Missing = on; only { on: false } switches it off. The panel publishes the field only
  * once the admin changed it. Whether turns really come depends on the server's route server address too; the price,
  * the times and the rider's line never change with it.
