@@ -40,7 +40,8 @@ test("save: on for one zone is published as the rider document's liveLocation, a
   const sent = patchChanged({ zoneId: "Z001", tips: ["server"] }, before, after, OWNED.dispatch.rider);
   assert.deepEqual(sent["liveLocation"], { share: true, adjustPickupMeters: 60 });
   assert.deepEqual(sent["tips"], ["server"]);
-  const lines = changeLines({ ...zoneDefault("Z001") }, { ...zoneDefault("Z001"), liveLocation: { share: true, adjustPickupMeters: 30 } });
+  // v0.18.338: the default is on, so the change from the default is turning it off.
+  const lines = changeLines({ ...zoneDefault("Z001") }, { ...zoneDefault("Z001"), liveLocation: { share: false, adjustPickupMeters: 30 } });
   assert.equal(lines.length, 1, lines.join(" | "));
   assert.ok(lines[0]!.startsWith("Riders and drivers can share their live location: "), lines[0]);
 });

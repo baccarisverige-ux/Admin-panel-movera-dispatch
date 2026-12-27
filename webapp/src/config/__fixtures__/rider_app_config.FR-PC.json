@@ -119,7 +119,7 @@
     "on": true
   },
   "liveLocation": {
-    "share": false,
+    "share": true,
     "adjustPickupMeters": 30
   },
   "searchingSheet": {

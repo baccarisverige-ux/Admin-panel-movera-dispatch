@@ -41,8 +41,8 @@ export const CONFIG_DEFAULTS = {
   shareTripOn: true,
   /** v0.18.158 (owner 2026-11-24 "Add to admin all kind of crash"): the apps send crash reports (contract configDefaults.crashReportsOn). */
   crashReportsOn: true,
-  /** v0.18.144 (owner 2026-11-20; supervisor: OFF until the load test passes): two-way live location (contract configDefaults.liveLocationShare). */
-  liveLocationShare: false,
+  /** v0.18.144 (owner 2026-11-20): two-way live location (contract configDefaults.liveLocationShare). ON since v0.18.338 (owner 2026-12-27 "Rider + all places on"; it was OFF until the load test passed, supervisor 2026-11-20). Only the default: a zone's own saved share is kept. */
+  liveLocationShare: true,
   /** v0.18.144: the rider app's adjust-pickup banner shows when the rider is farther than this from the pickup (contract configDefaults.adjustPickupMeters). */
   adjustPickupMeters: 30,
   /** v0.18.155 driver profile (owner 2026-11-20 "Now build all"): the rider sees the driver profile sheet (contract configDefaults.driverProfileOn). */
