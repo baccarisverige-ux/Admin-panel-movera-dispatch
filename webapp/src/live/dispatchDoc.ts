@@ -12,6 +12,7 @@ import { upgradeOfferOf, upgradePopupOf } from "../dispatch/upgradeOffer.ts";
 import { liveTrafficFromDoc } from "../dispatch/rules/liveTraffic.ts";
 import { livePickupEtaFromDoc } from "../dispatch/rules/livePickupEta.ts";
 import { guestBookingFromDoc } from "../dispatch/rules/guestBooking.ts";
+import { ownTurnsFromDoc } from "../dispatch/rules/ownTurns.ts";
 import { liveLocationOf } from "../dispatch/rules/liveLocation.ts";
 import { completeBookingWindow, completeEarlyEnd, RIDE_CHECK_LIMITS, rideCheckDefault, type ZoneDispatch } from "../dispatch/rules.ts";
 import { completeOfferCard } from "../dispatch/offers.ts";
@@ -78,6 +79,10 @@ export function rulesOfDispatch(doc: Doc | null, driver: Doc | null, fallback: Z
     const guest = guestBookingFromDoc(doc);
     if (guest) zone.guestBooking = guest;
     else delete zone.guestBooking;
+    // The turns (contract.json#ownTurns.setting): set in the document, else not set (on).
+    const turns = ownTurnsFromDoc(doc);
+    if (turns) zone.ownTurns = turns;
+    else delete zone.ownTurns;
     const nd = raw.noDriverNearby;
     zone.noDriverNearby = {
       on: typeof nd?.on === "boolean" ? nd.on : zone.noDriverNearby.on,

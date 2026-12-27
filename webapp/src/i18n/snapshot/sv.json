@@ -11488,4 +11488,6 @@
 ["Phone position {0} ago, older than {1} s: call to check","Telefonens position för {0} sedan, äldre än {1} s: ring och kontrollera"],
 ["Car position {0} ago, older than {1} s: call to check","Bilens position för {0} sedan, äldre än {1} s: ring och kontrollera"],
 ["Phone position: time not known, call to check","Telefonens position: okänd tid, ring och kontrollera"],
-["Car position: time not known, call to check","Bilens position: okänd tid, ring och kontrollera"]]
+["Car position: time not known, call to check","Bilens position: okänd tid, ring och kontrollera"],
+["Directions for the driver","Vägbeskrivning för föraren"],
+["Turn right, turn left, roundabouts, in the driver app. Off: only the line on the map, no turns. The price does not change.","Sväng höger, sväng vänster, rondeller, i förarappen. Av: bara linjen på kartan, inga svängar. Priset ändras inte."]]

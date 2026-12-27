@@ -11488,4 +11488,6 @@
 ["Phone position {0} ago, older than {1} s: call to check","Phone position {0} ago, older than {1} s: call to check"],
 ["Car position {0} ago, older than {1} s: call to check","Car position {0} ago, older than {1} s: call to check"],
 ["Phone position: time not known, call to check","Phone position: time not known, call to check"],
-["Car position: time not known, call to check","Car position: time not known, call to check"]]
+["Car position: time not known, call to check","Car position: time not known, call to check"],
+["Directions for the driver","Directions for the driver"],
+["Turn right, turn left, roundabouts, in the driver app. Off: only the line on the map, no turns. The price does not change.","Turn right, turn left, roundabouts, in the driver app. Off: only the line on the map, no turns. The price does not change."]]
