@@ -38,14 +38,13 @@ test("G1-B2: an empty language, a bad e-mail or a phone without + stops the publ
   assert.deepEqual(keys, ["{0}: the title in {1} is empty.", "{0}: the text in {1} is empty.", "The support e-mail is not an e-mail address.", "The support phone must start with + and the country code, for example +46 8 123 456 78."]);
 });
 
-test("G1-B2: only filled company fields are sent (trimmed, phone without spaces); re-accept is sent", () => {
+test("G1-B2: only filled company fields are sent (trimmed, phone without spaces); nobody is asked to accept again", () => {
   const draft = draftFrom(drafts("FR"));
   draft.company.companyName = "  Movera SAS ";
   draft.company.supportPhone = "+33 1 23 45 67 89";
-  draft.reaccept = true;
   const body = publishBody(draft);
   assert.deepEqual(body.company, { companyName: "Movera SAS", supportPhone: "+33123456789" });
-  assert.equal(body.reaccept, true);
+  assert.equal(body.reaccept, false);
   assert.equal(body.terms.title.fr, contract.legal.defaults["FR"]!.terms.title.fr);
   assert.deepEqual(legalProblems(draft), []);
   assert.equal(draftChanged(draft, drafts("FR")), true);
@@ -57,12 +56,13 @@ test("G1-B2: a typo in a placeholder is pointed out", () => {
   assert.deepEqual(unknownPlaceholders(draft), ["suportPhone"]);
 });
 
-test("G1-B2: a published version keeps its company details in the editor; re-accept starts off", () => {
+test("G1-B2: a published version keeps its company details in the editor; publishing it again asks nobody", () => {
   const published: LegalVersion = { ...drafts("SE"), version: 3, source: "admin", reaccept: true, company: { companyName: "Movera AB", orgNumber: "559000-0000" } };
   const draft = draftFrom(published);
   assert.equal(draft.company.companyName, "Movera AB");
   assert.equal(draft.company.address, "");
-  assert.equal(draft.reaccept, false);
+  assert.equal(publishBody(draft).reaccept, false);
+  assert.equal(draftChanged(draft, published), false);
 });
 
 // Checker (v0.18.5): a version published without the tick after one with "Ask everyone to accept again" — people who
