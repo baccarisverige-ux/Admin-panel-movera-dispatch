@@ -34,6 +34,11 @@ export type AdminSession = {
 export type DriverAccountStatus = "pending" | "active" | "on_hold" | "suspended";
 export type DriverOnlineStatus = "offline" | "going_online" | "online" | "on_trip" | "suspended";
 export type DocumentStatus = "missing" | "in_review" | "approved" | "rejected" | "expired";
+
+/** AdminBankReview (0.18.332, contract.json#driverBankDetails.review): the bank as a whole and its newest statement; never a full number. */
+export type BankReviewState = "none" | "statement_missing" | "in_review" | "refused" | "approved";
+export type BankStatementState = "none" | "in_review" | "clear" | "rejected" | "approved";
+export type BankReview = { state: BankReviewState; statement: BankStatementState; last4?: string };
 export type ReviewStatus = "pending" | "approved" | "rejected" | "blocked";
 
 /**
@@ -69,6 +74,8 @@ export type Driver = {
   driverId: string;
   /** v0.18.29 A2 (fix job 0) (owner Q4): payouts paused, admin view. */
   payoutHold?: { reason: string; at: string; by?: string };
+  /** The check of the driver's bank (live/bankCheck.ts). */
+  bankReview?: BankReview;
   accountStatus: DriverAccountStatus;
   onlineStatus: DriverOnlineStatus;
   /** v0.18.37 §61: tapped Go offline during the trip. */

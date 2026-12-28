@@ -231,6 +231,8 @@ export type LiveAccountFacts = {
   fleetRole?: "owner" | "member";
   vehicleId?: string;
   documents: { documentId: string; type: string; status: "missing" | "in_review" | "approved" | "rejected" | "expired"; expiresAt?: string; renewalOf?: string }[];
+  /** The check of the driver's bank (live/bankCheck.ts). */
+  bankReview?: import("../live/types.ts").BankReview;
   requiredDocuments?: string[];
   requiredFleetDocuments?: string[];
   /** v0.18.0: the categories the admin allows (PUT /admin/drivers/{id}/categories). */

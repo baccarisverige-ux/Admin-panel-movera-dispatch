@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { DocumentsTable } from "./DocumentsTable";
 import { useLiveSession, useLiveSessionMaybe } from "./LiveSessionContext";
+import { bankReviewOf } from "./bankCheck";
 import { requiredFor, splitDocuments } from "./format";
 import { ErrorLine } from "./ui";
 import type { Driver } from "./types";
@@ -31,10 +32,12 @@ function Documents({ driverId }: { driverId: string }) {
   const driver = query.data;
   const required = requiredFor(driver);
   const split = splitDocuments(driver.documents, required);
+  const review = bankReviewOf(driver.bankReview);
+  const bank = review ? { bankReview: review } : {};
   return (
     <div data-testid="live-documents">
-      <DocumentsTable title={tr("Uploaded files")} required={required.person} documents={split.person} onChanged={changed} driverId={driver.driverId} {...(driver.country ? { country: driver.country } : {})} />
-      {driver.accountType === "fleet" ? <DocumentsTable title={tr("Company documents")} required={required.company} documents={split.company} onChanged={changed} driverId={driver.driverId} {...(driver.country ? { country: driver.country } : {})} /> : null}
+      <DocumentsTable title={tr("Uploaded files")} required={required.person} documents={split.person} {...bank} bankRow={!required.company.includes("bank_statement")} onChanged={changed} driverId={driver.driverId} {...(driver.country ? { country: driver.country } : {})} />
+      {driver.accountType === "fleet" ? <DocumentsTable title={tr("Company documents")} required={required.company} documents={split.company} {...bank} onChanged={changed} driverId={driver.driverId} {...(driver.country ? { country: driver.country } : {})} /> : null}
     </div>
   );
 }

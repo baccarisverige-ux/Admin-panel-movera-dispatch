@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Layers, RotateCcw } from "lucide-react";
 import { isStandardZone, market, marketOfZone, zoneById, type MarketId } from "../markets/markets";
+import { BANK_MODE_WORDS } from "./bankDetailsWords.ts";
+import { BANK_PAYOUTS_WORDS } from "./bankPayoutsWords.ts";
 import { countryOfStandard } from "./configDocs.ts";
 import { CommandButton } from "../ui/CommandButton";
 import { tr, trx } from "../i18n";
@@ -34,6 +36,8 @@ export function UnpublishedLine({ zoneId, canEdit }: { zoneId: string; canEdit: 
         after={tr("Live")}
         confirmTarget={false}
         disabled={!canEdit}
+        // contract.json#bankPayouts.pendingDraft: the server refuses this publish while a change of a bank switch waits.
+        blockedReason={keys.includes("bankPayouts") ? tr(BANK_PAYOUTS_WORDS.changeWaitsElsewhere) : keys.includes("bankDetails") ? tr(BANK_MODE_WORDS.changeWaitsElsewhere) : null}
         summary={tr("The drivers in this zone get the saved driver app settings now: {0}.", [keys.join(", ")])}
       >
         {tr("Publish to drivers")}

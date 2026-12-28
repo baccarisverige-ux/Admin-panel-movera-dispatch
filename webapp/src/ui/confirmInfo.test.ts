@@ -32,6 +32,7 @@ const CONFIRM_DIALOGS = [
   "ui/kit.tsx", // ConfirmDialog (demo screens)
   "live/ui.tsx", // DecisionDialog: every live decision (documents, company review, fleet, legal texts)
   "live/LicenceNumberDialog.tsx", // v0.18.226: add or correct a licence number (with a reason)
+  "live/VatNumberDialog.tsx", // the VAT number typed beside its document
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
   "live/LiveBonusCampaigns.tsx", // End campaign
@@ -50,10 +51,12 @@ const CONFIRM_DIALOGS = [
   "live/LiveReservations.tsx", // the inline Confirm of a booked ride's action (cancel, no-show, raise, assign, …): SF-R2-4 found it
   // v0.18.226 P1b: Save invoice settings; Edit company (seller) details; Create invoice (uses the seller's next number).
   "config/InvoiceSettingsPanel.tsx", "live/LiveFleetSellerDetails.tsx", "live/LiveTripInvoice.tsx",
+  "dispatch/BankPayoutsCard.tsx", // v0.18.272 Turn on / off bank payouts in a zone (money); v0.18.281 how its drivers give their bank
+  "live/LiveDriverBankDetails.tsx", // v0.18.281 Show the full bank number a driver typed
   "config/IdentityCheckPanel.tsx", // job 33: Turn on / off the identity check
 ];
 /** They confirm through DecisionDialog (live/ui.tsx), which holds the info. */
-const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];
+const THROUGH_DECISION_DIALOG = ["content/LegalEditor.tsx", "live/DocumentsTable.tsx", "live/LiveBankCheck.tsx", "live/LiveCompanyReview.tsx", "live/LiveFleetPanel.tsx", "live/LiveBlockedPairs.tsx", "live/LiveDriverPayouts.tsx"];
 /** Panels, pickers, viewers and forms: their only confirms are CommandButtons (covered above), or they change nothing on the server. */
 const NOT_A_CONFIRM = [
   "alerts/AlertBell.tsx", "dashboard/DriverPanel.tsx", "dashboard/DriversMap.tsx", "dashboard/TripCard.tsx", "dispatch/AssignPanel.tsx", "drivers/BonusQuickPopup.tsx",

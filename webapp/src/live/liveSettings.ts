@@ -17,6 +17,10 @@ import { staleFixMinutesOf } from "../config/staleFix.ts";
 import { SMS_OTHER_HOME, smsOtherOf, smsSignInOf } from "../config/smsSignIn.ts";
 import { biometricSignInOf } from "../config/biometricSignIn.ts";
 import { MARKETS, hasLiveMarketZones, marketOfZone, standardZoneId, zoneById, type Market, type MarketId } from "../markets/markets.ts";
+import { bankDetailsModeChangeWaits } from "./bankDetailsMode.ts";
+import { BANK_MODE_WORDS } from "./bankDetailsWords.ts";
+import { bankPayoutsChangeWaits } from "./bankPayouts.ts";
+import { BANK_PAYOUTS_WORDS } from "./bankPayoutsWords.ts";
 import { patchPickupPay, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
 import { cancelReasonLines } from "../dispatch/offers.ts";
 import { normalizeConfig, type ConfigBook } from "../config/book.ts";
@@ -916,6 +920,14 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     if (zoneIds.some((id) => needsRideCheckServer(liveRules(priorBook, id).rideCheck, liveRules(book, id).rideCheck))) await requireRideCheckServer();
     await requireReofferServer(zoneIds.map((id) => ({ before: liveRules(priorBook, id).reoffer, after: liveRules(book, id).reoffer })));
     await requireLongRide(zoneIds.map((id) => ({ id, before: liveRules(priorBook, id).longRide, after: liveRules(book, id).longRide })));
+    // contract.json#bankPayouts.pendingDraft: said here, before the zone's other documents are written.
+    await Promise.all(zoneIds.filter((id) => !countryOfStandard(id)).map(async (id) => {
+      const saved = await draft("driver_app_config", id, true).catch(() => null);
+      if (!saved) return;
+      const live = await liveDocumentOf(http, "driver_app_config", id);
+      if (bankPayoutsChangeWaits(saved, live)) throw new Error(`${scopeName(id)}: ${tr(BANK_PAYOUTS_WORDS.changeWaitsElsewhere)}`);
+      if (bankDetailsModeChangeWaits(saved, live)) throw new Error(`${scopeName(id)}: ${tr(BANK_MODE_WORDS.changeWaitsElsewhere)}`);
+    }));
     // BQ-S10 round 2 (supervisor SF-A1): a Share trip value that was never read from the server is not published. A
     // book that changes it for such a zone is refused before anything is written. S10 admin rebase over V21: the same
     // for the pickup entrance chips switch (V21), read from the same rider document.

@@ -123,6 +123,7 @@ tr.live-open td { background: #f6f7fb; }
 .live-number-fields { display: grid; gap: 12px; margin: 4px 0 12px; }
 .live-number-fields .live-number-check { margin: 0; }
 .live-vat-answer { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; justify-items: stretch; text-align: left; }
+.live-vat-answer legend strong { color: var(--text); }
 .live-vat-answer > label:not(.check-row) { margin-top: 6px; align-items: stretch; text-align: left; }
 .live-vat-answer > label:not(.check-row) small { text-align: left; }
 .live-vat-answer > label:not(.check-row) input { width: 100%; }
@@ -130,3 +131,11 @@ tr.live-open td { background: #f6f7fb; }
 .modal-card .live-vat-answer label.check-row { gap: 6px; font-size: 13px; color: inherit; }
 .live-number-line { display: block; margin-top: 4px; }
 .live-number-line small { display: block; max-width: 34ch; margin-top: 2px; }
+/* "Bank details" (owner 2026-12-26, picture bank-step-3): what the driver typed, large, beside the bank statement. */
+.live-bank-typed { margin: 12px 0 0; }
+.live-bank-typed dt { color: var(--muted, #8a8f8c); font-size: 13px; }
+.live-bank-typed dd { margin: 0 0 18px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.live-bank-actions { margin-top: 16px; }
+.live-bank-actions .secondary-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Drivers, Banks (picture bank-list-2): the number on the tab. */
+.dash-tabs .tab-count { min-width: 22px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; background: var(--text); color: #fff; font-size: 11px; display: inline-grid; place-items: center; }

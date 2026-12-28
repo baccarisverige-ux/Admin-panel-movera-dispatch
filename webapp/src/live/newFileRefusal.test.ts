@@ -9,8 +9,8 @@ import { registerDictionary, setLanguage } from "../i18n/core.ts";
 import { en } from "../i18n/en.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
+import { bankChanged, decideBank } from "./bankCheck.ts";
 import { errorText } from "./format.ts";
-import { createLiveAdminApi } from "./liveAdminApi.ts";
 import type { LiveClient } from "./session.ts";
 
 /**
@@ -157,16 +157,10 @@ test("another refusal of a review keeps the picture open, reads nothing again an
   });
 });
 
+/** The bank's two-step review (decideBank, v0.18.332): the server answers the same refusal for a new statement file. */
 function bankReview(projection: unknown) {
-  const client = {
-    baseUrl: "https://api.example.test",
-    state: () => ({ accessToken: "a" }),
-    admin: () => ({ adminId: "adm_1" }),
-    subscribe: () => () => undefined,
-    json: async () => ({ items: [], nextCursor: null }),
-    post: async () => { throw refusal(projection); },
-  } as unknown as LiveClient;
-  return createLiveAdminApi(client).command({ before: "in_review", after: "approved", action: "admin.driver.bankReview", targetId: "D1", reason: "Checked", value: { note: "" } }).then(() => null, (error: unknown) => error);
+  const client = { post: async () => { throw refusal(projection); } } as unknown as LiveClient;
+  return decideBank(client, "D1", { decision: "approved", documentId: "doc_9", documentVersion: 1, bankId: "bnk_1" }).then(() => null, (error: unknown) => error);
 }
 
 test("bank review: the same refusal says the driver sent a new file, in en, sv and fr", async () => {
@@ -183,7 +177,9 @@ test("bank review: the same refusal says the driver sent a new file, in en, sv a
       const error = await bankReview({ documentId: "doc_9", type: "bank_statement", status: "in_review" });
       assert.ok(error instanceof ApiError);
       assert.equal(error.status, 409);
-      assert.equal(error.message, words[language]);
+      assert.equal(errorText(error), words[language]);
+      // The bank window reads the bank and the new file again, as for its own stale reasons (bankCheck.ts bankChanged).
+      assert.equal(bankChanged(error), true);
       assert.equal(({ en, sv, fr }[language] as Record<string, string>)[NEW_FILE], words[language]);
     }
   } finally {
@@ -195,6 +191,7 @@ test("any other 409 version_mismatch still reads the old sentence", async () => 
   for (const projection of [undefined, null, { driverId: "D1", version: 3 }, { fleetId: "F1" }]) {
     assert.equal(errorText(refusal(projection)), OLD_TEXT);
     const error = await bankReview(projection);
-    assert.equal((error as ApiError).message, OLD_TEXT);
+    assert.equal(errorText(error), OLD_TEXT);
+    assert.equal(bankChanged(error), false);
   }
 });

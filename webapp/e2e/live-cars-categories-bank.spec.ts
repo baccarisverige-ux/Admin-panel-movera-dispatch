@@ -111,19 +111,29 @@ test("FR: driver categories are PUT on the server; the last one cannot be switch
 });
 
 for (const [country, id, path] of [["SE", "D1001", "/drivers/D1001?tab=earnings"], ["FR", "D3001", "/drivers/D3001?tab=earnings&country=FR"]] as const) {
-  // v0.18.5 (owner G2-D5.7 "Reason always"): Rejected stays off until the admin writes why; the words are sent as the note.
+  // v0.18.5 (owner G2-D5.7 "Reason always"): Reject stays off until the admin writes why; the words are sent as the note.
+  // Owner 2026-12-26: the decision is made in "Bank details", beside what the driver typed (live-bank-check.spec.ts).
   test(`${country}: bank review is sent to the server; a rejection needs the admin's own note`, async ({ page }) => {
     const f = await fake(page, (p, body) => (p.endsWith("/bank/review") && body?.["decision"] === "rejected" && !body["note"] ? (route) => refuse(route, 400, "invalid_request", "note_required") : "ok"));
+    await page.route(`${API}/api/v1/admin/drivers/${id}/bank-details/review`, (route) => (route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, { statement: { documentId: "DB1", status: "clear", version: 2 }, bank: { bankId: "BK1", holderName: "Example Name", iban: { iban: "SE4550000000058398257466" } }, state: "in_review" })));
+    const seen = { documentId: "DB1", documentVersion: 2, bankId: "BK1" };
+    const decide = async (word: string, note?: string) => {
+      await page.getByRole("button", { name: "Bank details", exact: true }).click();
+      await page.getByRole("dialog", { name: "Bank details", exact: true }).getByRole("button", { name: word, exact: true }).click();
+      const ask = page.getByRole("dialog").last();
+      if (note) {
+        await expect(ask.getByRole("button", { name: word, exact: true })).toBeDisabled();
+        await ask.getByRole("textbox").first().fill(note);
+      }
+      await ask.getByRole("button", { name: word, exact: true }).click();
+    };
     await signIn(page);
     await page.goto(path);
-    await page.getByRole("button", { name: "Approved", exact: true }).click();
-    await confirm(page);
-    await expect.poll(() => f.sent.find((call) => call.path === `/admin/drivers/${id}/bank/review`)?.body).toEqual({ decision: "approved" });
-    await expect(page.getByRole("button", { name: "Rejected", exact: true })).toBeDisabled();
-    await page.getByTestId("bank-note").fill("The account holder is not the company");
-    await page.getByRole("button", { name: "Rejected", exact: true }).click();
-    await confirm(page);
-    await expect.poll(() => f.sent.filter((call) => call.path === `/admin/drivers/${id}/bank/review`).at(-1)?.body).toEqual({ decision: "rejected", note: "The account holder is not the company" });
+    await decide("Approve");
+    await expect.poll(() => f.sent.find((call) => call.path === `/admin/drivers/${id}/bank/review`)?.body).toEqual({ decision: "approved", ...seen });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await decide("Reject", "The account holder is not the company");
+    await expect.poll(() => f.sent.filter((call) => call.path === `/admin/drivers/${id}/bank/review`).at(-1)?.body).toEqual({ decision: "rejected", note: "The account holder is not the company", ...seen });
   });
 }
 

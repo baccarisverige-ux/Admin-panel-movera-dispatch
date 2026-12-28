@@ -117,6 +117,9 @@ import { enC94TwoFactor } from "./en/c94-two-factor.ts";
 import { enC95SecondApprover } from "./en/c95-second-approver.ts";
 import { enC106Refusals } from "./en/c106-refusals.ts";
 import { enC109ServerSettings } from "./en/c109-server-settings.ts";
+import { enC107BankPayouts } from "./en/c107-bank-payouts.ts";
+import { enC110BankDetails } from "./en/c110-bank-details.ts";
+import { enC111BankCheck } from "./en/c111-bank-check.ts";
 import { enC107NewFile } from "./en/c107-new-file.ts";
 import { enC99RefundReasons } from "./en/c99-refund-reasons.ts";
 import { enC92BookMaxSix } from "./en/c92-book-max-six.ts";
@@ -146,6 +149,7 @@ import { enC79DispatchOverview } from "./en/c79-dispatch-overview.ts";
 import { enC107HideDeadSettings } from "./en/c107-hide-dead-settings.ts";
 import { enC107RideCheckAnswers } from "./en/c107-ride-check-answers.ts";
 import { enC108PositionAge } from "./en/c108-position-age.ts";
+import { enC112VatButton } from "./en/c112-vat-button.ts";
 
 /** English, the source language: every key is the English text itself. Generated from the tr()/trn() calls; fr.ts and sv.ts must have the same keys. */
 /** Split by area (base job, rule 25) into ./en/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -298,6 +302,10 @@ export const en = {
   ...enC107HideDeadSettings,
   ...enC107RideCheckAnswers,
   ...enC108PositionAge,
+  ...enC107BankPayouts,
+  ...enC110BankDetails,
+  ...enC111BankCheck,
+  ...enC112VatButton,
 } as const;
 
 export type MessageKey = keyof typeof en;

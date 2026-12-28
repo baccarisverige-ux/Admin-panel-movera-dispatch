@@ -10,6 +10,8 @@ import { ErrorLine } from "./ui";
 import type { Driver, LiveMoney, Page } from "./types";
 import { companyLeft, memberLinesOf, payeeOf } from "./companyPay";
 import { NotConnected } from "./NotConnected";
+import { bankReviewOf, bankRowState, bankStopsPaying } from "./bankCheck";
+import { statusLabel } from "../domain/labels";
 import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { LivePayoutSettings } from "./LivePayoutSettings";
@@ -66,6 +68,8 @@ export type LivePayout = {
   payee?: unknown;
   /** v0.18.254 (contract.json#companyPay.companyPayout): a company payout's lines per member. */
   memberLines?: unknown;
+  /** The bank of the one who is paid (live/bankCheck.ts): its state and last 4, never the full number. */
+  bankReview?: unknown;
 };
 
 /** The payout card's two lines (owner 2026-11-14 "how much driver get and how much movera get thats all no details"). */
@@ -153,6 +157,9 @@ export function LivePayouts() {
   const oneNeeded = Boolean(selectedId) && !listed && !payouts.isLoading;
   const one = useQuery({ queryKey: ["live", "payouts", "one", selectedId], enabled: oneNeeded, queryFn: () => readPayoutById<LivePayout>(client, selectedId!) });
   const selected = listed ?? (oneNeeded && one.data?.kind === "found" ? one.data.payout : undefined);
+  const bank = bankReviewOf(selected?.bankReview);
+  // No approved bank, no money: neither the button, nor its reason, nor the pause question (which never passes this).
+  const bankStops = Boolean(selected && selected.status !== "paid" && bankStopsPaying(selected));
   const notListed = oneNeeded && one.data?.kind === "unsupported" && payouts.data !== undefined && !payouts.error;
   const canEdit = can("finance.edit");
   // The bank-change question belongs to one payout: any other card on screen (a row, a link, a country, a new list) closes it.
@@ -303,10 +310,10 @@ export function LivePayouts() {
           {/* v0.18.209 (contract.json#moveraCredit.payoutParts): each trip's Movera part and its CSV; nothing without parts. */}
           <LivePayoutParts payout={selected} />
           <p className="op-help">{selected.status === "paid" ? tr("Paid {0}.", [selected.paidAt ? day(selected.paidAt) : ""]) : tr("Not paid yet.")} {selected.note ?? ""}</p>
-          <p className="op-help">{tr("Bank details")}: <NotConnected /></p>
+          <p className="op-help" data-testid="payout-bank">{tr("Bank details")}: {bank ? [bank.last4 ? `•••• ${bank.last4}` : "", statusLabel(bankRowState(null, null, bank), "documentStatus")].filter(Boolean).join(" · ") : <NotConnected />}</p>
           {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
               required reason (5-500 characters, how it was paid), and so is fleet money the admin paid the fleet; every other payout's Mark as paid sends {} as before. */}
-          {needsReason && canEdit ? (
+          {needsReason && !bankStops && canEdit ? (
             <label className="po-paid-reason" data-testid="payout-paid-reason">{tr(PAID_REASON_LABEL)}
               <textarea aria-label={tr(PAID_REASON_LABEL)} required minLength={5} maxLength={PAID_REASON_MAX} rows={2} value={paidReason} onChange={(event) => setPaidReason(event.target.value)} />
               {fleet ? <small className="op-help" data-testid="payout-paid-reason-fleet">{tr("This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.", [fleet])}</small> : null}
@@ -315,14 +322,14 @@ export function LivePayouts() {
             </label>
           ) : null}
           {paidError ? <p className="state-line live-error" role="alert" data-testid="payout-paid-error">{markPaidErrorText(paidError, fleet !== null)}</p> : null}
-          {bankAsk ? (
+          {bankAsk && !bankStops ? (
             <div className="fd-banner red" role="alert" data-testid="payout-bank-hold-ask">
               <p>{bankAsk.text}</p>
               <button type="button" className="dash-btn small" data-command="admin.payment.markPaid" disabled={busy} onClick={() => { if (bankAsk.payoutId === selected.payoutId) void markPaid(bankAsk.payoutId, true); else setBankAsk(null); }}>{tr("Mark paid anyway")}</button>
               <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => setBankAsk(null)}>{tr("Cancel")}</button>
             </div>
           ) : null}
-          {canEdit ? <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button> : null}
+          {bankStops ? <p className="fd-banner red" role="note" data-testid="payout-bank-stops">{tr("The bank is not approved. This payout cannot be paid yet.")}</p> : canEdit ? <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button> : null}
         </article>
       ) : null}
 

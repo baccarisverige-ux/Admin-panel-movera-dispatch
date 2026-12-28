@@ -118,6 +118,9 @@ import { svC94TwoFactor } from "./sv/c94-two-factor.ts";
 import { svC95SecondApprover } from "./sv/c95-second-approver.ts";
 import { svC106Refusals } from "./sv/c106-refusals.ts";
 import { svC109ServerSettings } from "./sv/c109-server-settings.ts";
+import { svC107BankPayouts } from "./sv/c107-bank-payouts.ts";
+import { svC110BankDetails } from "./sv/c110-bank-details.ts";
+import { svC111BankCheck } from "./sv/c111-bank-check.ts";
 import { svC107NewFile } from "./sv/c107-new-file.ts";
 import { svC99RefundReasons } from "./sv/c99-refund-reasons.ts";
 import { svC92BookMaxSix } from "./sv/c92-book-max-six.ts";
@@ -147,6 +150,7 @@ import { svC79DispatchOverview } from "./sv/c79-dispatch-overview.ts";
 import { svC107HideDeadSettings } from "./sv/c107-hide-dead-settings.ts";
 import { svC107RideCheckAnswers } from "./sv/c107-ride-check-answers.ts";
 import { svC108PositionAge } from "./sv/c108-position-age.ts";
+import { svC112VatButton } from "./sv/c112-vat-button.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -299,4 +303,8 @@ export const sv: Record<MessageKey, string> = {
   ...svC107HideDeadSettings,
   ...svC107RideCheckAnswers,
   ...svC108PositionAge,
+  ...svC107BankPayouts,
+  ...svC110BankDetails,
+  ...svC111BankCheck,
+  ...svC112VatButton,
 };
