@@ -374,6 +374,8 @@ const REASON_TEXT: Record<string, string> = {
   driver_on_trip: "The driver is on a trip and cannot take this ride now.",
   driver_not_available: "No chosen driver can take a ride now (offline or no recent position).",
   category_switched_off: "This driver switched this ride type off in their ride preferences.",
+  // Server e36f27a2 (ANSWERS 2026-12-24 00:54): a hand-made offer to a driver whose booked ride clashes with this one.
+  reservation_clash: "The driver has a booked ride that clashes with this ride.",
 };
 
 /** The panel's sentence for a dispatch-tools refusal, or null when the server's own message should stay. */

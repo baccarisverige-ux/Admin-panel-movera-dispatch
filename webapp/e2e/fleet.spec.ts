@@ -113,6 +113,10 @@ test("the message shortcut opens the driver's conversation", async ({ page }) =>
 test("a driver on a trip shows the trip, route, next pickup and waybill on the map", async ({ page }) => {
   await signInAs(page);
   await page.goto("/?country=SE&focus=D0050");
+  // L-UNSTABLE-TESTS-2 (red 7 of 36 on main, "while the page still says Loading."): the first visit loads the
+  // dashboard's code (the map library) behind a page-wide "Loading.": 2 to 3 s here, 6 s with the CPU 3x slower, more
+  // than the 5 s a check waits. The test waits for that on purpose; every check below keeps its normal time.
+  await expect(page.locator(".page.active > p.state-line", { hasText: "Loading." })).toHaveCount(0, { timeout: 20_000 });
   const panel = page.getByRole("dialog", { name: "Driver Sara Wallin" });
   await expect(panel).toBeVisible();
   const trip = panel.getByRole("region", { name: "Current trip" });
