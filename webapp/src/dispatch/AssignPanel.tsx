@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, MapPin, Radar, Send, Star, Target, UserRound, X, Zap } from "lucide-react";
 import { useAdminApi } from "../api/AdminApiContext";
+import type { CommandResult } from "../api/create";
 import { useTrips } from "../api/hooks";
 import { can } from "../auth/permissions";
 import { useSession } from "../auth/SessionContext";
@@ -26,7 +27,7 @@ import {
   type NearbyQuery,
 } from "./assign";
 import { useAssignPanel } from "./assignContext";
-import { DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, useClock, useTripOffers, type MoneyDraft } from "./DriverBonusBox";
+import { DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, sentWords, useClock, useRefusedSend, useTripOffers, type MoneyDraft } from "./DriverBonusBox";
 import { AcceptedCard, OfferStatus, OffersSection } from "./RideProgress";
 import { handledOf } from "./handle";
 import { CancelRequestButton, HandledLine, RadarSender, useDispatchBook, type HandledRide } from "./HandlePanel";
@@ -91,6 +92,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
   const [picked, setPicked] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState<MoneyDraft>(EMPTY_MONEY);
+  const refused = useRefusedSend();
   const root = useDialogFocus(true, onClose);
   const query = queryOf(scope, custom);
   const nearby = useQuery({
@@ -134,12 +136,14 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
     if (handledId && !root.current?.contains(document.activeElement)) root.current?.focus();
   }, [handledId, root]);
   const say = (text: string) => { setNotice(text); refresh(); };
-  const sent = () => setDraft((value) => ({ ...value, amount: "" }));
+  const sent = () => { refused.drop(); setDraft((value) => ({ ...value, amount: "" })); };
   const zoneId = trip?.zoneId ?? "";
   const exclusiveMoney = moneyForSend(draft, view, zoneId, "assigned");
   const radarMoney = moneyForSend(draft, view, zoneId, "radar");
   const exclusiveSees = seesLabel(exclusiveMoney, zoneId);
   const radarSees = seesLabel(radarMoney, zoneId);
+  const radarValue = { driverIds: selected, ...radarMoney.params };
+  const radarFinish = (result?: CommandResult) => { if (radarMoney.used) sent(); setPicked([]); refresh(); return sentWords(result?.notice ?? tr("Sent to the radar of {0} driver{1}.", [selected.length, selected.length === 1 ? "" : "s"]), result); };
 
   const scopeButton = (label: string, next: Scope, active: boolean) => (
     <button data-command="admin.dispatch.view" type="button" className={active ? "as-chip active" : "as-chip"} aria-pressed={active} onClick={() => setScope(next)}>{trx(label)}</button>
@@ -175,7 +179,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
         {notice ? <p className="dx-note" role="status">{trSentences(notice)}</p> : null}
         {view?.accepted ? <AcceptedCard view={view} /> : null}
 
-        {view && trip && canAssign(status) ? <DriverBonusBox trip={{ id: trip.id, zoneId: trip.zoneId, status }} view={view} canAct={canAct} onDone={say} draft={draft} onDraft={setDraft} /> : null}
+        {view && trip && canAssign(status) ? <DriverBonusBox trip={{ id: trip.id, zoneId: trip.zoneId, status }} view={view} canAct={canAct} onDone={say} draft={draft} onDraft={setDraft} refused={refused} /> : null}
 
         <section className="as-section as-exclusive" aria-label={tr("Exclusive")} data-testid="assign-exclusive">
           <div className="as-section-head">
@@ -203,6 +207,8 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
                 {drivers.map((row) => {
                   const offer = latest.get(row.driverId);
                   const free = row.onlineStatus === "online";
+                  const value = { driverId: row.driverId, ...exclusiveMoney.params };
+                  const finish = (result?: CommandResult) => { if (exclusiveMoney.used) sent(); refresh(); return sentWords(tr("Exclusive offer sent to {0}.", [row.name]), result); };
                   return (
                     <tr key={row.driverId} data-driver={row.driverId} className={free ? undefined : "busy"}>
                       <td>
@@ -218,11 +224,12 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
                           patch={{ status: "offered" }}
                           before={status}
                           after={`exclusive offer to ${row.driverId}`}
-                          value={{ driverId: row.driverId, ...exclusiveMoney.params }}
+                          value={value}
                           disabled={!pickable(row.driverId) || Boolean(exclusiveMoney.blocked)}
                           title={!assignable ? tr("This trip cannot be assigned now.") : !free ? tr("{0} is on a trip.", [row.name]) : row.openOfferId ? tr("{0} already sees this ride: an exclusive offer replaces it.", [row.name]) : tr("Send an exclusive offer to {0}", [row.name])}
                           summary={<>{trn("Send an exclusive offer for {0} to {1}, {2} away. {3} has {4} s to accept or decline.", <b>{trip?.name ?? tripId}</b>, <b>{row.name}</b>, distanceLabel(row.distanceMeters), row.name, timers?.exclusiveSeconds ?? 15)}{exclusiveSees ? ` ${seesSentence(exclusiveMoney, zoneId)}` : ""}</>}
-                          onDone={() => { if (exclusiveMoney.used) sent(); setNotice(tr("Exclusive offer sent to {0}.", [row.name])); refresh(); }}
+                          onDone={(result) => setNotice(finish(result))}
+                          onError={(error) => { if (exclusiveMoney.used) refused.note(error, { command: "admin.trip.assign", value, finish }); }}
                         >
                           {row.name}
                         </CommandButton>
@@ -248,7 +255,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
         <section className="as-section as-radar" aria-label={tr("Radar")} data-testid="assign-radar">
           <h4>{trn("{0} Radar · several drivers at once", <Radar size={14} aria-hidden="true" />)}</h4>
           <p className="as-help">{tr("Send the ride to a radar zone, to whole zones or to a driver group; or tick the drivers yourself. The first to accept takes it.")}</p>
-          {trip ? <RadarSender ride={ride} book={book} candidates={radarCandidates} onNotice={say} view={view} draft={draft} onSent={sent} /> : null}
+          {trip ? <RadarSender ride={ride} book={book} candidates={radarCandidates} onNotice={say} view={view} draft={draft} onSent={sent} refused={refused} /> : null}
           <div className="as-pick">
             <b>{tr("Or tick drivers yourself")}</b>
             <div className="as-chips" role="group" aria-label={tr("Drivers for the radar")}>
@@ -277,10 +284,11 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
               patch={{ status: "offered" }}
               before={status}
               after={`radar group: ${selected.join(", ")}`}
-              value={{ driverIds: selected, ...radarMoney.params }}
+              value={radarValue}
               disabled={!assignable || selected.length === 0 || Boolean(radarMoney.blocked)}
               title={!assignable ? tr("This trip cannot be assigned now.") : selected.length === 0 ? tr("Tick 1 to 10 drivers first.") : radarMoney.blocked ? trx(radarMoney.blocked) : radarSees || undefined}
-              onDone={(result) => { if (radarMoney.used) sent(); setNotice(result?.notice ?? tr("Sent to the radar of {0} driver{1}.", [selected.length, selected.length === 1 ? "" : "s"])); setPicked([]); refresh(); }}
+              onDone={(result) => setNotice(radarFinish(result))}
+              onError={(error) => { if (radarMoney.used) refused.note(error, { command: "admin.trip.radarGroup", value: radarValue, finish: radarFinish }); }}
             >{trn("{0} Send to radar", <Send size={13} aria-hidden="true" />)}</CommandButton>
           </div>
         </section>
