@@ -50,7 +50,7 @@ export const frC103ServerWords = {
   "{0} lowered the open card debt": "{0} a réduit la dette de carte en cours",
   "Back to {0}": "Retour sur {0}",
   "Back to how the ride was paid": "Retour au moyen de paiement de la course",
-  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): the four sentences in en, sv and fr are approved by the owner, 28 December 2026: "Yes, all 4 OK".
   "It is given back": "Il est remboursé",
   "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Seulement pour le remboursement entier de {0} : l’argent est déjà parvenu au passager hors de Movera. Il n’y a pas de montant partiel.",
   "Marked as given back.": "Marqué comme remboursé.",
@@ -125,4 +125,6 @@ export const frC103ServerWords = {
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Frais de nettoyage approuvés versés à ce bénéficiaire (à l’entreprise pour un membre d’une entreprise). C’est déjà dans les Gains : compté une fois, montré ici pour être vu.",
   "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Ne payez pas des frais de nettoyage à la main à un membre d’une entreprise : l’étape pour cela n’existe pas encore.",
   "Only the first {0} are shown. There are more on the server.": "Seuls les {0} premiers sont affichés. Il y en a d’autres sur le serveur.",
+  "Failed card refund marked as given back": "Remboursement sur carte échoué, marqué comme remboursé",
+  "Given back outside Movera {0}": "Remboursé hors de Movera {0}",
 };

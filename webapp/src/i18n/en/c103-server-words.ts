@@ -50,7 +50,7 @@ export const enC103ServerWords = {
   "{0} lowered the open card debt": "{0} lowered the open card debt",
   "Back to {0}": "Back to {0}",
   "Back to how the ride was paid": "Back to how the ride was paid",
-  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): the four sentences in en, sv and fr are approved by the owner, 28 December 2026: "Yes, all 4 OK".
   "It is given back": "It is given back",
   "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.",
   "Marked as given back.": "Marked as given back.",
@@ -125,4 +125,6 @@ export const enC103ServerWords = {
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.",
   "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.",
   "Only the first {0} are shown. There are more on the server.": "Only the first {0} are shown. There are more on the server.",
+  "Failed card refund marked as given back": "Failed card refund marked as given back",
+  "Given back outside Movera {0}": "Given back outside Movera {0}",
 };

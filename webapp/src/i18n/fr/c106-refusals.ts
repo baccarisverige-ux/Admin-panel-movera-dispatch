@@ -106,6 +106,6 @@ export const frC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "This fee was not paid by card, so there is no card payment to refund.": "Ces frais n’ont pas été payés par carte : il n’y a pas de paiement carte à rembourser.",
   // v0.18.297 (approved by the owner, 26 December 2026).
   "Open the file before you approve it.": "Ouvrez le fichier avant de l'approuver.",
-  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): the four sentences in en, sv and fr are approved by the owner, 28 December 2026: "Yes, all 4 OK".
   "This refund is already settled.": "Ce remboursement est déjà réglé.",
 };

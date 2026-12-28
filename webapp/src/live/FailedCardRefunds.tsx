@@ -96,7 +96,7 @@ export function FailedCardRefunds() {
                   <button type="button" className="dash-btn small" data-command="admin.server.cardRefundLetChoose" disabled={busy || !(why[f.failureId] ?? "").trim()} onClick={() => void letChoose(f.failureId)}>{tr(CARD_REFUND_WORDS.letChoose)}</button>
                 </div>
               ) : tr(CARD_REFUND_WORDS.letChoose)}
-                {canGiveBack ? <button type="button" className="dash-btn small ghost" data-command="admin.server.cardRefundGivenBack" disabled={busy} onClick={() => { setGivenBack({ failureId: f.failureId }); setNote(""); setError(null); setNotice(""); }}>{tr(CARD_REFUND_WORDS.givenBack)}</button> : null}</td>
+                {canGiveBack && f.canMarkGivenBack ? <button type="button" className="dash-btn small ghost" data-command="admin.server.cardRefundGivenBack" disabled={busy} onClick={() => { setGivenBack({ failureId: f.failureId }); setNote(""); setError(null); setNotice(""); }}>{tr(CARD_REFUND_WORDS.givenBack)}</button> : null}</td>
             </tr>
           ))}</tbody>
         </table>

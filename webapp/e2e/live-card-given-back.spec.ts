@@ -74,6 +74,17 @@ test("It is given back: the dialog says WHOLE refund, the note must be written, 
   expect(posts.map(({ path, body }) => ({ path, body }))).toEqual([{ path: "/api/v1/admin/refunds/card-failed/refund%3AT2008%3A1/given-back", body: { note: "Paid back by Swish on 22 Dec", approvalAware: true } }]);
 });
 
+test("0.18.293: the refund of a cancel or no-show fee stays in the list without the button, the ride's refund keeps it", async ({ page }) => {
+  const { lists } = await open(page, []);
+  lists.rows = [{ ...ROW, failureId: "fee_refund:re_1", canLetChoose: false }, ROW];
+  await toRow(page);
+  const rows = page.getByTestId("card-refund-failed");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).getByRole("button", { name: "It is given back" })).toHaveCount(0);
+  await expect(rows.nth(0)).toContainText("No refund to change: check it in Stripe");
+  await expect(rows.nth(1).getByRole("button", { name: "It is given back" })).toBeVisible();
+});
+
 test("over the limit: 202 says it waits for a second admin", async ({ page }) => {
   await open(page, ["pending"]);
   const row = await toRow(page);

@@ -129,6 +129,7 @@ export const toMajor = (minor: number, currency: string) => String(minor / 10 **
 export const ACTION_LABEL: Record<string, string> = {
   "trip.refund": "Trip refund",
   "refund.paid": "Refund paid by hand",
+  "refund.given_back": "Failed card refund marked as given back",
   "rider.fee_stripe_refund": "Fee card refund",
   // v0.18.226 Part B (contract.json#adminApproval.partB.actions).
   "money.wallet_credit": "Rider wallet credit",

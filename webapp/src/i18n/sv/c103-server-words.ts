@@ -50,7 +50,7 @@ export const svC103ServerWords = {
   "{0} lowered the open card debt": "{0} minskade den öppna kortskulden",
   "Back to {0}": "Tillbaka till {0}",
   "Back to how the ride was paid": "Tillbaka till det sätt resan betalades med",
-  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): the four sentences in en, sv and fr are approved by the owner, 28 December 2026: "Yes, all 4 OK".
   "It is given back": "Den är återbetald",
   "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Bara för hela återbetalningen på {0}: pengarna har redan nått resenären utanför Movera. Det finns inget delbelopp.",
   "Marked as given back.": "Markerad som återbetald.",
@@ -125,4 +125,6 @@ export const svC103ServerWords = {
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Godkända städavgifter som betalats till mottagaren (till företaget för en företagsmedlem). Det ingår redan i Intäkter: räknas en gång, visas här så att det syns.",
   "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Betala inte en städavgift för hand till en företagsmedlem: steget för det finns inte än.",
   "Only the first {0} are shown. There are more on the server.": "Bara de första {0} visas. Det finns fler på servern.",
+  "Failed card refund marked as given back": "Misslyckad kortåterbetalning markerad som återbetald",
+  "Given back outside Movera {0}": "Återbetald utanför Movera {0}",
 };
