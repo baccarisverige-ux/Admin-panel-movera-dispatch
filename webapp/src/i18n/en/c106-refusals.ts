@@ -104,4 +104,6 @@ export const enC106Refusals = {
   "This fee was not paid by card, so there is no card payment to refund.": "This fee was not paid by card, so there is no card payment to refund.",
   // v0.18.297 (approved by the owner, 26 December 2026).
   "Open the file before you approve it.": "Open the file before you approve it.",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "This refund is already settled.": "This refund is already settled.",
 } as const;

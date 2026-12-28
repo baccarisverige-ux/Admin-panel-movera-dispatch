@@ -106,4 +106,6 @@ export const svC106Refusals: Record<keyof typeof enC106Refusals, string> = {
   "This fee was not paid by card, so there is no card payment to refund.": "Avgiften betalades inte med kort, så det finns ingen kortbetalning att återbetala.",
   // v0.18.297 (approved by the owner, 26 December 2026).
   "Open the file before you approve it.": "Öppna filen innan du godkänner den.",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): button = owner's words (Q42); the rest B's drafts, RED until the owner says yes.
+  "This refund is already settled.": "Den här återbetalningen är redan avklarad.",
 };
