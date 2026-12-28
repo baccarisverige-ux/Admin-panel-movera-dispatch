@@ -82,6 +82,8 @@ export const REFUSAL_WORDS = {
   no_stripe_payment: "This fee was not paid by card, so there is no card payment to refund.",
   not_movera_ticket: "Only a Movera ticket can be closed without an answer.",
   queue_area_not_found: "This airport has no queue area yet.",
+  // Server e36f27a2: a hand-made offer to a driver whose booked ride clashes (never the server's sentence with the name).
+  reservation_clash: "The driver has a booked ride that clashes with this ride.",
   restore_expired: "It was deleted more than 30 days ago and can no longer be restored.",
   zone_not_found: "This zone was not found.",
   // Question 45 (yes, 2026-12-23): the support desk (server src/support/desk.ts:352-419, src/support/tickets.ts).

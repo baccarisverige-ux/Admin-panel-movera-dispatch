@@ -331,6 +331,27 @@ test("owner bug 2026-11-01 (French panel): a radar to a driver who already sees 
   }
 });
 
+test("server e36f27a2 (Swedish panel): a radar driver skipped for a clashing booked ride, and a single refusal with reservation_clash, read the panel's own Swedish words", async ({ page }) => {
+  await open(page, "/dispatch?view=live", "sv");
+  await page.getByRole("button", { name: /^Förare nära / }).first().click();
+  const panel = page.getByTestId("assign-panel");
+  await expect(panel).toBeVisible();
+  await panel.getByTestId("radar-target").getByRole("button", { name: "Förargrupper" }).click();
+  const send = panel.getByTestId("radar-sender").getByRole("button", { name: /Skicka radar/ });
+  try {
+    radarReply = { status: 200, body: { groupId: "rg_3", tripId: "T2003", offers: [{ offerId: "O10", tripId: "T2003", kind: "radar", source: "admin", groupId: "rg_3", status: "open", version: 1 }], skipped: [{ driverId: "D1", reason: "reservation_clash" }, { driverId: "D2", reason: "driver_not_available" }], expiresAt: new Date(Date.now() + 20_000).toISOString(), projection: { ...SEARCHING, status: "offered", version: 3 }, pickedFrom: "group" } };
+    await send.click();
+    await expect(page.getByRole("status").filter({ hasText: "1 förare har en bokad resa som krockar med den här resan." }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("status").filter({ hasText: "1 kunde inte ta den (offline / kör en resa)." }).first()).toBeVisible();
+    radarReply = { status: 409, body: { code: "conflict", message: "Anna has a booked ride that clashes with this ride.", reason: "reservation_clash", retryable: false } };
+    await send.click();
+    await expect(page.getByText("Föraren har en bokad resa som krockar med den här resan.").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Anna has a booked ride that clashes with this ride.")).toHaveCount(0);
+  } finally {
+    radarReply = null;
+  }
+});
+
 test("owner live test 2026-11-01: from the trip page a driver with the trip's open offer can get the radar and an exclusive; Add money goes to the server", async ({ page }) => {
   nearbyOpenOffer = true;
   try {
