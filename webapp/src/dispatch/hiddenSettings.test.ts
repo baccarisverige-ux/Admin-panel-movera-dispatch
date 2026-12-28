@@ -308,34 +308,49 @@ test("the Exclusive minutes, the Home popup, the Radar minutes and the choice af
 
 const OTHER_LATE = { lateWarn: false, lateEta: { on: false, toleranceMin: 40, checkEverySeconds: 5, reassignTo: "dispatch" } } as const;
 
-test("running late: the late warning and the arrival watch are not shown on live; the offline rule and the take-back rows stay", () => {
-  checkTab("reservations", ["dispatch.res.lateWarning", "dispatch.res.watchArrivalTime", "dispatch.res.giveTheRideTo"],
-    ["dispatch.res.offlineDriverLosesTheRide", "dispatch.res.takeBackWhenLateMoreThan", "dispatch.res.notDrivingToTheRiderNotice", "dispatch.res.pauseScheduledRidesAfterLateCancels", "dispatch.res.aDriverSLateCancel"]);
+// A3-1c (W2's NO on d7004b18, 27 Dec 2026): "Watch arrival time" is in use (the driver app reads reservations.lateEta and
+// acts on it; it is the quick stop of L-W2-C1), so the live page shows it again, as today's live admin does. The late
+// warning stays hidden.
+test("running late: the late warning is not shown on live; Watch arrival time, its minutes, the offline rule and the take-back rows stay", () => {
+  checkTab("reservations", ["dispatch.res.lateWarning"],
+    ["dispatch.res.watchArrivalTime", "dispatch.res.giveTheRideTo", "dispatch.res.offlineDriverLosesTheRide", "dispatch.res.takeBackWhenLateMoreThan", "dispatch.res.notDrivingToTheRiderNotice", "dispatch.res.pauseScheduledRidesAfterLateCancels", "dispatch.res.aDriverSLateCancel"]);
   const html = live(() => pages.tab("reservations", zoneNow(), country()));
-  for (const words of ["their arrival time is checked", "Running late example"]) assert.ok(!html.includes(words), words);
+  for (const words of ["their arrival time is checked", "Running late example"]) assert.ok(html.includes(words), words);
+  assert.ok(/<input[^>]*aria-label="Minutes late allowed"(?![^>]*disabled)[^>]*>/.test(html), "the minutes late allowed can be changed");
   assert.ok(/<input[^>]*aria-label="Offline driver loses the ride after"(?![^>]*disabled)[^>]*>/.test(html), "the offline minutes can be changed");
   assert.ok(pages.popup(zoneNow()).includes(">Late</button>"), "the demo preview has the late screen");
-  assert.ok(!live(() => pages.popup(zoneNow())).includes(">Late</button>"));
+  assert.ok(!live(() => pages.popup(zoneNow())).includes(">Late</button>"), "the late warning screen stays hidden on live");
   const found = live(() => pages.search("running late").concat(pages.search("Offline driver loses")).map((entry) => entry.phrase));
-  assert.ok(found.includes("Offline driver loses the ride") && !found.includes("Running late to a reservation pickup"), found.join());
+  assert.ok(found.includes("Running late to a reservation pickup"), found.join());
 });
 
-test("running late: the hidden values are not listed, stop no publish, stay as they are live and are sent as stored", () => {
+test("running late: the hidden late warning is not listed and stays as stored; Watch arrival time is listed, checked and a publish really switches it off", () => {
   const before = zoneNow();
+  assert.equal(before.reservation.lateEta.on, true, "on in the stored rules");
+  const warnOff = withResv(before, { lateWarn: !before.reservation.lateWarn });
+  const watchOff = withResv(before, { lateEta: { ...before.reservation.lateEta, on: false } });
   const other = withResv(before, OTHER_LATE);
-  assert.ok(rules.changeLines(before, other).length >= 5, "the demo lists them");
   const stored = { ...rules.emptyDispatchBook(), live: { [ZONE]: other } };
   const demo = JSON.stringify(sent(stored));
   assert.ok(demo.includes('"lateWarn":false') && demo.includes('"lateEta":{"on":false,"toleranceMin":40,"checkEverySeconds":5,"reassignTo":"dispatch"}'));
   live(() => {
-    assert.equal(JSON.stringify(sent(stored)), demo);
-    assert.deepEqual(rules.changeLines(before, other), []);
-    assert.deepEqual(rules.zoneIssues(withResv(before, { lateEta: { ...OTHER_LATE.lateEta, on: true } })), []);
-    const done = publishOf(rules.emptyDispatchBook(), withResv(before, { ...OTHER_LATE, lateBackupAfterMin: 8 }));
+    assert.equal(JSON.stringify(sent(stored)), demo, "sent as stored");
+    assert.deepEqual(rules.changeLines(before, warnOff), [], "the late warning is not listed");
+    assert.deepEqual(rules.changeLines(before, watchOff).length, 1, "Watch arrival time is listed");
+    assert.notDeepEqual(rules.zoneIssues(withResv(before, { lateEta: { ...before.reservation.lateEta, toleranceMin: 40 } })), [], "its minutes are checked");
+    // Off is really saved as off: the published rules and the driver document hold it.
+    const done = publishOf(rules.emptyDispatchBook(), watchOff);
     assert.equal(done.error, undefined);
     assert.equal(done.book.versions[0]!.lines.length, 1);
-    assert.deepEqual(rules.liveRules(done.book, ZONE), withResv(before, { lateBackupAfterMin: 8 }));
-    assert.deepEqual(rules.copyParts(other, before, ["reservations"]), before);
+    assert.equal(rules.liveRules(done.book, ZONE).reservation.lateEta.on, false);
+    const driver = (sent(done.book) as { driver: { reservations: { lateEta: { on: boolean } } } }).driver;
+    assert.equal(driver.reservations.lateEta.on, false, "the driver document says off");
+    // The hidden late warning still keeps its stored value through a publish, a copy and the previews.
+    const both = publishOf(rules.emptyDispatchBook(), withResv(watchOff, { lateWarn: !before.reservation.lateWarn, lateBackupAfterMin: 8 }));
+    assert.equal(rules.liveRules(both.book, ZONE).reservation.lateWarn, before.reservation.lateWarn);
+    assert.equal(rules.liveRules(both.book, ZONE).reservation.lateEta.on, false);
+    assert.equal(rules.copyParts(other, before, ["reservations"]).reservation.lateWarn, before.reservation.lateWarn);
+    assert.equal(rules.copyParts(other, before, ["reservations"]).reservation.lateEta.on, false, "Copy to other zones carries Watch arrival time");
   });
 });
 

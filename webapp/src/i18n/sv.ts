@@ -147,9 +147,9 @@ import { svC102Reoffer } from "./sv/c102-reoffer.ts";
 import { svC103SmallRows } from "./sv/c103-small-rows.ts";
 import { svC108PayoutLink } from "./sv/c108-payout-link.ts";
 import { svC79DispatchOverview } from "./sv/c79-dispatch-overview.ts";
+import { svC107HideDeadSettings } from "./sv/c107-hide-dead-settings.ts";
 import { svC107RideCheckAnswers } from "./sv/c107-ride-check-answers.ts";
 import { svC108PositionAge } from "./sv/c108-position-age.ts";
-import { svC107HideDeadSettings } from "./sv/c107-hide-dead-settings.ts";
 import { svC112VatButton } from "./sv/c112-vat-button.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -300,11 +300,11 @@ export const sv: Record<MessageKey, string> = {
   ...svC103SmallRows,
   ...svC108PayoutLink,
   ...svC79DispatchOverview,
+  ...svC107HideDeadSettings,
   ...svC107RideCheckAnswers,
   ...svC108PositionAge,
   ...svC107BankPayouts,
   ...svC110BankDetails,
   ...svC111BankCheck,
-  ...svC107HideDeadSettings,
   ...svC112VatButton,
 };

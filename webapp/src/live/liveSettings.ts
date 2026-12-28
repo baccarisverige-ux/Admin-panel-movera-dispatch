@@ -27,6 +27,8 @@ import { normalizeConfig, type ConfigBook } from "../config/book.ts";
 import { FEATURE_IDS, FEATURES_KEY, chosenSwitches, featuresOf, notSent, patchFeatures, sentBook, type FeatureReads } from "./featuresDoc.ts";
 import { sharedReads } from "./sharedReads.ts";
 import { COUNTRY_KEYS, notCarried, withDriverRules, withRiderRules } from "./countryRulesDoc.ts";
+import { patchReasonLists, patchReasonWords } from "./cancelReasonLists.ts";
+import { withSwitchedOn } from "../dispatch/standardReasons.ts";
 import { appReader, changeOf, notSaved, scopeName, UNREAD, writeChange, type AppChange, type AppDoc } from "./appDocs.ts";
 import { noPickupPay, withDriverSide, type PickupPay } from "../pricing/pickupPay.ts";
 import { defaultZoneBook, normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
@@ -413,7 +415,20 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       if (was.unread?.driver || (was.unread?.rider && cancelReasonLines(was.cancelReasons, now.cancelReasons).length)) throw stop();
       const standardId = standardKey(country);
       const [before, after] = [was, now].map((rules) => stateWith({ dispatch: { ...prior, liveCountries: { ...prior.liveCountries, [country]: rules } } })) as [ReturnType<typeof stateWith>, ReturnType<typeof stateWith>];
-      const patchOf = { driver_app_config: (doc: Doc) => patchChanged(doc, driverAppConfig(standardId, before) as unknown as Doc, driverAppConfig(standardId, after) as unknown as Doc, COUNTRY_KEYS.driver), rider_app_config: (doc: Doc) => patchChanged(doc, riderAppConfig(standardId, before) as unknown as Doc, riderAppConfig(standardId, after) as unknown as Doc, COUNTRY_KEYS.rider) };
+      // C9: the lists and the words of the driver's cancel reasons are patched on their own (cancelReasonLists.ts), so a
+      // zone keeps its own longer list and a reason that is only switched on writes no title; the words' "before" holds
+      // the switched-on standard reasons with the app's own words.
+      const words = stateWith({ dispatch: { ...prior, liveCountries: { ...prior.liveCountries, [country]: { ...was, cancelReasons: withSwitchedOn(was.cancelReasons, now.cancelReasons) } } } });
+      const [driverBefore, driverAfter, wordsBefore] = [before, after, words].map((state) => driverAppConfig(standardId, state) as unknown as Doc) as [Doc, Doc, Doc];
+      const patchDriver = (doc: Doc): Doc => {
+        const next = patchChanged(doc, driverBefore, driverAfter, COUNTRY_KEYS.driver.filter((item) => item !== "cancelReasons" && item !== "texts"));
+        const lists = patchReasonLists(doc["cancelReasons"], driverBefore["cancelReasons"], driverAfter["cancelReasons"]);
+        if (lists !== undefined) next["cancelReasons"] = lists;
+        const texts = patchReasonWords(doc["texts"], wordsBefore["texts"], driverAfter["texts"]);
+        if (texts !== undefined) next["texts"] = texts;
+        return next;
+      };
+      const patchOf = { driver_app_config: patchDriver, rider_app_config: (doc: Doc) => patchChanged(doc, riderAppConfig(standardId, before) as unknown as Doc, riderAppConfig(standardId, after) as unknown as Doc, COUNTRY_KEYS.rider) };
       const served = appReader(http);
       const writes: AppChange[] = [];
       let written: CountryDispatch = was;

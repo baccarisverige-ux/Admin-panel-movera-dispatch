@@ -32,7 +32,8 @@ export const HIDDEN_SETTINGS = [
   { id: "exclusive-switch", paths: ["reservation.toExclusive"] },
   { id: "radar-step", paths: ["reservation.toRadar", "reservation.radarBeforeMin"] },
   { id: "after-driver-cancel", paths: ["reservation.onDriverCancel"] },
-  { id: "running-late", paths: ["reservation.lateWarn", "reservation.lateEta"] },
+  // A3-1c: only the late warning. "Watch arrival time" (reservation.lateEta) is in use: the driver app reads it.
+  { id: "running-late", paths: ["reservation.lateWarn"] },
   { id: "badges-look", paths: [] },
   { id: "fixed-routes", paths: [] },
   { id: "cancel-rate", paths: [], features: ["cancel-rate"] },
@@ -57,7 +58,6 @@ export function isHiddenPath(path: string): boolean {
 const LIVE_WORDS: Record<string, { phrase?: string; keywords?: string; card?: string }> = {
   "special-requests": { phrase: "Long trip from", card: "Long trip from" },
   stops: { keywords: "max stops" },
-  "resv-running-late": { phrase: "Offline driver loses the ride", keywords: "offline backup leave now" },
 };
 
 /** "All features" without the rows whose setting is not shown. */
@@ -113,6 +113,6 @@ export function shownZone(zone: ZoneDispatch): ZoneDispatch {
     fairness: { ...zone.fairness, idleBoost: false, hourCap: false, skipPause: false },
     decline: { ...zone.decline, on: false },
     // The Exclusive minutes count whatever the hidden switch says; there is no Radar step.
-    reservation: { ...zone.reservation, homePopupTo: "list", popupClosedExclusive: false, toExclusive: true, toRadar: false, onDriverCancel: "byTime", lateWarn: false, lateEta: { ...zone.reservation.lateEta, on: false } },
+    reservation: { ...zone.reservation, homePopupTo: "list", popupClosedExclusive: false, toExclusive: true, toRadar: false, onDriverCancel: "byTime", lateWarn: false },
   };
 }

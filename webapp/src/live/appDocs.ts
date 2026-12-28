@@ -5,7 +5,7 @@
  */
 import { marketOfZone, zoneById } from "../markets/markets.ts";
 import { ApiError } from "../api/httpClient.ts";
-import { tr } from "../i18n/index.ts";
+import { tr, trx } from "../i18n/index.ts";
 import { publishedDocumentOf } from "./copyAllZones.ts";
 import { countryOfStandard, readDraft, savePublishLive, standardKey, type ConfigHttp, type Doc, type Draft } from "./configDocs.ts";
 
@@ -61,7 +61,8 @@ export const writeChange = (http: ConfigHttp, change: AppChange) => savePublishL
 
 /** `error` that also names what of the publish was not saved. Its own words and kind stay (a late refusal is read from them). */
 export function notSaved(error: unknown, parts: readonly string[]): Error {
-  const message = `${error instanceof Error ? error.message : String(error)} ${tr(NOT_SAVED, [parts.join(", ")])}`;
+  // C9-B: the error's own words in the page's language too (a refusal made in English, such as SettingsChanged).
+  const message = `${trx(error instanceof Error ? error.message : String(error))} ${tr(NOT_SAVED, [parts.join(", ")])}`;
   if (error instanceof ApiError) return new ApiError(error.status, message, { code: error.code, reason: error.reason ?? undefined, details: [...error.details], retryable: error.retryable, retryAfterSeconds: error.retryAfterSeconds, serverMessage: error.serverMessage });
   return new Error(message, { cause: error });
 }

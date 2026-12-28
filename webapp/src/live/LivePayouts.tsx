@@ -32,6 +32,8 @@ import { leftFleetOf } from "./payoutHoldReason";
 import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
 import { moneyPost } from "./moneyKey.ts";
+import { readPayoutById } from "./payoutById";
+import { NotFoundRecord } from "../ui/NotFoundRecord";
 
 /**
  * Live builds only, in the demo Payouts page (contract v0.9.0 §16, owner real-data decisions part 3): the server's
@@ -150,11 +152,16 @@ export function LivePayouts() {
     return { periodEnd, periodStart: rows[0]!.periodStart, rows, count: rows.length, totals: [...totals].map(([currency, amountMinor]) => ({ amountMinor, currency }) as LiveMoney), summaries: runSummaryRows(rows) };
   });
   // A named payout (the address or a click) is that one or none, never another driver's; none named = the first.
-  const selected = selectedId ? items.find((item) => item.payoutId === selectedId) : items[0];
+  // v0.18.312: a named payout that is not in the list is read by its id. An older server without that read: the line below.
+  const listed = selectedId ? items.find((item) => item.payoutId === selectedId) : items[0];
+  const oneNeeded = Boolean(selectedId) && !listed && !payouts.isLoading;
+  const one = useQuery({ queryKey: ["live", "payouts", "one", selectedId], enabled: oneNeeded, queryFn: () => readPayoutById<LivePayout>(client, selectedId!) });
+  const selected = listed ?? (oneNeeded && one.data?.kind === "found" ? one.data.payout : undefined);
   const bank = bankReviewOf(selected?.bankReview);
   // No approved bank, no money: neither the button, nor its reason, nor the pause question (which never passes this).
   const bankStops = Boolean(selected && selected.status !== "paid" && bankStopsPaying(selected));
-  const notListed = Boolean(selectedId) && payouts.data !== undefined && !payouts.error && !selected;
+  const notListed = oneNeeded && one.data?.kind === "unsupported" && payouts.data !== undefined && !payouts.error;
+  const canEdit = can("finance.edit");
   // The bank-change question belongs to one payout: any other card on screen (a row, a link, a country, a new list) closes it.
   if (bankAsk && bankAsk.payoutId !== selected?.payoutId) setBankAsk(null);
   const refresh = () => {
@@ -269,6 +276,9 @@ export function LivePayouts() {
         )}
       </section>
 
+      {oneNeeded && one.isLoading ? <p className="state-line">{tr("Loading.")}</p> : null}
+      {oneNeeded && one.error ? <ErrorLine error={one.error} onRetry={() => void one.refetch()} /> : null}
+      {oneNeeded && one.data?.kind === "missing" ? <NotFoundRecord kind="Payout" id={selectedId!} list="/payouts" back={tr("Back to payouts")} /> : null}
       {notListed ? <p className="state-line" role="status" data-testid="live-payout-not-listed">{tr("This payout is not in the list shown here. Choose its country in the top bar, or open it from the driver's page.")}</p> : null}
       {selected ? (
         <article className="panel fn-panel" data-testid="live-payout-detail">
@@ -303,7 +313,7 @@ export function LivePayouts() {
           <p className="op-help" data-testid="payout-bank">{tr("Bank details")}: {bank ? [bank.last4 ? `•••• ${bank.last4}` : "", statusLabel(bankRowState(null, null, bank), "documentStatus")].filter(Boolean).join(" · ") : <NotConnected />}</p>
           {/* Fable security H1 (contract.json#cardPayments.transferRefused): a transfer Stripe refused is closed with a
               required reason (5-500 characters, how it was paid), and so is fleet money the admin paid the fleet; every other payout's Mark as paid sends {} as before. */}
-          {needsReason && !bankStops ? (
+          {needsReason && !bankStops && canEdit ? (
             <label className="po-paid-reason" data-testid="payout-paid-reason">{tr(PAID_REASON_LABEL)}
               <textarea aria-label={tr(PAID_REASON_LABEL)} required minLength={5} maxLength={PAID_REASON_MAX} rows={2} value={paidReason} onChange={(event) => setPaidReason(event.target.value)} />
               {fleet ? <small className="op-help" data-testid="payout-paid-reason-fleet">{tr("This driver is no longer in the fleet {0} and has money earned there. If you paid the fleet outside Movera, write how.", [fleet])}</small> : null}
@@ -319,9 +329,7 @@ export function LivePayouts() {
               <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => setBankAsk(null)}>{tr("Cancel")}</button>
             </div>
           ) : null}
-          {bankStops ? <p className="fd-banner red" role="note" data-testid="payout-bank-stops">{tr("The bank is not approved. This payout cannot be paid yet.")}</p> : (
-            <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button>
-          )}
+          {bankStops ? <p className="fd-banner red" role="note" data-testid="payout-bank-stops">{tr("The bank is not approved. This payout cannot be paid yet.")}</p> : canEdit ? <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button> : null}
         </article>
       ) : null}
 

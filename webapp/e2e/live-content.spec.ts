@@ -65,15 +65,17 @@ test("Content: app versions has two pairs (rider and driver app) sent as version
   await expect.poll(() => (server.sent.find((s) => s.path === "/api/v1/admin/content/app-versions/publish")?.body as { versions?: unknown } | undefined)?.versions).toEqual({ rider: { min: "1.2.0", recommended: "1.4.0" }, driver: { min: "2.0.0", recommended: "2.1.0" } });
 });
 
-test("Content: the zone legal text cannot ask to accept again (that is in Content › Legal) and lists who accepted", async ({ page }) => {
-  const server = await open(page);
+// Terms never stop anyone (owner, 26 December 2026): the page no longer offers to ask again; what was stored and who accepted stay.
+test("Content: legal does not offer 'users must accept again', publishes without asking, and lists who accepted", async ({ page }) => {
+  const server = await open(page, "scope=Z001");
   await page.getByLabel("Innehållsplats").selectOption("legal");
-  await expect(page.getByTestId("legacy-legal-note")).toHaveText("Villkor och integritet per land redigeras i Innehåll › Juridik. Den här zontexten visas i apparna men kan inte längre kräva nytt godkännande.");
+  await expect(page.getByLabel("Svenskt innehåll")).toHaveValue("Villkor v1");
   await expect(page.getByText("Användarna måste godkänna igen")).toHaveCount(0);
-  for (const [label, value] of [["Svenskt innehåll", "Villkor"], ["Franskt innehåll", "Conditions"], ["Engelskt innehåll", "Terms"]]) await page.getByLabel(label).fill(value);
+  await expect(page.locator("body")).not.toContainText("kan resenären inte boka");
+  await page.getByLabel("Svenskt innehåll").fill("Villkor v2");
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await confirm(page);
-  // As with the switch off before: the same key, false.
+  // The stored text was published with the ask: the new one is not.
   await expect.poll(() => (server.sent.find((s) => s.path === "/api/v1/admin/content/legal/publish")?.body as { reaccept?: unknown } | undefined)?.reaccept).toBe(false);
   const list = page.getByTestId("live-acceptances");
   await expect(list).toContainText("R1");
