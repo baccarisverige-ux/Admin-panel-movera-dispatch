@@ -125,6 +125,7 @@ export const svC103ServerWords = {
   "Approved cleaning fee claims paid to this payee (to the company for a company member). It is already in Earnings: counted once, shown here so it can be seen.": "Godkända städavgifter som betalats till mottagaren (till företaget för en företagsmedlem). Det ingår redan i Intäkter: räknas en gång, visas här så att det syns.",
   "Do not pay a cleaning fee by hand to a company member: the step for it is not there yet.": "Betala inte en städavgift för hand till en företagsmedlem: steget för det finns inte än.",
   "Only the first {0} are shown. There are more on the server.": "Bara de första {0} visas. Det finns fler på servern.",
+  // Given back by hand (2e386475): the two sentences below, en, sv and fr, are approved by the owner, 28 December 2026: "Yes, both OK".
   "Failed card refund marked as given back": "Misslyckad kortåterbetalning markerad som återbetald",
   "Given back outside Movera {0}": "Återbetald utanför Movera {0}",
 };
