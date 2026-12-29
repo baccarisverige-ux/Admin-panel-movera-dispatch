@@ -1,8 +1,8 @@
-/** Swedish dictionary, area c113-money-fix: the money check of 2026-12-29 (contract v0.18.343). PROPOSED: every word here waits for the owner. Add new keys at the end of this file. Merged in ../sv.ts in this order. */
+/** Swedish dictionary, area c113-money-fix: the money check of 2026-12-29 (contract v0.18.343). The first group (payout below 0) is PROPOSED: the owner has not approved it yet. The round 2 group (of which settled against debt and the money alerts) is APPROVED by the owner on 2026-12-29 (typed, passed on by the boss). Add new keys at the end of this file. Merged in ../sv.ts in this order. */
 export const svC113MoneyFix = {
   // Payouts, a payout below 0 (no Mark as paid) and the refusal payout_below_zero
   "This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.": "Föraren är skyldig Movera på den här utbetalningen. Använd \"Föraren har betalat Movera\" med beloppet som kom in.",
-  // v0.18.343 round 2: of which settled against debt; the money alerts cash_short, fee_waived, payout_missed
+  // v0.18.343 round 2: of which settled against debt; the money alerts cash_short, fee_waived, payout_missed. APPROVED by the owner 2026-12-29.
   "Of which settled against debt: {0}": "Varav kvittat mot skuld: {0}",
   "A cash count below the amount owed was refused": "En kontantsumma under det som var skyldigt avvisades",
   "A driver sent a pay-in-car cash count below what the rider owes. Nothing was booked; the app asked again. Check the ride. Stays until you mark it done.": "En förare skickade en kontantsumma under det som kunden är skyldig. Inget bokades; appen frågade igen. Kontrollera resan. Ligger kvar tills du markerar det som klart.",

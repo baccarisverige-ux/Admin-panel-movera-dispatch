@@ -1,8 +1,8 @@
-/** French dictionary, area c113-money-fix: the money check of 2026-12-29 (contract v0.18.343). PROPOSED: every word here waits for the owner. Add new keys at the end of this file. Merged in ../fr.ts in this order. */
+/** French dictionary, area c113-money-fix: the money check of 2026-12-29 (contract v0.18.343). The first group (payout below 0) is PROPOSED: the owner has not approved it yet. The round 2 group (of which settled against debt and the money alerts) is APPROVED by the owner on 2026-12-29 (typed, passed on by the boss). Add new keys at the end of this file. Merged in ../fr.ts in this order. */
 export const frC113MoneyFix = {
   // Payouts, a payout below 0 (no Mark as paid) and the refusal payout_below_zero
   "This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.": "Ce chauffeur doit de l’argent à Movera sur ce versement. Utilisez « Le chauffeur a payé Movera » avec le montant reçu.",
-  // v0.18.343 round 2: of which settled against debt; the money alerts cash_short, fee_waived, payout_missed
+  // v0.18.343 round 2: of which settled against debt; the money alerts cash_short, fee_waived, payout_missed. APPROVED by the owner 2026-12-29.
   "Of which settled against debt: {0}": "Dont réglé sur la dette : {0}",
   "A cash count below the amount owed was refused": "Un montant en espèces inférieur au dû a été refusé",
   "A driver sent a pay-in-car cash count below what the rider owes. Nothing was booked; the app asked again. Check the ride. Stays until you mark it done.": "Un chauffeur a envoyé un montant en espèces inférieur à ce que le client doit. Rien n’a été enregistré ; l’app a redemandé. Vérifiez la course. Reste affiché jusqu’à ce que vous le marquiez comme traité.",
