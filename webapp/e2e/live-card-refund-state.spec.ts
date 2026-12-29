@@ -120,7 +120,9 @@ test("Payments: Card refunds that failed, Let the rider choose sends the reason;
   await expect(rows.nth(0)).toContainText("T2008");
   await expect(rows.nth(0)).toContainText("Sara");
   await expect(rows.nth(1)).toContainText("No refund to change: check it in Stripe");
-  await expect(rows.nth(1).getByRole("button")).toHaveCount(0);
+  // 0.18.254 givenBack: every row may be closed as given back (finance.edit); only Let the rider choose needs a refund row.
+  await expect(rows.nth(1).getByRole("button", { name: "Let the rider choose" })).toHaveCount(0);
+  await expect(rows.nth(1).getByRole("button")).toHaveText(["It is given back"]);
   const button = rows.nth(0).getByRole("button", { name: "Let the rider choose" });
   await expect(button).toBeDisabled();
   await rows.nth(0).getByLabel("Why?").fill("Card closed by the bank");

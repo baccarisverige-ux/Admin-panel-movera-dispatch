@@ -33,6 +33,7 @@ const CONFIRM_DIALOGS = [
   "live/ui.tsx", // DecisionDialog: every live decision (documents, company review, fleet, legal texts)
   "live/LicenceNumberDialog.tsx", // v0.18.226: add or correct a licence number (with a reason)
   "live/VatNumberDialog.tsx", // the VAT number typed beside its document
+  "live/FailedCardRefunds.tsx", // v0.18.254 givenBack: It is given back (the whole refund, with a note)
   "live/LiveRefund.tsx", // Refund trip
   "live/LiveReveal.tsx", // Reveal the full phone / e-mail / date of birth
   "live/LiveBonusCampaigns.tsx", // End campaign

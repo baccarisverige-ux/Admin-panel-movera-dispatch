@@ -4,6 +4,7 @@ import test from "node:test";
 import { createLiveAdminApi } from "./liveAdminApi.ts";
 import { approveRunValue } from "./payoutRunGuard.ts";
 import * as sa from "./secondApproval.ts";
+import { auditActionText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
 import { fr } from "../i18n/fr.ts";
 import { sv } from "../i18n/sv.ts";
@@ -33,6 +34,14 @@ function heldClient(answer: unknown) {
   } as unknown as LiveClient;
   return { client, posts };
 }
+
+test("refund.given_back has words for the second admin and in the audit list, in en, sv and fr", () => {
+  const label = sa.ACTION_LABEL["refund.given_back"];
+  assert.ok(label, "the queue");
+  assert.ok((sv as Record<string, string>)[label!] && (fr as Record<string, string>)[label!], "sv and fr");
+  assert.equal(auditActionText("refund.given_back"), label);
+  assert.equal(auditActionText("refund.given_back.requested"), `${label} (waiting for a second admin)`);
+});
 
 test("Part B: every counted action has a queue label in en, sv and fr", () => {
   const actions = ["money.wallet_credit", "money.payout_create", "money.payout_run", "money.payout_adjustment", "money.driver_pay", "trip.adjust", "money.driver_bonus", "money.reverse_no_show"];

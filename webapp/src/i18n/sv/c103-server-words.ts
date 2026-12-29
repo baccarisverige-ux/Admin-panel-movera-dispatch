@@ -50,6 +50,10 @@ export const svC103ServerWords = {
   "{0} lowered the open card debt": "{0} minskade den öppna kortskulden",
   "Back to {0}": "Tillbaka till {0}",
   "Back to how the ride was paid": "Tillbaka till det sätt resan betalades med",
+  // Leading 09:41 + 09:49 (L-REFUND-GIVEN-BY-HAND): the four sentences in en, sv and fr are approved by the owner, 28 December 2026: "Yes, all 4 OK".
+  "It is given back": "Den är återbetald",
+  "Only for the whole refund of {0}: the money already reached the rider outside Movera. There is no part amount.": "Bara för hela återbetalningen på {0}: pengarna har redan nått resenären utanför Movera. Det finns inget delbelopp.",
+  "Marked as given back.": "Markerad som återbetald.",
   "An earlier request got no answer. Choose what to do with it in the box at the top first.": "En tidigare begäran fick inget svar. Välj först vad som ska hända med den i rutan högst upp.",
   "A payment got no answer": "En betalning fick inget svar",
   "Earlier request: {0}, at {1}. It may have gone through. Check the record before you choose.": "Tidigare begäran: {0}, kl. {1}. Den kan ha gått igenom. Kontrollera posten innan du väljer.",
@@ -125,4 +129,7 @@ export const svC103ServerWords = {
   "The driver has a booked ride that clashes with this ride.": "Föraren har en bokad resa som krockar med den här resan.",
   "{0} driver has a booked ride that clashes with this ride.": "{0} förare har en bokad resa som krockar med den här resan.",
   "{0} drivers have a booked ride that clashes with this ride.": "{0} förare har en bokad resa som krockar med den här resan.",
+  // Given back by hand (2e386475): the two sentences below, en, sv and fr, are approved by the owner, 28 December 2026: "Yes, both OK".
+  "Failed card refund marked as given back": "Misslyckad kortåterbetalning markerad som återbetald",
+  "Given back outside Movera {0}": "Återbetald utanför Movera {0}",
 };

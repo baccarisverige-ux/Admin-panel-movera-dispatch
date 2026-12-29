@@ -90,6 +90,9 @@
 .fd-banner { margin: 0; display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; }
 .fd-banner.red { background: var(--doc-invalid-soft); color: #9b2020; }
 .fd-banner.green { background: var(--doc-valid-soft); color: #075f07; }
+/* Leading 09:41 (0.18.254 givenBack): the It is given back dialog stacks: the whole-refund line, the info, the note, the buttons. */
+.fd-banner.given-back { flex-direction: column; align-items: stretch; }
+.fd-banner.given-back label { display: flex; flex-direction: column; gap: 4px; }
 .fd-banner.amber { background: var(--doc-expiring-soft); color: #8a4a06; }
 
 .fd-panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 20px; min-width: 0; }
