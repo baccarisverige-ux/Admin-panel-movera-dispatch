@@ -58,9 +58,12 @@ const ROWS: [string, TextArea, TextGroup, string][] = [
   ["island.assignmentNotAccepted", "island", "scheduled", "Assignment not accepted"],
   ["island.pickupIn", "island", "scheduled", "{time} pickup in {left}"],
   ["island.goOnlineFor", "island", "scheduled", "Go online for {time} pickup"],
-  ["island.leaveNow", "island", "scheduled", "Leave now for {time} pickup"],
+  // NY design 18 (owner 29 Dec 2026; driver claude/ny-islands): shorter words, fr "Partez pour {time}", sv "Åk till {time}".
+  ["island.leaveNow", "island", "scheduled", "Leave for {time}"],
   ["island.headToPickup", "island", "scheduled", "Head to your {time} pickup"],
   ["island.givenToBackup", "island", "scheduled", "Given to backup driver"],
+  // NY design 18: the late scheduled ride given to another driver; fr "Réattribuée · {minutes} min de retard", sv "Omtilldelad · {minutes} min sen".
+  ["island.lateReassigned", "island", "scheduled", "Reassigned · {minutes} min late"],
   ["island.cashOn", "island", "account", "Cash rides on"],
   ["island.cashOff", "island", "account", "Cash rides off"],
   ["island.lastMissed", "island", "account", "Next missed offer: offline"],
