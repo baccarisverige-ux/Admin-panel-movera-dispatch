@@ -135,6 +135,8 @@ body:has(.chat-pop) .incident-ring { position: relative; z-index: 29; }
   body:not(:has(.incident-ring, .incident-sound, .draft-bar)) .chat-down svg:first-child { display: block; }
   body:not(:has(.incident-ring, .incident-sound, .draft-bar)) .chat-down svg:last-child { display: none; }
   .chat-pop textarea { font-size: 16px; }
+  /* Owner 2026-12-27, question 31 b: while words stand in the answer box the state mark goes, so the name is not cut. */
+  .chat-pop.writing .chat-who .sp-chip { display: none; }
 }
 /* The Support list. */
 .sp-head { display: flex; align-items: center; gap: 8px; }

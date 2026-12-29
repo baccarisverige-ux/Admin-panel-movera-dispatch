@@ -89,7 +89,7 @@ export function ChatWindow({ id, ticket, result, leaveError, loadError, run, onR
   const label = (message: TicketMessage) => `${message.from === "support" ? writerName(message) : personName(ticket)} · ${clockText(message.at, ticket)}`;
 
   return (
-    <section className="chat-pop" role="dialog" aria-label={`${name} · ${ticket.subject}`} data-testid="chat-pop" onKeyDown={(event) => { if (event.key === "Escape") onDown(); }}>
+    <section className={`chat-pop${text.trim() ? " writing" : ""}`} role="dialog" aria-label={`${name} · ${ticket.subject}`} data-testid="chat-pop" onKeyDown={(event) => { if (event.key === "Escape") onDown(); }}>
       {ride && ticket.tripId ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><RideDetails tripId={ticket.tripId} ticket={ticket} onBack={() => setRide(false)} /></Suspense> : <>
       <header>
         {down}
