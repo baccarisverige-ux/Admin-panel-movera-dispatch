@@ -65,10 +65,22 @@ const NOW: Readonly<Record<string, string>> = {
   "A colleague is on it": "Another admin works on this ticket.",
   "Closed by a colleague": "Ticket: closed",
   "Riders and drivers in two lists: not available yet.": "Not available yet",
+  // The AI in the support chat.
+  "{0}: a whole number from 1 to {1}.": "A whole number from {0} to {1}.",
+  "{0}: a number above 0, at most {1}.": "{0} can be at most {1}.",
+  "Fill in all eight limits, or none.": "Missing: {0}.",
+  "One day cannot cost more than the month.": "{0} can be at most {1}.",
+  "the model": "AI model",
+  "the limits": "Limits",
+  "The AI's limit of answers was reached": "Limit reached",
+  "The AI did not work": "Something failed.",
+  "The AI was too slow": "Answer late",
+  "The AI's money was used up": "Budget used up",
+  "The AI was switched off": "Switched off",
 };
 
 const SRC = fileURLToPath(new URL("../..", import.meta.url));
-const PAGES = ["support/chatDock", "live"].flatMap((folder) => readdirSync(`${SRC}/${folder}`).filter((name) => /\.tsx?$/.test(name) && !name.endsWith(".test.ts")).map((name) => `${folder}/${name}`));
+const PAGES = ["support/chatDock", "support/ai", "live"].flatMap((folder) => readdirSync(`${SRC}/${folder}`).filter((name) => /\.tsx?$/.test(name) && !name.endsWith(".test.ts")).map((name) => `${folder}/${name}`));
 
 for (const [before, now] of Object.entries(NOW)) test(`Support has no sentence of its own for "${before}"`, () => {
   for (const [language, words] of Object.entries({ en, sv, fr })) {
