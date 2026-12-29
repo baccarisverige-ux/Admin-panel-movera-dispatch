@@ -28,7 +28,7 @@ export function finishCall(ticketId: string, text: string): { path: string; body
  * v0.18.323 (contract.json#supportDesk.aiFirst): the AI's part of a conversation. The name is the contract's
  * (words.name), the same in every language. A value this page does not know reads as before the AI.
  */
-export const AI_NAME = "Movera AI assistant";
+export const AI_NAME = "Orbit";
 const AI_HAS: ReadonlySet<string | undefined> = new Set(["thinking", "talking", "asked", "offered"]);
 /** The AI has it now: it writes, waits for his words, or asked him something. */
 export const aiHasIt = (ticket: SupportTicket): boolean => AI_HAS.has(ticket.aiState);
