@@ -780,3 +780,25 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
     await expect(row(page, "Anna").getByTestId("ticket-ride-chip")).toHaveText("Ride · Sun 25 Oct · 08:00");
   });
 });
+
+// Owner 2026-12-27 ~20:00 local, question 31 b (Rules plan/PRIORITY.md A3-3): "On a phone, should we show the full name
+// while staff write?" "Yes." On the phone width only, the small state mark is hidden while words stand in the answer box,
+// so the person's name is not cut. No new words. Wide screens keep it. Pictures before and after: test-results/31b-*.png.
+test("question 31 b: on a phone the state mark is hidden while words stand in the answer box; on a wide screen it stays", async ({ page }) => {
+  await open(page, {}, PHONE);
+  await side(page, "Drivers");
+  await openChat(page, "Karim");
+  const mark = talk(page).getByTestId("chat-state");
+  const box = talk(page).getByRole("textbox", { name: "Write an answer" });
+  await expect(mark).toBeVisible();
+  await page.screenshot({ path: "test-results/31b-phone-empty.png" });
+  await box.fill("We found your phone and will call you within the hour");
+  await page.screenshot({ path: "test-results/31b-phone-writing.png" });
+  await expect(mark).toBeHidden();
+  await expect(talk(page).locator(".chat-who h3")).toContainText("Karim");
+  await box.fill("");
+  await expect(mark).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await box.fill("Wide screen");
+  await expect(mark).toBeVisible();
+});
