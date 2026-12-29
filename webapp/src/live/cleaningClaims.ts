@@ -9,6 +9,17 @@ import { moneyPost } from "./moneyKey.ts";
 export const CLAIM_STATES = ["asked", "approved", "refused", "paid", "disagreed", "no_answer", "upheld"] as const;
 export type ClaimState = (typeof CLAIM_STATES)[number];
 /** The states that wait for staff (the list's default view). */
+/** The states in words. */
+export const STATE_LABEL: Record<ClaimState, string> = {
+  get asked() { return tr("Waiting for support"); },
+  get approved() { return tr("Approved: waiting for the customer"); },
+  get refused() { return tr("Refused"); },
+  get paid() { return tr("Paid"); },
+  get disagreed() { return tr("Customer does not agree"); },
+  get no_answer() { return tr("No answer from the customer"); },
+  get upheld() { return tr("Upheld"); },
+};
+
 export const waitingForStaff: ClaimState[] = ["asked", "disagreed", "no_answer"];
 
 type Money = { amountMinor: number; currency: string };

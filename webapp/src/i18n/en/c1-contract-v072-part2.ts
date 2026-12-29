@@ -750,7 +750,6 @@ export const enC1ContractV072Part2 = {
   "Chat closed for rider and driver": "Chat closed for rider and driver",
   "No trip chats in your zones.": "No trip chats in your zones.",
   "Message as Support": "Message as Support",
-  "The trip has ended: the rider and the driver can no longer write. Support can still answer.": "The trip has ended: the rider and the driver can no longer write. Support can still answer.",
   "Trip chats between rider and driver in your zones. Support can read and write; messages are kept 90 days.": "Trip chats between rider and driver in your zones. Support can read and write; messages are kept 90 days.",
   "Radar · Exclusive": "Radar · Exclusive",
   "Bookings in {0}": "Bookings in {0}",

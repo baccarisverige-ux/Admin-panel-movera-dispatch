@@ -183,7 +183,9 @@ test("Leave refused with ticket_not_yours says only the admin who works on it ca
     assert.equal(errorText(deskRefusal("leave", refused)), want[language], language);
     assert.equal(errorText(deskRefusal("solve", refused)), errorText(refused), `other actions keep the common words (${language})`);
   });
-  for (const file of ["./LiveSupport.tsx", "../support/chatDock/ChatDock.tsx"]) assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /deskRefusal\(/, file);
+  // Every desk action runs in the chat window's dock; the Support list has none of its own.
+  assert.match(readFileSync(new URL("../support/chatDock/ChatDock.tsx", import.meta.url), "utf8"), /deskRefusal\(/);
+  assert.doesNotMatch(readFileSync(new URL("./LiveSupport.tsx", import.meta.url), "utf8"), /deskCall\(/);
 });
 
 /** Session A yes (06:14): taximeter_needs_credit (server src/finance/taximeterSetting.ts:14) reads the card's existing words. */

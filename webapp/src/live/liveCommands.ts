@@ -75,6 +75,7 @@ export const SCREEN_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   "admin.vehicle.catalogueAdd", "admin.vehicle.catalogueHide", "admin.vehicle.view",
   // Job 19: Finish calls its own route (POST /admin/tickets/{id}/finish), in the Support page and the chat window.
   "admin.ticket.finish",
+  "admin.support.note",
   // Job 1 A-3: Badges & look calls its own routes (PUT /admin/categories/{id}/badge), like the car catalogue.
   "admin.promo.badgeView", "admin.promo.badgeSave", "admin.promo.badgeServe", "admin.promo.groupsView",
   "admin.waitlist.view",

@@ -43,13 +43,16 @@ async function postOnce<T>(client: Pick<Client, "post">, path: string, body: unk
 const ticketPath = (id: string) => `/admin/tickets/${encodeURIComponent(id)}`;
 const replyPath = (id: string) => `${ticketPath(id)}/reply`;
 
-/** Sends an answer. The same words of a finish whose answer was lost are not sent again when that finish did arrive. */
-export async function sendAnswer(client: Client, id: string, words: string, status: "pending" | "resolved" | "closed" = "pending"): Promise<void> {
+/** Sends an answer. The same words of a finish whose answer was lost are not sent again when that finish did arrive. `whenEnded`: a page that writes nothing in an ended chat refuses there. */
+export async function sendAnswer(client: Client, id: string, words: string, status: "pending" | "resolved" | "closed" = "pending", whenEnded?: () => never): Promise<void> {
   const text = words.trim();
   if (unsure(finishCall(id, text).path, text)) {
     const now = await client.json<SupportTicket>(ticketPath(id));
     const last = now.messages?.filter((message) => message.from === "support" && !message.auto).at(-1);
-    if ((now.status === "resolved" || now.status === "closed") && last?.text === text) return;
+    if (now.status === "resolved" || now.status === "closed") {
+      if (last?.text === text) return;
+      whenEnded?.();
+    }
   }
   await postOnce(client, replyPath(id), { text, status }, text);
 }

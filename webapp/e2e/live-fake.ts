@@ -318,6 +318,23 @@ function pageOf<T>(all: T[], url: URL): { items: T[]; nextCursor: string | null 
   return { items: all.slice(start, start + limit), nextCursor: start + limit < all.length ? String(start + limit) : null };
 }
 
+/** contract v0.18.299 (contract.json#supportDesk.staffInbox.stage): new = no staff member ever had or answered it; closed = solved or closed. */
+/** v0.18.299: the numbers of both sides, sent with the first page: conversations per stage, and those with something unread. */
+const inboxCounts = (tickets: Record<string, unknown>[]) => {
+  const side = (rider: boolean) => {
+    const own = tickets.filter((item) => (item["openedBy"] === "admin" ? Boolean(item["riderId"]) : item["openedBy"] === "rider") === rider);
+    const of = (stage: string) => own.filter((item) => item["stage"] === stage).length;
+    return { new: of("new"), ongoing: of("ongoing"), closed: of("closed"), unread: own.filter((item) => item["unreadForAdmin"]).length };
+  };
+  return { rider: side(true), driver: side(false) };
+};
+/** v0.18.299: with order=newest a safety conversation that is not over stands first, whatever its time. */
+const waitsForSafety = (item: Record<string, unknown>) => item["category"] === "safety" && item["status"] !== "resolved" && item["status"] !== "closed";
+const staged = (tickets: Record<string, unknown>[]): Record<string, unknown>[] => tickets.map((item) => {
+  const touched = item["assignedTo"] || item["notFinished"] || (item["workedBefore"] as unknown[] | undefined)?.length || (item["messages"] as { from: string; auto?: string }[] | undefined)?.some((m) => m.from === "support" && !m.auto);
+  return { stage: item["status"] === "resolved" || item["status"] === "closed" ? "closed" : touched ? "ongoing" : "new", ...item };
+});
+
 export async function fakeTripServer(page: Page, init: Partial<TripState> = {}): Promise<TripState> {
   const state: TripState = { trips: [COMPLETED_TRIP, ACTIVE_TRIP, CANCELLED_TRIP].map((trip) => ({ ...trip })), calls: [], drivers: [{ ...DRIVER }, { ...OWNER }], fleets: [{ ...FLEET }], vehicles: [{ ...VEHICLE }], invitations: INVITATIONS.map((item) => ({ ...item })), incidents: [], incidentEvents: [], riders: RIDERS.map((item) => ({ ...item })), payouts: PAYOUTS.map((item) => ({ ...item })), tickets: TICKETS.map((item) => ({ ...item })), ticketMessages: TICKET_MESSAGES.map((item) => ({ ...item })), ratings: RATINGS.map((item) => ({ ...item })), approvals: APPROVALS.map((item) => ({ ...item })), refundPayouts: REFUND_PAYOUTS.map((item) => ({ ...item })), liveDrivers: [], ...init };
   /** v0.18.78: `total` on the first page of a list (listTotals on), counted with the same filters as the page. */
@@ -479,7 +496,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       item["paidAt"] = "2026-10-27T10:05:00Z";
       return json(route, 200, item);
     }
-    if (p === "/api/v1/admin/tickets") return json(route, 200, { items: inZones(state.tickets, zoneField).filter((item) => { const who = url.searchParams.get("assignedTo"); const held = (item["assignedTo"] as { adminId: string } | undefined)?.adminId; const statuses = url.searchParams.getAll("status"); return (!statuses.length || statuses.includes(String(item["status"]))) && (!who || (who === "none" ? !held : held === (who === "me" ? ADMIN.adminId : who))); }), nextCursor: null });
+    if (p === "/api/v1/admin/tickets") return json(route, 200, { items: staged(inZones(state.tickets, zoneField).filter((item) => { const who = url.searchParams.get("assignedTo"); const held = (item["assignedTo"] as { adminId: string } | undefined)?.adminId; const statuses = url.searchParams.getAll("status"); const kind = url.searchParams.get("personKind"); const rider = item["openedBy"] === "admin" ? Boolean(item["riderId"]) : item["openedBy"] === "rider"; return (!kind || (kind === "rider") === rider) && (!statuses.length || statuses.includes(String(item["status"]))) && (!who || (who === "none" ? !held : held === (who === "me" ? ADMIN.adminId : who))); })).filter((item) => { const stages = url.searchParams.getAll("stage"); return !stages.length || stages.includes(String(item["stage"])); }).sort((one, two) => (url.searchParams.get("order") === "newest" ? Number(waitsForSafety(two)) - Number(waitsForSafety(one)) : 0)), nextCursor: null, ...(url.searchParams.get("counts") === "true" ? { counts: inboxCounts(staged(inZones(state.tickets, zoneField))) } : {}) });
     // v0.18.18 admin first names (contract.json#adminNames).
     if (p === "/api/v1/admin/agents") return json(route, 200, { items: [{ adminId: ADMIN.adminId, firstName: (state.admin?.firstName as string | undefined) ?? ADMIN.firstName, role: "super", zones: ["*"] }, { adminId: "A2", role: "support", zones: ["Z001"] }] });
     const agentName = /^\/api\/v1\/admin\/agents\/([^/]+)$/.exec(p);
@@ -544,7 +561,7 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       const country = url.searchParams.get("country") ?? "SE";
       return json(route, 200, state.supportSettings && state.supportSettings["country"] === country ? state.supportSettings : { country, rev: 1, agents: [{ adminId: "A2", name: "Erik Ek" }], topics: ["ride_dispute", "help", "lost_item", "payment", "account", "safety", "other"].map((code) => ({ code, on: true, firstReplyMin: code === "safety" ? 5 : 60, solveHours: 24 })) });
     }
-    const deskVerb = /^\/api\/v1\/admin\/tickets\/([^/]+)\/(claim|leave|assign|topic|waiting|solve|finish|reopen|case)$/.exec(p);
+    const deskVerb = /^\/api\/v1\/admin\/tickets\/([^/]+)\/(claim|leave|assign|topic|waiting|solve|finish|reopen|case|note|close)$/.exec(p);
     if (deskVerb) {
       const item = state.tickets.find((row) => row["ticketId"] === deskVerb[1]);
       if (!item) return json(route, 404, { code: "not_found", message: "No such ticket.", requestId: "r-404k", retryable: false });
@@ -552,24 +569,29 @@ export async function fakeTripServer(page: Page, init: Partial<TripState> = {}):
       if (verb === "claim") { item["assignedTo"] = { adminId: ADMIN.adminId, name: ADMIN.name }; for (const key of ["notFinished", "leftAt", "leftReason", "leftBy"]) delete item[key]; }
       if (verb === "leave") { delete item["assignedTo"]; Object.assign(item, { notFinished: true, leftAt: "2026-10-27T10:32:00Z", leftReason: "left", leftBy: { adminId: ADMIN.adminId, name: "Nora" } }); }
       if (verb === "finish") { item["status"] = "resolved"; delete item["assignedTo"]; }
+      if (verb === "close") { item["status"] = "closed"; delete item["assignedTo"]; }
       if (verb === "assign") { if (body.adminId) item["assignedTo"] = { adminId: body.adminId, name: body.adminId }; else delete item["assignedTo"]; }
       if (verb === "topic") item["category"] = body.category;
       if (verb === "waiting") item["status"] = body.waiting ? "pending" : "open";
       if (verb === "solve") item["status"] = "resolved";
       if (verb === "reopen") item["status"] = "open";
+      // Contract 0.18.317 (contract.json#supportDesk.note): a note changes nothing else of the conversation.
+      if (verb === "note") (item["notes"] as unknown[]).push({ adminFirstName: "Nora", at: "2026-10-27T10:15:00Z", text: body.note });
       if (verb === "case") item["incidentId"] = "inc_CASE1";
-      return json(route, 200, { ...item, messages: item["messages"] ?? state.ticketMessages });
+      return json(route, 200, { ...staged([item])[0], messages: item["messages"] ?? state.ticketMessages });
     }
     const ticket = /^\/api\/v1\/admin\/tickets\/([^/]+)(\/reply)?$/.exec(p);
     if (ticket) {
       const item = state.tickets.find((row) => row["ticketId"] === ticket[1]);
       if (!item) return json(route, 404, { code: "not_found", message: "No such ticket.", requestId: "r-404k", retryable: false });
       if (ticket[2]) {
+        // As the server (src/support/tickets.ts adminReply): a closed ticket takes no answer.
+        if (item["status"] === "closed") return json(route, 409, { code: "invalid_transition", reason: "ticket_closed", message: "This ticket is closed.", requestId: "r-409t", retryable: false });
         const thread = (item["messages"] as typeof state.ticketMessages | undefined) ?? state.ticketMessages;
         thread.push({ messageId: `M${thread.length + 1}`, from: "support", text: body.text, at: "2026-10-27T10:00:00Z", adminName: "Nora Lind" });
         item["status"] = body.status ?? "pending";
       }
-      return json(route, 200, { ...item, messages: item["messages"] ?? state.ticketMessages });
+      return json(route, 200, { ...staged([item])[0], messages: item["messages"] ?? state.ticketMessages });
     }
     if (p === "/api/v1/admin/ratings") return json(route, 200, { items: inZones(state.ratings, zoneField), nextCursor: null });
     const moderate = /^\/api\/v1\/admin\/ratings\/([^/]+)\/(rider|driver)\/(hide|restore)$/.exec(p);

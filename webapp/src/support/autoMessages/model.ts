@@ -5,7 +5,7 @@
  */
 export const MESSAGE_LANGS = ["en", "sv", "fr"] as const;
 export type MessageLang = (typeof MESSAGE_LANGS)[number];
-export type When = "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished";
+export type When = "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished" | "reopened";
 export type Country = "SE" | "FR" | "TN";
 
 export type AutoMessage = {
@@ -33,6 +33,21 @@ export const SECTIONS = [
   { id: "during", whens: ["support_silent", "person_silent"] },
   { id: "end", whens: ["finished"] },
 ] as const satisfies readonly { id: string; whens: readonly When[] }[];
+/**
+ * v0.18.299 (contract.json#supportDesk.autoMessages, moment `reopened`): not one of the five standard messages. A list
+ * without it sends nothing; an added message under End can become it, with this id, off until staff switch it on.
+ */
+export const REOPENED = "reopened";
+export const isReopened = (message: AutoMessage): boolean => message.when === REOPENED;
+/** PROPOSED texts (contract suggestedText, they wait for the owner's yes): filled in when staff add this message, to change as they like. */
+export const REOPENED_MESSAGE: AutoMessage = {
+  id: "reopened", when: "reopened", on: false,
+  text: {
+    en: "Support opened your conversation again.",
+    sv: "Supporten har öppnat ditt ärende igen.",
+    fr: "L'assistance a rouvert votre conversation.",
+  },
+};
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
 export const FREE_AFTER_DEFAULT = 60;
@@ -72,6 +87,16 @@ export function newMessage(id: string, when: When): AutoMessage {
 export function withWhen(message: AutoMessage, when: When): AutoMessage {
   const { minutes, ...rest } = message;
   return isTimed(when) ? { ...rest, when, minutes: minutes ?? WAIT_DEFAULT[when] } : { ...rest, when };
+}
+
+/** The choice of "when" on an added message. The reopened one has its own id and suggested texts; written words stay. */
+export function chooseWhen(message: AutoMessage, when: When, freshId: string): AutoMessage {
+  if (when === REOPENED) {
+    const text = { ...REOPENED_MESSAGE.text };
+    for (const lang of MESSAGE_LANGS) if (message.text[lang].trim()) text[lang] = message.text[lang];
+    return { ...REOPENED_MESSAGE, on: message.on, text };
+  }
+  return withWhen(isReopened(message) ? { ...message, id: freshId } : message, when);
 }
 
 /** The standard messages carry their "when" as id: switched off, never removed. Every other message can be removed. */

@@ -153,3 +153,19 @@ test("card alert hold_taken_outside: its own words in en / sv / fr", async () =>
     setLanguage("en");
   }
 });
+
+// Contract v0.18.231 kind ticket_open: the server names a safety ticket apart from the other support tickets.
+test("alert of a new safety ticket: its title in en / sv / fr", async () => {
+  const { registerDictionary, setLanguage } = await import("../i18n/core.ts");
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  const want = { en: "Safety ticket from Sara", sv: "Säkerhetsärende från Sara", fr: "Demande de sécurité de Sara" } as const;
+  try {
+    for (const language of ["en", "sv", "fr"] as const) {
+      setLanguage(language);
+      assert.equal(alertTitle({ ...found("ticket_open:t1", "ticket_open"), title: want.en, titleT: { t: "Safety ticket from {0}", a: ["Sara"] } } as FoundAlert), want[language], language);
+    }
+  } finally {
+    setLanguage("en");
+  }
+});

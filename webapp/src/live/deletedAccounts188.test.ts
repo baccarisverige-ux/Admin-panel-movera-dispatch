@@ -17,6 +17,9 @@ import { sv } from "../i18n/sv.ts";
 const C = JSON.parse(readFileSync(new URL("../../../contracts/contract.json", import.meta.url), "utf8"));
 const OPENAPI = readFileSync(new URL("../../../contracts/openapi.yaml", import.meta.url), "utf8");
 const SUPPORT = readFileSync(new URL("./LiveSupport.tsx", import.meta.url), "utf8");
+/** The open ticket's own marks are under the three dots of the chat window; the topic names have their own file. */
+const CHAT_MENU = readFileSync(new URL("../support/chatDock/ChatMenu.tsx", import.meta.url), "utf8");
+const TOPICS = readFileSync(new URL("./ticketTopics.tsx", import.meta.url), "utf8");
 const row = (extra: Partial<DeletedAccount> = {}): DeletedAccount => ({ accountKind: "driver", accountId: "drv_1", requestedAt: "2026-11-29T10:00:00Z", startedBy: "person", status: "closed", eraseDueAt: "2026-12-29T10:00:00Z", daysLeft: 20, firstName: "Ali", ticketId: "tkt_1", kept: { trips: 3, earningsEntries: 2, walletEntries: 0, debts: 1 }, ...extra });
 
 test("the admin carries contract 0.18.188 with the deleted-accounts routes; the category is server-only", () => {
@@ -56,8 +59,8 @@ test("Support marks the account_deletion ticket with its open-since age; not an 
   assert.equal(openSinceText("2026-11-29T10:00:00Z", now), "Open 3 days");
   assert.equal(openSinceText("2026-12-02T07:00:00Z", now), "Open 5 h");
   assert.match(SUPPORT, /isDeletionTicket\(item\.category\) \? <DeletionMark/);
-  assert.match(SUPPORT, /isDeletionTicket\(ticket\.category\)/);
-  assert.doesNotMatch(SUPPORT, /account_deletion: "/);
+  assert.match(CHAT_MENU, /isDeletionTicket\(ticket\.category\)/);
+  assert.doesNotMatch(SUPPORT + TOPICS, /account_deletion: "/);
 });
 
 test("the page is in the menu; sv / fr / en texts", () => {
@@ -92,7 +95,7 @@ test("owner \"Yes, 30 days alert\": the Support setting, the overdue mark on the
   assert.equal(followUpText({ followUpDueAt: "2026-12-29T10:00:00Z", late: { followUp: false } }, d), "Follow up by 2026-12-29");
   assert.equal(followUpText({}, d), null);
   assert.match(SUPPORT, /deletionFollowUpDays/);
-  assert.match(SUPPORT, /followUpText\(ticket/);
+  assert.match(CHAT_MENU, /followUpText\(ticket/);
   for (const [key, s] of [["Account deletion follow-up overdue: {0}", "Uppföljning av raderat konto försenad: {0}"], ["Deletion follow-up alert after (days)", "Larm för uppföljning av raderat konto efter (dagar)"]] as const) assert.equal((sv as Record<string, string>)[key], s);
 });
 

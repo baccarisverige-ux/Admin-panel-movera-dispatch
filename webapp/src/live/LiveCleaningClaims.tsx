@@ -5,19 +5,9 @@ import { tr, uiLocale } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { liveMoney, parseMinor, shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
-import { CLAIM_STATES, approveClaim, approveMaxMinor, claimOf, claimsOf, decideAllowed, listPath, photoPath, refuseClaim, waitingForStaff, type CleaningClaim, type ClaimPhoto, type ClaimState } from "./cleaningClaims";
+import { CLAIM_STATES, STATE_LABEL, approveClaim, approveMaxMinor, claimOf, claimsOf, decideAllowed, listPath, photoPath, refuseClaim, waitingForStaff, type CleaningClaim, type ClaimPhoto } from "./cleaningClaims";
 
 /** Contract 0.18.259: the claims list (waiting for staff first), one claim's photos and words, approve or refuse. */
-const STATE_LABEL: Record<ClaimState, string> = {
-  get asked() { return tr("Waiting for support"); },
-  get approved() { return tr("Approved: waiting for the customer"); },
-  get refused() { return tr("Refused"); },
-  get paid() { return tr("Paid"); },
-  get disagreed() { return tr("Customer does not agree"); },
-  get no_answer() { return tr("No answer from the customer"); },
-  get upheld() { return tr("Upheld"); },
-};
-
 export function LiveCleaningClaims() {
   const { client, admin } = useLiveSession();
   const canEdit = Boolean(admin?.permissions.includes("finance.edit"));

@@ -150,6 +150,10 @@ test("A05 draw Östermalm, cut a hole, add Arlanda pickups, review, publish, rel
   await expect(page.getByRole("checkbox", { name: "Only these pickup points" })).toBeChecked();
 
   await page.getByRole("link", { name: "All zones" }).click();
+  // The demo's open ride check (T0046) has its red banner above the page; it can come back a moment after the page change
+  // and move the list down under the press. So first the new page, then its banner, then the press.
+  await expect(page.getByRole("heading", { name: "Zones", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ride check alert" })).toBeVisible();
   await page.getByRole("button", { name: "See changes and impact (2)" }).click();
   await expect(page.getByRole("region", { name: "Changes and impact" }).or(page.locator(".zn-changes"))).toContainText("Stockholm · Östermalm");
   await expect(page.locator(".zn-changes")).toContainText("pickup points");
