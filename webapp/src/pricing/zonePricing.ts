@@ -67,7 +67,9 @@ export type ZoneFees = {
 /** Owner Q9 (v0.18.30, "Warn him but can accept booking") overrides the boss 300 m: off (0) unless the zone turns it on. */
 export const MIN_TRIP_METERS = { default: 0, min: 0, max: 5000 } as const;
 
-export type FixedRoute = { id: string; from: string; to: string; categoryId: string; price: number };
+/** v0.18.343 (contract.json#pricing.fixedRoutePlaces): where a fixed route starts and ends; the server picks the route from them. */
+export type RoutePlace = { lat: number; lng: number; radiusMeters: number };
+export type FixedRoute = { id: string; from: string; to: string; categoryId: string; price: number; fromPlace?: RoutePlace; toPlace?: RoutePlace };
 
 export type SurgeStep = { ratio: number; multiplier: number };
 

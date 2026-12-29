@@ -460,4 +460,6 @@ export type KpiDay = { date: string; zoneId: string; source: "live" | "summary";
   /** v0.10.3 (contract.json#kpis.money); absent from an older server = "Not connected yet". */
   tips?: number; refunds?: number; fees?: number; moveraEarnings?: number;
   /** v0.18.209 (contract.json#moveraCredit.kpi): Σ movera_credit entries of the day ("Promotion cost (Movera pays)"); already off moveraEarnings. Absent from an older server = 0. */
-  promotionCost?: number };
+  promotionCost?: number;
+  /** v0.18.343 (contract.json#kpis.money.cardLosses): lost bank disputes and written-off card debts of the day's trips; already off moveraEarnings. Absent from an older server or an older day. Not shown yet: its tile waits for the owner's picture. */
+  cardLosses?: number };

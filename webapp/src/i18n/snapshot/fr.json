@@ -11592,4 +11592,5 @@
 ["Clear bank statement","En règle"],
 ["This bank is already approved or rejected.","Cette banque est déjà approuvée ou refusée."],
 ["VAT registered","Assujetti à la TVA"],
-["Typed from the document","Saisi depuis le document"]]
+["Typed from the document","Saisi depuis le document"],
+["This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.","Ce chauffeur doit de l’argent à Movera sur ce versement. Utilisez « Le chauffeur a payé Movera » avec le montant reçu."]]

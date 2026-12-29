@@ -29,7 +29,7 @@ import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
 import { bankHoldWarning } from "./bankHold";
 import { leftFleetOf } from "./payoutHoldReason";
-import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
+import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, belowZero, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
 import { moneyPost } from "./moneyKey.ts";
 import { readPayoutById } from "./payoutById";
@@ -329,7 +329,8 @@ export function LivePayouts() {
               <button type="button" className="dash-btn small ghost" data-command="admin.confirm.cancel" disabled={busy} onClick={() => setBankAsk(null)}>{tr("Cancel")}</button>
             </div>
           ) : null}
-          {bankStops ? <p className="fd-banner red" role="note" data-testid="payout-bank-stops">{tr("The bank is not approved. This payout cannot be paid yet.")}</p> : canEdit ? <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button> : null}
+          {/* v0.18.343 (contract.json#priceDisplay.payoutSummary.markPaidBelowZero): no Mark as paid on a payout below 0. */}
+          {belowZero(selected) && selected.status !== "paid" ? <p className="op-help" role="note" data-testid="payout-below-zero">{tr("This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.")}</p> : bankStops ? <p className="fd-banner red" role="note" data-testid="payout-bank-stops">{tr("The bank is not approved. This payout cannot be paid yet.")}</p> : canEdit ? <button type="button" className="primary-btn" data-command="admin.payment.markPaid" disabled={busy || selected.status === "paid" || selected.status === "pending_approval" || Boolean(reasonIssue)} title={selected.status === "pending_approval" ? tr("Approve the run first.") : undefined} onClick={() => void markPaid(selected.payoutId)}>{tr("Mark as paid")}</button> : null}
         </article>
       ) : null}
 

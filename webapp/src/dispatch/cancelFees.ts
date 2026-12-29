@@ -143,6 +143,8 @@ export function cancelFeeIssues(table: CancelFeeTable, kind: CancelFeeKind, cate
       if (!isNum(row.value) || row.value < 0 || row.value > CANCEL_FEE_LIMITS.pctMax) issues.push(`${where}: the fee must be 0 to 100% of the price.`);
       if ([row.min, row.max].some((value) => value !== null && (!isNum(value) || value < 0 || value > CANCEL_FEE_LIMITS.fixedMax))) issues.push(`${where}: the lowest and highest fee must be 0 to ${CANCEL_FEE_LIMITS.fixedMax}.`);
       else if (row.min !== null && row.max !== null && row.min > row.max) issues.push(`${where}: the lowest fee must not be more than the highest.`);
+      // v0.18.343 (contract.json#debtModel.feeRoom): the server saves a percent rule only with a highest fee above 0 (fee_max_required).
+      else if (row.max === null || row.max <= 0) issues.push(`${where}: a percent fee needs a highest fee above 0.`);
     }
   }
   return issues;

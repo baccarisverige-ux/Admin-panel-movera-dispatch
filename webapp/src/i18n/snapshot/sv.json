@@ -11592,4 +11592,5 @@
 ["Clear bank statement","I sin ordning"],
 ["This bank is already approved or rejected.","Den här banken är redan godkänd eller avslagen."],
 ["VAT registered","Momsregistrerad"],
-["Typed from the document","Inskrivet från dokumentet"]]
+["Typed from the document","Inskrivet från dokumentet"],
+["This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.","Föraren är skyldig Movera på den här utbetalningen. Använd \"Föraren har betalat Movera\" med beloppet som kom in."]]

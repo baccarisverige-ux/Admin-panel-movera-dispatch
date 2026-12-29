@@ -11592,4 +11592,5 @@
 ["Clear bank statement","Clear"],
 ["This bank is already approved or rejected.","This bank is already approved or rejected."],
 ["VAT registered","VAT registered"],
-["Typed from the document","Typed from the document"]]
+["Typed from the document","Typed from the document"],
+["This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.","This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received."]]
