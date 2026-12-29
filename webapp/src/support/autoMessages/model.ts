@@ -49,6 +49,19 @@ export const REOPENED_MESSAGE: AutoMessage = {
   },
 };
 export type SectionId = (typeof SECTIONS)[number]["id"];
+/**
+ * Owner 2026-12-27 19:30 local (Rules plan/PRIORITY.md A3-3 "ONE PART OUT", plan/2027.md no. 22): the Support page of
+ * 2026 leaves WITHOUT the message `reopened`. The admin does not offer it; its code and texts stay (nothing deleted).
+ * A list that already holds it keeps showing it, so staff can switch it off.
+ */
+export const OFFER_REOPENED = false;
+/** The "when" choices of a message in a section: `reopened` only under End, only for one message, and only while offered. */
+export function whensOf(sectionId: SectionId, whens: readonly When[], message: AutoMessage, messages: readonly AutoMessage[], offer: boolean = OFFER_REOPENED): readonly When[] {
+  if (sectionId !== "end") return whens;
+  if (isReopened(message)) return [...whens, REOPENED];
+  return offer && !messages.some(isReopened) ? [...whens, REOPENED] : whens;
+}
+
 
 export const FREE_AFTER_DEFAULT = 60;
 export const FREE_AFTER_PRESETS: readonly number[] = [30, 60, 120];

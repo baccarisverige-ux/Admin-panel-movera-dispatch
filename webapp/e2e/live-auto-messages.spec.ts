@@ -91,22 +91,18 @@ test("somebody else saved first: nothing is sent; Tickets and back keeps what wa
   expect(puts).toEqual([]);
 });
 
-test("a list from before the reopened message offers it in the choice of an added message under End, and keeps every other message as it was", async ({ page }) => {
+// Owner 2026-12-27 19:30 local (Rules plan/PRIORITY.md A3-3 "ONE PART OUT", plan/2027.md no. 22): the Support page of
+// 2026 leaves WITHOUT the message `reopened`; the admin does not offer it (model.ts OFFER_REOPENED, code kept). This test
+// stood for the offer before; it now holds the owner's rule: no such choice, and every other message saved as it was.
+test("2026: an added message under End is not offered the reopened message, and every other message is kept as it was", async ({ page }) => {
   const { box, puts } = await openSettings(page, "super");
   const end = box.getByRole("group", { name: "End", exact: true });
   await expect(box).not.toContainText("When support opens the conversation again");
   await end.getByRole("button", { name: "Add a message" }).click();
-  await end.getByRole("combobox").selectOption({ label: "When support opens the conversation again" });
-  await expect(end.getByLabel("When support opens the conversation again (English)")).toHaveValue("Support opened your conversation again.");
-  // There is one such message: a second added one cannot be the same.
-  await end.getByRole("button", { name: "Add a message" }).click();
-  await expect(end.getByRole("combobox")).toHaveCount(1);
+  // Under End only one "when" is left (Finished), so the added message has no choice at all.
+  await expect(end.getByRole("combobox")).toHaveCount(0);
+  await expect(box).not.toContainText("When support opens the conversation again");
   await end.getByRole("button", { name: "Remove" }).last().click();
-  await expect(box.getByRole("switch", { name: "When support opens the conversation again" })).not.toBeChecked();
-  await box.getByRole("switch", { name: "When support opens the conversation again" }).check();
-  await box.getByRole("button", { name: "Save" }).click();
-  await expect(box.getByRole("status")).toHaveText("Saved.");
-  const sent = puts[0]!["autoMessages"] as Record<string, unknown>[];
-  expect(JSON.stringify(sent.slice(0, 5))).toBe(JSON.stringify(start().autoMessages));
-  expect(sent.slice(5)).toEqual([{ id: "reopened", when: "reopened", on: true, text: { en: "Support opened your conversation again.", sv: "Supporten har öppnat ditt ärende igen.", fr: "L'assistance a rouvert votre conversation." } }]);
+  await expect(end.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  expect(puts).toEqual([]);
 });

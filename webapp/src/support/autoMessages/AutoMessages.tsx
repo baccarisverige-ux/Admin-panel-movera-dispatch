@@ -4,7 +4,7 @@ import { currentLanguage } from "../../i18n";
 import { ErrorLine } from "../../live/ui";
 import { draftKey, draftOf, draftSaved, setDraft, subscribeDrafts } from "./drafts";
 import {
-  AutoMessagesConflict, FREE_AFTER_PRESETS, FREE_LIMITS, MESSAGES_MAX, MESSAGE_LANGS, REOPENED, SECTIONS, TEXT_MAX, WAIT_LIMITS, isAdded, isReopened, isTimed, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, chooseWhen,
+  AutoMessagesConflict, FREE_AFTER_PRESETS, FREE_LIMITS, MESSAGES_MAX, MESSAGE_LANGS, SECTIONS, TEXT_MAX, WAIT_LIMITS, isAdded, isReopened, isTimed, issueOf, minutesOf, newMessage, sameValue, saveBody, timeOf, chooseWhen, whensOf,
   type AutoMessage, type AutoMessagesAdapter, type AutoMessagesValue, type Country, type Issue, type Limits, type MessageLang, type Time, type Unit, type When,
 } from "./model";
 import { LANG_NAMES, say, timeText, whenText } from "./texts";
@@ -111,7 +111,7 @@ function AutoMessagesPanel({ country, adapter, adminId, editable, isSuper }: Pro
                 key={message.id}
                 message={message}
                 lang={lang}
-                whens={section.id === "end" && (isReopened(message) || !value.messages.some(isReopened)) ? [...section.whens, REOPENED] : section.whens}
+                whens={whensOf(section.id, section.whens, message, value.messages)}
                 added={isAdded(message)}
                 editable={editable}
                 onChange={(next) => changeMessage(message.id, next)}
