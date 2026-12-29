@@ -119,3 +119,26 @@ test("a non-super admin sees no Take over", async ({ page }) => {
   await expect(page.getByTestId("chat-pop")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Take over" })).toHaveCount(0);
 });
+
+// Owner 2026-12-27 ~19:57 local, question 31 a (Rules plan/PRIORITY.md A3-3): a chat one took and left unfinished goes back
+// to the list, free for another; also after a page reload. The second staff member taking it is proven on the server
+// (movera-server test/support/support_leave_free_again.test.ts); here: the page shows it free again after a reload, and
+// opening it from the list takes it again with the same claim call another staff member's page sends.
+test("question 31 a: a left chat stays in the list, free, after a page reload, and can be taken again", async ({ page }) => {
+  const state = await fakeTripServer(page, ALL);
+  await signIn(page);
+  await page.goto("/support");
+  const ticket = await openTicket(page);
+  await expect(ticket).toContainText(`Works on it: ${ADMIN.name}`);
+  await ticket.getByRole("button", { name: "Leave ticket" }).click();
+  await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/tickets/TK1/leave")).toBe(true);
+  await expect(ticket).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("live-ticket-unfinished")).toHaveText("Not finished · before: Nora");
+  await expect(page.getByTestId("live-ticket-list")).not.toContainText(`Works on it: ${ADMIN.name}`);
+  const claims = () => state.calls.filter((call) => call.method === "POST" && call.path === "/api/v1/admin/tickets/TK1/claim").length;
+  const before = claims();
+  await openTicket(page);
+  await expect.poll(claims).toBe(before + 1);
+  await expect(ticket).toContainText(`Works on it: ${ADMIN.name}`);
+});
