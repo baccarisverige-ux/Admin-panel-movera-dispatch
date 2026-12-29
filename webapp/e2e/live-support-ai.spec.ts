@@ -186,7 +186,7 @@ test("chat: the AI's words carry the AI's name, the hand-over is the server's li
   await expect(row.locator(".sp-words")).toHaveText("I understand. I am passing you to an agent.");
   const chat = await open();
   await expect(chat.locator("li.us")).toHaveCount(1);
-  await expect(chat.locator("li.us small")).toContainText("Movera AI assistant · ");
+  await expect(chat.locator("li.us small")).toContainText("Orbit · ");
   await expect(chat.locator("li.joined")).toHaveText("I understand. I am passing you to an agent.");
   const why = chat.getByTestId("chat-ai-handed");
   await expect(why).toContainText("Handed over by the AI");
@@ -200,11 +200,11 @@ test("chat: the AI's words carry the AI's name, the hand-over is the server's li
 test("chat: the emergency line stands without a name; while the AI has the chat it says so, in the list too", async ({ page }) => {
   const messages = [AI_CHAT[0]!, { messageId: "M2", from: "support", auto: "emergency", text: "Call 112 now\nIf someone is hurt or in danger, call emergency services.", at: at("01") }, { ...AI_CHAT[1]!, messageId: "M3", at: at("02") }];
   const { row, open } = await openTicket(page, { messages, aiState: "offered", category: "safety" });
-  await expect(row.getByTestId("ticket-who")).toHaveText("Movera AI assistant is on it · Nora is on it");
-  await expect(row.locator(".sp-words")).toContainText("Movera AI assistant: The address was changed");
+  await expect(row.getByTestId("ticket-who")).toHaveText("Orbit is on it · Nora is on it");
+  await expect(row.locator(".sp-words")).toContainText("Orbit: The address was changed");
   const chat = await open();
   await expect(chat.locator("li.joined")).toHaveText(/^Call 112 now\s+If someone is hurt or in danger, call emergency services\.$/);
-  await expect(chat.getByTestId("chat-ai-now")).toHaveText("Movera AI assistant is on it");
+  await expect(chat.getByTestId("chat-ai-now")).toHaveText("Orbit is on it");
   await expect(chat.getByTestId("chat-ai-handed")).toHaveCount(0);
 });
 
@@ -232,7 +232,7 @@ for (const aiState of ["thinking", "talking", "asked", "offered"]) {
     const { state, open } = await openTicket(page, { messages: AI_CHAT, aiState, assignedTo: undefined });
     const chat = await open();
     await expect(chat.locator("li.us")).toHaveCount(1);
-    await expect(chat.getByTestId("chat-ai-now")).toHaveText("Movera AI assistant is on it");
+    await expect(chat.getByTestId("chat-ai-now")).toHaveText("Orbit is on it");
     expect(sent(state)).toEqual([]);
   });
 }

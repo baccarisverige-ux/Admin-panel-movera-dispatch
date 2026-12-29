@@ -75,11 +75,11 @@ test("a row stays whole when it is only the ride lines, or when they are not all
 
 /** Contract v0.18.323 (contract.json#supportDesk.aiFirst): the AI's part of a conversation, as the staff see it. */
 test("the AI's messages carry the AI's name; the hand-over and the emergency line are the server's own, without a name", () => {
-  assert.equal(writerName(said({ auto: "ai" })), "Movera AI assistant");
+  assert.equal(writerName(said({ auto: "ai" })), "Orbit");
   assert.deepEqual((["ai_handed", "emergency", "support_joined"] as const).map((auto) => stoodAlone(said({ auto }))), [true, true, true]);
   assert.deepEqual([said({ auto: "ai" }), said({ auto: "finished" }), said({}), said({ from: "rider" })].map(stoodAlone), [false, false, false, false]);
   const last = (extra: Partial<TicketMessage>) => lastWords(ticket({ lastMessage: said(extra) }), undefined);
-  assert.equal(last({ auto: "ai", text: "The price followed the new address." }), "Movera AI assistant: The price followed the new address.");
+  assert.equal(last({ auto: "ai", text: "The price followed the new address." }), "Orbit: The price followed the new address.");
   assert.equal(last({ auto: "ai_handed", text: "I am passing you to an agent." }), "I am passing you to an agent.");
   assert.equal(last({ auto: "emergency", text: "Call 112 now" }), "Call 112 now");
   // As before for every other automatic message, also one this page does not know.
@@ -92,13 +92,13 @@ test("who has the chat now: the AI only while it writes, talks or waits for his 
   assert.deepEqual(["thinking", "talking", "asked", "offered"].map(has), [true, true, true, true]);
   assert.deepEqual([has("handed"), has("solved"), has("something_new"), has()], [false, false, false, false]);
   const mark = (extra: Partial<SupportTicket>) => rowMark(ticket(extra))?.text ?? null;
-  assert.equal(mark({ aiState: "talking" }), "Movera AI assistant is on it");
+  assert.equal(mark({ aiState: "talking" }), "Orbit is on it");
   // In danger the staff are called while the AI still answers: both are said.
   const nora = { assignedTo: { adminId: "A1", name: "Nora" } };
-  assert.equal(mark({ aiState: "offered", ...nora }), "Movera AI assistant is on it · Nora is on it");
+  assert.equal(mark({ aiState: "offered", ...nora }), "Orbit is on it · Nora is on it");
   assert.equal(mark({ aiState: "handed", ...nora }), heldText(ticket(nora)));
   assert.equal(mark({ aiState: "handed" }), null);
-  assert.equal(mark({ aiState: "solved", status: "resolved" }), "Movera AI assistant");
+  assert.equal(mark({ aiState: "solved", status: "resolved" }), "Orbit");
   assert.equal(mark({ status: "resolved" }), null);
 });
 
@@ -130,4 +130,13 @@ test("where the hand-over stands: right before the server's line, also with the 
   assert.equal(at(lines({ from: "rider", at: early }, { at: late })), 1);
   assert.equal(at(lines({ from: "rider", at: early })), 1);
   assert.equal(handedAtLine(ticket({ messages: lines({}) })), -1);
+});
+
+// Orbit repair 2026-12-29 (owner 2026-12-29, choice a): the AI is called Orbit, the name the contract copy gives.
+test("the AI's name is the contract's: Orbit", async () => {
+  const { AI_NAME } = await import("./ticketState.ts");
+  const { readFileSync } = await import("node:fs");
+  const contract = JSON.parse(readFileSync(new URL("../../../../contracts/contract.json", import.meta.url), "utf8")) as { supportDesk: { aiFirst: { words: { name: string } } } };
+  assert.equal(contract.supportDesk.aiFirst.words.name, "Orbit");
+  assert.equal(AI_NAME, contract.supportDesk.aiFirst.words.name);
 });
