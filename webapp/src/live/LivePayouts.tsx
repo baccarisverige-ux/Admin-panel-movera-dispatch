@@ -29,7 +29,7 @@ import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
 import { bankHoldWarning } from "./bankHold";
 import { leftFleetOf } from "./payoutHoldReason";
-import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, belowZero, markPaidErrorText, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
+import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, belowZero, markPaidErrorText, settledAgainstDebt, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
 import { moneyPost } from "./moneyKey.ts";
 import { readPayoutById } from "./payoutById";
@@ -70,6 +70,8 @@ export type LivePayout = {
   memberLines?: unknown;
   /** The bank of the one who is paid (live/bankCheck.ts): its state and last 4, never the full number. */
   bankReview?: unknown;
+  /** v0.18.343 round 2 (contract.json#debtModel.driverOwesNetting.view): paid by hand, the part that settled his minus payouts. */
+  settledAgainstDebt?: LiveMoney;
 };
 
 /** The payout card's two lines (owner 2026-11-14 "how much driver get and how much movera get thats all no details"). */
@@ -296,6 +298,8 @@ export function LivePayouts() {
               <div className="total"><dt>{payoutShown(selected).amountMinor < 0 ? tr("The driver owes Movera") : tr("Driver gets")}</dt><dd>{liveMoney(payoutShown(selected))}</dd></div>
             </dl>
           )}
+          {/* v0.18.343 round 2 (contract.json#debtModel.driverOwesNetting.view): of which settled against debt. */}
+          {settledAgainstDebt(selected) ? <p className="op-help" data-testid="payout-settled-debt">{tr("Of which settled against debt: {0}", [liveMoney(settledAgainstDebt(selected)!)])}</p> : null}
           {/* L-COMPANY-PAY (0.18.254 companyPay.admin): a company payout's lines per member (release 1: the member). */}
           {memberLinesOf(selected).length ? (
             <table className="data-table" data-testid="payout-member-lines">

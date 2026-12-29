@@ -114,3 +114,12 @@ export function markPaidOutcome(state: MarkPaidState, payoutId: string, result: 
   if (needsPaidReason(result.error) && !state.reasonAsked.has(payoutId)) return { ...state, reasonAsked: new Set(state.reasonAsked).add(payoutId) };
   return state;
 }
+
+/**
+ * v0.18.343 round 2 (contract.json#debtModel.driverOwesNetting.view): the part of a payout paid by hand that settled the
+ * driver's minus payouts ("of which settled against debt"); null when absent (an older server), 0 or another currency.
+ */
+export function settledAgainstDebt(payout: { amount: { currency: string }; settledAgainstDebt?: { amountMinor: number; currency: string } } | undefined): { amountMinor: number; currency: string } | null {
+  const s = payout?.settledAgainstDebt;
+  return s && s.amountMinor > 0 && s.currency === payout.amount.currency ? s : null;
+}
