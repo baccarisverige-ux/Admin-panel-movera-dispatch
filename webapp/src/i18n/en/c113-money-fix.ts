@@ -1,6 +1,6 @@
-/** English dictionary, area c113-money-fix: the money check of 2026-12-29 (contract v0.18.343). The first group (payout below 0) is PROPOSED: the owner has not approved it yet. The round 2 group (of which settled against debt and the money alerts) is APPROVED by the owner on 2026-12-29 (typed, passed on by the boss). Add new keys at the end of this file. Merged in ../en.ts in this order. */
+/** English dictionary, area c113-money-fix: the money check of 2026-12-29 (contract v0.18.343). APPROVED by the owner on 2026-12-29 (passed on by the boss): the first group (payout below 0) and the round 2 group (of which settled against debt and the money alerts). Add new keys at the end of this file. Merged in ../en.ts in this order. */
 export const enC113MoneyFix = {
-  // Payouts, a payout below 0 (no Mark as paid) and the refusal payout_below_zero
+  // Payouts, a payout below 0 (no Mark as paid) and the refusal payout_below_zero. APPROVED by the owner 2026-12-29.
   "This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.": "This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.",
   // v0.18.343 round 2: of which settled against debt; the money alerts cash_short, fee_waived, payout_missed. APPROVED by the owner 2026-12-29.
   "Of which settled against debt: {0}": "Of which settled against debt: {0}",
