@@ -11712,4 +11712,10 @@
 ["{0}: the driver sound volume must be from 0 % to 100 %.","{0}: the driver sound volume must be from 0 % to 100 %."],
 ["Driver voice (start value): {0} → {1}","Driver voice (start value): {0} → {1}"],
 ["Driver sound volume (start value): {0} → {1}","Driver sound volume (start value): {0} → {1}"],
-["{0} (driver, start value): {1} → {2}","{0} (driver, start value): {1} → {2}"]]
+["{0} (driver, start value): {1} → {2}","{0} (driver, start value): {1} → {2}"],
+["First low battery warning","First low battery warning"],
+["Second low battery warning","Second low battery warning"],
+["Red battery warning","Red battery warning"],
+["A banner at the top of the driver app, spoken too while device issues are announced: orange at the first two levels, red at the last. Each level must be below the one before.","A banner at the top of the driver app, spoken too while device issues are announced: orange at the first two levels, red at the last. Each level must be below the one before."],
+["{0}: {1} must be a whole number from {2} % to {3} %.","{0}: {1} must be a whole number from {2} % to {3} %."],
+["{0}: the battery warnings must go down: red below the second, the second below the first.","{0}: the battery warnings must go down: red below the second, the second below the first."]]

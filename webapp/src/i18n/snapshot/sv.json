@@ -11712,4 +11712,10 @@
 ["{0}: the driver sound volume must be from 0 % to 100 %.","{0}: volymen för förarljud måste vara från 0 % till 100 %."],
 ["Driver voice (start value): {0} → {1}","Förarröst (startvärde): {0} → {1}"],
 ["Driver sound volume (start value): {0} → {1}","Volym för förarljud (startvärde): {0} → {1}"],
-["{0} (driver, start value): {1} → {2}","{0} (förare, startvärde): {1} → {2}"]]
+["{0} (driver, start value): {1} → {2}","{0} (förare, startvärde): {1} → {2}"],
+["First low battery warning","Första varning för låg batterinivå"],
+["Second low battery warning","Andra varning för låg batterinivå"],
+["Red battery warning","Röd batterivarning"],
+["A banner at the top of the driver app, spoken too while device issues are announced: orange at the first two levels, red at the last. Each level must be below the one before.","En banner överst i förarappen, även uppläst när enhetsproblem läses upp: orange vid de två första nivåerna, röd vid den sista. Varje nivå måste vara lägre än den före."],
+["{0}: {1} must be a whole number from {2} % to {3} %.","{0}: {1} måste vara ett heltal från {2} % till {3} %."],
+["{0}: the battery warnings must go down: red below the second, the second below the first.","{0}: batterivarningarna måste gå nedåt: röd under den andra, den andra under den första."]]

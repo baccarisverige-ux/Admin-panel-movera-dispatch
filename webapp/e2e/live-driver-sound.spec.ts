@@ -52,12 +52,20 @@ test("driverSound: a changed voice, volume and flash are saved into the Standard
   await card.getByTestId("driver-sound-flash").locator("xpath=ancestor::label[1]").click();
   await expect(card.getByTestId("driver-sound-flash")).toBeChecked();
   await expect(card.getByTestId("driver-sound-torch")).toBeEnabled();
+  // Battery levels (owner Q5+): red above the second is marked; back in order it saves.
+  const red = card.getByLabel("Red battery warning", { exact: true });
+  await expect(red).toHaveValue("5");
+  await red.fill("20");
+  await expect(red.locator("xpath=ancestor::span[contains(@class,'num-field')][1]")).toHaveClass(/invalid/);
+  await red.fill("8");
+  await expect(red.locator("xpath=ancestor::span[contains(@class,'num-field')][1]")).not.toHaveClass(/invalid/);
 
   // The unsaved changes name each change in plain words.
   const changes = page.getByRole("list", { name: "Unsaved changes" });
   await expect(changes).toContainText("Driver voice (start value): Clear voice → Calm voice");
   await expect(changes).toContainText("Driver sound volume (start value): 70 % → 50 %");
   await expect(changes).toContainText("Screen flash for requests (driver, start value): Off → On");
+  await expect(changes).toContainText("Red battery warning (driver, start value): 5 % → 8 %");
   server.sent.length = 0;
   await page.getByTestId("pricing-extras").locator('[data-command="admin.pricing.saveCountry"]').click();
   const dialog = page.getByRole("dialog", { name: /^Save tips/ });
@@ -65,5 +73,5 @@ test("driverSound: a changed voice, volume and flash are saved into the Standard
 
   const sent = () => server.sent.filter((call) => call.method === "PUT" && call.path.includes("country_rules") && call.body?.["country"] === "SE").map((call) => call.body!["document"] as Record<string, unknown>);
   await expect.poll(() => sent().length).toBe(1);
-  expect(sent()[0]!["driverSound"]).toEqual({ voiceId: "calm", tripEvents: true, deviceIssues: true, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: true, torch: true, vibrate: true, volume: 0.5 });
+  expect(sent()[0]!["driverSound"]).toEqual({ voiceId: "calm", tripEvents: true, deviceIssues: true, batteryWarnFirst: 25, batteryWarnSecond: 15, batteryWarnCritical: 8, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: true, torch: true, vibrate: true, volume: 0.5 });
 });

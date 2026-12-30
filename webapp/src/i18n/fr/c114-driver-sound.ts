@@ -32,4 +32,10 @@ export const frC114DriverSound: Record<keyof typeof enC114DriverSound, string> =
   "Driver voice (start value): {0} → {1}": "Voix du chauffeur (valeur de départ) : {0} → {1}",
   "Driver sound volume (start value): {0} → {1}": "Volume des sons du chauffeur (valeur de départ) : {0} → {1}",
   "{0} (driver, start value): {1} → {2}": "{0} (chauffeur, valeur de départ) : {1} → {2}",
+  "First low battery warning": "Premier avertissement de batterie faible",
+  "Second low battery warning": "Deuxième avertissement de batterie faible",
+  "Red battery warning": "Avertissement rouge de batterie",
+  "A banner at the top of the driver app, spoken too while device issues are announced: orange at the first two levels, red at the last. Each level must be below the one before.": "Une bannière en haut de l'app chauffeur, aussi annoncée à voix haute quand les problèmes de l'appareil sont annoncés : orange aux deux premiers niveaux, rouge au dernier. Chaque niveau doit être plus bas que le précédent.",
+  "{0}: {1} must be a whole number from {2} % to {3} %.": "{0} : {1} doit être un nombre entier de {2} % à {3} %.",
+  "{0}: the battery warnings must go down: red below the second, the second below the first.": "{0} : les avertissements de batterie doivent descendre : le rouge sous le deuxième, le deuxième sous le premier.",
 };

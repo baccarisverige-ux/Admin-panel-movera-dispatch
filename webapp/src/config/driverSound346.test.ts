@@ -7,7 +7,7 @@ import { sv } from "../i18n/sv.ts";
 import { COUNTRY_RULES_PANEL_KEYS, countryRulesOf, type CountryRulesInput } from "../live/configDocs.ts";
 import { TIPS_INFO } from "../ui/settingInfo/tips.ts";
 import { PRICING_FIELDS, completeCountrySettings, countrySettingsIssues, countrySettingsLines, defaultCountrySettings } from "./countrySettings.ts";
-import { DRIVER_SOUND_DEFAULTS, DRIVER_SOUND_SWITCHES, DRIVER_SOUND_VOICES, DRIVER_SOUND_VOICE_LABEL, driverSoundIssues, driverSoundLines, driverSoundOf, driverSoundPart } from "./driverSound.ts";
+import { DRIVER_SOUND_BATTERY, DRIVER_SOUND_DEFAULTS, DRIVER_SOUND_SWITCHES, DRIVER_SOUND_VOICES, DRIVER_SOUND_VOICE_LABEL, driverSoundIssues, driverSoundLines, driverSoundOf, driverSoundPart } from "./driverSound.ts";
 
 /**
  * Contract v0.18.346 (contract.json#driverSound; SOUND-VOICE-ACCESSIBILITY, owner 2026-12-30, answers Q1-Q9): Pricing ›
@@ -16,16 +16,17 @@ import { DRIVER_SOUND_DEFAULTS, DRIVER_SOUND_SWITCHES, DRIVER_SOUND_VOICES, DRIV
  */
 const contract = JSON.parse(readFileSync(new URL("../../../contracts/contract.json", import.meta.url), "utf8")) as {
   configDefaults: { driverSound: unknown };
-  driverSound: { settings: { voiceIds: string[]; fields: Record<string, string>; ranges: { volume: [number, number] } } };
+  driverSound: { settings: { voiceIds: string[]; fields: Record<string, string>; ranges: Record<string, [number, number]> } };
 };
 
 test("v0.18.346: the start values, the 10 voice ids and the volume range are the contract copy's", () => {
   assert.deepEqual(DRIVER_SOUND_DEFAULTS, contract.configDefaults.driverSound);
   assert.deepEqual([...DRIVER_SOUND_VOICES], contract.driverSound.settings.voiceIds);
   assert.deepEqual(contract.driverSound.settings.ranges.volume, [0, 1]);
-  // Every contract field is on the card: the voice, the volume and the 8 switches.
-  assert.deepEqual(new Set(["voiceId", "volume", ...DRIVER_SOUND_SWITCHES.map((s) => s.key)]), new Set(Object.keys(contract.driverSound.settings.fields)));
-  assert.deepEqual(DRIVER_SOUND_DEFAULTS, { voiceId: "clear", tripEvents: true, deviceIssues: true, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: false, torch: true, vibrate: true, volume: 0.7 });
+  // Every contract field is on the card: the voice, the volume, the 3 battery levels and the 8 switches.
+  assert.deepEqual(new Set(["voiceId", "volume", ...DRIVER_SOUND_BATTERY.map((b) => b.key), ...DRIVER_SOUND_SWITCHES.map((s) => s.key)]), new Set(Object.keys(contract.driverSound.settings.fields)));
+  for (const { key, min, max } of DRIVER_SOUND_BATTERY) assert.deepEqual(contract.driverSound.settings.ranges[key], [min, max], key);
+  assert.deepEqual(DRIVER_SOUND_DEFAULTS, { voiceId: "clear", tripEvents: true, deviceIssues: true, batteryWarnFirst: 25, batteryWarnSecond: 15, batteryWarnCritical: 5, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: false, torch: true, vibrate: true, volume: 0.7 });
 });
 
 test("v0.18.346: a stored block reads field by field; missing or wrong values are the start values (as the server serves)", () => {
@@ -33,6 +34,10 @@ test("v0.18.346: a stored block reads field by field; missing or wrong values ar
   assert.deepEqual(driverSoundOf("loud"), DRIVER_SOUND_DEFAULTS);
   assert.deepEqual(driverSoundOf({ voiceId: "warm", volume: 0.4, flash: true }), { ...DRIVER_SOUND_DEFAULTS, voiceId: "warm", volume: 0.4, flash: true });
   assert.deepEqual(driverSoundOf({ voiceId: "robot", volume: 2, flash: "yes", vibrate: false }), { ...DRIVER_SOUND_DEFAULTS, vibrate: false });
+  // Battery levels (owner Q5+): one out of range is its start value; three out of order are the three start values.
+  assert.deepEqual(driverSoundOf({ batteryWarnFirst: 30, batteryWarnSecond: 20, batteryWarnCritical: 10 }), { ...DRIVER_SOUND_DEFAULTS, batteryWarnFirst: 30, batteryWarnSecond: 20, batteryWarnCritical: 10 });
+  assert.deepEqual(driverSoundOf({ batteryWarnFirst: 40, batteryWarnCritical: 2.5 }), { ...DRIVER_SOUND_DEFAULTS, batteryWarnFirst: 40 });
+  assert.deepEqual(driverSoundOf({ batteryWarnFirst: 10, batteryWarnSecond: 20 }), DRIVER_SOUND_DEFAULTS);
   assert.deepEqual(defaultCountrySettings("SE").driverSound, DRIVER_SOUND_DEFAULTS);
   assert.ok((PRICING_FIELDS as readonly string[]).includes("driverSound"));
   assert.deepEqual(completeCountrySettings("SE", { driverSound: { voiceId: "deep" } }).driverSound, { ...DRIVER_SOUND_DEFAULTS, voiceId: "deep" });
@@ -42,6 +47,12 @@ test("v0.18.346: a wrong voice or volume stops the save; each change is one line
   assert.deepEqual(driverSoundIssues("Sweden", DRIVER_SOUND_DEFAULTS), []);
   assert.equal(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, voiceId: "robot" as never }).length, 1);
   for (const volume of [-0.1, 1.01, Number.NaN]) assert.equal(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, volume }).length, 1, String(volume));
+  for (const bad of [{ batteryWarnFirst: 51 }, { batteryWarnSecond: 4 }, { batteryWarnCritical: 0 }, { batteryWarnCritical: 21 }, { batteryWarnSecond: 12.5 }]) {
+    assert.deepEqual(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, ...bad }).length, 1, JSON.stringify(bad));
+  }
+  assert.deepEqual(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, batteryWarnSecond: 30 }), ["Sweden: the battery warnings must go down: red below the second, the second below the first."]);
+  assert.deepEqual(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, batteryWarnFirst: 50, batteryWarnSecond: 5, batteryWarnCritical: 1 }), []);
+  assert.deepEqual(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, batteryWarnFirst: 60 }), ["Sweden: First low battery warning must be a whole number from 5 % to 50 %."]);
   const base = defaultCountrySettings("SE");
   assert.ok(countrySettingsIssues("SE", { ...base, driverSound: { ...base.driverSound, volume: 2 } }).some((line) => line.includes("driver sound volume")));
   assert.deepEqual(driverSoundLines(DRIVER_SOUND_DEFAULTS, DRIVER_SOUND_DEFAULTS), []);
@@ -50,6 +61,7 @@ test("v0.18.346: a wrong voice or volume stops the save; each change is one line
     "Driver sound volume (start value): 70 % → 50 %",
     "Screen flash for requests (driver, start value): Off → On",
   ]);
+  assert.deepEqual(driverSoundLines(DRIVER_SOUND_DEFAULTS, { ...DRIVER_SOUND_DEFAULTS, batteryWarnCritical: 3 }), ["Red battery warning (driver, start value): 5 % → 3 %"]);
   assert.ok(countrySettingsLines("SE", base, { ...base, driverSound: { ...base.driverSound, navigationVoice: true } }).includes("Voice navigation (driver, start value): Off → On"));
 });
 
@@ -83,10 +95,15 @@ test("v0.18.346: the card (next to Chat) has the voice list, the volume in % and
   assert.match(card, /testId="driver-sound-torch" on=\{shown\.torch\} disabled=\{off \|\| !shown\.flash\}/);
   assert.match(card, /<SettingInfo id="tips\.driverSound\.voiceId"/);
   assert.match(card, /info="tips\.driverSound\.volume"/);
+  // The 3 battery levels sit right under "Announce device issues", in %, whole numbers, marked when out of order.
+  assert.match(card, /testId="driver-sound-device-issues"[^\n]*\n\s*<label className="field"><span>\{tr\(FIRST\.label\)\}<\/span><NumberField info="tips\.driverSound\.batteryWarnFirst" \{\.\.\.level\(FIRST\)\} \/>/);
+  assert.match(card, /<NumberField info="tips\.driverSound\.batteryWarnSecond" \{\.\.\.level\(SECOND\)\} \/>/);
+  assert.match(card, /<NumberField info="tips\.driverSound\.batteryWarnCritical" \{\.\.\.level\(CRITICAL\)\} \/>/);
+  assert.match(card, /value: shown\[key\], unit: "%", step: 1, min, max,[^\n]*invalid: !batteryInOrder\(shown\)/);
 });
 
 test("v0.18.346: every word is in sv and fr, and each setting has its English 'i' text with the start value", () => {
-  const keys = ["{0} Driver sounds", "Driver voice", "Volume of Movera sounds", ...DRIVER_SOUND_SWITCHES.map((s) => s.label), ...Object.values(DRIVER_SOUND_VOICE_LABEL)];
+  const keys = ["{0} Driver sounds", "Driver voice", "Volume of Movera sounds", ...DRIVER_SOUND_BATTERY.map((b) => b.label), ...DRIVER_SOUND_SWITCHES.map((s) => s.label), ...Object.values(DRIVER_SOUND_VOICE_LABEL)];
   for (const key of keys) {
     assert.equal(en[key as keyof typeof en], key);
     assert.ok(sv[key as keyof typeof sv] && sv[key as keyof typeof sv] !== key, `sv: ${key}`);
@@ -101,4 +118,7 @@ test("v0.18.346: every word is in sv and fr, and each setting has its English 'i
     assert.ok(info, key);
     assert.equal(info.default, DRIVER_SOUND_DEFAULTS[key] ? "On." : "Off.", key);
   }
+  for (const { key } of DRIVER_SOUND_BATTERY) assert.equal(TIPS_INFO[`tips.driverSound.${key}`]?.default, `${DRIVER_SOUND_DEFAULTS[key]} %.`, key);
+  // Owner Q8 final ("White blink + torch").
+  assert.match(TIPS_INFO["tips.driverSound.flash"]!.what, /the screen blinks white 3 times and the phone light flashes/);
 });
