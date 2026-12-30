@@ -59,6 +59,7 @@ import { BackToFrom } from "../ui/BackToFrom";
 import { COUNTRY_LABEL } from "../i18n/countries";
 import { apiHostOf, liveFooterText, serverKindOf } from "./serverKind.ts";
 import { clearWorkingDraft, useWorkingDraftSummary } from "../dispatch/workingDraft";
+import { ServerDownBanner } from "./ServerDownBanner";
 
 const ICONS: Record<NavIcon, typeof Menu> = {
   LayoutDashboard,
@@ -307,6 +308,7 @@ function ShellInner({ page, children }: AppShellProps) {
             </div>
           </div>
         </header>
+        <ServerDownBanner live={api.kind === "http"} />
         <RideCheckBanner />
         {page.id !== "dispatch" && (pendingDispatch.zones.length || pendingDispatch.countries.length) ? (
           <p className="state-line dispatch-pending" role="status">

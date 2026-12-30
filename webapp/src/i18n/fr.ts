@@ -151,6 +151,7 @@ import { frC107HideDeadSettings } from "./fr/c107-hide-dead-settings.ts";
 import { frC107RideCheckAnswers } from "./fr/c107-ride-check-answers.ts";
 import { frC108PositionAge } from "./fr/c108-position-age.ts";
 import { frC112VatButton } from "./fr/c112-vat-button.ts";
+import { frC113ServerNotAnswering } from "./fr/c113-server-not-answering.ts";
 import { frC113MoneyFix } from "./fr/c113-money-fix.ts";
 
 /** French. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
@@ -308,5 +309,6 @@ export const fr: Record<MessageKey, string> = {
   ...frC110BankDetails,
   ...frC111BankCheck,
   ...frC112VatButton,
+  ...frC113ServerNotAnswering,
   ...frC113MoneyFix,
 };

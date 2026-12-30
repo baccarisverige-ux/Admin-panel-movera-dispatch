@@ -11593,6 +11593,7 @@
 ["This bank is already approved or rejected.","Cette banque est déjà approuvée ou refusée."],
 ["VAT registered","Assujetti à la TVA"],
 ["Typed from the document","Saisi depuis le document"],
+["The server is not answering. Changes may not be saved until it answers again.","Le serveur ne répond pas. Les modifications risquent de ne pas être enregistrées tant qu’il ne répond pas."],
 ["This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.","Ce chauffeur doit de l’argent à Movera sur ce versement. Utilisez « Le chauffeur a payé Movera » avec le montant reçu."],
 ["Of which settled against debt: {0}","Dont réglé sur la dette : {0}"],
 ["A cash count below the amount owed was refused","Un montant en espèces inférieur au dû a été refusé"],

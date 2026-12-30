@@ -11593,6 +11593,7 @@
 ["This bank is already approved or rejected.","This bank is already approved or rejected."],
 ["VAT registered","VAT registered"],
 ["Typed from the document","Typed from the document"],
+["The server is not answering. Changes may not be saved until it answers again.","The server is not answering. Changes may not be saved until it answers again."],
 ["This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.","This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received."],
 ["Of which settled against debt: {0}","Of which settled against debt: {0}"],
 ["A cash count below the amount owed was refused","A cash count below the amount owed was refused"],
