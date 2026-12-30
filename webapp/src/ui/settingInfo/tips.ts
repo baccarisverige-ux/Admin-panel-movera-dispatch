@@ -311,13 +311,13 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Empty: the built-in text is used; 200 characters is the most per language.",
   ),
   // v0.18.346 (contract.json#driverSound, owner 2026-12-30): start values of the driver app's Sound & voice and Accessibility.
-  "tips.driverSound.voiceId": t(
-    "The voice the driver app starts with, one of 10 Movera voices made from the phone's own voice.",
+  "tips.driverSound.tripVoice": t(
+    "Movera's one man trip voice speaks trip events, rider messages read aloud, navigation and device issues.",
     SOUND,
-    "Clear, Calm, Warm, Fast, Soft, Deep, Bright, Slow, Low or Strong.",
-    "Clear.",
-    "Calm: a new driver hears trip events in the calm voice.",
-    "Any voice: it speaks events, messages read aloud, navigation and device issues; drivers can pick another.",
+    "On or off.",
+    "On.",
+    "On: a new driver hears \"The rider cancelled\" in the man voice.",
+    "Off: nothing is spoken; On: one man voice (the phone's own; with none, the phone's voice made deeper). Drivers can switch it on or off.",
   ),
   "tips.driverSound.volume": t(
     "How loud Movera's sounds and voice are, inside the phone's own volume.",

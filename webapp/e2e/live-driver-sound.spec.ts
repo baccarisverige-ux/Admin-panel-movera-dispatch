@@ -8,11 +8,11 @@ import { ADMIN, fakeSettings, fakeTripServer, signIn } from "./live-fake";
  */
 const SHOTS = process.env.DRIVER_SOUND_SHOTS;
 const WORDS = {
-  en: { landing: "Dashboard", title: "Driver sounds", voice: "Clear voice", flash: "Screen flash for requests" },
-  sv: { landing: "Kontrollpanel", title: "Förarljud", voice: "Tydlig röst", flash: "Skärmblink vid förfrågningar" },
-  fr: { landing: "Tableau de bord", title: "Sons du chauffeur", voice: "Voix claire", flash: "Clignotement de l’écran pour les demandes" },
+  en: { landing: "Dashboard", title: "Driver sounds", voice: "Trip voice (start value)", flash: "Screen flash for requests" },
+  sv: { landing: "Kontrollpanel", title: "Förarljud", voice: "Resröst (startvärde)", flash: "Skärmblink vid förfrågningar" },
+  fr: { landing: "Tableau de bord", title: "Sons du chauffeur", voice: "Voix de course (valeur de départ)", flash: "Clignotement de l’écran pour les demandes" },
 } as const;
-const SWITCHES = { "trip-events": true, "device-issues": true, "navigation-voice": false, "navigation-lower": false, "always-play": true, vibrate: true, flash: false, torch: true } as const;
+const SWITCHES = { "trip-voice": true, "trip-events": true, "device-issues": true, "navigation-voice": false, "navigation-lower": false, "always-play": true, vibrate: true, flash: false, torch: true } as const;
 
 for (const language of ["en", "sv", "fr"] as const) {
   test(`driverSound, ${language}: the card shows the start values, in the admin's language, each with its i`, async ({ page }) => {
@@ -23,9 +23,9 @@ for (const language of ["en", "sv", "fr"] as const) {
     await page.goto("/pricing?tab=extras&scope=standard-SE&zone=standard-SE");
     const card = page.getByTestId("driver-sound-settings");
     await expect(card).toContainText(WORDS[language].title);
-    await expect(card.getByTestId("driver-sound-voice")).toHaveValue("clear");
-    await expect(card.getByTestId("driver-sound-voice").locator("option:checked")).toHaveText(WORDS[language].voice);
-    await expect(card.getByTestId("driver-sound-voice").locator("option")).toHaveCount(10);
+    // One man voice, on/off only (owner 19:05 UTC 30 Dec): a switch, no list of voices.
+    await expect(card.locator("select")).toHaveCount(0);
+    await expect(card.getByTestId("driver-sound-trip-voice").locator("xpath=ancestor::label[1]")).toContainText(WORDS[language].voice);
     for (const [id, on] of Object.entries(SWITCHES)) {
       const box = card.getByTestId(`driver-sound-${id}`);
       if (on) await expect(box, id).toBeChecked();
@@ -40,14 +40,15 @@ for (const language of ["en", "sv", "fr"] as const) {
   });
 }
 
-test("driverSound: a changed voice, volume and flash are saved into the Standard's country_rules (settings.edit)", async ({ page }) => {
+test("driverSound: a changed trip voice, volume and flash are saved into the Standard's country_rules (settings.edit)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await fakeTripServer(page, { admin: { language: "en", permissions: [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish"] } });
   const server = await fakeSettings(page);
   await signIn(page, "Dashboard");
   await page.goto("/pricing?tab=extras&scope=standard-SE&zone=standard-SE");
   const card = page.getByTestId("driver-sound-settings");
-  await card.getByTestId("driver-sound-voice").selectOption("calm");
+  await card.getByTestId("driver-sound-trip-voice").locator("xpath=ancestor::label[1]").click();
+  await expect(card.getByTestId("driver-sound-trip-voice")).not.toBeChecked();
   await card.getByLabel("Volume of Movera sounds", { exact: true }).fill("50");
   await card.getByTestId("driver-sound-flash").locator("xpath=ancestor::label[1]").click();
   await expect(card.getByTestId("driver-sound-flash")).toBeChecked();
@@ -62,7 +63,7 @@ test("driverSound: a changed voice, volume and flash are saved into the Standard
 
   // The unsaved changes name each change in plain words.
   const changes = page.getByRole("list", { name: "Unsaved changes" });
-  await expect(changes).toContainText("Driver voice (start value): Clear voice → Calm voice");
+  await expect(changes).toContainText("Trip voice (driver, start value): On → Off");
   await expect(changes).toContainText("Driver sound volume (start value): 70 % → 50 %");
   await expect(changes).toContainText("Screen flash for requests (driver, start value): Off → On");
   await expect(changes).toContainText("Red battery warning (driver, start value): 5 % → 8 %");
@@ -73,5 +74,5 @@ test("driverSound: a changed voice, volume and flash are saved into the Standard
 
   const sent = () => server.sent.filter((call) => call.method === "PUT" && call.path.includes("country_rules") && call.body?.["country"] === "SE").map((call) => call.body!["document"] as Record<string, unknown>);
   await expect.poll(() => sent().length).toBe(1);
-  expect(sent()[0]!["driverSound"]).toEqual({ voiceId: "calm", tripEvents: true, deviceIssues: true, batteryWarnFirst: 25, batteryWarnSecond: 15, batteryWarnCritical: 8, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: true, torch: true, vibrate: true, volume: 0.5 });
+  expect(sent()[0]!["driverSound"]).toEqual({ tripVoice: false, tripEvents: true, deviceIssues: true, batteryWarnFirst: 25, batteryWarnSecond: 15, batteryWarnCritical: 8, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: true, torch: true, vibrate: true, volume: 0.5 });
 });
