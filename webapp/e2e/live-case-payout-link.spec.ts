@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, DRIVER, PAYOUTS, SOS_INCIDENT, fakeTripServer, signIn, type Incident } from "./live-fake";
+import { ADMIN, DRIVER, PAYOUTS, PAYOUT_ABOVE_ZERO, SOS_INCIDENT, fakeTripServer, signIn, type Incident } from "./live-fake";
 
 /**
  * Links that name one record open that record, whatever the top bar has picked: "Open the case" on the SOS alarm opens
@@ -59,7 +59,7 @@ test("the case of another country uses its own country's time limits, and the to
 });
 
 test("the bank-change question closes when another payout is chosen, and nothing is paid", async ({ page }) => {
-  await fakeTripServer(page, { admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: [{ ...PAYOUTS[0]! }, { ...PAYOUTS[0]!, payoutId: "PY2", driverName: "Bo Nord" }] });
+  await fakeTripServer(page, { admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: [{ ...PAYOUT_ABOVE_ZERO }, { ...PAYOUT_ABOVE_ZERO, payoutId: "PY2", driverName: "Bo Nord" }] });
   const paid: { path: string; body: unknown }[] = [];
   await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
     if (route.request().method() === "OPTIONS") return route.fallback();
@@ -104,7 +104,7 @@ test("a case of another country that is already taken shows its owner at once", 
 });
 
 test("a payout link whose payout is not in the list opens no payout; a click on a row opens that one", async ({ page }) => {
-  const state = await fakeTripServer(page, { admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: [{ ...PAYOUTS[0]! }, { ...PAYOUTS[0]!, payoutId: "PY2", driverName: "Bo Nord" }] });
+  const state = await fakeTripServer(page, { admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: [{ ...PAYOUT_ABOVE_ZERO }, { ...PAYOUT_ABOVE_ZERO, payoutId: "PY2", driverName: "Bo Nord" }] });
   await signIn(page);
   await page.goto("/payouts?payout=PYX");
   await expect(page.getByTestId("live-payout-list")).toContainText("Anna Berg");

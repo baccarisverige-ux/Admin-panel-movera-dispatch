@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { ADMIN, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, PAYOUT_ABOVE_ZERO, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * Fable security H1, admin part (contract.json#cardPayments.transferRefused, openapi PayoutPaidCommand.reason): a payout
@@ -9,7 +9,9 @@ import { ADMIN, fakeTripServer, signIn } from "./live-fake";
  */
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-expose-headers": "*" };
 const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(body) });
-const H1_ADMIN = { admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] } };
+/** PY1 above 0: Mark as paid stands only there (contract.json#priceDisplay.payoutSummary.markPaidBelowZero). */
+/** A new list per test: the faked server keeps the array it is given, and Mark as paid changes it. */
+const h1Admin = () => ({ admin: { ...ADMIN, permissions: [...ADMIN.permissions, "finance.edit"] }, payouts: [{ ...PAYOUT_ABOVE_ZERO }] });
 const REFUSED_ALERT = { alertKey: "transfer_refused:card_payout:PY1", zoneId: "Z001", tripId: null, driverId: "D1001", title: "Transfer refused", detail: "account_closed", createdAt: "2026-12-15T09:00:00Z", closedAt: null };
 
 async function cardMoney(page: Page, alerts: unknown[]) {
@@ -36,7 +38,7 @@ async function paidRoute(page: Page, mode: "refused" | "card" | "plain") {
 }
 
 test("a refused transfer whose alert is known: the reason field is there at once and Mark as paid sends it", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   await cardMoney(page, [REFUSED_ALERT]);
   const bodies = await paidRoute(page, "refused");
   await signIn(page);
@@ -55,7 +57,7 @@ test("a refused transfer whose alert is known: the reason field is there at once
 });
 
 test("no alert known: 400 reason_required opens the reason field; the second try sends the reason", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   const bodies = await paidRoute(page, "refused");
   await signIn(page);
   await page.goto("/payouts");
@@ -69,7 +71,7 @@ test("no alert known: 400 reason_required opens the reason field; the second try
 });
 
 test("a payout not refused: Mark as paid sends {} and 409 paid_by_card_transfer reads in the admin's words", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   const bodies = await paidRoute(page, "card");
   await signIn(page);
   await page.goto("/payouts");
@@ -81,7 +83,7 @@ test("a payout not refused: Mark as paid sends {} and 409 paid_by_card_transfer 
 });
 
 test("the card alert names the refused payout and opens it", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   await cardMoney(page, [REFUSED_ALERT]);
   await signIn(page);
   await page.goto("/payments");
@@ -95,7 +97,7 @@ test("the card alert names the refused payout and opens it", async ({ page }) =>
 });
 
 test("re-check: 409 card_job_running keeps the typed reason; the next press closes it and the re-read alert list no longer asks", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   const alerts: unknown[] = [REFUSED_ALERT];
   const reads = await cardMoney(page, alerts);
   const bodies: unknown[] = [];
@@ -127,7 +129,7 @@ test("re-check: 409 card_job_running keeps the typed reason; the next press clos
 const LEFT_FLEET = { reason: "left company Söder Taxi AB with money earned there", at: "2026-12-22T09:00:00Z" };
 for (const [mode, sends] of [["plain", "marks it paid"], ["card", "today's server still refuses an active Stripe account, in the admin's words"]] as const) {
   test(`a paused driver who left a fleet: the reason field is there at once, says nothing of Stripe, and ${sends}`, async ({ page }) => {
-    const state = await fakeTripServer(page, H1_ADMIN);
+    const state = await fakeTripServer(page, h1Admin());
     const bodies = await paidRoute(page, mode);
     const index = state.drivers.findIndex((driver) => driver.driverId === "D1001");
     state.drivers[index] = { ...state.drivers[index]!, payoutHold: LEFT_FLEET } as never;
@@ -152,7 +154,7 @@ for (const [mode, sends] of [["plain", "marks it paid"], ["card", "today's serve
 }
 
 test("fleet money of a driver this page did not read: the server says company, and nothing speaks of Stripe", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   const bodies: unknown[] = [];
   await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
@@ -172,7 +174,7 @@ test("fleet money of a driver this page did not read: the server says company, a
 });
 
 test("a claimed payout Stripe does not have: the server says not_sent, and the page asks how it was paid without saying Stripe refused", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   const bodies: unknown[] = [];
   await page.route("**/api/v1/admin/payouts/*/paid", (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
@@ -192,7 +194,7 @@ test("a claimed payout Stripe does not have: the server says not_sent, and the p
 });
 
 test("Create payout says the period the server used, and its two fleet refusals read in the admin's words", async ({ page }) => {
-  await fakeTripServer(page, H1_ADMIN);
+  await fakeTripServer(page, h1Admin());
   let refuse: string | null = null;
   await page.route("**/api/v1/admin/payouts", (route) => {
     if (route.request().method() !== "POST") return route.fallback();
