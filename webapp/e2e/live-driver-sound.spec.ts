@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, fakeSettings, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, API, DRIVER, fakeSettings, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * Contract v0.18.346 (contract.json#driverSound; SOUND-VOICE-ACCESSIBILITY, owner 2026-12-30): Pricing › Tips & limits ›
@@ -24,7 +24,10 @@ for (const language of ["en", "sv", "fr"] as const) {
     const card = page.getByTestId("driver-sound-settings");
     await expect(card).toContainText(WORDS[language].title);
     // One man voice, on/off only (owner 19:05 UTC 30 Dec): a switch, no list of voices.
-    await expect(card.locator("select")).toHaveCount(0);
+    // The only select is the start offer sound: 11 names, the same in every language, start Movera (owner ~19:20 / 19:30 UTC).
+    await expect(card.locator("select")).toHaveCount(1);
+    await expect(card.getByTestId("driver-sound-offer-sound")).toHaveValue("movera");
+    await expect(card.getByTestId("driver-sound-offer-sound").locator("option")).toHaveText(["Movera", "Sonar", "Echo", "Hop", "Twin", "Ladder", "Blip", "Signal", "Glide", "Knock", "Wave"]);
     await expect(card.getByTestId("driver-sound-trip-voice").locator("xpath=ancestor::label[1]")).toContainText(WORDS[language].voice);
     for (const [id, on] of Object.entries(SWITCHES)) {
       const box = card.getByTestId(`driver-sound-${id}`);
@@ -47,6 +50,7 @@ test("driverSound: a changed trip voice, volume and flash are saved into the Sta
   await signIn(page, "Dashboard");
   await page.goto("/pricing?tab=extras&scope=standard-SE&zone=standard-SE");
   const card = page.getByTestId("driver-sound-settings");
+  await card.getByTestId("driver-sound-offer-sound").selectOption("knock");
   await card.getByTestId("driver-sound-trip-voice").locator("xpath=ancestor::label[1]").click();
   await expect(card.getByTestId("driver-sound-trip-voice")).not.toBeChecked();
   await card.getByLabel("Volume of Movera sounds", { exact: true }).fill("50");
@@ -64,6 +68,7 @@ test("driverSound: a changed trip voice, volume and flash are saved into the Sta
   // The unsaved changes name each change in plain words.
   const changes = page.getByRole("list", { name: "Unsaved changes" });
   await expect(changes).toContainText("Trip voice (driver, start value): On → Off");
+  await expect(changes).toContainText("Start offer sound (driver): Movera → Knock");
   await expect(changes).toContainText("Driver sound volume (start value): 70 % → 50 %");
   await expect(changes).toContainText("Screen flash for requests (driver, start value): Off → On");
   await expect(changes).toContainText("Red battery warning (driver, start value): 5 % → 8 %");
@@ -74,5 +79,20 @@ test("driverSound: a changed trip voice, volume and flash are saved into the Sta
 
   const sent = () => server.sent.filter((call) => call.method === "PUT" && call.path.includes("country_rules") && call.body?.["country"] === "SE").map((call) => call.body!["document"] as Record<string, unknown>);
   await expect.poll(() => sent().length).toBe(1);
-  expect(sent()[0]!["driverSound"]).toEqual({ tripVoice: false, tripEvents: true, deviceIssues: true, batteryWarnFirst: 25, batteryWarnSecond: 15, batteryWarnCritical: 8, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: true, torch: true, vibrate: true, volume: 0.5 });
+  expect(sent()[0]!["driverSound"]).toEqual({ tripVoice: false, offerSoundStart: "knock", tripEvents: true, deviceIssues: true, batteryWarnFirst: 25, batteryWarnSecond: 15, batteryWarnCritical: 8, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: true, torch: true, vibrate: true, volume: 0.5 });
 });
+
+for (const [saved, line] of [["sonar", "Offer sound: Sonar"], [null, "Offer sound: the country's start sound"]] as const) {
+  test(`driver profile, Ride preferences: the driver's own offer sound read only (${saved ?? "none saved"})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await fakeTripServer(page, { drivers: [{ ...DRIVER }], admin: { language: "en", permissions: ["overview.read", "drivers.read", "trips.read"] } });
+    await page.route(`${API}/**/admin/drivers/D1001/preferences*`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ driverId: "D1001", categoriesOff: [], updatedAt: null, offerSoundId: saved }) }));
+    await signIn(page);
+    await page.goto("/drivers/D1001");
+    const box = page.getByTestId("driver-preferences");
+    await box.getByRole("button", { name: "Show" }).click();
+    await expect(box.getByTestId("driver-offer-sound")).toHaveText(line);
+    // Read only: nothing on the box changes the sound.
+    await expect(box.locator("select, input")).toHaveCount(0);
+  });
+}

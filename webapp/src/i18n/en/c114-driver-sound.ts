@@ -25,4 +25,8 @@ export const enC114DriverSound = {
   "Trip voice (start value)": "Trip voice (start value)",
   "One man voice, made on the phone from its own voice. Free; no text leaves the phone.": "One man voice, made on the phone from its own voice. Free; no text leaves the phone.",
   "Trip voice": "Trip voice",
+  "Start offer sound": "Start offer sound",
+  "The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.": "The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.",
+  "{0}: choose one of the 11 offer sounds.": "{0}: choose one of the 11 offer sounds.",
+  "Start offer sound (driver): {0} → {1}": "Start offer sound (driver): {0} → {1}",
 } as const;

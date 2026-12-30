@@ -1,3 +1,4 @@
+import { isOfferSoundId, offerSoundName } from "../config/driverSound";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
@@ -62,5 +63,12 @@ function PrefsList({ driverId, enabled, read }: { driverId: string; enabled: boo
   if (q.isLoading) return <p className="state-line">{tr("Loading.")}</p>;
   if (q.error) return q.error instanceof ApiError && q.error.status === 403 ? <p className="op-help">{tr("Your role cannot see this.")}</p> : <ErrorLine error={q.error} onRetry={() => void q.refetch()} />;
   const off = q.data?.categoriesOff ?? [];
-  return <p className="op-help">{off.length ? tr("Switched off by the driver: {0}", [off.map(categoryLabel).join(", ")]) : tr("The driver takes every ride type their car allows.")}</p>;
+  // v0.18.346 (contract.json#driverSound.offerSounds.driverChoice): the driver's own offer sound, read only.
+  const sound = q.data?.offerSoundId;
+  return (
+    <>
+      <p className="op-help">{off.length ? tr("Switched off by the driver: {0}", [off.map(categoryLabel).join(", ")]) : tr("The driver takes every ride type their car allows.")}</p>
+      <p className="op-help" data-testid="driver-offer-sound">{isOfferSoundId(sound) ? tr("Offer sound: {0}", [offerSoundName(sound)]) : tr("Offer sound: the country's start sound")}</p>
+    </>
+  );
 }

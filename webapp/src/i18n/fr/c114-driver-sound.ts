@@ -27,4 +27,8 @@ export const frC114DriverSound: Record<keyof typeof enC114DriverSound, string> =
   "Trip voice (start value)": "Voix de course (valeur de départ)",
   "One man voice, made on the phone from its own voice. Free; no text leaves the phone.": "Une voix d’homme, créée sur le téléphone à partir de sa propre voix. Gratuit ; aucun texte ne quitte le téléphone.",
   "Trip voice": "Voix de course",
+  "Start offer sound": "Son des offres de départ",
+  "The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.": "Le son d’une nouvelle offre de course qui sonne, aussi sur un téléphone verrouillé. Un chauffeur qui choisit son propre son le garde. Les noms sont les mêmes dans toutes les langues.",
+  "{0}: choose one of the 11 offer sounds.": "{0} : choisissez l’un des 11 sons des offres.",
+  "Start offer sound (driver): {0} → {1}": "Son des offres de départ (chauffeur) : {0} → {1}",
 };

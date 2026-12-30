@@ -8629,6 +8629,8 @@
 ["Show contacts","Visa kontakter"],
 ["The driver has not added emergency contacts.","Föraren har inte lagt till några nödkontakter."],
 ["Fixed category: {0}","Fast kategori: {0}"],
+["Offer sound: {0}","Ljud för erbjudanden: {0}"],
+["Offer sound: the country's start sound","Ljud för erbjudanden: landets startljud"],
 ["New price only when BOTH shorter by more than (km)","Nytt pris bara när BÅDE kortare med mer än (km)"],
 ["… and shorter by more than (minutes)","… och kortare med mer än (minuter)"],
 ["Default 10 minutes. Both must be passed for a new price.","Standard 10 minuter. Båda måste passeras för ett nytt pris."],
@@ -11707,4 +11709,8 @@
 ["{0}: the battery warnings must go down: red below the second, the second below the first.","{0}: batterivarningarna måste gå nedåt: röd under den andra, den andra under den första."],
 ["Trip voice (start value)","Resröst (startvärde)"],
 ["One man voice, made on the phone from its own voice. Free; no text leaves the phone.","En mansröst, skapad i telefonen från dess egen röst. Gratis; ingen text lämnar telefonen."],
-["Trip voice","Resröst"]]
+["Trip voice","Resröst"],
+["Start offer sound","Startljud för erbjudanden"],
+["The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.","Ljudet för ett nytt ringande reseerbjudande, även på en låst telefon. En förare som väljer ett eget ljud behåller det. Namnen är desamma på alla språk."],
+["{0}: choose one of the 11 offer sounds.","{0}: välj ett av de 11 ljuden för erbjudanden."],
+["Start offer sound (driver): {0} → {1}","Startljud för erbjudanden (förare): {0} → {1}"]]

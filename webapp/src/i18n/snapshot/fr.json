@@ -8629,6 +8629,8 @@
 ["Show contacts","Afficher les contacts"],
 ["The driver has not added emergency contacts.","Le chauffeur n'a pas ajouté de contacts d'urgence."],
 ["Fixed category: {0}","Catégorie fixe : {0}"],
+["Offer sound: {0}","Son des offres : {0}"],
+["Offer sound: the country's start sound","Son des offres : le son de départ du pays"],
 ["New price only when BOTH shorter by more than (km)","Nouveau prix seulement si à la fois plus court de plus de (km)"],
 ["… and shorter by more than (minutes)","… et plus court de plus de (minutes)"],
 ["Default 10 minutes. Both must be passed for a new price.","Par défaut 10 minutes. Les deux doivent être dépassés pour un nouveau prix."],
@@ -11707,4 +11709,8 @@
 ["{0}: the battery warnings must go down: red below the second, the second below the first.","{0} : les avertissements de batterie doivent descendre : le rouge sous le deuxième, le deuxième sous le premier."],
 ["Trip voice (start value)","Voix de course (valeur de départ)"],
 ["One man voice, made on the phone from its own voice. Free; no text leaves the phone.","Une voix d’homme, créée sur le téléphone à partir de sa propre voix. Gratuit ; aucun texte ne quitte le téléphone."],
-["Trip voice","Voix de course"]]
+["Trip voice","Voix de course"],
+["Start offer sound","Son des offres de départ"],
+["The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.","Le son d’une nouvelle offre de course qui sonne, aussi sur un téléphone verrouillé. Un chauffeur qui choisit son propre son le garde. Les noms sont les mêmes dans toutes les langues."],
+["{0}: choose one of the 11 offer sounds.","{0} : choisissez l’un des 11 sons des offres."],
+["Start offer sound (driver): {0} → {1}","Son des offres de départ (chauffeur) : {0} → {1}"]]

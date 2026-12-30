@@ -1,6 +1,7 @@
 import { Volume2 } from "lucide-react";
-import { DRIVER_SOUND_BATTERY, batteryInOrder, type DriverSound } from "../config/driverSound";
+import { DRIVER_SOUND_BATTERY, OFFER_SOUNDS, batteryInOrder, offerSoundName, type DriverSound, type OfferSoundId } from "../config/driverSound";
 import { tr, trn } from "../i18n";
+import { SettingInfo } from "../ui/SettingInfo";
 import { Toggle } from "./ChatSettingsCard";
 import { NumberField } from "./NumberField";
 
@@ -32,6 +33,12 @@ export function DriverSoundCard({ shown, saved, canEdit, onChange }: Props) {
         </div>
         <Toggle info="tips.driverSound.tripVoice" label={tr("Trip voice (start value)")} testId="driver-sound-trip-voice" on={shown.tripVoice} disabled={off} onChange={(tripVoice) => set({ tripVoice })} />
         <small className="dx-note">{tr("One man voice, made on the phone from its own voice. Free; no text leaves the phone.")}</small>
+        <label className="check-row">{tr("Start offer sound")}{" "}
+          <select aria-label={tr("Start offer sound")} data-testid="driver-sound-offer-sound" value={shown.offerSoundStart} disabled={off} onChange={(event) => set({ offerSoundStart: event.target.value as OfferSoundId })}>
+            {OFFER_SOUNDS.map((id) => <option key={id} value={id}>{offerSoundName(id)}</option>)}
+          </select><SettingInfo id="tips.driverSound.offerSoundStart" label={tr("Start offer sound")} />
+        </label>
+        <small className="dx-note">{tr("The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.")}</small>
         <label className="field"><span>{tr("Volume of Movera sounds")}</span><NumberField info="tips.driverSound.volume" label={tr("Volume of Movera sounds")} value={Math.round(shown.volume * 100)} unit="%" step={5} min={0} max={100} disabled={off} changed={shown.volume !== saved.volume} onChange={(value) => set({ volume: Math.min(100, Math.max(0, Math.round(value))) / 100 })} /></label>
         <small className="dx-note">{tr("Inside the phone's own volume. Recommended: 70 %.")}</small>
         <Toggle info="tips.driverSound.tripEvents" label={tr("Announce trip events")} testId="driver-sound-trip-events" on={shown.tripEvents} disabled={off} onChange={(tripEvents) => set({ tripEvents })} />

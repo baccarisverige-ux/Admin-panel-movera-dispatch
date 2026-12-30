@@ -10,10 +10,20 @@ import { tr, type MessageKey } from "../i18n/core.ts";
  * numbers 5-50) and batteryWarnCritical 5 (red banner, 1-20); critical < second < first, else the server answers 400
  * invalid_request reason battery_warn_order.
  * Trip voice (owner 19:05 UTC 30 Dec "Yes, one man voice, on/off only"): tripVoice, a switch, start On (replaces the
- * draft's list of 10 voices).
+ * draft's list of 10 voices). offerSoundStart (owner ~19:20 UTC 30 Dec): the new-offer sound a driver starts with, one of
+ * 11 (movera = today's); names the same in every language (owner ~19:30 UTC). The driver's own choice is read only in
+ * Ride preferences (AdminDriverPreferences.offerSoundId).
  */
+
+/** contract.json#driverSound.offerSounds.ids, in the owner's order; the name is the same in sv, fr and en. */
+export const OFFER_SOUNDS = ["movera", "sonar", "echo", "hop", "twin", "ladder", "blip", "signal", "glide", "knock", "wave"] as const;
+export type OfferSoundId = (typeof OFFER_SOUNDS)[number];
+export const isOfferSoundId = (v: unknown): v is OfferSoundId => typeof v === "string" && (OFFER_SOUNDS as readonly string[]).includes(v);
+/** The owner's names, the same in every language (Movera, Sonar, …). */
+export const offerSoundName = (id: OfferSoundId): string => id.charAt(0).toUpperCase() + id.slice(1);
 export type DriverSound = {
   tripVoice: boolean;
+  offerSoundStart: OfferSoundId;
   tripEvents: boolean;
   deviceIssues: boolean;
   batteryWarnFirst: number;
@@ -28,11 +38,12 @@ export type DriverSound = {
   volume: number;
 };
 export type DriverSoundBattery = "batteryWarnFirst" | "batteryWarnSecond" | "batteryWarnCritical";
-export type DriverSoundSwitch = Exclude<keyof DriverSound, "volume" | DriverSoundBattery>;
+export type DriverSoundSwitch = Exclude<keyof DriverSound, "volume" | "offerSoundStart" | DriverSoundBattery>;
 
 /** configDefaults.driverSound of contract v0.18.346 (checked against the copy in driverSound346.test.ts). */
 export const DRIVER_SOUND_DEFAULTS: DriverSound = {
   tripVoice: true,
+  offerSoundStart: "movera",
   tripEvents: true,
   deviceIssues: true,
   batteryWarnFirst: 25,
@@ -78,7 +89,7 @@ export const batteryInOrder = (s: Pick<DriverSound, DriverSoundBattery>) => s.ba
 export function driverSoundOf(raw: unknown): DriverSound {
   const v = obj(raw);
   const d = DRIVER_SOUND_DEFAULTS;
-  const out: DriverSound = { ...d, volume: isVolume(v["volume"]) ? v["volume"] : d.volume };
+  const out: DriverSound = { ...d, offerSoundStart: isOfferSoundId(v["offerSoundStart"]) ? v["offerSoundStart"] : d.offerSoundStart, volume: isVolume(v["volume"]) ? v["volume"] : d.volume };
   for (const { key } of DRIVER_SOUND_SWITCHES) out[key] = typeof v[key] === "boolean" ? (v[key] as boolean) : d[key];
   for (const { key, min, max } of DRIVER_SOUND_BATTERY) out[key] = isLevel(v[key], min, max) ? (v[key] as number) : d[key];
   // Three levels out of order are served as their three start values (as the server does).
@@ -93,6 +104,7 @@ export function defaultDriverSound(): DriverSound {
 /** What stops a save (the server would answer 400 invalid_document, or invalid_request battery_warn_order). */
 export function driverSoundIssues(name: string, s: DriverSound): string[] {
   const issues: string[] = [];
+  if (!isOfferSoundId(s.offerSoundStart)) issues.push(tr("{0}: choose one of the 11 offer sounds.", [name]));
   if (!isVolume(s.volume)) issues.push(tr("{0}: the driver sound volume must be from 0 % to 100 %.", [name]));
   const levelsOk = DRIVER_SOUND_BATTERY.every(({ key, label, min, max }) => {
     if (isLevel(s[key], min, max)) return true;
@@ -109,6 +121,7 @@ const pct = (volume: number) => `${Math.round(volume * 100)} %`;
 /** Plain-language lines of what changed, for the save dialog. */
 export function driverSoundLines(before: DriverSound, after: DriverSound): string[] {
   const lines: string[] = [];
+  if (before.offerSoundStart !== after.offerSoundStart) lines.push(tr("Start offer sound (driver): {0} → {1}", [offerSoundName(before.offerSoundStart), offerSoundName(after.offerSoundStart)]));
   if (before.volume !== after.volume) lines.push(tr("Driver sound volume (start value): {0} → {1}", [pct(before.volume), pct(after.volume)]));
   for (const { key, label } of DRIVER_SOUND_BATTERY) {
     if (before[key] !== after[key]) lines.push(tr("{0} (driver, start value): {1} → {2}", [tr(label), `${before[key]} %`, `${after[key]} %`]));
@@ -129,6 +142,6 @@ export function driverSoundPart(settings: DriverSound | undefined, stored: unkno
   const has = stored !== undefined && stored !== null;
   if (settings === undefined) return has ? { driverSound: stored as Record<string, unknown> } : {};
   if (!has && same(settings, DRIVER_SOUND_DEFAULTS)) return {};
-  const { tripVoice, tripEvents, deviceIssues, batteryWarnFirst, batteryWarnSecond, batteryWarnCritical, navigationVoice, navigationLower, alwaysPlayRequests, flash, torch, vibrate, volume } = settings;
-  return { driverSound: { ...obj(stored), tripVoice, tripEvents, deviceIssues, batteryWarnFirst, batteryWarnSecond, batteryWarnCritical, navigationVoice, navigationLower, alwaysPlayRequests, flash, torch, vibrate, volume } };
+  const { tripVoice, offerSoundStart, tripEvents, deviceIssues, batteryWarnFirst, batteryWarnSecond, batteryWarnCritical, navigationVoice, navigationLower, alwaysPlayRequests, flash, torch, vibrate, volume } = settings;
+  return { driverSound: { ...obj(stored), tripVoice, offerSoundStart, tripEvents, deviceIssues, batteryWarnFirst, batteryWarnSecond, batteryWarnCritical, navigationVoice, navigationLower, alwaysPlayRequests, flash, torch, vibrate, volume } };
 }

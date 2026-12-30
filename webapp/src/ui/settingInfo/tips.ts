@@ -319,6 +319,14 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "On: a new driver hears \"The rider cancelled\" in the man voice.",
     "Off: nothing is spoken; On: one man voice (the phone's own; with none, the phone's voice made deeper). Drivers can switch it on or off.",
   ),
+  "tips.driverSound.offerSoundStart": t(
+    "The sound a new ringing trip offer plays with, in the app and on a locked phone, until the driver picks their own.",
+    SOUND,
+    "Movera, Sonar, Echo, Hop, Twin, Ladder, Blip, Signal, Glide, Knock or Wave (the same names in every language).",
+    "Movera.",
+    "Sonar: a new driver hears Sonar for every Exclusive or hand-sent offer.",
+    "Any sound: Radar offers stay quiet; a driver's own choice in the app always wins.",
+  ),
   "tips.driverSound.volume": t(
     "How loud Movera's sounds and voice are, inside the phone's own volume.",
     SOUND,
