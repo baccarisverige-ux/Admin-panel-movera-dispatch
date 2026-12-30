@@ -19,6 +19,7 @@ export type KindId =
   | "booked_at_risk" | "booked_late" | "booked_not_started" | "booked_taken_back" | "no_driver_nearby" | "booked_no_driver_ended"
   | "doc_expiring" | "low_rating" | "auto_offline"
   | "payment_failed" | "refund_approval" | "payout_big"
+  | "cash_short" | "fee_waived" | "payout_missed"
   | "rider_fraud" | "rider_cancels" | "ticket_open"
   | "system_health"
   | "app_crash"
@@ -88,6 +89,10 @@ export const KINDS: KindDef[] = [
   { id: "payment_failed", group: "money", label: "A ride payment failed", help: "A system error is shown as Critical, a rider's card as Important.", mode: "fixed", level: "important", path: "/payments" },
   { id: "refund_approval", group: "money", label: "A refund waits for approval", help: "", mode: "fixed", level: "important", path: "/confirm" },
   { id: "payout_big", group: "money", label: "Unusually large driver payout", help: "Payout amount.", mode: "limits", direction: "up", unit: "money", limits: { info: null, important: 8000, critical: 20000 }, path: "/payouts" },
+  // v0.18.343 round 2 (money check 2026-12-29 faults 1, 11, 7; contract alertDesk kinds cash_short, fee_waived, payout_missed): found by the server.
+  { id: "cash_short", group: "money", label: "A cash count below the amount owed was refused", help: "A driver sent a pay-in-car cash count below what the rider owes. Nothing was booked; the app asked again. Check the ride. Stays until you mark it done.", mode: "fixed", level: "important", path: "/payments" },
+  { id: "fee_waived", group: "money", label: "A rider fee was waived at the wallet floor", help: "Part or all of a cancel or no-show fee was not written to the rider's wallet because it is at its lowest allowed balance. Movera carries that part. Stays until you mark it done.", mode: "fixed", level: "important", path: "/payments" },
+  { id: "payout_missed", group: "money", label: "Ride money in no payout", help: "A driver has ride money older than a weekly payout already made for him that is in no payout. Solved when the money is in a payout.", mode: "fixed", level: "important", path: "/payouts" },
   { id: "rider_fraud", group: "riders", label: "Possible rider fraud", help: "Same card on many accounts, chargebacks and more.", mode: "fixed", level: "important", path: "/riders" },
   { id: "rider_cancels", group: "riders", label: "Rider cancels a lot", help: "Cancel rate in %.", mode: "limits", direction: "up", unit: "%", limits: { info: 30, important: 50, critical: null }, path: "/riders" },
   { id: "ticket_open", group: "riders", label: "Support ticket waiting", help: "", mode: "fixed", level: "info", path: "/support" },

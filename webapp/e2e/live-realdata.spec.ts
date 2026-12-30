@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, PAYOUTS, PAYOUT_ABOVE_ZERO, fakeTripServer, signIn } from "./live-fake";
 
 const ALL = { admin: { permissions: [...ADMIN.permissions, "support.reply", "settings.read", "settings.publish", "safety.edit", "incidents.read", "audit.read", "finance.edit"] } };
 
@@ -24,7 +24,9 @@ for (const path of PAGES) {
 }
 
 test("payouts: the server's payout with its lines, Mark as paid, Create payout, refunds to send by hand", async ({ page }) => {
-  const state = await fakeTripServer(page, ALL);
+  // PY1 is below 0 (the driver owes Movera): no Mark as paid (contract.json#priceDisplay.payoutSummary.markPaidBelowZero, v0.18.343).
+  // PY2 is above 0: Mark as paid sends it.
+  const state = await fakeTripServer(page, { ...ALL, payouts: [{ ...PAYOUTS[0]! }, { ...PAYOUT_ABOVE_ZERO, payoutId: "PY2", driverName: "Bo Nord" }] });
   await signIn(page);
   await page.goto("/payouts");
   const detail = page.getByTestId("live-payout-detail");
@@ -35,8 +37,14 @@ test("payouts: the server's payout with its lines, Mark as paid, Create payout, 
   await expect(lines.locator('[data-line="cash_collected"]')).toContainText("-500,00 kr");
   await expect(lines).toContainText("The driver owes Movera");
   await expect(lines).toContainText("-65,00 kr");
+  await expect(detail.getByRole("button", { name: "Mark as paid" })).toHaveCount(0);
+  await expect(detail.getByTestId("payout-below-zero")).toBeVisible();
+  await page.locator("tr[data-payout=PY2]").click();
+  await expect(detail).toContainText("Bo Nord");
+  await expect(lines).toContainText("Driver gets");
+  await expect(lines).toContainText("435,00 kr");
   await detail.getByRole("button", { name: "Mark as paid" }).click();
-  await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/payouts/PY1/paid")).toBe(true);
+  await expect.poll(() => state.calls.some((call) => call.method === "POST" && call.path === "/api/v1/admin/payouts/PY2/paid")).toBe(true);
   await expect(page.getByTestId("live-payout-list")).toContainText("Paid");
   const create = page.getByTestId("live-payout-create");
   await expect(create.getByRole("button", { name: "Create payout" })).toBeDisabled();

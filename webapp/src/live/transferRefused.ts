@@ -72,7 +72,11 @@ export function postPayoutPaid(client: { post: <T>(path: string, body?: unknown,
 /** The server's own word that the money is a fleet's (400 reason_required, details ["company"]): also for a driver this page did not read. */
 export const isFleetMoney = (error: unknown): boolean => needsPaidReason(error) && Boolean((error as ApiError).details?.includes("company"));
 
+/** v0.18.343 (contract.json#priceDisplay.payoutSummary.markPaidBelowZero): Mark as paid is for money Movera sends; a payout below 0 is settled with "Driver paid Movera". */
+export const belowZero = (payout: { amount: { amountMinor: number } } | undefined): boolean => Boolean(payout && payout.amount.amountMinor < 0);
+
 export function markPaidErrorText(error: unknown, fleetMoney = false): string {
+  if (error instanceof ApiError && error.reason === "payout_below_zero") return tr("This driver owes Movera on this payout. Use \"Driver paid Movera\" with the amount received.");
   if (needsPaidReason(error) && (fleetMoney || isFleetMoney(error))) return tr("Write how the fleet was paid to mark it paid.");
   // contract.json#bankPayouts.notSentByHand: claimed, but Stripe has no transfer for it. PROPOSED words.
   if (needsPaidReason(error) && (error as ApiError).details?.includes("not_sent")) return tr("Stripe has no transfer for this payout. Write how it was paid to mark it paid.");
@@ -109,4 +113,13 @@ export function markPaidOutcome(state: MarkPaidState, payoutId: string, result: 
   }
   if (needsPaidReason(result.error) && !state.reasonAsked.has(payoutId)) return { ...state, reasonAsked: new Set(state.reasonAsked).add(payoutId) };
   return state;
+}
+
+/**
+ * v0.18.343 round 2 (contract.json#debtModel.driverOwesNetting.view): the part of a payout paid by hand that settled the
+ * driver's minus payouts ("of which settled against debt"); null when absent (an older server), 0 or another currency.
+ */
+export function settledAgainstDebt(payout: { amount: { currency: string }; settledAgainstDebt?: { amountMinor: number; currency: string } } | undefined): { amountMinor: number; currency: string } | null {
+  const s = payout?.settledAgainstDebt;
+  return s && s.amountMinor > 0 && s.currency === payout.amount.currency ? s : null;
 }

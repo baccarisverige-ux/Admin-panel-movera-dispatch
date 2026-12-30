@@ -418,15 +418,23 @@ test("Payouts: without an approved bank there is no Mark as paid, and the card s
   }
 });
 
-test("Payouts: the server's refusal has its sentence; an older server and a payout of 0 or less keep the button", async ({ page }) => {
-  const { detail, line, pay, pick } = await payouts(page, [{ ...PAYOUT }, { ...PAYOUT, payoutId: "PY2", amount: { amountMinor: -5000, currency: "SEK" }, bankReview: { state: "none", statement: "none" } }]);
+// v0.18.343 (contract.json#priceDisplay.payoutSummary.markPaidBelowZero): Mark as paid is hidden on a payout below 0 only;
+// a payout of exactly 0 is not below 0 and keeps it (no bank stop either: nothing is sent).
+const BELOW_ZERO_NOTE = 'This driver owes Movera on this payout. Use "Driver paid Movera" with the amount received.';
+test("Payouts: the server's refusal has its sentence; an older server and a payout of 0 keep the button; below 0 has the note and no button", async ({ page }) => {
+  const { detail, line, pay, pick } = await payouts(page, [{ ...PAYOUT }, { ...PAYOUT, payoutId: "PY2", amount: { amountMinor: -5000, currency: "SEK" }, bankReview: { state: "none", statement: "none" } }, { ...PAYOUT, payoutId: "PY3", amount: { amountMinor: 0, currency: "SEK" }, bankReview: { state: "none", statement: "none" } }]);
   await pick("PY1");
   await expect(line).toHaveText("Bank details: Not connected yet");
   await pay.click();
   await expect(page.getByTestId("payout-paid-error")).toHaveText(NOT_YET);
   await expect(page.getByTestId("payout-bank-hold-ask")).toHaveCount(0);
   await pick("PY2");
+  await expect(pay).toHaveCount(0);
+  await expect(detail.getByTestId("payout-below-zero")).toHaveText(BELOW_ZERO_NOTE);
+  await expect(detail.getByText(NOT_YET)).toHaveCount(0);
+  await pick("PY3");
   await expect(pay).toHaveCount(1);
+  await expect(detail.getByTestId("payout-below-zero")).toHaveCount(0);
   await expect(detail.getByText(NOT_YET)).toHaveCount(0);
 });
 

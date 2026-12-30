@@ -199,6 +199,11 @@ export const PAYOUTS = [
   { payoutId: "PY1", driverId: "D1001", driverName: "Anna Berg", zoneId: "Z001", amount: { amountMinor: -6500, currency: "SEK" }, status: "pending", periodStart: "2026-10-19T22:00:00Z", periodEnd: "2026-10-26T23:00:00Z", createdAt: "2026-10-27T01:00:00Z", source: "weekly", tripCount: 2,
     lines: [{ code: "trips", amount: { amountMinor: 39400, currency: "SEK" }, count: 2 }, { code: "waiting", amount: { amountMinor: 600, currency: "SEK" } }, { code: "bonus", amount: { amountMinor: 1000, currency: "SEK" } }, { code: "fees", amount: { amountMinor: 2500, currency: "SEK" } }, { code: "cash_collected", amount: { amountMinor: -50000, currency: "SEK" } }] },
 ];
+/**
+ * A payout above 0 (Movera sends money; its lines add up to 435,00 kr): Mark as paid stands only on such a payout
+ * (contract.json#priceDisplay.payoutSummary.markPaidBelowZero, v0.18.343). PAYOUTS[0] (PY1) stays below 0.
+ */
+export const PAYOUT_ABOVE_ZERO = { ...PAYOUTS[0]!, amount: { amountMinor: 43500, currency: "SEK" }, lines: PAYOUTS[0]!.lines.filter((line) => line.code !== "cash_collected") };
 
 export const TICKETS = [
   { ticketId: "TK1", tripId: "T2001", openedBy: "rider", riderId: "R501", category: "ride_dispute", subject: "Charged too much", status: "open", feedback: { text: "Quick help, thanks!", at: "2026-10-27T11:00:00Z" }, priority: "normal", createdAt: "2026-10-26T09:00:00Z", updatedAt: "2026-10-26T09:00:00Z", zoneId: "Z001", lastMessageAt: "2026-10-26T09:00:00Z" },
