@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { en } from "../i18n/en.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
+import { COUNTRY_RULES_PANEL_KEYS, countryRulesOf, type CountryRulesInput } from "../live/configDocs.ts";
+import { TIPS_INFO } from "../ui/settingInfo/tips.ts";
+import { PRICING_FIELDS, completeCountrySettings, countrySettingsIssues, countrySettingsLines, defaultCountrySettings } from "./countrySettings.ts";
+import { DRIVER_SOUND_DEFAULTS, DRIVER_SOUND_SWITCHES, DRIVER_SOUND_VOICES, DRIVER_SOUND_VOICE_LABEL, driverSoundIssues, driverSoundLines, driverSoundOf, driverSoundPart } from "./driverSound.ts";
+
+/**
+ * Contract v0.18.346 (contract.json#driverSound; SOUND-VOICE-ACCESSIBILITY, owner 2026-12-30, answers Q1-Q9): Pricing ›
+ * Tips & limits › Driver sounds — the start values of the driver app's Sound & voice and Accessibility switches, per
+ * country (CountryRules.driverSound), saved with Save tips & limits and published with country_rules like Chat.
+ */
+const contract = JSON.parse(readFileSync(new URL("../../../contracts/contract.json", import.meta.url), "utf8")) as {
+  configDefaults: { driverSound: unknown };
+  driverSound: { settings: { voiceIds: string[]; fields: Record<string, string>; ranges: { volume: [number, number] } } };
+};
+
+test("v0.18.346: the start values, the 10 voice ids and the volume range are the contract copy's", () => {
+  assert.deepEqual(DRIVER_SOUND_DEFAULTS, contract.configDefaults.driverSound);
+  assert.deepEqual([...DRIVER_SOUND_VOICES], contract.driverSound.settings.voiceIds);
+  assert.deepEqual(contract.driverSound.settings.ranges.volume, [0, 1]);
+  // Every contract field is on the card: the voice, the volume and the 8 switches.
+  assert.deepEqual(new Set(["voiceId", "volume", ...DRIVER_SOUND_SWITCHES.map((s) => s.key)]), new Set(Object.keys(contract.driverSound.settings.fields)));
+  assert.deepEqual(DRIVER_SOUND_DEFAULTS, { voiceId: "clear", tripEvents: true, deviceIssues: true, navigationVoice: false, navigationLower: false, alwaysPlayRequests: true, flash: false, torch: true, vibrate: true, volume: 0.7 });
+});
+
+test("v0.18.346: a stored block reads field by field; missing or wrong values are the start values (as the server serves)", () => {
+  assert.deepEqual(driverSoundOf(undefined), DRIVER_SOUND_DEFAULTS);
+  assert.deepEqual(driverSoundOf("loud"), DRIVER_SOUND_DEFAULTS);
+  assert.deepEqual(driverSoundOf({ voiceId: "warm", volume: 0.4, flash: true }), { ...DRIVER_SOUND_DEFAULTS, voiceId: "warm", volume: 0.4, flash: true });
+  assert.deepEqual(driverSoundOf({ voiceId: "robot", volume: 2, flash: "yes", vibrate: false }), { ...DRIVER_SOUND_DEFAULTS, vibrate: false });
+  assert.deepEqual(defaultCountrySettings("SE").driverSound, DRIVER_SOUND_DEFAULTS);
+  assert.ok((PRICING_FIELDS as readonly string[]).includes("driverSound"));
+  assert.deepEqual(completeCountrySettings("SE", { driverSound: { voiceId: "deep" } }).driverSound, { ...DRIVER_SOUND_DEFAULTS, voiceId: "deep" });
+});
+
+test("v0.18.346: a wrong voice or volume stops the save; each change is one line in the save dialog", () => {
+  assert.deepEqual(driverSoundIssues("Sweden", DRIVER_SOUND_DEFAULTS), []);
+  assert.equal(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, voiceId: "robot" as never }).length, 1);
+  for (const volume of [-0.1, 1.01, Number.NaN]) assert.equal(driverSoundIssues("Sweden", { ...DRIVER_SOUND_DEFAULTS, volume }).length, 1, String(volume));
+  const base = defaultCountrySettings("SE");
+  assert.ok(countrySettingsIssues("SE", { ...base, driverSound: { ...base.driverSound, volume: 2 } }).some((line) => line.includes("driver sound volume")));
+  assert.deepEqual(driverSoundLines(DRIVER_SOUND_DEFAULTS, DRIVER_SOUND_DEFAULTS), []);
+  assert.deepEqual(driverSoundLines(DRIVER_SOUND_DEFAULTS, { ...DRIVER_SOUND_DEFAULTS, voiceId: "calm", volume: 0.5, flash: true }), [
+    "Driver voice (start value): Clear voice → Calm voice",
+    "Driver sound volume (start value): 70 % → 50 %",
+    "Screen flash for requests (driver, start value): Off → On",
+  ]);
+  assert.ok(countrySettingsLines("SE", base, { ...base, driverSound: { ...base.driverSound, navigationVoice: true } }).includes("Voice navigation (driver, start value): Off → On"));
+});
+
+const input = (extra: Partial<CountryRulesInput> = {}): CountryRulesInput => ({ tips: [10, 20], raiseSteps: [10], driverBonus: { defaultLimit: 100, hardMax: 500 }, ...extra });
+
+test("v0.18.346: the country_rules document — written when not the start values or already stored, per country or zone, kept when left out", () => {
+  assert.ok((COUNTRY_RULES_PANEL_KEYS as readonly string[]).includes("driverSound"));
+  // The start values on a document that never had it: not written (a server before v0.18.346 gets the same document).
+  assert.equal("driverSound" in countryRulesOf("SE", "SEK", input({ driverSound: { ...DRIVER_SOUND_DEFAULTS } }), null), false);
+  const changed = { ...DRIVER_SOUND_DEFAULTS, voiceId: "strong" as const, volume: 0.9 };
+  assert.deepEqual(countryRulesOf("SE", "SEK", input({ driverSound: changed }), null)["driverSound"], changed);
+  // A zone's own rules may carry it too (like chat).
+  assert.deepEqual(countryRulesOf("SE", "SEK", input({ driverSound: changed }), null, { standard: false })["driverSound"], changed);
+  // Back to the start values on a document that has it: written as the start values.
+  assert.deepEqual(countryRulesOf("SE", "SEK", input({ driverSound: { ...DRIVER_SOUND_DEFAULTS } }), { driverSound: changed })["driverSound"], DRIVER_SOUND_DEFAULTS);
+  // A save that does not carry it keeps the stored block.
+  assert.deepEqual(countryRulesOf("SE", "SEK", input(), { driverSound: { flash: true } })["driverSound"], { flash: true });
+  assert.deepEqual([driverSoundPart(undefined, undefined), driverSoundPart(DRIVER_SOUND_DEFAULTS, undefined)], [{}, {}]);
+  // Every key the server allows, and no other (the server refuses an unknown key).
+  assert.deepEqual(Object.keys(driverSoundPart(changed, undefined).driverSound!).sort(), Object.keys(contract.driverSound.settings.fields).sort());
+});
+
+test("v0.18.346: the card (next to Chat) has the voice list, the volume in % and the 8 switches, each with its i; torch locked while flash is off", () => {
+  const card = readFileSync(new URL("../pricing/DriverSoundCard.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../pricing/CountryExtrasPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /<ChatSettingsCard [^\n]*\n[^\n]*\n\s*<DriverSoundCard shown=\{shown\.driverSound\} saved=\{saved\.driverSound\} canEdit=\{canEdit\} onChange=\{\(driverSound\) => edit\(\{ driverSound \}\)\} \/>/);
+  assert.match(card, /DRIVER_SOUND_VOICES\.map\(\(voice\) => <option key=\{voice\} value=\{voice\}>\{tr\(DRIVER_SOUND_VOICE_LABEL\[voice\]\)\}<\/option>\)/);
+  assert.match(card, /value=\{Math\.round\(shown\.volume \* 100\)\} unit="%" step=\{5\} min=\{0\} max=\{100\}/);
+  assert.match(card, /set\(\{ volume: Math\.min\(100, Math\.max\(0, Math\.round\(value\)\)\) \/ 100 \}\)/);
+  for (const { key } of DRIVER_SOUND_SWITCHES) assert.match(card, new RegExp(`<Toggle info="tips\\.driverSound\\.${key}" [^\\n]*on=\\{shown\\.${key}\\}[^\\n]*set\\(\\{ ${key} \\}\\)`), key);
+  assert.match(card, /testId="driver-sound-torch" on=\{shown\.torch\} disabled=\{off \|\| !shown\.flash\}/);
+  assert.match(card, /<SettingInfo id="tips\.driverSound\.voiceId"/);
+  assert.match(card, /info="tips\.driverSound\.volume"/);
+});
+
+test("v0.18.346: every word is in sv and fr, and each setting has its English 'i' text with the start value", () => {
+  const keys = ["{0} Driver sounds", "Driver voice", "Volume of Movera sounds", ...DRIVER_SOUND_SWITCHES.map((s) => s.label), ...Object.values(DRIVER_SOUND_VOICE_LABEL)];
+  for (const key of keys) {
+    assert.equal(en[key as keyof typeof en], key);
+    assert.ok(sv[key as keyof typeof sv] && sv[key as keyof typeof sv] !== key, `sv: ${key}`);
+    assert.ok(fr[key as keyof typeof fr] && fr[key as keyof typeof fr] !== key, `fr: ${key}`);
+  }
+  assert.equal(sv["Clear voice" as keyof typeof sv], "Tydlig röst");
+  assert.equal(fr["Clear voice" as keyof typeof fr], "Voix claire");
+  assert.match(TIPS_INFO["tips.driverSound.voiceId"]!.default, /Clear/);
+  assert.match(TIPS_INFO["tips.driverSound.volume"]!.default, /70 %/);
+  for (const { key } of DRIVER_SOUND_SWITCHES) {
+    const info = TIPS_INFO[`tips.driverSound.${key}`];
+    assert.ok(info, key);
+    assert.equal(info.default, DRIVER_SOUND_DEFAULTS[key] ? "On." : "Off.", key);
+  }
+});

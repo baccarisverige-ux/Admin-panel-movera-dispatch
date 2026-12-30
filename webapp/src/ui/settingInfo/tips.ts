@@ -19,6 +19,7 @@ const COUNTRY = "Pricing › Tips & limits: one setting per country (the Standar
 const STANDARD_ONLY = "Pricing › Tips & limits, on the country Standard only: one value for the whole country (a zone shows it read-only).";
 const CHAT = "Pricing › Tips & limits › Chat, per country (or the zones chosen at the top). The rider and driver apps get it for the trip chat.";
 const CALLS = "Pricing › Tips & limits › Calls, per country (or the zones chosen at the top). Rider and driver apps.";
+const SOUND = "Pricing › Tips & limits › Driver sounds, per country (or the zones chosen at the top). Driver app, start value only: each driver can change it on the phone.";
 
 export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
   "tips.tips": t(
@@ -308,6 +309,87 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "\\\"I've arrived at the pickup point.\\\".",
     "\"Your driver is outside, at the main entrance.\"",
     "Empty: the built-in text is used; 200 characters is the most per language.",
+  ),
+  // v0.18.346 (contract.json#driverSound, owner 2026-12-30): start values of the driver app's Sound & voice and Accessibility.
+  "tips.driverSound.voiceId": t(
+    "The voice the driver app starts with, one of 10 Movera voices made from the phone's own voice.",
+    SOUND,
+    "Clear, Calm, Warm, Fast, Soft, Deep, Bright, Slow, Low or Strong.",
+    "Clear.",
+    "Calm: a new driver hears trip events in the calm voice.",
+    "Any voice: it speaks events, messages read aloud, navigation and device issues; drivers can pick another.",
+  ),
+  "tips.driverSound.volume": t(
+    "How loud Movera's sounds and voice are, inside the phone's own volume.",
+    SOUND,
+    "0 % to 100 %, in steps of 5.",
+    "70 %.",
+    "50 %: requests and the voice play at half the phone volume.",
+    "0 %: Movera sounds are silent; 100 %: as loud as the phone volume allows.",
+  ),
+  "tips.driverSound.tripEvents": t(
+    "Says trip events aloud: new ringing request, rider cancelled, rider on the way, waiting started, trip started, 1 minute left, arrived, route changed.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: the driver hears \"The rider cancelled\" without looking at the phone.",
+    "Off: no event is spoken; On: all 8 events are spoken.",
+  ),
+  "tips.driverSound.deviceIssues": t(
+    "Says phone problems aloud: no internet, GPS lost, phone sound off or very low, battery under 15 %.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: the driver hears \"GPS lost\" while driving.",
+    "Off: problems are only shown on the screen; On: all 4 are spoken.",
+  ),
+  "tips.driverSound.navigationVoice": t(
+    "Movera's own turn guidance is spoken on the trip screen.",
+    SOUND,
+    "On or off.",
+    "Off.",
+    "On: \"In 200 metres, turn right\" is spoken.",
+    "Off: guidance is shown only; On: each new turn is spoken once.",
+  ),
+  "tips.driverSound.navigationLower": t(
+    "Navigation is spoken 30 % lower than the other voice lines.",
+    SOUND,
+    "On or off.",
+    "Off.",
+    "On: turns are spoken softer than trip events.",
+    "Off: navigation at the same volume; On: 30 % lower.",
+  ),
+  "tips.driverSound.alwaysPlayRequests": t(
+    "A ringing trip request plays even when the phone is on silent, while the app is open.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: a driver with the phone on silent still hears a new Exclusive request.",
+    "Off: silent mode silences requests too; On: requests ring on silent (a locked iPhone needs an Apple permission, not given yet).",
+  ),
+  "tips.driverSound.vibrate": t(
+    "The phone vibrates on a new ringing request and a new message.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: the phone in a holder buzzes on a new request.",
+    "Off: no vibration; On: one vibration per request or message.",
+  ),
+  "tips.driverSound.flash": t(
+    "On a new ringing request and a new message the whole screen blinks white 3 times fast.",
+    SOUND,
+    "On or off.",
+    "Off.",
+    "On: a driver who cannot hear the sound sees the screen blink.",
+    "Off: no blink; On: 3 white blinks for every ringing request and message.",
+  ),
+  "tips.driverSound.torch": t(
+    "While screen flash is on, the phone light (torch) flashes 3 times too.",
+    SOUND,
+    "On or off. Used only while screen flash is on.",
+    "On.",
+    "On: the torch flashes with the screen on a new request.",
+    "Off: screen blink only; On: torch too (no torch, or the camera is busy: screen blink only).",
   ),
   "tips.dontMatch.on": t(
     "On a low rating the rider and the driver can tick \"Don't match me again\"; they are then never matched again. Neither side is told; only Support can undo a block.",

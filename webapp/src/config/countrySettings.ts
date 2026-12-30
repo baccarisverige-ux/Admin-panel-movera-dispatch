@@ -8,6 +8,7 @@ import { BIOMETRIC_SIGN_IN_DEFAULT, biometricSignInIssues, biometricSignInLines,
 import { SMS_OTHER_DEFAULT, SMS_SIGN_IN_DEFAULT, smsOtherIssues, smsOtherLines, smsOtherOf, smsSignInIssues, smsSignInLines, smsSignInOf, type SmsOther, type SmsSignIn } from "./smsSignIn.ts";
 import { chatSettingsIssues, chatSettingsLines, chatSettingsOf, defaultChatSettings, type ChatSettings } from "./chatSettings.ts";
 import { DONT_MATCH_DEFAULTS, dontMatchIssues, dontMatchLines, dontMatchOf, type DontMatchSettings } from "./dontMatchSettings.ts";
+import { defaultDriverSound, driverSoundIssues, driverSoundLines, driverSoundOf, type DriverSound } from "./driverSound.ts";
 import { fromSek, isLargePriceChange, roundTo, tipMax } from "../pricing/zonePricing.ts";
 import { RAISE_CAP_SEK } from "../dispatch/rules.ts";
 import { APP_LANGUAGES, CONFIG_DEFAULTS, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePaymentMethod } from "./zoneDefaults.ts";
@@ -81,6 +82,8 @@ export type CountrySettings = {
   calls: CallSettings;
   /** v0.18.56 §78 (G9 part 2, owner Q79–Q85): CountryRules.chat — keep days, length, spam limit, sound, sheet, read aloud, translate, quick replies, auto "I've arrived". */
   chat: ChatSettings;
+  /** v0.18.346 (contract.json#driverSound, owner 2026-12-30): CountryRules.driverSound — start values of the driver app's Sound & voice and Accessibility switches (voice, events, device issues, navigation, requests on silent, vibration, flash, torch, volume). */
+  driverSound: DriverSound;
   /** v0.18.43 §64 (fix job 10): CountryRules.dontMatchAgain — the 1-star "don't match again" tick in both apps. */
   dontMatchAgain: DontMatchSettings;
   /** v0.18.57 §79: CountryRules.emergencyNumbers (country standard only) — the call buttons of both apps and the case page. */
@@ -176,7 +179,7 @@ export const ON_TRIP_MIN_DONE_PCT_DEFAULT = 70;
 /** v0.18.33 (owner Q5): CountryRules.onTripOffers.lateFreeCancelMin default. */
 export const CHAIN_LATE_FREE_CANCEL_MIN_DEFAULT = 10;
 
-export const PRICING_FIELDS = ["tips", "raiseSteps", "promoCap", "driverBonusLimit", "tipRules", "mixedTipRules", "mixedCashInCar", "driverPayChangeMax", "personLimits", "onTripMinDonePct", "chainLateFreeCancelMin", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "smsSignInOther", "biometricSignIn", "maxRiderDebt", "driverOwesLimit", "riderFeeStripe", "driverPayRequest", "staleFixMaxMinutes"] as const satisfies readonly (keyof CountrySettings)[];
+export const PRICING_FIELDS = ["tips", "raiseSteps", "promoCap", "driverBonusLimit", "tipRules", "mixedTipRules", "mixedCashInCar", "driverPayChangeMax", "personLimits", "onTripMinDonePct", "chainLateFreeCancelMin", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "driverSound", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "smsSignInOther", "biometricSignIn", "maxRiderDebt", "driverOwesLimit", "riderFeeStripe", "driverPayRequest", "staleFixMaxMinutes"] as const satisfies readonly (keyof CountrySettings)[];
 export const SETTINGS_FIELDS = ["paymentMethods", "walletFirst", "languages", "mixedMethods"] as const satisfies readonly (keyof CountrySettings)[];
 
 export const PAYMENT_METHOD_LABEL: Record<ZonePaymentMethod, string> = { cash: "Pay in car", card: "Card", apple_pay: "Apple Pay", google_pay: "Google Pay" };
@@ -228,6 +231,7 @@ export function defaultCountrySettings(country: MarketId): CountrySettings {
     bonusCampaignMax: BONUS_CAMPAIGN_MAX_MAJOR[country],
     calls: { ...CALL_DEFAULTS },
     chat: defaultChatSettings(),
+    driverSound: defaultDriverSound(),
     dontMatchAgain: { ...DONT_MATCH_DEFAULTS },
     emergencyNumbers: emergencyDefaults(country),
     sosContactsSms: SOS_CONTACTS_SMS_DEFAULT,
@@ -288,6 +292,7 @@ export function completeCountrySettings(country: MarketId, stored: unknown): Cou
     bonusCampaignMax: finite(raw.bonusCampaignMax) && raw.bonusCampaignMax > 0 ? raw.bonusCampaignMax : base.bonusCampaignMax,
     calls: callSettingsOf(raw.calls),
     chat: raw.chat && typeof raw.chat === "object" ? { ...chatSettingsOf(raw.chat), ...keptNumbers(raw.chat) } : defaultChatSettings(),
+    driverSound: driverSoundOf(raw.driverSound),
     dontMatchAgain: dontMatchOf(raw.dontMatchAgain),
     emergencyNumbers: emergencyNumbersOf(raw.emergencyNumbers, country),
     sosContactsSms: sosContactsSmsOf(raw.sosContactsSms),
@@ -551,6 +556,8 @@ export function countrySettingsIssues(country: MarketId, settings: CountrySettin
   // v0.18.38 §62: CountryRules.calls ranges.
   issues.push(...callSettingsIssues(name, settings.calls));
   issues.push(...chatSettingsIssues(name, settings.chat));
+  // v0.18.346 (contract.json#driverSound.settings.check).
+  issues.push(...driverSoundIssues(name, settings.driverSound));
   issues.push(...dontMatchIssues(name, settings.dontMatchAgain));
   issues.push(...emergencyNumbersIssues(name, settings.emergencyNumbers));
   // v0.18.133 (contract.json#smsSignIn.dailyCapRange).
@@ -607,6 +614,7 @@ export function countrySettingsLines(country: MarketId, before: CountrySettings,
   if (before.onTripMinDonePct !== after.onTripMinDonePct) lines.push(tr("Offers on a trip from: {0} % → {1} %", [before.onTripMinDonePct, after.onTripMinDonePct]));
   lines.push(...callSettingsLines(before.calls, after.calls));
   lines.push(...chatSettingsLines(before.chat, after.chat));
+  lines.push(...driverSoundLines(before.driverSound, after.driverSound));
   lines.push(...dontMatchLines(before.dontMatchAgain, after.dontMatchAgain));
   lines.push(...emergencyNumbersLines(before.emergencyNumbers, after.emergencyNumbers));
   lines.push(...sosContactsSmsLines(before.sosContactsSms, after.sosContactsSms));

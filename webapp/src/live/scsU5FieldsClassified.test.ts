@@ -105,7 +105,7 @@ const countryInput = {
   raiseSteps: settings.raiseSteps.filter((step) => step.enabled).map((step) => step.amount),
   driverBonus: { defaultLimit: settings.driverBonusLimit, hardMax: settings.driverBonusLimit * 2 },
   driverPayChangeMax: settings.driverPayChangeMax, bonusCampaignMax: settings.bonusCampaignMax, personLimits: settings.personLimits,
-  onTripMinDonePct: settings.onTripMinDonePct, chainLateFreeCancelMin: settings.chainLateFreeCancelMin, calls: settings.calls, chat: settings.chat,
+  onTripMinDonePct: settings.onTripMinDonePct, chainLateFreeCancelMin: settings.chainLateFreeCancelMin, calls: settings.calls, chat: settings.chat, driverSound: settings.driverSound,
   dontMatchAgain: settings.dontMatchAgain, walletCreditMax: settings.walletCreditMax, maxRiderDebt: settings.maxRiderDebt,
   driverOwesLimit: settings.driverOwesLimit, driverPayRequest: settings.driverPayRequest, emergencyNumbers: settings.emergencyNumbers, sosContactsSms: settings.sosContactsSms, smsSignIn: settings.smsSignIn, riderFeeStripe: settings.riderFeeStripe, biometricSignIn: settings.biometricSignIn,
 };
@@ -163,7 +163,8 @@ const ENTRIES: Entry[] = [
     // v0.18.218 (contract.json#staleFix.setting): staleFixMaxMinutes is written when not the default 20 or already stored.
     // Decision 122 repair (leading 06:27): chat.awayPush is never sent: the server has no push yet and refuses On (awayPushNotBuilt.ts).
     notSent: ["chat.awayPush"],
-    ownedWhenSet: ["staleFixMaxMinutes", "smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush", "biometricSignIn.askAgainDays", "biometricSignIn.autoScan", "biometricSignIn.keepAfterSignOut"],
+    // v0.18.346 (contract.json#driverSound): driverSound is written when not the start values or already stored (driverSoundPart).
+    ownedWhenSet: ["driverSound", "driverSound.voiceId", "driverSound.tripEvents", "driverSound.deviceIssues", "driverSound.navigationVoice", "driverSound.navigationLower", "driverSound.alwaysPlayRequests", "driverSound.flash", "driverSound.torch", "driverSound.vibrate", "driverSound.volume", "staleFixMaxMinutes", "smsSignIn.providerOrder", "smsSignInOtherCountries.providerOrder", "biometricSignIn", "biometricSignIn.enabled", "biometricSignIn.maxAgeDays", "biometricSignIn.askScreen", "biometricSignIn.invitePush", "biometricSignIn.askAgainDays", "biometricSignIn.autoScan", "biometricSignIn.keepAfterSignOut"],
     // v0.18.134 accountDeletion: written by Riders › Account deletion requests only (live/accountDeletion.ts); kept by the Tips & limits save.
     kept: ["payoutMode", "payoutSchedule", "calls.adminCallRoles", "calls.phoneProvider", "accountDeletion", "accountDeletion.eraseEnabled", "accountDeletion.eraseAfterDays", "smsSignInOtherCountries", "smsSignInOtherCountries.enabled", "smsSignInOtherCountries.dailyCap", "smsSignInOtherCountries.perCodeDailyCap", "smsSignInOtherCountries.perMinuteCap", "smsSignInOtherCountries.blockedCallingCodes",
       // v0.18.209 (contract.json#moveraCredit.switch): written by Payouts › Movera discount credit only (live/LiveMoveraCredit.tsx).
@@ -233,6 +234,8 @@ const ENTRIES: Entry[] = [
       "bankPayouts",
       // v0.18.281 (contract.json#driverBankDetails.zoneMode): changed only by its own switch (live/bankDetailsMode.ts), like bankPayouts.
       "bankDetails", "bankDetails.mode",
+      // v0.18.346 (contract.json#driverSound.apps): the server serves the zone's CountryRules.driverSound in the driver document; the admin never writes it there.
+      "driverSound",
     ],
     save: merge,
   },

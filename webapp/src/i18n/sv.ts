@@ -155,6 +155,7 @@ import { svC108PositionAge } from "./sv/c108-position-age.ts";
 import { svC112VatButton } from "./sv/c112-vat-button.ts";
 import { svC113ServerNotAnswering } from "./sv/c113-server-not-answering.ts";
 import { svC113MoneyFix } from "./sv/c113-money-fix.ts";
+import { svC114DriverSound } from "./sv/c114-driver-sound.ts";
 
 /** Swedish. Same keys as en.ts (the compiler checks it); placeholders like {0} are kept, a plural ending may be left out. */
 /** Split by area (base job, rule 25) into ./sv/*.ts with no text change; add a key to the area file it belongs to (see the PR note). */
@@ -315,4 +316,5 @@ export const sv: Record<MessageKey, string> = {
   ...svC113MoneyFix,
   ...svC108SupportChatRide,
   ...svC109SupportAi,
+  ...svC114DriverSound,
 };

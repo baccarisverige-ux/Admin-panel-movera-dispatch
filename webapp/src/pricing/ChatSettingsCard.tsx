@@ -26,7 +26,8 @@ const LANG_LABEL: Record<ChatLang, string> = { sv: "Svenska", fr: "Français", e
 
 type Props = { shown: ChatSettings; saved: ChatSettings; canEdit: boolean; onChange: (chat: ChatSettings) => void };
 
-function Toggle({ label, testId, on, disabled, onChange, info }: { label: string; testId: string; on: boolean; disabled: boolean; onChange: (on: boolean) => void; info?: string }) {
+/** Also used by the Driver sounds card (DriverSoundCard.tsx, v0.18.346). */
+export function Toggle({ label, testId, on, disabled, onChange, info }: { label: string; testId: string; on: boolean; disabled: boolean; onChange: (on: boolean) => void; info?: string }) {
   return (
     <span className="setting-info-line">
     <label className="mini-switch">
