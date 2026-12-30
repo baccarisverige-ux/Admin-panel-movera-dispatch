@@ -9,7 +9,7 @@ import { shortDateTime } from "./format";
 import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
 import type { Page } from "./types";
-import { chatOpen, type TripMessage } from "./LiveChat";
+import { CHAT_CLOSED, chatOpen, isChatClosed, type TripMessage } from "./LiveChat";
 import { readTripMessages } from "./tripChat";
 import { MessageBody } from "./MessageBody";
 
@@ -19,8 +19,8 @@ import { MessageBody } from "./MessageBody";
  * cancelled or still running, from the server (GET /trips/{tripId}/messages; admins keep it 90 days). Private: it is
  * read only when the admin presses Show messages. v0.18.38 §62 (fix job 8): the in-app calls of the trip from
  * GET /admin/trips/{tripId}/calls (trips.read): who called whom, when, how long, how it ended.
- * §78 / §22: after drop-off the rider and the driver can no longer write; support (support.reply) still can, here
- * (POST /trips/{tripId}/messages), since a finished trip leaves Admin › Chat.
+ * contract.json#chat.window, v0.18.231: with no driver on the trip any more the server refuses everybody's messages,
+ * support's too (409 chat_closed): the messages stay readable here, with one line and no answer box.
  */
 export function LiveTripChat({ tripId, status, hadDriver, riderName, driverName }: { tripId: string; status: string; hadDriver: boolean; riderName: string; driverName: string }) {
   const { client, can } = useLiveSession();
@@ -29,6 +29,9 @@ export function LiveTripChat({ tripId, status, hadDriver, riderName, driverName 
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<unknown>(null);
+  /** The trip status in which the server said that the chat is closed; another status asks again. */
+  const [closedIn, setClosedIn] = useState<string | null>(null);
+  const closed = !chatOpen(status) || closedIn === status;
   const allowed = can("support.reply");
   const messages = useQuery({
     queryKey: ["live", "trip-chat", tripId],
@@ -50,7 +53,8 @@ export function LiveTripChat({ tripId, status, hadDriver, riderName, driverName 
       setText("");
       void queryClient.invalidateQueries({ queryKey: ["live", "trip-chat", tripId] });
     } catch (failure) {
-      setSendError(failure);
+      if (isChatClosed(failure)) setClosedIn(status);
+      else setSendError(failure);
     } finally {
       setBusy(false);
     }
@@ -108,8 +112,7 @@ export function LiveTripChat({ tripId, status, hadDriver, riderName, driverName 
             </ol>
           )}
         {shown && allowed && hadDriver && !refused && !messages.isLoading ? (
-          <div className="sp-reply" data-testid="trip-chat-reply">
-            {chatOpen(status) ? null : <p className="op-help">{tr("The trip has ended: the rider and the driver can no longer write. Support can still answer.")}</p>}
+          closed ? <p className="op-help" data-testid="trip-chat-closed">{tr(CHAT_CLOSED)}</p> : <div className="sp-reply" data-testid="trip-chat-reply">
             <label className="field">{tr("Message as Support")}<textarea aria-label={tr("Message as Support")} value={text} maxLength={2000} onChange={(event) => setText(event.target.value)} /></label>
             {sendError ? <ErrorLine error={sendError} onRetry={() => setSendError(null)} /> : null}
             <button type="button" className="primary-btn" data-command="admin.support.reply" disabled={busy || !text.trim()} onClick={() => void send()}>{tr("Send")}</button>

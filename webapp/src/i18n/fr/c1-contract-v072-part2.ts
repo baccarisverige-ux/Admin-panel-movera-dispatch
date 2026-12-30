@@ -752,7 +752,6 @@ export const frC1ContractV072Part2: Record<keyof typeof enC1ContractV072Part2, s
   "Chat closed for rider and driver": "Chat fermé pour le passager et le chauffeur",
   "No trip chats in your zones.": "Aucun chat de course dans vos zones.",
   "Message as Support": "Message en tant que Support",
-  "The trip has ended: the rider and the driver can no longer write. Support can still answer.": "La course est terminée : le passager et le chauffeur ne peuvent plus écrire. L’assistance peut encore répondre.",
   "Trip chats between rider and driver in your zones. Support can read and write; messages are kept 90 days.": "Chats de course entre passager et chauffeur dans vos zones. L’assistance peut lire et écrire ; les messages sont conservés 90 jours.",
   "Radar · Exclusive": "Radar · Exclusif",
   "Bookings in {0}": "Réservations à {0}",

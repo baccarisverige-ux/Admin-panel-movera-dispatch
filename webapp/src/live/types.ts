@@ -427,8 +427,18 @@ export type AdminRating = { tripId: string; from: "rider" | "driver"; stars: num
 /** GET /admin/tickets (SupportTicket, contract v0.9.0). */
 export type TicketMessage = { messageId: string; from: "rider" | "driver" | "support"; text: string; at: string; adminName?: string;
   /** v0.18.231 (contract.json#supportDesk.autoMessages.message): an automatic message (never an answer); no adminName except support_took. */
-  auto?: "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished" };
+  auto?: "person_wrote" | "support_took" | "support_silent" | "person_silent" | "finished" | "reopened" | "support_joined"
+    /** v0.18.323 (contract.json#supportDesk.aiFirst.messages): the AI's words; the server's line at the hand-over; the emergency number. */
+    | "ai" | "ai_handed" | "emergency" };
 export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "rider" | "driver" | "admin"; riderId?: string; driverId?: string; category: string; subject: string; status: "open" | "pending" | "resolved" | "closed"; priority?: string; createdAt: string; updatedAt: string; zoneId?: string; lastMessageAt?: string; messages?: TicketMessage[];
+  /** v0.18.299 (contract.json#supportDesk.staffLastWords): on the staff list, the ticket's newest message; absent from an older server. */
+  lastMessage?: TicketMessage;
+  /** v0.18.299 (contract.json#supportDesk.staffInbox), on the staff list: the person's messages after the last staff answer, and the ride's time. Absent = not known, never 0. */
+  unreadCountForAdmin?: number;
+  /** v0.18.299 (contract.json#supportDesk.staffInbox): new = no staff member has had or answered it; ongoing; closed = solved or closed. personErased = the account is gone. */
+  stage?: "new" | "ongoing" | "closed"; personErased?: boolean; trip?: { tripId: string; startsAt: string; zoneId?: string; timeZone?: string };
+  /** v0.18.317 (contract.json#supportDesk.timeZone): the clock of the ticket's zone, else of its country; on `trip` the ride's zone's. Absent from an older server. */
+  timeZone?: string;
   /** v0.18.15 support desk (contract.json#supportDesk.adminView). */
   assignedTo?: { adminId: string; name?: string }; solvedBy?: string; solvedAt?: string; incidentId?: string; feedback?: { /** v0.18.231: 1-5; absent = only a comment. */ stars?: number; text: string; at: string }; firstReplyAt?: string; firstReplyDueAt?: string; solveDueAt?: string; late?: { reply: boolean; solve: boolean; followUp?: boolean }; /** v0.18.188 (contract.json#deletionFollowUp.deadline): account_deletion tickets only. */ followUpDueAt?: string;
   /** v0.18.112 BQ-A04 (contract.json#supportDesk.inboxOrder.waitingSince): open + the first rider / driver message with no support answer after it. */
@@ -438,7 +448,20 @@ export type SupportTicket = { ticketId: string; tripId?: string; openedBy: "ride
   /** v0.18.231 (contract.json#supportDesk.adminState): the person's first name only; blocked = a paused or banned rider. */
   person?: { firstName?: string; blocked?: boolean };
   /** v0.18.231: somebody worked on it and left, or it became free by itself, and nobody has taken it since. */
-  notFinished?: boolean; leftAt?: string; leftReason?: "left" | "auto" | "staff_off"; leftBy?: { adminId: string; name?: string }; takenAt?: string; workedBefore?: string[] };
+  notFinished?: boolean; leftAt?: string; leftReason?: "left" | "auto" | "staff_off"; leftBy?: { adminId: string; name?: string }; takenAt?: string; workedBefore?: string[];
+  /** v0.18.323 (contract.json#supportDesk.aiFirst.state): who has it, the AI or a person; absent = a person from the start. When and why the AI handed it over. */
+  aiState?: "thinking" | "talking" | "asked" | "offered" | "handed" | "solved"; handedAt?: string;
+  handedReason?: "not_solved" | "asked_person" | "does_not_know" | "no_fact" | "text_refused" | "too_long" | "limit" | "error" | "slow" | "budget" | "switched_off" | "staff";
+  /** v0.18.308 (contract.json#supportDesk.access): may I open it; absent from an older server. */
+  canOpen?: boolean;
+  /** v0.18.308 (contract.json#supportDesk.history): each time a staff member had it, oldest first; an absent time was never written down. On the ticket only. */
+  history?: TicketPart[];
+  /** Who ended it and when, while it is ended; {} = not known. */
+  endedBy?: { adminFirstName?: string; at?: string };
+  /** v0.18.317 (contract.json#supportDesk.note): the staff's private notes, oldest first; [] = none, absent = an older server or not mine to read. */
+  notes?: TicketNote[] };
+export type TicketNote = { adminFirstName?: string; at: string; text: string };
+export type TicketPart = { adminFirstName?: string; from?: string; until?: string; ended?: "left" | "ended" | "auto_freed" | "handed_over" | "taken_over" | "unknown" };
 /** v0.18.15 GET|PUT /admin/support/settings (contract.json#supportDesk.settings). */
 export type SupportTopicSetting = { code: string; on: boolean; firstReplyMin: number; solveHours: number; assignTo?: string | undefined };
 /** v0.18.15 (owner "Yes"): a ready reply in one language. */

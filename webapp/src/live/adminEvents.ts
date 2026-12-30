@@ -41,12 +41,18 @@ export const INVALIDATES: Readonly<Record<string, readonly string[]>> = {
 // C4 (A15 N15): ride checks too: an answer is a trip projection (trip.changed) and need_help opens an incident.
 export const STREAMED_LISTS: ReadonlySet<string> = new Set(["trips", "reservations", "drivers", "zoneSupply", "incidents", "tickets", "payments", "approvals", "rideChecks", "rideCheckAlerts", "openTickets", "openIncidents"]);
 
+/**
+ * GET /admin/tickets/{id}/context and /context/reports (contract v0.18.306): the server writes down who read them, so
+ * they are read again only for a change of their own ticket. The ticket's id follows this key.
+ */
+export const TICKET_CONTEXT_KEY = ["live", "ticket-context"] as const;
+
 /** Extra react-query keys behind a contract list name (besides ["records", name], ["live", name] and [name]). */
 const EXTRA_KEYS: Readonly<Record<string, ReadonlyArray<readonly unknown[]>>> = {
   // S7 E1: ["assign-offers", tripId] is the trip page's offers + status read (else only its own 1 s / 15 s timer).
   trips: [["trip-record"], ["live", "trip"], ["live", "chat-trips"], ["records", "rideChecks"], ["records", "rideCheckAlerts"], ["assign-offers"]],
   drivers: [["live", "driver"], ["live", "reservationDrivers"]],
-  tickets: [["live", "ticket"], ["records", "openTickets"]],
+  tickets: [["live", "ticket"], TICKET_CONTEXT_KEY, ["records", "openTickets"]],
   alerts: [["slice", "alertOps"]],
   // B1.26b: the open-case list of the pollers and the every-case list (Reports › Care).
   incidents: [["slice", "safetyOps"], ["slice", "incidentOps"], ["records", "rideCheckAlerts"], ["records", "openIncidents"], ["records", "everyIncident"]],
@@ -163,6 +169,11 @@ export function noteEventForReads(event: Pick<AdminLiveEvent, "type"> & Partial<
   else if (event.type === "resync" || event.type === "incident.changed") noteTripChange(null);
 }
 
+/** A read of one ticket's context (TICKET_CONTEXT_KEY) while the events named other tickets only (null = every ticket). */
+function otherTicket(key: readonly unknown[], tickets: ReadonlySet<string> | null): boolean {
+  return tickets !== null && startsWith(key, TICKET_CONTEXT_KEY) && !tickets.has(String(key[2]));
+}
+
 export type KeyMatch = (key: readonly unknown[]) => boolean;
 type BatchOptions = { windowMs?: number; busyGapMs?: number; now?: () => number; isOpenTrip?: (tripId: string) => boolean; setTimer?: (fn: () => void, ms: number) => unknown; clearTimer?: (handle: unknown) => void };
 export function batchedInvalidator(invalidate: (match: KeyMatch) => void, options: BatchOptions = {}): { push: (event: Pick<AdminLiveEvent, "type"> & Partial<Pick<AdminLiveEvent, "entityId">>) => void; stop: () => void } {
@@ -181,6 +192,8 @@ export function batchedInvalidator(invalidate: (match: KeyMatch) => void, option
   let lastBusy = Number.NEGATIVE_INFINITY;
   /** The trips the batch's trip.changed events named; null once one came without an id (then every trip). */
   let changedTrips: Set<string> | null = new Set();
+  /** The tickets the batch's ticket.changed events named; null once one came without an id (then every ticket). */
+  let changedTickets: Set<string> | null = new Set();
   // Poll cost: a per-trip key follows trip.changed of its own trip only (trips = that batch's trips; null = all).
   const typeMatches = (type: string, key: readonly unknown[], trips: ReadonlySet<string> | null) => {
     if (type === "trip.changed" && trips !== null) {
@@ -199,6 +212,8 @@ export function batchedInvalidator(invalidate: (match: KeyMatch) => void, option
     // The per-trip keys are all FAST_KEYS: they reload in this batch, never in a held release.
     const batchTrips = changedTrips;
     changedTrips = new Set();
+    const batchTickets = changedTickets;
+    changedTickets = new Set();
     const at = now();
     if (pending.has("resync")) {
       // A resync reloads everything: the held busy types are part of it.
@@ -224,7 +239,7 @@ export function batchedInvalidator(invalidate: (match: KeyMatch) => void, option
     if (out.some((type) => BUSY_TYPES.has(type))) lastBusy = at;
     if (held.size && heldTimer === null) heldTimer = setTimer(release, Math.max(0, lastBusy + busyGapMs - at));
     // The held types still reload their FAST_KEYS now: the safety screens never wait for the busy gap.
-    if (out.length || heldNow.length) invalidate((key) => matchesAny(out, key, batchTrips) || (isFastKey(key) && matchesAny(heldNow, key, batchTrips)));
+    if (out.length || heldNow.length) invalidate((key) => !otherTicket(key, batchTickets) && (matchesAny(out, key, batchTrips) || (isFastKey(key) && matchesAny(heldNow, key, batchTrips))));
   };
   const release = () => {
     heldTimer = null;
@@ -243,6 +258,10 @@ export function batchedInvalidator(invalidate: (match: KeyMatch) => void, option
         if (!event.entityId) changedTrips = null;
         else changedTrips?.add(event.entityId);
       }
+      if (event.type === "ticket.changed") {
+        if (!event.entityId) changedTickets = null;
+        else changedTickets?.add(event.entityId);
+      }
       if (event.type === "trip.changed" && event.entityId && openNow(event.entityId)) urgent.add(event.type);
       if (timer === null) timer = setTimer(flush, windowMs);
     },
@@ -255,6 +274,7 @@ export function batchedInvalidator(invalidate: (match: KeyMatch) => void, option
       urgent = new Set();
       held = new Set();
       changedTrips = new Set();
+      changedTickets = new Set();
     },
   };
 }

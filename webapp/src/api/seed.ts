@@ -163,6 +163,8 @@ export type LiveTripFacts = {
   pickup: LivePlace;
   dropoff: LivePlace;
   stops: LivePlace[];
+  /** The driver and the car on the ride itself, for a role that cannot read the lists of drivers and cars. */
+  driver?: { firstName: string; plate: string; car: string } | null;
   /** v0.18.108 (job C9b): per stop (same order), the server's visit; null for a stop not arrived at. Absent on older records. */
   stopVisits?: (LiveStopVisit | null)[];
   fare: number;

@@ -124,3 +124,21 @@ test("the standard texts (three of them on) are never a fallback in the panel: o
   const readers = readdirSync(dir).filter((name) => /from "\.\/(defaults|standIn)(\.ts)?"/.test(readFileSync(new URL(name, dir), "utf8")));
   assert.deepEqual(readers.sort(), ["autoMessages.test.ts", "liveAdapter.test.ts", "standIn.ts"]);
 });
+
+// Owner 2026-12-27 19:30 local (Rules plan/PRIORITY.md A3-3 "ONE PART OUT", plan/2027.md no. 22): the Support page of
+// 2026 leaves WITHOUT the message `reopened`: the admin does not offer it; its code stays, nothing is deleted.
+test("2026: an added message under End is not offered 'When support opens the conversation again'; one saved before stays shown with its choice", async () => {
+  const { OFFER_REOPENED, REOPENED, REOPENED_MESSAGE, whensOf } = await import("./model.ts");
+  assert.equal(OFFER_REOPENED, false);
+  const end = SECTIONS.find((s) => s.id === "end")!;
+  const added = newMessage("m1", "finished");
+  assert.deepEqual(whensOf(end.id, end.whens, added, [...DEFAULT_MESSAGES, added]), ["finished"]);
+  // A list that already holds it (saved before this release): shown, so staff can switch it off; never removed.
+  const saved = { ...REOPENED_MESSAGE, on: true };
+  assert.deepEqual(whensOf(end.id, end.whens, saved, [...DEFAULT_MESSAGES, saved]), ["finished", REOPENED]);
+  // The code stays: switched back on, it offers the choice as before (one such message only).
+  assert.deepEqual(whensOf(end.id, end.whens, added, [...DEFAULT_MESSAGES, added], true), ["finished", REOPENED]);
+  assert.deepEqual(whensOf(end.id, end.whens, added, [...DEFAULT_MESSAGES, saved, added], true), ["finished"]);
+  const beginning = SECTIONS.find((s) => s.id === "beginning")!;
+  assert.deepEqual(whensOf(beginning.id, beginning.whens, added, [added], true), ["person_wrote", "support_took"]);
+});

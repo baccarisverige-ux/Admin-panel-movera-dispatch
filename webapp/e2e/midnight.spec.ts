@@ -25,6 +25,9 @@ for (const timezoneId of ["UTC", "Europe/Stockholm"]) {
         // At 23:59 "now" was rounded up to 00:00 and Today became the next, empty, day.
         await signIn(page, at);
         await page.goto("/reports?tab=money");
+        // The demo's open ride check (T0046) puts its red banner above the page a moment later and moves the page down:
+        // a press that is held at that moment is let go beside the button. So the page stands still first.
+        await expect(page.getByRole("region", { name: "Ride check alert" })).toBeVisible();
         const download = page.waitForEvent("download");
         await page.getByRole("button", { name: "CSV", exact: true }).click();
         await download;
@@ -41,6 +44,8 @@ for (const timezoneId of ["UTC", "Europe/Stockholm"]) {
       const gross = page.getByTestId("gross-bookings");
       await expect(gross).toContainText("kr");
       const today = await gross.innerText();
+      // The same red banner comes here too: the page stands still before the press.
+      await expect(page.getByRole("region", { name: "Ride check alert" })).toBeVisible();
       await page.getByRole("radio", { name: "Month" }).click();
       await expect(page).toHaveURL(/period=month/);
       await expect(gross).not.toHaveText(today);
@@ -52,6 +57,8 @@ for (const timezoneId of ["UTC", "Europe/Stockholm"]) {
       const gross = page.getByTestId("gross-bookings");
       await expect(gross).toContainText("kr");
       const today = await gross.innerText();
+      // The same red banner comes here too: the page stands still before the press.
+      await expect(page.getByRole("region", { name: "Ride check alert" })).toBeVisible();
       await page.getByRole("radio", { name: "Week" }).click();
       await expect(page).toHaveURL(/period=week/);
       await expect(gross).not.toHaveText(today);

@@ -90,3 +90,19 @@ test("somebody else saved first: nothing is sent; Tickets and back keeps what wa
   await expect(text).toHaveValue("Mine");
   expect(puts).toEqual([]);
 });
+
+// Owner 2026-12-27 19:30 local (Rules plan/PRIORITY.md A3-3 "ONE PART OUT", plan/2027.md no. 22): the Support page of
+// 2026 leaves WITHOUT the message `reopened`; the admin does not offer it (model.ts OFFER_REOPENED, code kept). This test
+// stood for the offer before; it now holds the owner's rule: no such choice, and every other message saved as it was.
+test("2026: an added message under End is not offered the reopened message, and every other message is kept as it was", async ({ page }) => {
+  const { box, puts } = await openSettings(page, "super");
+  const end = box.getByRole("group", { name: "End", exact: true });
+  await expect(box).not.toContainText("When support opens the conversation again");
+  await end.getByRole("button", { name: "Add a message" }).click();
+  // Under End only one "when" is left (Finished), so the added message has no choice at all.
+  await expect(end.getByRole("combobox")).toHaveCount(0);
+  await expect(box).not.toContainText("When support opens the conversation again");
+  await end.getByRole("button", { name: "Remove" }).last().click();
+  await expect(end.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  expect(puts).toEqual([]);
+});

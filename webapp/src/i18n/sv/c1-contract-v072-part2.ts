@@ -752,7 +752,6 @@ export const svC1ContractV072Part2: Record<keyof typeof enC1ContractV072Part2, s
   "Chat closed for rider and driver": "Chatten är stängd för resenär och förare",
   "No trip chats in your zones.": "Inga resechattar i dina zoner.",
   "Message as Support": "Meddelande som Support",
-  "The trip has ended: the rider and the driver can no longer write. Support can still answer.": "Resan är slut: resenären och föraren kan inte längre skriva. Support kan fortfarande svara.",
   "Trip chats between rider and driver in your zones. Support can read and write; messages are kept 90 days.": "Resechattar mellan resenär och förare i dina zoner. Support kan läsa och skriva; meddelanden sparas i 90 dagar.",
   "Radar · Exclusive": "Radar · Exklusiv",
   "Bookings in {0}": "Bokningar i {0}",
