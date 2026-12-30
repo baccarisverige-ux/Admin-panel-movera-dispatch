@@ -19,6 +19,7 @@ import { LiveSessionProvider, useLiveSessionMaybe } from "./live/LiveSessionCont
 // The live client and its settings code load only in a live build, so the demo's first load stays small.
 const LiveAdminApiProvider = lazy(() => import("./live/LiveAdminApiProvider").then((module) => ({ default: module.LiveAdminApiProvider })));
 import { TestServerBanner } from "./layout/TestServerBanner";
+import { ServerDownBanner } from "./layout/ServerDownBanner";
 import { connectionOf } from "./live/connection";
 import { pageNeedsZones, useLiveZonesFailure } from "./live/zonesFailure";
 import { ErrorLine } from "./live/ui";
@@ -226,6 +227,7 @@ function Authed() {
     return (
       <ChunkBoundary>
         <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}>
+          <ServerDownBanner live sticky={false} />
           {/^\/setup-password\/?$/.test(location.pathname) ? <LiveSetupPasswordPage /> : <LiveLoginPage />}
         </Suspense>
       </ChunkBoundary>
