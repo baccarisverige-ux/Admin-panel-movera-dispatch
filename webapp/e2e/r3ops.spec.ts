@@ -81,7 +81,7 @@ test("Content › Driver app texts: per language, empty is the default, with a l
   await expect(online).toHaveAttribute("placeholder", "Default: Radar online");
   await online.fill("Radar på");
   await expect(page.getByTestId("preview-island")).toHaveText("Radar på");
-  const leave = page.getByLabel("Leave now for {time} pickup in Swedish", { exact: true });
+  const leave = page.getByLabel("Leave for {time} in Swedish", { exact: true });
   await leave.fill("Åk nu");
   await expect(page.getByRole("alert").filter({ hasText: "Keep {time}. The app fills it in." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save texts" })).toBeDisabled();
@@ -107,7 +107,7 @@ test("Content › Driver app texts: per language, empty is the default, with a l
   await expect(page.getByText("Driver app texts saved: 3 changes.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Radar online in Swedish", { exact: true })).toHaveValue("Radar på");
-  await expect(page.getByRole("list", { name: "Driver app text changes" })).toContainText("Swedish · Leave now for {time} pickup: default → “Åk nu till {time}”");
+  await expect(page.getByRole("list", { name: "Driver app text changes" })).toContainText("Swedish · Leave for {time}: default → “Åk nu till {time}”");
   await expect(page.locator(".dt-file pre")).toContainText("\"island.online\": \"Radar på\"");
 
   await page.getByRole("button", { name: "Use the default for Radar online" }).click();
