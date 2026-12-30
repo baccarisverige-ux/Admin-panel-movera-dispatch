@@ -11592,4 +11592,5 @@
 ["Clear bank statement","I sin ordning"],
 ["This bank is already approved or rejected.","Den här banken är redan godkänd eller avslagen."],
 ["VAT registered","Momsregistrerad"],
-["Typed from the document","Inskrivet från dokumentet"]]
+["Typed from the document","Inskrivet från dokumentet"],
+["The server is not answering. Changes may not be saved until it answers again.","Servern svarar inte. Ändringar kanske inte sparas förrän den svarar igen."]]

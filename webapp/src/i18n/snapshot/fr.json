@@ -11592,4 +11592,5 @@
 ["Clear bank statement","En règle"],
 ["This bank is already approved or rejected.","Cette banque est déjà approuvée ou refusée."],
 ["VAT registered","Assujetti à la TVA"],
-["Typed from the document","Saisi depuis le document"]]
+["Typed from the document","Saisi depuis le document"],
+["The server is not answering. Changes may not be saved until it answers again.","Le serveur ne répond pas. Les modifications risquent de ne pas être enregistrées tant qu’il ne répond pas."]]
