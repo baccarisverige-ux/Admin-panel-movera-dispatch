@@ -132,6 +132,14 @@ export async function apiRequest(base: string, path: string, init: ApiRequestIni
   return response.json();
 }
 
+/** Owner 2026-12-29 (layout/serverReach.ts): each call tells the "server is not answering" banner whether the server answered. */
+type ReachReporter = (outcome: "answered" | "no_answer") => void;
+let reachReporter: ReachReporter | null = null;
+export function setReachReporter(reporter: ReachReporter | null): void {
+  reachReporter = reporter;
+}
+const NO_ANSWER_STATUSES = new Set([502, 503, 504]);
+
 /** The same call as apiRequest, giving back the OK response itself (for a 204 or a file body). */
 export async function apiFetch(base: string, path: string, init: ApiRequestInit = {}, fetchImpl: FetchLike = fetch): Promise<FetchResponse> {
   if (!base.trim()) throw new ApiError(0, "Admin API is not connected.");
@@ -174,11 +182,14 @@ export async function apiFetch(base: string, path: string, init: ApiRequestInit 
       response = await Promise.race([call, timeout]);
     }
   } catch {
+    // A call the page cancelled itself (left the page) says nothing about the server.
+    if (timedOut || !callerSignal?.aborted) reachReporter?.("no_answer");
     if (timedOut) throw new ApiError(0, TIMEOUT_MESSAGE, { requestId, retryable: true });
     throw new ApiError(0, classifyStatus(0), { requestId, retryable: true });
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+  reachReporter?.(NO_ANSWER_STATUSES.has(response.status) ? "no_answer" : "answered");
   // L-ADMIN-MONEY-SENT-TWICE: an answer whose body never ends times out too (the same limit, counted again from here).
   if (limit !== null) response = withBodyLimit(response, limit, controller, requestId);
   if (!response.ok) {

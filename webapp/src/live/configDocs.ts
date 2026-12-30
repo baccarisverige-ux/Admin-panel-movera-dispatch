@@ -14,7 +14,7 @@ import type { CurrencyCode, Money } from "../domain/money.ts";
 import { fromMajor } from "../domain/money.ts";
 import { SMS_PROVIDER_ORDER_DEFAULT } from "../config/smsSignIn.ts";
 import { marketOfZone } from "../markets/markets.ts";
-import type { CategoryPrice, ZoneBook } from "../pricing/zonePricing.ts";
+import type { CategoryPrice, RoutePlace, ZoneBook } from "../pricing/zonePricing.ts";
 import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
 import type { ZoneDispatch } from "../dispatch/rules.ts";
@@ -106,7 +106,8 @@ export function pricingDocumentOf(book: ZoneBook, id: string, base: Doc | null):
       // v0.18.259: only what the admin's book holds (an older server's book has none: nothing is sent).
       ...(book.fees.cleaningClaims ? { cleaningClaims: { ...book.fees.cleaningClaims } } : {}),
     },
-    fixedRoutes: book.routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: toMinor(route.price, c) })),
+    // v0.18.343 (contract.json#pricing.fixedRoutePlaces): the places the server reads are kept as the document has them.
+    fixedRoutes: book.routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: toMinor(route.price, c), ...(route.fromPlace ? { fromPlace: { ...route.fromPlace } } : {}), ...(route.toPlace ? { toPlace: { ...route.toPlace } } : {}) })),
     // v0.7.1: no separate surge maximum (each slider is its own maximum). v0.7.2 (owner 2026-10-28): no surge notice
     // to drivers, so no notifyDrivers (contract.json#surgeNoticeRemoved).
     surge: {
@@ -190,8 +191,8 @@ export function bookOfPricing(doc: Doc, fallback: ZoneBook, usesStandard = false
   // v0.18.222 (contract.json#pickupLock.adminRead): what the server serves, with its source; none = an older server.
   // A zone on its country standard (usesStandard; never the standard itself) follows the country: never its own value.
   book.fees.pickupLock = pickupLockOf(doc, usesStandard && !countryOfStandard(fallback.zoneId));
-  const routes = doc["fixedRoutes"] as Array<{ id: string; from: string; to: string; categoryId: string; price: Money }> | undefined;
-  if (Array.isArray(routes)) book.routes = routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: route.price.amountMinor / f }));
+  const routes = doc["fixedRoutes"] as Array<{ id: string; from: string; to: string; categoryId: string; price: Money; fromPlace?: RoutePlace; toPlace?: RoutePlace }> | undefined;
+  if (Array.isArray(routes)) book.routes = routes.map((route) => ({ id: route.id, from: route.from, to: route.to, categoryId: route.categoryId, price: route.price.amountMinor / f, ...(route.fromPlace ? { fromPlace: { ...route.fromPlace } } : {}), ...(route.toPlace ? { toPlace: { ...route.toPlace } } : {}) }));
   const surge = doc["surge"] as { smart?: ZoneBook["smart"]; scheduled?: ZoneBook["scheduled"] } | undefined;
   if (surge?.smart) book.smart = structuredClone(surge.smart);
   if (surge?.scheduled) book.scheduled = structuredClone(surge.scheduled);

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { ADMIN, PAYOUTS, fakeTripServer, signIn } from "./live-fake";
+import { ADMIN, PAYOUTS, PAYOUT_ABOVE_ZERO, fakeTripServer, signIn } from "./live-fake";
 
 /**
  * Contract v0.18.312 (contract.json#payoutById): a link that names a payout opens it, also when it is not in the loaded
@@ -13,7 +13,7 @@ const detail = (page: Page) => page.getByTestId("live-payout-detail");
 async function payoutServer(page: Page, options: { edit?: boolean; serverAlerts?: unknown[]; cardAlerts?: unknown[] } = {}) {
   const state = await fakeTripServer(page, { admin: { ...ADMIN, permissions: options.edit === false ? FINANCE : [...FINANCE, "finance.edit"] }, payouts: [{ ...PAYOUTS[0]! }], ...(options.serverAlerts ? { serverAlerts: options.serverAlerts } : {}) } as never);
   const others: Record<string, Record<string, unknown>> = {
-    PYOLD: { ...PAYOUTS[0]!, payoutId: "PYOLD", driverName: "Bo Nord" },
+    PYOLD: { ...PAYOUT_ABOVE_ZERO, payoutId: "PYOLD", driverName: "Bo Nord" },
     PYFR: { ...PAYOUTS[0]!, payoutId: "PYFR", driverName: "Marie Paris", zoneId: "FR-PC" },
   };
   const paid: string[] = [];
