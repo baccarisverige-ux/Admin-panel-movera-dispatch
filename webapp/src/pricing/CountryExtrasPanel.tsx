@@ -46,6 +46,7 @@ import { SMS_OTHER_HOME } from "../config/smsSignIn";
 import { useSession } from "../auth/SessionContext";
 import { EmergencyNumbersEditor } from "./EmergencyNumbersEditor";
 import { ChatSettingsCard } from "./ChatSettingsCard";
+import { DriverSoundCard } from "./DriverSoundCard";
 import { currencySymbol, fromSek, money, tipMax } from "./zonePricing";
 import { tr, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
@@ -334,6 +335,8 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
           </div>
           {/* v0.18.56 §78 (G9 part 2, owner Q79–Q85): CountryRules.chat. */}
           <ChatSettingsCard shown={shown.chat} saved={saved.chat} canEdit={canEdit} onChange={(chat) => edit({ chat })} />
+          {/* v0.18.346 (contract.json#driverSound, owner 2026-12-30): CountryRules.driverSound, start values of the driver app's sounds. */}
+          <DriverSoundCard shown={shown.driverSound} saved={saved.driverSound} canEdit={canEdit} onChange={(driverSound) => edit({ driverSound })} />
           {/* v0.18.43 §64 (fix job 10, owner G16 Q16-4, "Never told"): CountryRules.dontMatchAgain. */}
           <div id="extras-dont-match" className="cx-anchor">
             <div className="fee-card" data-testid="dont-match-settings">

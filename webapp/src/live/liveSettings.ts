@@ -10,6 +10,7 @@ import { CARD_ON_QUESTION, cardPaymentsOf, confirmCardChanges, confirmCardOn } f
 import { liveLocationOf } from "../dispatch/rules/liveLocation.ts";
 import { callSettingsOf } from "../config/callSettings.ts";
 import { chatSettingsOf } from "../config/chatSettings.ts";
+import { driverSoundOf } from "../config/driverSound.ts";
 import { dontMatchOf } from "../config/dontMatchSettings.ts";
 import { emergencyNumbersOf } from "../config/emergencyNumbers.ts";
 import { sosContactsSmsOf } from "../config/sosContactsSms.ts";
@@ -547,6 +548,8 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       calls: callSettingsOf((document as { calls?: unknown }).calls),
       // v0.18.56 §78: CountryRules.chat (missing = the defaults).
       chat: chatSettingsOf((document as { chat?: unknown }).chat),
+      // v0.18.346 (contract.json#driverSound): CountryRules.driverSound (missing = the start values).
+      driverSound: driverSoundOf((document as { driverSound?: unknown }).driverSound),
       // v0.18.43 §64: CountryRules.dontMatchAgain (missing = the defaults).
       dontMatchAgain: dontMatchOf((document as { dontMatchAgain?: unknown }).dontMatchAgain),
       // v0.18.57 §79: CountryRules.emergencyNumbers (missing = the country default).
@@ -1096,7 +1099,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       }
       const facts = zoneFacts(id);
       const hardMax = driverBonusHardMax(market.id as MarketId);
-      const doc = countryRulesOf(market.id, facts.currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined && JSON.stringify(next.smsSignInOther) !== JSON.stringify(smsOtherOf((current?.document as { smsSignInOtherCountries?: unknown } | undefined)?.smsSignInOtherCountries)) ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, current?.document ?? null, { standard: id === standardKey(market.id) });
+      const doc = countryRulesOf(market.id, facts.currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, driverSound: next.driverSound, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined && JSON.stringify(next.smsSignInOther) !== JSON.stringify(smsOtherOf((current?.document as { smsSignInOtherCountries?: unknown } | undefined)?.smsSignInOtherCountries)) ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, current?.document ?? null, { standard: id === standardKey(market.id) });
       await savePublish(http, "country_rules", id, current, doc, saveNote(saveId, current?.usesStandard === true));
       drafts.delete(key("country_rules", id));
       standardMarks.set("country_rules", id, false);

@@ -19,6 +19,7 @@ import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
 import type { ZoneDispatch } from "../dispatch/rules.ts";
 import { staleFixPart } from "../config/staleFix.ts";
+import { driverSoundPart, type DriverSound } from "../config/driverSound.ts";
 import { pickupLockOf, pickupLockOutgoing } from "../pricing/pickupLock.ts";
 import { oldPositionSecondsPart } from "../dispatch/oldPosition.ts";
 import { reofferPart } from "../dispatch/reoffer.ts";
@@ -476,7 +477,7 @@ export function sameDocument(a: Doc, b: Doc): boolean {
 
 /** v0.18.184 (contract.json#smsProviders.setting): providerOrder is written only when it is not the default (Infobip then 46elks, SMS_PROVIDER_ORDER_DEFAULT). */
 const orderPart = (order: string[] | undefined): { providerOrder?: string[] } => (order !== undefined && order.join(",") !== SMS_PROVIDER_ORDER_DEFAULT.join(",") ? { providerOrder: [...order] } : {});
-export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBonus: { defaultLimit: number; hardMax: number }; driverPayChangeMax?: number; personLimits?: { savedPlacesPerPerson: number; emergencyContactsPerPerson: number }; onTripMinDonePct?: number; chainLateFreeCancelMin?: number; walletCreditMax?: number; bonusCampaignMax?: number; maxRiderDebt?: number; driverOwesLimit?: { enabled: boolean; max: number | null }; driverPayRequest?: { enabled: boolean; dayOfMonth: number; payLink: string; minAmount: number | null }; calls?: { on: boolean; mode: "in_app" | "phone"; callWindowAfterTripMin: number; ringSeconds: number; maxCallMin: number; connectTimeoutSeconds?: number }; dontMatchAgain?: { on: boolean; atStars: number }; chat?: ChatSettings; emergencyNumbers?: Array<{ kind: string; number: string; label: { sv: string; fr: string; en: string } }>; sosContactsSms?: boolean; staleFixMaxMinutes?: number; smsSignIn?: { enabled: boolean; dailyCap: number; providerOrder?: string[] }; smsSignInOther?: { enabled: boolean; dailyCap: number; perCodeDailyCap: number; perMinuteCap: number; blockedCallingCodes: string[]; providerOrder?: string[] }; riderFeeStripe?: boolean; biometricSignIn?: { enabled: boolean; maxAgeDays: number | null; askScreen?: boolean; invitePush?: boolean; askAgainDays?: number; autoScan?: boolean; keepAfterSignOut?: boolean } };
+export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBonus: { defaultLimit: number; hardMax: number }; driverPayChangeMax?: number; personLimits?: { savedPlacesPerPerson: number; emergencyContactsPerPerson: number }; onTripMinDonePct?: number; chainLateFreeCancelMin?: number; walletCreditMax?: number; bonusCampaignMax?: number; maxRiderDebt?: number; driverOwesLimit?: { enabled: boolean; max: number | null }; driverPayRequest?: { enabled: boolean; dayOfMonth: number; payLink: string; minAmount: number | null }; calls?: { on: boolean; mode: "in_app" | "phone"; callWindowAfterTripMin: number; ringSeconds: number; maxCallMin: number; connectTimeoutSeconds?: number }; dontMatchAgain?: { on: boolean; atStars: number }; chat?: ChatSettings; driverSound?: DriverSound; emergencyNumbers?: Array<{ kind: string; number: string; label: { sv: string; fr: string; en: string } }>; sosContactsSms?: boolean; staleFixMaxMinutes?: number; smsSignIn?: { enabled: boolean; dailyCap: number; providerOrder?: string[] }; smsSignInOther?: { enabled: boolean; dailyCap: number; perCodeDailyCap: number; perMinuteCap: number; blockedCallingCodes: string[]; providerOrder?: string[] }; riderFeeStripe?: boolean; biometricSignIn?: { enabled: boolean; maxAgeDays: number | null; askScreen?: boolean; invitePush?: boolean; askAgainDays?: number; autoScan?: boolean; keepAfterSignOut?: boolean } };
 
 /**
  * F1 (MONEY, Rules audits/impact/f1-tips-save-payout-mode.md): the keys of a country_rules document the Tips & limits
@@ -485,7 +486,7 @@ export type CountryRulesInput = { tips: number[]; raiseSteps: number[]; driverBo
  * fixed list and the server stores what it is sent, so Finance › Payouts settings' payoutMode and payoutSchedule (same
  * document) were dropped by every Tips & limits Save: a manual country went back to automatic, Monday 08:00.
  */
-export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "currency", "tips", "raiseSteps", "driverBonus", "driverPayChangeMax", "onTripOffers", "limits", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "biometricSignIn", "staleFixMaxMinutes"] as const;
+export const COUNTRY_RULES_PANEL_KEYS = ["version", "publishedAt", "country", "currency", "tips", "raiseSteps", "driverBonus", "driverPayChangeMax", "onTripOffers", "limits", "walletCreditMax", "bonusCampaignMax", "calls", "chat", "dontMatchAgain", "emergencyNumbers", "sosContactsSms", "smsSignIn", "biometricSignIn", "staleFixMaxMinutes", "driverSound"] as const;
 /**
  * v0.18.218 (contract.json#staleFix.setting): a key the panel writes that the contract copy under contracts/ does not
  * carry yet (the contract PR is a draft; the copy is synced from a merged, tagged version only, Rule 43(4)). It is
@@ -583,6 +584,9 @@ export function countryRulesOf(country: string, currency: CurrencyCode, input: C
     // v0.18.56 §78 (G9 part 2): Tips & limits › Chat; a save without it keeps the stored block.
     // Decision 122 repair: chat.awayPush is never sent: the server has no push yet and refuses On (awayPushNotBuilt.ts).
     ...(input.chat ? { chat: withoutAwayPush(storedDeep("chat", JSON.parse(JSON.stringify(input.chat)) as ChatSettings)) } : base?.["chat"] ? { chat: withoutAwayPush(base["chat"]) } : {}),
+    // v0.18.346 (contract.json#driverSound): Tips & limits › Driver sounds, per country or zone like chat. Written only when not
+    // the start values or already stored (driverSoundPart); a save without it keeps the stored block.
+    ...driverSoundPart(input.driverSound, base?.["driverSound"]),
     // v0.18.43 §64 (fix job 10): Tips & limits › Don't match again; a save without it keeps the stored block.
     ...(input.dontMatchAgain ? { dontMatchAgain: { ...stored("dontMatchAgain"), ...input.dontMatchAgain } } : base?.["dontMatchAgain"] ? { dontMatchAgain: base["dontMatchAgain"] } : {}),
     // v0.18.57 §79: Tips & limits › Emergency numbers, on the country standard only (a zone's own rules never carry it).

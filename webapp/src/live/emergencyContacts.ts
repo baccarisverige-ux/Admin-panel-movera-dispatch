@@ -22,7 +22,8 @@ export async function readEmergencyContacts(read: (path: string) => Promise<Inci
 
 /** Owner 2026-11-04 "Read-only on profile": the rider's saved places and the driver's ride preferences. */
 export type AdminRiderSavedPlaces = { riderId: string; items: { placeId: string; label: string; kind: "home" | "work" | "other"; type?: string; place: { address: string }; preferredCategoryId?: string | null }[] };
-export type AdminDriverPreferences = { driverId: string; categoriesOff: string[]; updatedAt: string | null };
+/** v0.18.346: offerSoundId = the driver's own new-offer sound, read only (null or missing = the zone's start sound). */
+export type AdminDriverPreferences = { driverId: string; categoriesOff: string[]; updatedAt: string | null; offerSoundId?: string | null };
 export const riderPlacesPath = (riderId: string) => `/admin/riders/${encodeURIComponent(riderId)}/saved-places`;
 export const driverPreferencesPath = (driverId: string) => `/admin/drivers/${encodeURIComponent(driverId)}/preferences`;
 /** A category id as a readable word ("child_seat" → "Child seat"). */

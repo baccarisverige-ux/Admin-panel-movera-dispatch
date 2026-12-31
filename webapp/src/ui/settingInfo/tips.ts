@@ -19,6 +19,7 @@ const COUNTRY = "Pricing › Tips & limits: one setting per country (the Standar
 const STANDARD_ONLY = "Pricing › Tips & limits, on the country Standard only: one value for the whole country (a zone shows it read-only).";
 const CHAT = "Pricing › Tips & limits › Chat, per country (or the zones chosen at the top). The rider and driver apps get it for the trip chat.";
 const CALLS = "Pricing › Tips & limits › Calls, per country (or the zones chosen at the top). Rider and driver apps.";
+const SOUND = "Pricing › Tips & limits › Driver sounds, per country (or the zones chosen at the top). Driver app, start value only: each driver can change it on the phone.";
 
 export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
   "tips.tips": t(
@@ -308,6 +309,119 @@ export const TIPS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "\\\"I've arrived at the pickup point.\\\".",
     "\"Your driver is outside, at the main entrance.\"",
     "Empty: the built-in text is used; 200 characters is the most per language.",
+  ),
+  // v0.18.346 (contract.json#driverSound, owner 2026-12-30): start values of the driver app's Sound & voice and Accessibility.
+  "tips.driverSound.tripVoice": t(
+    "Movera's one man trip voice speaks trip events, rider messages read aloud, navigation and device issues.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: a new driver hears \"The rider cancelled\" in the man voice.",
+    "Off: nothing is spoken; On: one man voice (the phone's own; with none, the phone's voice made deeper). Drivers can switch it on or off.",
+  ),
+  "tips.driverSound.offerSoundStart": t(
+    "The sound a new ringing trip offer plays with, in the app and on a locked phone, until the driver picks their own.",
+    SOUND,
+    "Movera, Sonar, Echo, Hop, Twin, Ladder, Blip, Signal, Glide, Knock or Wave (the same names in every language).",
+    "Movera.",
+    "Sonar: a new driver hears Sonar for every Exclusive or hand-sent offer.",
+    "Any sound: Radar offers stay quiet; a driver's own choice in the app always wins.",
+  ),
+  "tips.driverSound.volume": t(
+    "How loud Movera's sounds and voice are, inside the phone's own volume.",
+    SOUND,
+    "0 % to 100 %, in steps of 5.",
+    "70 %.",
+    "50 %: requests and the voice play at half the phone volume.",
+    "0 %: Movera sounds are silent; 100 %: as loud as the phone volume allows.",
+  ),
+  "tips.driverSound.tripEvents": t(
+    "Says trip events aloud: new ringing request, rider cancelled, rider on the way, waiting started, trip started, 1 minute left, arrived, route changed.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: the driver hears \"The rider cancelled\" without looking at the phone.",
+    "Off: no event is spoken; On: all 8 events are spoken.",
+  ),
+  "tips.driverSound.deviceIssues": t(
+    "Says phone problems aloud: no internet, GPS lost, phone sound off or very low, low battery at the 3 battery levels below.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: the driver hears \"GPS lost\" while driving.",
+    "Off: problems are only shown on the screen (the battery banner still shows); On: all 4 are spoken.",
+  ),
+  "tips.driverSound.batteryWarnFirst": t(
+    "Battery level of the first low battery warning: an orange banner at the top of the driver app, spoken too while device issues are announced.",
+    SOUND,
+    "5 % to 50 %, whole numbers, above the second warning.",
+    "25 %.",
+    "30 %: the orange banner shows when the phone reaches 30 %.",
+    "50 %: warns early, at half battery; 5 %: the lowest it can be.",
+  ),
+  "tips.driverSound.batteryWarnSecond": t(
+    "Battery level of the second low battery warning: the same orange banner and spoken warning again.",
+    SOUND,
+    "5 % to 50 %, whole numbers, below the first warning and above the red one.",
+    "15 %.",
+    "10 %: the second warning comes at 10 %.",
+    "Close to the first: two warnings a short time apart; close to the red one: the last orange warning comes late.",
+  ),
+  "tips.driverSound.batteryWarnCritical": t(
+    "Battery level at and below which the banner turns red, with the spoken warning.",
+    SOUND,
+    "1 % to 20 %, whole numbers, below the second warning.",
+    "5 %.",
+    "3 %: the red banner shows from 3 % down.",
+    "1 %: red only at the very end; 20 %: red early (it must stay below the second warning).",
+  ),
+  "tips.driverSound.navigationVoice": t(
+    "Movera's own turn guidance is spoken on the trip screen.",
+    SOUND,
+    "On or off.",
+    "Off.",
+    "On: \"In 200 metres, turn right\" is spoken.",
+    "Off: guidance is shown only; On: each new turn is spoken once.",
+  ),
+  "tips.driverSound.navigationLower": t(
+    "Navigation is spoken 30 % lower than the other voice lines.",
+    SOUND,
+    "On or off.",
+    "Off.",
+    "On: turns are spoken softer than trip events.",
+    "Off: navigation at the same volume; On: 30 % lower.",
+  ),
+  "tips.driverSound.alwaysPlayRequests": t(
+    "A ringing trip request plays even when the phone is on silent, while the app is open.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: a driver with the phone on silent still hears a new Exclusive request.",
+    "Off: silent mode silences requests too; On: requests ring on silent (a locked iPhone needs an Apple permission, not given yet).",
+  ),
+  "tips.driverSound.vibrate": t(
+    "The phone vibrates on a new ringing request and a new message.",
+    SOUND,
+    "On or off.",
+    "On.",
+    "On: the phone in a holder buzzes on a new request.",
+    "Off: no vibration; On: one vibration per request or message.",
+  ),
+  "tips.driverSound.flash": t(
+    "On a new ringing request and a new message the screen blinks white 3 times and the phone light flashes.",
+    SOUND,
+    "On or off.",
+    "Off.",
+    "On: a driver who cannot hear the sound sees the screen blink.",
+    "Off: no blink; On: the screen blinks white 3 times and the phone light flashes (with Phone light flashes too on) for every ringing request and message.",
+  ),
+  "tips.driverSound.torch": t(
+    "While screen flash is on, the phone light (torch) flashes 3 times too.",
+    SOUND,
+    "On or off. Used only while screen flash is on.",
+    "On.",
+    "On: the torch flashes with the screen on a new request.",
+    "Off: screen blink only; On: torch too (no torch, or the camera is busy: screen blink only).",
   ),
   "tips.dontMatch.on": t(
     "On a low rating the rider and the driver can tick \"Don't match me again\"; they are then never matched again. Neither side is told; only Support can undo a block.",

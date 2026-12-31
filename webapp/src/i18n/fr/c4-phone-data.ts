@@ -34,4 +34,6 @@ export const frC4PhoneData: Record<keyof typeof enC4PhoneData, string> = {
   "The driver has not added emergency contacts.": "Le chauffeur n'a pas ajouté de contacts d'urgence.",
   // v0.18.129 (contract.json#phoneDataToServer.riderPlaces.preferredCategory): a saved place's fixed ride category.
   "Fixed category: {0}": "Catégorie fixe : {0}",
+  "Offer sound: {0}": "Son des offres : {0}",
+  "Offer sound: the country's start sound": "Son des offres : le son de départ du pays",
 };

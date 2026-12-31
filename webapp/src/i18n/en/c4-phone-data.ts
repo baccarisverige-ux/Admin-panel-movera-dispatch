@@ -32,4 +32,6 @@ export const enC4PhoneData = {
   "The driver has not added emergency contacts.": "The driver has not added emergency contacts.",
   // v0.18.129 (contract.json#phoneDataToServer.riderPlaces.preferredCategory): a saved place's fixed ride category.
   "Fixed category: {0}": "Fixed category: {0}",
+  "Offer sound: {0}": "Offer sound: {0}",
+  "Offer sound: the country's start sound": "Offer sound: the country's start sound",
 } as const;
