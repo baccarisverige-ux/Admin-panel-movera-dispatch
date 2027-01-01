@@ -150,6 +150,11 @@ export function market(id: MarketId): Market {
   return MARKETS.find((item) => item.id === id) ?? MARKETS[0];
 }
 
+/** The decimals of the country's currency: 2 for SEK and EUR, 3 for TND. */
+export function moneyDecimals(id: MarketId): number {
+  return Math.round(Math.log10(market(id).minorUnits));
+}
+
 /**
  * v0.8.0 (owner 2026-10-27): each country's Standard settings, edited like a zone in the live panel's Pricing and
  * Dispatch. Its id is the server's scope key, standard-<country>.

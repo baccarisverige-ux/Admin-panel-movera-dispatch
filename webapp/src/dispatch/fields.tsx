@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { NumberField } from "../pricing/NumberField";
+import type { MarketId } from "../markets/markets";
 import { tr, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
 
@@ -46,12 +47,12 @@ export function Row({ label, help, on, onToggle, disabled, children, info }: { l
   );
 }
 
-export function Num({ label, value, unit, onChange, min = 0, max, step = 1, disabled, before, info }: { label: string; value: number; unit?: string; onChange: (next: number) => void; min?: number; max?: number; step?: number; disabled?: boolean; before?: string; info?: string }) {
+export function Num({ label, value, unit, money, onChange, min = 0, max, step = 1, disabled, before, info, box }: { label: string; value: number; box?: string; unit?: string; money?: MarketId; onChange: (next: number) => void; min?: number; max?: number; step?: number; disabled?: boolean; before?: string; info?: string }) {
   const invalid = value < min || (max !== undefined && value > max);
   return (
     <span className="dx-num" style={{ "--u": (unit ?? "").length } as CSSProperties}>
       {before ? <small>{trx(before)}</small> : null}
-      <NumberField label={label} value={value} unit={unit === "s" ? "s" : trx(unit)} min={min} max={max} step={step} disabled={disabled} invalid={invalid} onChange={onChange} info={info} />
+      <NumberField label={label} value={value} box={box} unit={unit === "s" ? "s" : trx(unit)} money={money} min={min} max={max} step={step} disabled={disabled} invalid={invalid} onChange={onChange} info={info} />
     </span>
   );
 }
