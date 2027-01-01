@@ -261,6 +261,7 @@ export function normalizeDispatchBook(value: unknown): DispatchBook {
   if (!value || typeof value !== "object") return base;
   const raw = value as Partial<DispatchBook>;
   return {
+    ...(typeof raw.readNo === "number" ? { readNo: raw.readNo } : {}),
     draftRev: typeof raw.draftRev === "number" && raw.draftRev > 0 ? raw.draftRev : 1,
     draft: raw.draft && typeof raw.draft === "object" ? raw.draft : {},
     live: raw.live && typeof raw.live === "object" ? raw.live : {},
