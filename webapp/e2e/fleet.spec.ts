@@ -29,14 +29,18 @@ test("the menu groups fleet owners with drivers", async ({ page }) => {
 });
 
 test("each driver document has its own status, expiry date and colour", async ({ page }) => {
+  // The demo seed documents carry fixed expiry dates counted from 2026-10-06 (src/drivers/ops.ts:119). From 2027 they
+  // start to expire and the licence shows Expired, not the note. Freeze the page clock on a day inside 2026.
+  const now = Date.parse("2026-11-16T10:00:00+01:00");
+  await page.clock.setFixedTime(now);
   await signInAs(page);
   await page.goto("/drivers/D0002?tab=documents");
   const row = page.getByTestId("doc-vehicle_insurance");
   const expiry = row.getByLabel("Vehicle insurance expiry date");
   // Pick a date that differs from the seeded one, or Save never appears.
   const current = await expiry.inputValue();
-  let soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
-  if (soon === current) soon = new Date(Date.now() + 11 * 86_400_000).toISOString().slice(0, 10);
+  let soon = new Date(now + 10 * 86_400_000).toISOString().slice(0, 10);
+  if (soon === current) soon = new Date(now + 11 * 86_400_000).toISOString().slice(0, 10);
   await expiry.fill(soon);
   await expect(row).toContainText("Expires in");
   await row.getByRole("button", { name: "Save Vehicle insurance" }).click();

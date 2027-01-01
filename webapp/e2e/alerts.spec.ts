@@ -147,6 +147,9 @@ test("settings: limits must be in order and a viewer cannot change them", async 
 });
 
 test("your own rule: preview, save, and it shows as an alert", async ({ page }) => {
+  // The demo seed documents expire on fixed dates counted from 2026-10-06 (src/drivers/ops.ts:119). From 2027 their
+  // alerts fill the first page and push the new rule's alert behind "Show more". Freeze the page clock inside 2026.
+  await page.clock.setFixedTime(new Date("2026-11-16T10:00:00+01:00"));
   await session(page);
   await page.goto("/alerts?view=rules");
   await page.getByRole("button", { name: "New rule" }).click();
