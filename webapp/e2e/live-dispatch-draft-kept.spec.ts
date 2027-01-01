@@ -69,3 +69,38 @@ test("a draft saved before the page was opened, on a country Standard: it is sho
   await expect.poll(() => part(s.docs.get(key)!.live, "raisePrice")["maxFactor"]).toBe(2.5);
   expect(part(s.docs.get(key)!.live, "favourite")["maxKm"]).toBe(9);
 });
+
+const CHANGED = "The settings changed since you opened them. Reload the page and make your change again.";
+
+test("a draft from before the page was opened holds a value this page does not know: Publish is refused and the draft stays", async ({ page }) => {
+  const s = await start(page);
+  const key = "dispatch:Z002";
+  colleagueDraft(s, key);
+  s.docs.set(key, { ...s.docs.get(key)!, document: { ...s.docs.get(key)!.document, madeLater: { on: true } } });
+  await page.goto("/dispatch?zone=Z002");
+  await changeRaise(page, "2.5");
+  const [draft, sent] = [s.docs.get(key)!, s.sent.length];
+  await publishNow(page);
+  await expect(page.getByText(CHANGED).first()).toBeVisible();
+  expect(s.sent.slice(sent).filter((call) => call.method !== "GET")).toEqual([]);
+  expect(s.docs.get(key)).toEqual(draft);
+});
+
+test("Go back to Standard: a colleague saves a draft while the page is open: refused, the zone and the draft stay", async ({ page }) => {
+  const s = await start(page);
+  const key = "dispatch:Z002";
+  await page.goto("/dispatch?zone=Z002");
+  await expect(page.getByTestId("standard-bar")).toContainText("settings of its own");
+  colleagueDraft(s, key);
+  const [draft, sent] = [s.docs.get(key)!, s.sent.length];
+  await page.waitForTimeout(11_000);
+  await page.locator('button[data-command="admin.config.useStandard"]').click();
+  const modal = page.locator(".modal.open").last();
+  const reason = modal.getByLabel(/^Reason$/);
+  if ((await reason.count()) && (await reason.inputValue()) === "") await reason.selectOption({ index: 1 });
+  await modal.getByRole("button", { name: /^Confirm$/ }).click();
+  await expect(page.getByText(CHANGED).first()).toBeVisible();
+  await shot(page, "order2c-standard-refused");
+  expect(s.sent.slice(sent).filter((call) => call.method !== "GET")).toEqual([]);
+  expect(s.docs.get(key)).toEqual(draft);
+});

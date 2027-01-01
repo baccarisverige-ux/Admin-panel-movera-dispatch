@@ -116,14 +116,157 @@ test("a zone on the Standard with a saved draft of its own: the Standard's rules
   assert.deepEqual([part(live(server, "Z001"), "radar")["drivers"], part(live(server, "Z001"), "exclusive")["seconds"]], [1, 16]);
 });
 
-test("a value of a draft that the page cannot name does not go live", async () => {
+/** The draft of a newer admin page: values this page does not know, beside one it does. */
+const UNKNOWN: Record<string, (doc: Doc) => Doc> = {
+  "a whole part": (doc) => ({ ...doc, madeLater: { on: false } }),
+  "a new part": (doc) => ({ ...doc, madeEvenLater: { on: false } }),
+  "a field of a part the page shows": setIn("radar", { drivers: 1, madeLater: 3 }),
+  "a field of a waiting step": (doc) => ({ ...doc, waiting: (doc["waiting"] as Doc[]).map((step, i) => (i ? step : { ...step, madeLater: true })) }),
+};
+for (const [what, change] of Object.entries(UNKNOWN)) {
+  test(`a draft saved before the page was opened holds a value the page cannot name (${what}): publish is refused, nothing is written`, async () => {
+    for (const older of [false, true]) {
+      const server = start(["Z001"], 9, 3, older);
+      await colleagueDraft(server, "Z001", change);
+      const a = page(server.http);
+      const press = confirmed(await open(a), { Z001: oneSecond });
+      const [before, draft, writes] = [live(server, "Z001"), await draftOf(server, "Z001"), server.writes().length];
+      for (let i = 0; i < 2; i += 1) await assert.rejects(later(() => publishes(a, press.value)), CHANGED);
+      assert.deepEqual([live(server, "Z001"), await draftOf(server, "Z001"), server.writes().length], [before, draft, writes]);
+    }
+  });
+
+  test(`Save draft over such a draft (${what}) carries the value, and the publish after it is refused`, async () => {
+    const server = start();
+    await colleagueDraft(server, "Z001", change);
+    const a = page(server.http);
+    const book = await open(a);
+    const waiting = (await draftOf(server, "Z001")).document;
+    await savesDraft(a, book, { Z001: oneSecond });
+    assert.deepEqual((await draftOf(server, "Z001")).document, setIn("exclusive", { seconds: 16 })(waiting));
+    const writes = server.writes().length;
+    await assert.rejects(later(() => publishes(a, confirmed(book, { Z001: oneSecond }).value)), CHANGED);
+    assert.equal(server.writes().length, writes);
+  });
+}
+
+test("a draft the page can name in full is published, whatever is in it", async () => {
+  const all: Edit = (zone) => {
+    oneDriver(zone);
+    zone.radar.steps = [1, 2];
+    zone.start = { mode: "radar", nearKm: 3 };
+    zone.limits.maxPickupKm = 12;
+    zone.limits.farReachKm += 1;
+    zone.neighbours.afterStep = 2;
+    zone.waiting = zone.waiting.slice(1).map((step) => ({ ...step, afterMin: step.afterMin + 1 }));
+    zone.searchStopAfterMin += 1;
+    zone.noDriverNearby = { ...zone.noDriverNearby, afterSec: zone.noDriverNearby.afterSec + 1 };
+    zone.favourite.maxKm = 9;
+  };
+  for (const id of ["Z001", STANDARD]) {
+    const server = start([id]);
+    const b = page(server.http);
+    await savesDraft(b, await open(b), { [id]: all });
+    const draft = (await draftOf(server, id)).document;
+    const a = page(server.http);
+    const book = await open(a);
+    await later(() => publishes(a, confirmed(book, { [id]: oneSecond }).value));
+    const [now, want] = [live(server, id)!, setIn("exclusive", { seconds: 16 })(draft)];
+    assert.deepEqual({ ...now, version: 0 }, { ...want, version: 0 });
+  }
+});
+
+test("the server answers a draft's keys in another order: still the same values", async () => {
+  const turned = (value: unknown): unknown => (Array.isArray(value) ? value.map(turned) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).reverse().map(([key, item]) => [key, turned(item)])) : value);
   const server = start();
-  await colleagueDraft(server, "Z001", (doc) => ({ ...doc, madeLater: { on: false } }));
+  await colleagueDraft(server, "Z001", (doc) => turned({ ...setIn("radar", { drivers: 1 })(doc), madeLater: { on: true, more: { a: 1, b: 2 } } }) as Doc);
+  await server.http.post("/admin/config/dispatch/publish", { expectedVersion: (await draftOf(server, "Z001")).version, zoneId: "Z001" });
+  await colleagueDraft(server, "Z001", (doc) => turned(setIn("favourite", { maxKm: 9 })(doc)) as Doc);
   const a = page(server.http);
-  const press = confirmed(await open(a), { Z001: oneSecond });
-  assert.deepEqual(press.lines, ["Norrmalm: Exclusive time to accept: 15 → 16"]);
-  await later(() => publishes(a, press.value));
-  assert.deepEqual(live(server, "Z001")!["madeLater"], { on: true });
+  const book = await open(a);
+  await later(() => publishes(a, confirmed(book, { Z001: oneSecond }).value));
+  assert.deepEqual([part(live(server, "Z001"), "favourite")["maxKm"], part(live(server, "Z001"), "exclusive")["seconds"]], [9, 16]);
+});
+
+/** A zone with two published versions, so its History has one to undo. */
+async function twoVersions(): Promise<Server> {
+  const server = start(["Z001"], 1, 2);
+  await colleaguePublishes(server, "Z001", setIn("favourite", { maxKm: 6 }));
+  return server;
+}
+const undoes = async (settings: Settings, book: Book) => String(await settings.command("admin.dispatch.undo", { targetId: `version ${book.versions[0]!.rev}`, scope: "Z001", value: book }));
+const standardDocs = { docs: ["dispatch", "driver_app_config", "rider_app_config"] };
+const backToStandard = async (settings: Settings) => String(await settings.command("admin.config.useStandard", { targetId: "Z001", scope: "SE", value: standardDocs }));
+const ownAndStandard = async () => start(["Z001", STANDARD]);
+
+for (const [name, make, press] of [
+  ["Undo", twoVersions, undoes],
+  ["Back to the Standard", ownAndStandard, (settings: Settings) => backToStandard(settings)],
+] as const) {
+  test(`${name}: a colleague's draft saved after the page was opened: refused, nothing written, the draft is still there`, async () => {
+    const server = await make();
+    const a = page(server.http);
+    const book = await open(a);
+    await colleagueDraft(server, "Z001", setIn("radar", { drivers: 1 }));
+    const [before, draft, writes] = [live(server, "Z001"), await draftOf(server, "Z001"), server.writes().length];
+    for (let i = 0; i < 2; i += 1) await assert.rejects(later(() => press(a, book)), CHANGED);
+    assert.deepEqual([live(server, "Z001"), await draftOf(server, "Z001"), server.writes().length], [before, draft, writes]);
+  });
+
+  test(`${name}: a draft with a value the page cannot name: refused, nothing written`, async () => {
+    for (const change of Object.values(UNKNOWN)) {
+      const server = await make();
+      await colleagueDraft(server, "Z001", change);
+      const a = page(server.http);
+      const book = await open(a);
+      const [draft, writes] = [await draftOf(server, "Z001"), server.writes().length];
+      await assert.rejects(later(() => press(a, book)), CHANGED);
+      assert.deepEqual([await draftOf(server, "Z001"), server.writes().length], [draft, writes]);
+    }
+  });
+
+  test(`${name}: no draft, a draft the page showed, or this page's own: as today`, async () => {
+    for (const when of ["none", "shown", "own"]) {
+      const server = await make();
+      if (when === "shown") await colleagueDraft(server, "Z001", setIn("radar", { drivers: 1 }));
+      const a = page(server.http);
+      const book = await open(a);
+      if (when === "own") await savesDraft(a, book, { Z001: oneDriver });
+      const was = server.live("dispatch:Z001");
+      await later(() => press(a, book));
+      if (name === "Undo") assert.deepEqual([server.live("dispatch:Z001"), part(live(server, "Z001"), "favourite")["maxKm"]], [was + 1, 4], when);
+      else assert.deepEqual([server.live("dispatch:Z001"), server.live("driver_app_config:Z001"), server.live("rider_app_config:Z001")], [0, 0, 0], when);
+    }
+  });
+}
+
+test("Back to the Standard: a colleague's draft of the zone's app settings is not lost either, and nothing is written", async () => {
+  for (const doc of ["driver_app_config", "rider_app_config"]) {
+    const server = await ownAndStandard();
+    const a = page(server.http);
+    await open(a);
+    await colleagueDraft(server, "Z001", (now) => ({ ...now, paymentMethods: ["card"] }), doc);
+    const [draft, writes] = [await draftOf(server, "Z001", doc), server.writes().length];
+    await assert.rejects(later(() => backToStandard(a)), CHANGED, doc);
+    assert.deepEqual([await draftOf(server, "Z001", doc), server.writes().length], [draft, writes]);
+  }
+});
+
+test("Back to the Standard: a rider app draft from before the page was opened is on no line of the page: refused; a driver app draft is on its line: as today", async () => {
+  const server = await ownAndStandard();
+  await colleagueDraft(server, "Z001", (now) => ({ ...now, paymentMethods: ["card"] }), "rider_app_config");
+  const a = page(server.http);
+  await open(a);
+  const writes = server.writes().length;
+  await assert.rejects(later(() => backToStandard(a)), OTHER_DRAFT);
+  assert.equal(server.writes().length, writes);
+
+  const shown = await ownAndStandard();
+  await colleagueDraft(shown, "Z001", (now) => ({ ...now, paymentMethods: ["card"] }), "driver_app_config");
+  const b = page(shown.http);
+  await open(b);
+  await later(() => backToStandard(b));
+  assert.equal(shown.live("dispatch:Z001"), 0);
 });
 
 test("a colleague published another value since: both are live; the same value: refused, nothing written", async () => {
