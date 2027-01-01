@@ -74,7 +74,7 @@ export function problems(sum, floors) {
   const out = [];
   if (!floors['(whole)']) out.push('no floor for the whole part');
   for (const [folder, floor] of Object.entries(floors)) {
-    if (!sum[folder]) { out.push(`${folder}: has a floor but no source file (renamed? then its floor moves with it)`); continue; }
+    if (!sum[folder]) { out.push(`${folder}: has a floor but no file that counts (renamed? then its floor moves with it)`); continue; }
     for (const kind of KINDS) {
       if (!Number.isInteger(floor[kind])) out.push(`${folder}: no floor for ${kind}`);
       else if (!sum[folder][kind][1]) out.push(`${folder}: no ${kind} in the report`);
@@ -84,19 +84,23 @@ export function problems(sum, floors) {
   return out;
 }
 
-/** Folders of the base branch's floors that have no source file any more and no floor here: removed or renamed. */
-export const leftBehind = (sum, base, floors) => Object.keys(base).filter((folder) => folder !== '(whole)' && !sum[folder] && !floors[folder]);
-const stillThere = (sum, base, floors) => Object.entries(base).filter(([folder]) => !leftBehind(sum, base, floors).includes(folder));
+/**
+ * Folders of the base branch's floors that have no source file any more and no floor here: removed or renamed.
+ * `held` = every source file in src, also the ones that do not count: a folder whose .ts files became .tsx is still there.
+ */
+export const leftBehind = (sum, base, floors, held) => Object.keys(base)
+  .filter((folder) => folder !== '(whole)' && !sum[folder] && !floors[folder] && !held.some((f) => f.startsWith(`${folder}/`)));
+const stillThere = (sum, base, floors, held) => Object.entries(base).filter(([folder]) => !leftBehind(sum, base, floors, held).includes(folder));
 
-export function lowered(sum, base, floors) {
-  return stillThere(sum, base, floors).flatMap(([folder, floor]) => KINDS
+export function lowered(sum, base, floors, held) {
+  return stillThere(sum, base, floors, held).flatMap(([folder, floor]) => KINDS
     .filter((kind) => !(floors[folder]?.[kind] >= floor[kind]))
     .map((kind) => `${folder}: the floor for ${kind} was ${floor[kind]} and is ${floors[folder]?.[kind] ?? 'gone'}; a floor is never lowered`));
 }
 
 /** For each floor the higher of the base branch and this one. */
-export function higher(sum, base, floors) {
-  return { ...floors, ...Object.fromEntries(stillThere(sum, base, floors).map(([folder, floor]) => [folder,
+export function higher(sum, base, floors, held) {
+  return { ...floors, ...Object.fromEntries(stillThere(sum, base, floors, held).map(([folder, floor]) => [folder,
     Object.fromEntries(KINDS.map((kind) => [kind, Math.max(floors[folder]?.[kind] ?? 0, floor[kind])]))])) };
 }
 
@@ -129,6 +133,7 @@ function selfTest() {
   const floors = { '(whole)': { lines: 100, branches: 100, functions: 100 }, 'src/pay': { lines: 100, branches: 100, functions: 100 } };
   const old = { ...floors, 'src/old': floors['src/pay'] };
   const low = { ...floors, 'src/pay': { lines: 99, branches: 100, functions: 100 } };
+  const files = source.map(([name]) => name);
   const checks = {
     'all covered is green': problems(full, floors).length === 0,
     'a file with types only does not count': full['(whole)'].files === 2,
@@ -139,13 +144,14 @@ function selfTest() {
     'a report without functions is red': problems(noFunctions, floors).length === 2,
     'a floor for a folder that is gone is red': problems(full, { ...floors, 'src/gone': floors['src/pay'] }).length === 1,
     'no floor for the whole is red': problems(full, {}).length === 1,
-    'a lower floor is red': lowered(full, floors, low).length === 1,
-    'a floor taken away is red': lowered(full, floors, { '(whole)': floors['(whole)'] }).length === 3,
-    'a higher floor and a new one are green': lowered(full, low, { ...floors, 'src/new': floors['src/pay'] }).length === 0,
-    'the higher floor of the two branches counts': higher(full, floors, low)['src/pay'].lines === 100 && higher(full, low, floors)['src/pay'].lines === 100,
-    'a floor taken away still counts': problems(less, higher(less, floors, {})).length === 6,
-    'the floor of a removed folder goes, never the one of the whole': leftBehind(full, old, {}).join() === 'src/old' && lowered(full, old, floors).length === 0 && !higher(full, old, floors)['src/old'],
-    'a removed folder is red as long as its line stands in the floors file': problems(full, higher(full, old, old)).length === 1 && leftBehind(full, old, old).length === 0,
+    'a lower floor is red': lowered(full, floors, low, files).length === 1,
+    'a floor taken away is red': lowered(full, floors, { '(whole)': floors['(whole)'] }, files).length === 3,
+    'a higher floor and a new one are green': lowered(full, low, { ...floors, 'src/new': floors['src/pay'] }, files).length === 0,
+    'the higher floor of the two branches counts': higher(full, floors, low, files)['src/pay'].lines === 100 && higher(full, low, floors, files)['src/pay'].lines === 100,
+    'a floor taken away still counts': problems(less, higher(less, floors, {}, files)).length === 6,
+    'the floor of a removed folder goes, never the one of the whole': leftBehind(full, old, {}, files).join() === 'src/old' && lowered(full, old, floors, files).length === 0 && !higher(full, old, floors, files)['src/old'],
+    'a removed folder is red as long as its line stands in the floors file': problems(full, higher(full, old, old, files)).length === 1 && leftBehind(full, old, old, files).length === 0,
+    'files renamed to .tsx and the floor line dropped is red': lowered(full, old, floors, [...files, 'src/old/a.tsx']).length === 3 && problems(full, higher(full, old, floors, [...files, 'src/old/a.tsx'])).length === 1,
     '--update never lowers': raised(less, floors)['src/pay'].lines === 100,
   };
   for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? 'ok' : 'FAIL'}: ${name}`);
@@ -170,12 +176,13 @@ if (args[1] === '--update') {
 }
 let fell = [];
 if (args.includes('--base')) {
+  const held = inSrc().filter((f) => /\.tsx?$/.test(f) && !TEST_FILE.test(f));
   const base = JSON.parse(readFileSync(args[args.indexOf('--base') + 1], 'utf8'));
-  for (const folder of leftBehind(sum, base, floors)) {
+  for (const folder of leftBehind(sum, base, floors, held)) {
     console.log(`::warning::coverage: ${folder} has no source file any more, its floor is gone. Renamed? Then give the new folder the same floor.`);
   }
-  fell = lowered(sum, base, floors);
-  floors = higher(sum, base, floors);
+  fell = lowered(sum, base, floors, held);
+  floors = higher(sum, base, floors, held);
 }
 const screens = inSrc().filter((f) => f.endsWith('.tsx') && !TEST_FILE.test(f)).length;
 const text = `${table(sum, floors, args.includes('--table'))}\n\nNot in these numbers: ${screens} screen files (*.tsx), run by the browser tests only.`;

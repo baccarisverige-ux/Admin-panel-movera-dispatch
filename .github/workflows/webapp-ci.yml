@@ -1,5 +1,5 @@
 name: Webapp checks
-# The required gate for main. pages.yml deploys only after this workflow succeeds on a push to main.
+# Every check before a merge. GitHub does not require it on main yet: our release rules do. pages.yml deploys only after this workflow succeeds on a push to main.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
