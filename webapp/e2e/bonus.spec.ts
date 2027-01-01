@@ -27,6 +27,9 @@ async function mapClick(page: Page, lat: number, lng: number) {
 const rule = (page: Page, label: string) => page.getByRole("list", { name: "Rules" }).getByRole("listitem").filter({ hasText: label });
 
 test("a ride bonus: 4 rides from 15 to 17 earns 200 kr, rides back to back, seen in the driver app", async ({ page }) => {
+  // The seed bonuses carry fixed dates (Morning rush 2026-10-01 – 2026-12-31). Freeze the page clock inside that
+  // window, as the "switch a bonus off and on" test does: from 2027-01-01 the seed list was empty and this check red.
+  await page.clock.setFixedTime(new Date("2026-11-16T10:00:00+01:00"));
   await session(page);
   await page.goto("/drivers");
   await page.getByRole("tab", { name: "Bonuses" }).click();
