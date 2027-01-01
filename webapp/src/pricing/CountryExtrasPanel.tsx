@@ -166,6 +166,8 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
   const mixedMinutes = targets && targets.length > 1 ? mixedCashInCarAcross(targets.map((id) => [zoneById(id)?.name ?? id, zoneSettingsOf(zoneBook, country, id).tipRules] as const)) : undefined;
   const saved: CountrySettings = { ...first, mixedTipRules: mixedTip, mixedCashInCar: mixedMinutes, tipRules: { ...first.tipRules, ...Object.fromEntries(TIP_FLAGS.filter((flag) => mixedTip?.[flag]).map((flag) => [flag, false])) } };
   const [draft, setDraft] = useState<CountrySettings | null>(null);
+  // Discard remounts the boxes, as on Pricing: a text still marked invalid goes back to the saved value too.
+  const [round, setRound] = useState(0);
   // The scope the draft was made on: its country-wide values (SMS sign-in, emergency numbers) never follow to another shown scope.
   const [draftScope, setDraftScope] = useState(zoneId);
   const shown = draft ? draftForShownScope(draft, draftScope, zoneId, saved) : saved;
@@ -200,7 +202,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
 
   return (
     <FieldErrorScope value={fieldErrors.report}>
-    <PutBackScope value={putBack}>
+    <PutBackScope key={round} value={putBack}>
       <section className="dash-card" aria-labelledby="extras-title" data-testid="pricing-extras">
         <div className="card-head">
           {targets ? (
@@ -413,7 +415,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
             largeChanges={large}
             onDone={(result) => { setDraft(null); if (targets) { void zoneRules.refetch(); void lastSave.refetch(); } onNotice(targets ? result?.message || tr("Tips & limits saved for {0}. No other zone changed.", [zoneNames]) : tr("Tips & limits saved for {0}. The rider and driver apps get them with the next app config.", [name])); }}
           >{trn("{0} Save tips & limits", <Save size={15} aria-hidden="true" />)}</CommandButton>
-          <button data-command="admin.pricing.discard" type="button" className="dash-btn ghost" disabled={!draft} onClick={() => setDraft(null)}>{tr("Discard")}</button>
+          <button data-command="admin.pricing.discard" type="button" className="dash-btn ghost" disabled={!draft} onClick={() => { setDraft(null); setRound((current) => current + 1); }}>{tr("Discard")}</button>
           {targets ? (
             <CommandButton
               command="admin.tipsLimits.undo"

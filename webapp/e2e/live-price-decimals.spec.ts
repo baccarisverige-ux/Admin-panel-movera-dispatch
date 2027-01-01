@@ -287,3 +287,15 @@ test("a new commission step keeps the percent it started with when a later visit
   await expect(box()).toHaveValue(before);
   expect(sent("pricing")).toEqual([]);
 });
+
+for (const [tab, label, other] of [["prices", FEE, OTHER], ["extras", "Driver bonus limit", "Saved places per person"]] as const) {
+  test(`Discard takes a refused text away too (${tab})`, async ({ page }) => {
+    await open(page, tab);
+    await typed(page, other, "7");
+    const { box, before } = await typed(page, label, "1,500");
+    await expect(page.locator("small.num-field-error")).toHaveText(WRONG);
+    await page.locator('[data-command="admin.pricing.discard"]').click();
+    await expect(box).toHaveValue(before);
+    await expect(page.locator("small.num-field-error")).toHaveCount(0);
+  });
+}
