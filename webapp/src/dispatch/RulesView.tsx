@@ -180,7 +180,9 @@ export function RulesView(props: Props) {
 
         <div className="dx-zone-body">
           <div className="dx-zone-main" role="tabpanel" aria-label={trx(tabs.find((item) => item.id === tab)?.label)}>
+            {/* Keyed by the zone: a refused text never stands in another zone's box. */}
             <ZoneSettings
+              key={zone.id}
               tab={tab}
               zone={rules}
               onChange={(next) => onRules(zone.id, next)}
