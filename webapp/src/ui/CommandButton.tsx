@@ -50,6 +50,8 @@ type CommandButtonProps = {
   confirmTarget?: boolean;
   storeReason?: boolean;
   onDone?: (result?: CommandResult) => void;
+  /** A panel with a save of its own (e.g. Minimum app version): Confirm runs this with the chosen reason instead of the command. */
+  onConfirmed?: (reason: string) => void;
   /** Called with the error when the command was refused (for a screen that explains a server refusal). */
   onError?: (error: unknown) => void;
   /** Also render a retry button. It is enabled only after an attempt that did not commit (unknown or rejected), re-sends with the same reason, and reuses the operation key when the outcome is unknown. */
@@ -114,6 +116,7 @@ export function CommandButton({
   confirmTarget = true,
   storeReason,
   onDone,
+  onConfirmed,
   onError,
   retryLabel,
   largeChanges,
@@ -188,6 +191,7 @@ export function CommandButton({
       onDone?.();
       return;
     }
+    if (onConfirmed) return onConfirmed(why);
     setLastReason(why);
     void commands.run(command, {
       reason: why,
