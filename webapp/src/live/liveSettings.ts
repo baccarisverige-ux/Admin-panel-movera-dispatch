@@ -49,7 +49,6 @@ import {
   bookOfPricing,
   countryRulesOf,
   dispatchDocumentOf,
-  pricingDocumentOf,
   withoutRemovedPricingKeys,
   publishedView, readDraft, readPublished, forgetUnanswered,
   rulesOfDispatch,
@@ -74,7 +73,8 @@ import { COUNTRY_LABEL } from "../i18n/countries.ts";
 import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePaymentMethod } from "../config/zoneDefaults.ts";
 import { ApiError } from "../api/httpClient.ts";
 import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
-import { withPickupLock } from "../pricing/pickupLock.ts";
+import { pricingToPublish } from "./pricingMerge.ts";
+export { wholeCleaningClaims } from "./pricingMerge.ts";
 import { LONG_RIDE_NO_CATEGORIES, LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, longRideRefusalText, needsNeverCategories, NEVER_CATEGORIES_SINCE, sameLongRide, sameNeverCategories, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
@@ -778,23 +778,20 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const zoneIds = store.history[0]?.rev === store.draftRev ? store.history[0].zoneIds : [];
     // Live sweep 2026-11-02: only what the admin changed since the server read goes over the server's document.
     const prior = baseline.pricing ?? (await readPricing(null));
-    const copies = await pricingCopies.toPublish(zoneIds, store.seen);
+    // Everything is read and compared before the first write (live/pricingMerge.ts).
+    const ready = new Map<string, ReturnType<typeof pricingToPublish>>();
+    for (const id of zoneIds) {
+      const now = unknownZones.has(id) ? null : await readPublished(http, "pricing", id);
+      ready.set(id, pricingToPublish(id, pricingCopies.startedFrom(id, store.seen?.[id]), now, zoneBook(prior, id), zoneBook(store, id)));
+    }
     const pickup = await pickupChanges(store, zoneIds);
     const pickupParts = pickup.writes.map((change) => `${tr("Pickup pay")} · ${scopeName(change.id)}`);
     for (const [index, id] of zoneIds.entries()) {
-      const current = copies.get(id) ?? null;
-      const built = pricingDocumentOf(zoneBook(store, id), id, current?.document ?? null);
-      // v0.18.222 (contract.json#pickupLock): the served pickupLock (with its source) is never sent back as is; it is
-      // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
-      const lock = zoneBook(store, id).fees.pickupLock;
-      const merged = current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built;
-      // v0.18.259: once any part of fees.cleaningClaims is written, the whole object goes (on, chargeOn, askWithinHours),
-      // never a half object; untouched, nothing is added (an older server keeps its document as it is).
-      wholeCleaningClaims(merged, built);
+      const { current, document, removeKeys, unchanged } = ready.get(id)!;
       // Only the pickup pay changed: the zone's prices are not published again (a zone on the Standard gets no copy).
-      if (pickup.changed.has(id) && JSON.stringify(pricingDocumentOf(zoneBook(prior, id), id, current?.document ?? null)) === JSON.stringify(built)) continue;
+      if (pickup.changed.has(id) && unchanged) continue;
       // B10: a cleaning fee above the maximum is refused (400 invalid_document); the panel says so in its own words.
-      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys)
+      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(document), undefined, removeKeys)
         .catch((error: unknown) => {
           const own = explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee);
           const left = [...zoneIds.slice(index).map((zone) => `${tr("Prices")} · ${scopeName(zone)}`), ...pickupParts];
@@ -1489,10 +1486,3 @@ function inOwnWords(error: unknown): never {
 }
 
 export { SettingsChanged };
-
-/** v0.18.259: fees.cleaningClaims is written as one object when written at all (see publishPricing). */
-export function wholeCleaningClaims(merged: Record<string, unknown>, built: Record<string, unknown>): void {
-  const fees = merged["fees"] as Record<string, unknown> | undefined;
-  const whole = (built["fees"] as Record<string, unknown> | undefined)?.["cleaningClaims"];
-  if (fees && fees["cleaningClaims"] !== undefined && whole !== undefined) fees["cleaningClaims"] = structuredClone(whole);
-}

@@ -6,16 +6,20 @@ import { SettingsChanged, servedVersion, standardMoved, type ConfigDocName, type
  */
 export function pageCopies(http: ConfigHttp, doc: ConfigDocName, read: (id: string) => Promise<Published | null>) {
   const copies = new Map<string, Published | null>();
+  const byVersion = new Map<string, Map<number, Published | null>>();
   return {
     /** Reads it for showing. */
     async show(id: string): Promise<Published | null> {
       const copy = await read(id);
       copies.set(id, copy);
+      byVersion.set(id, (byVersion.get(id) ?? new Map<number, Published | null>()).set(servedVersion(copy), copy));
       return copy;
     },
     /** The published version shown per scope: the page keeps the one an edit was started from. */
     versions: (): Record<string, number> => Object.fromEntries([...copies].map(([id, copy]) => [id, servedVersion(copy)])),
-    /** The copies a publish starts from, checked before the first write. `started`: the versions the edits began with. */
+    /** The copy an edit began from: the one of that version, else the last shown; undefined = the page never showed one. */
+    startedFrom: (id: string, version: number | undefined): Published | null | undefined => (version === undefined ? undefined : byVersion.get(id)?.get(version)) ?? copies.get(id),
+    /** For a page that sends a whole document: the copies a publish starts from, checked before the first write. `started`: the versions the edits began with. */
     async toPublish(ids: readonly string[], started: Record<string, number> = {}): Promise<Map<string, Published | null>> {
       const out = new Map<string, Published | null>();
       for (const id of ids) {
@@ -28,6 +32,6 @@ export function pageCopies(http: ConfigHttp, doc: ConfigDocName, read: (id: stri
       return out;
     },
     /** Published by the page itself (or another admin signed in): the next publish reads again. */
-    forget: (id?: string) => (id === undefined ? copies.clear() : void copies.delete(id)),
+    forget: (id?: string) => { for (const map of [copies, byVersion]) if (id === undefined) map.clear(); else map.delete(id); },
   };
 }

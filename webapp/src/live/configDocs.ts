@@ -468,9 +468,37 @@ export function patchChanged(server: Doc, before: Doc, after: Doc, keys?: readon
   return next;
 }
 
+const sorted = (value: unknown): unknown => (Array.isArray(value) ? value.map(sorted) : isPlain(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
+/** Equal whatever the order of the keys: the server may answer them in another order than they were sent. */
+const equal = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+/**
+ * patchChanged over a document that changed meanwhile: whether a value this admin changed (`before` → `after`) was
+ * changed by someone else too (`start` = the document the page showed, `now` = the live one), to something else.
+ */
+export function changedByBoth(start: Doc, now: Doc, before: Doc, after: Doc): boolean {
+  const clash = (s: unknown, n: unknown, b: unknown, a: unknown): boolean => {
+    if (equal(b, a) || equal(s, n) || equal(n, a)) return false;
+    if (Array.isArray(a) && Array.isArray(s) && Array.isArray(n)) {
+      const own = Array.isArray(b) ? b : [];
+      const field = itemKey([...own, ...a]);
+      // Patched item by item only when every list has the same key once per item (applyList); else the list is one value.
+      if (!field || [s, n, own, a].some((list) => list.length > 0 && itemKey(list) !== field) || ![s, n, own, a].every((list) => uniqueBy(list, field))) return true;
+      const of = (list: readonly unknown[], id: string) => list.find((item) => String((item as Doc)[field]) === id);
+      return [...new Set([...own, ...a].map((item) => String((item as Doc)[field])))].some((id) => clash(of(s, id), of(n, id), of(own, id), of(a, id)));
+    }
+    if (isPlain(a) && isPlain(s) && isPlain(n)) {
+      const own = isPlain(b) ? b : {};
+      return [...new Set([...Object.keys(own), ...Object.keys(a)])].some((key) => clash(s[key], n[key], own[key], a[key]));
+    }
+    return true;
+  };
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].some((key) => !META_KEYS.has(key) && clash(start[key], now[key], before[key], after[key]));
+}
+
 /** Equal for publishing: the server's stamps and marks do not count. */
 export function sameDocument(a: Doc, b: Doc): boolean {
-  const strip = (doc: Doc) => JSON.stringify({ ...doc, version: 0, publishedAt: "", usesStandard: undefined });
+  const strip = (doc: Doc) => JSON.stringify(sorted({ ...doc, version: 0, publishedAt: "", usesStandard: undefined }));
   return strip(a) === strip(b);
 }
 
@@ -764,8 +792,12 @@ async function sendAgain(http: ConfigHttp, doc: ConfigDocName, id: string, sent:
  */
 export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string, removeKeys: readonly string[] = []): Promise<{ version: number } | null> {
   const live = draft && draft.liveVersion > 0 && !draft.usesStandard ? draft.liveDocument ?? (draft.version <= 1 ? draft.document : undefined) : undefined;
-  // After a lost answer another change may be live by now: then the page's copy does not say what is live.
-  if (live && !removeKeys.length && !sentBy(http).has(`${doc}:${id}`) && sameDocument(live, document)) return null;
+  // After a lost answer another change may be live by now: a copy from before it does not say what is live, a newer one does.
+  const earlier = sentBy(http).get(`${doc}:${id}`);
+  if (live && !removeKeys.length && (!earlier || earlier.liveVersion < draft!.liveVersion) && sameDocument(live, document)) {
+    sentBy(http).delete(`${doc}:${id}`);
+    return null;
+  }
   return publishOver(http, doc, id, draft, document, { note, removeKeys, overLeftover: draft === null || "published" in draft });
 }
 

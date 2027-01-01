@@ -5,7 +5,7 @@
  */
 import { fromMajor, type CurrencyCode } from "../domain/money.ts";
 import { noPickupPay, PICKUP_OFFERS, type PickupPay, type PickupRange, type PickupRate, type RiderFee } from "../pricing/pickupPay.ts";
-import { patchChanged, type Doc } from "./configDocs.ts";
+import { changedByBoth, patchChanged, type Doc } from "./configDocs.ts";
 
 const isPlain = (value: unknown): value is Doc => typeof value === "object" && value !== null && !Array.isArray(value);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -52,17 +52,20 @@ export function samePickupPay(a: PickupPay, b: PickupPay): boolean {
   return KINDS.every((kind) => a.offers[kind] === b.offers[kind]) && Object.keys({ ...a.rates, ...b.rates }).every((id) => same(driverSide(a.rates[id]), driverSide(b.rates[id])));
 }
 
-/** What drivers are paid now is neither what the page showed nor what it publishes: another admin changed it since. */
-export function pickupMoved(live: Doc, read: PickupPay, now: PickupPay, { currency, factor }: { currency: CurrencyCode; factor: number }): boolean {
-  const pay = pickupPayOf(live, Object.keys(now.rates), currency, factor);
-  return !pay || (!samePickupPay(pay, read) && !samePickupPay(pay, now));
-}
-
 const wireRate = (rate: PickupRate, currency: CurrencyCode): Doc => ({
   enabled: rate.enabled,
   maxPerRide: rate.maxPerRide === null ? null : fromMajor(rate.maxPerRide, currency),
   ranges: rate.ranges.map((range) => ({ fromKm: range.fromKm, toKm: range.toKm, perKm: fromMajor(range.krPerKm, currency), perMin: fromMajor(range.krPerMinute, currency) })),
 });
+
+const partOf = (pay: PickupPay, ids: readonly string[], currency: CurrencyCode): Doc => ({ pickupPay: { offers: Object.fromEntries(KINDS.map((kind) => [kind, pay.offers[kind]])), byCategory: Object.fromEntries(ids.map((id) => [id, wireRate(pay.rates[id]!, currency)])) } });
+
+/** Another admin published, since the page read it, a pickup pay value this admin changed too. Unreadable = the same. */
+export function pickupMoved(live: Doc, read: PickupPay, now: PickupPay, { currency, factor }: { currency: CurrencyCode; factor: number }): boolean {
+  const ids = Object.keys(now.rates).filter((id) => read.rates[id]);
+  const pay = pickupPayOf(live, ids, currency, factor);
+  return !pay || changedByBoth(partOf(read, ids, currency), partOf(pay, ids, currency), partOf(read, ids, currency), partOf(now, ids, currency));
+}
 
 /**
  * `doc` with only what the admin changed between `read` and `now`. A category the document did not list is written
@@ -70,7 +73,7 @@ const wireRate = (rate: PickupRate, currency: CurrencyCode): Doc => ({
  */
 export function patchPickupPay(doc: Doc, read: PickupPay, now: PickupPay, currency: CurrencyCode): Doc {
   const ids = Object.keys(now.rates).filter((id) => read.rates[id] && !same(driverSide(read.rates[id]), driverSide(now.rates[id])));
-  const part = (pay: PickupPay) => ({ pickupPay: { offers: Object.fromEntries(KINDS.map((kind) => [kind, pay.offers[kind]])), byCategory: Object.fromEntries(ids.map((id) => [id, wireRate(pay.rates[id]!, currency)])) } });
+  const part = (pay: PickupPay) => partOf(pay, ids, currency) as { pickupPay: { offers: Doc; byCategory: Doc } };
   const next = patchChanged(doc, part(read), part(now), ["pickupPay"]);
   if (samePickupPay(read, now)) return next;
   const stored = isPlain(doc["pickupPay"]) ? doc["pickupPay"] : null;
