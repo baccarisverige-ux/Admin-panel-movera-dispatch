@@ -1099,6 +1099,10 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
         const hardMax = driverBonusHardMax(market.id as MarketId);
         return countryRulesOf(market.id, zoneFacts(id).currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, driverSound: next.driverSound, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, base, { standard: id === standardKey(market.id) });
       },
+      settings: (id, from, rules, rider) => {
+        const market = marketOfZone(id)!;
+        return { ...(rules ? settingsOfRules(from, market, rules) : from), ...(rider ? { tipRules: tipRulesOf(rider, market, from.tipRules) } : {}) };
+      },
       // The parts of the rider document this tab owns, with these values.
       rider: (from, id, market, own) => riderAppConfig(id, stateWith({ countrySettings: { ...from, countries: { ...from.countries, [market]: own } } })) as unknown as Doc,
       written: (doc, id) => { drafts.delete(key(doc, id)); standardMarks.set(doc, id, false); if (doc === "rider_app_config") unpublishedMarks.set(doc, id, countryOfStandard(id) ? undefined : []); },

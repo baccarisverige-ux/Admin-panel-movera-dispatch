@@ -170,7 +170,13 @@ export const TIP_CUSTOM_MAX: Record<MarketId, number> = { SE: 200, FR: 20, TN: 3
  * `zones` (contract v0.8.1, owner 2026-10-28, live panel): Tips & limits of a zone or a country's Standard, by its
  * id, as the server has them; a zone without its own shows its Standard's.
  */
-export type CountrySettingsBook = { draftRev: number; countries: Record<MarketId, CountrySettings>; zones?: Record<string, CountrySettings> };
+export type CountrySettingsBook = {
+  draftRev: number;
+  countries: Record<MarketId, CountrySettings>;
+  zones?: Record<string, CountrySettings>;
+  /** Live Tips & limits, in a save: the zone (or Standard) the page shows, whose values every chosen zone gets. */
+  shownScope?: string;
+};
 
 /** The fields each section owns: Pricing saves the money settings, Settings the payment methods and languages. */
 /** v0.8.1: the live panel's Tips & limits per zone and Standard (read when the tab opens). */

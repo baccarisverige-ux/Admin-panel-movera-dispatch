@@ -3,7 +3,7 @@
  * what goes live is what is live NOW with only the values this admin changed. When both changed the SAME value it is
  * SettingsChanged and nothing is written.
  */
-import { zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
+import { COUNTRY_WIDE_FIELDS, STANDARD_ONLY_FIELDS, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { marketOfZone, zoneById, type MarketId } from "../markets/markets.ts";
 import { changeOf, notSaved, sameDoc, scopeName, type AppChange } from "./appDocs.ts";
 import { newSaveId, saveNote, TIPS_DOCS, tipsDocTitle } from "./tipsUndo.ts";
@@ -91,6 +91,20 @@ function riderChange(id: string, start: Published | null | undefined, now: Publi
   return change ?? (sameDoc(current.document, now.document) && (now.usesStandard || (countryOfStandard(id) && !again)) ? { current, live: undefined, document: now.document } : null);
 }
 
+/** The Standard's own values: compared with the Standard alone, they never follow from a zone. */
+const STANDARD_OWN: ReadonlySet<string> = new Set<keyof CountrySettings>([...COUNTRY_WIDE_FIELDS, ...STANDARD_ONLY_FIELDS, "driverPayRequest"]);
+/**
+ * Every chosen scope gets the values of the SHOWN one: where a colleague published a newer value there (`was` → `is`),
+ * the older copy in `value` becomes the newer one. What this admin changed, or the scope keeps as its own, stays.
+ */
+function following(value: unknown, was: unknown, is: unknown): unknown {
+  if (plain(value) && plain(was) && plain(is)) return Object.fromEntries(Object.entries(value).map(([key, own]) => [key, key in is ? following(own, was[key], is[key]) : own]));
+  return !same(was, is) && same(value, was) ? is : value;
+}
+function followingShown(value: CountrySettings, was: CountrySettings, is: CountrySettings): CountrySettings {
+  return Object.fromEntries(Object.entries(value).map(([key, own]) => [key, STANDARD_OWN.has(key) ? own : following(own, was[key as keyof CountrySettings], is[key as keyof CountrySettings])])) as CountrySettings;
+}
+
 type Save = {
   book: CountrySettingsBook;
   targets: readonly string[];
@@ -102,6 +116,8 @@ type Save = {
   fresh: (doc: TipsDocName, id: string) => Promise<Published | null>;
   /** The country rules these values make (countryRulesOf). */
   build: (id: string, next: CountrySettings, base: Doc | null) => Doc;
+  /** The values these live documents show on the tab (`from`: for what they do not hold). */
+  settings: (id: string, from: CountrySettings, rules: Doc | null, rider: Doc | null) => CountrySettings;
   rider: (from: CountrySettingsBook, id: string, market: MarketId, own: CountrySettings) => Doc;
   written: (doc: TipsDocName, id: string) => void;
   /** A scope without any rider document gets the admin's full one. */
@@ -109,19 +125,25 @@ type Save = {
 };
 
 /** Saves the chosen scopes, the Standards first; answers the zones that got it through their Standard. */
-export async function saveTips(http: ConfigHttp, { book, targets, saved, reads, now, fresh, build, rider, written, create }: Save): Promise<string[]> {
+export async function saveTips(http: ConfigHttp, { book, targets, saved, reads, now, fresh, build, settings, rider, written, create }: Save): Promise<string[]> {
   const read = reads.of(targets.map((id) => book.zones?.[id]?.readNo).find((no) => no !== undefined));
+  // The same values for the other chosen scopes as the ones that are live in the shown one after this save.
+  const shown = targets.length > 1 ? book.shownScope : undefined;
+  const shownWas = shown === undefined ? undefined : { ...read.settings.country_rules[shown], tipRules: read.settings.rider_app_config[shown]?.tipRules } as CountrySettings;
+  const shownRules = shown !== undefined && shownWas?.tipRules ? await fresh("country_rules", shown) : null;
+  const shownIs = shownRules && settings(shown!, shownWas!, shownRules.document, (await fresh("rider_app_config", shown!))?.document ?? null);
   const scopes = [...targets.filter((id) => countryOfStandard(id)), ...targets.filter((id) => !countryOfStandard(id))].flatMap((id) => {
     const market = marketOfZone(id);
     if (!market) return [];
     const country = market.id as MarketId;
-    const after = zoneSettingsOf(book, country, id);
+    const sent = zoneSettingsOf(book, country, id);
+    const after = shownIs && id !== shown ? followingShown(sent, shownWas!, shownIs) : sent;
     const before = (doc: TipsDocName) => read.settings[doc][id] ?? zoneSettingsOf(saved, country, id);
     const riderDoc = (from: "before" | "after") => rider(from === "before" ? saved : book, id, country, from === "before" ? before("rider_app_config") : after);
-    return [{ id, country, after, before, riderDoc, viaStandard: !countryOfStandard(id) && targets.includes(standardKey(country)) }];
+    return [{ id, country, sent, after, before, riderDoc, viaStandard: !countryOfStandard(id) && targets.includes(standardKey(country)) }];
   });
   // A second press of a save that did not finish is the same save: Undo finds all its documents by one id.
-  const press = JSON.stringify(scopes.map(({ id, after }) => [id, { ...after, readNo: undefined }]));
+  const press = JSON.stringify(scopes.map(({ id, sent }) => [id, { ...sent, readNo: undefined }]));
   const again = reads.unfinished?.press === press;
   const saveId = again ? reads.unfinished!.saveId : newSaveId(now());
 
