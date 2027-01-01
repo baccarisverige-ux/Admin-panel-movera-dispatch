@@ -428,6 +428,13 @@ test("list: every row says its date and time, also today", async ({ page }) => {
   for (const text of await list(page).locator("li time").allTextContents()) expect(text).toMatch(/^\d+ [A-Z][a-z]{2} · \d\d:\d\d$/);
 });
 
+test("list: the same rows say their year once that year is over", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));
+  await open(page);
+  await expect(list(page).locator("li time").first()).toBeVisible();
+  for (const text of await list(page).locator("li time").allTextContents()) expect(text).toMatch(/^\d+ [A-Z][a-z]{2} 2026 · \d\d:\d\d$/);
+});
+
 test("list: the switch says how many unread each side has", async ({ page }) => {
   await open(page, { tickets: ROWS.map((t) => (t.ticketId === "TK" ? { ...t, unreadForAdmin: true, unreadCountForAdmin: 2 } : { ...t })) });
   const sides = page.getByRole("group", { name: "Who wrote it" });
@@ -743,6 +750,14 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
     await expect(card).toContainText(wanted);
     await talk(page).getByRole("button", { name: "View ride" }).click();
     await expect(page.getByTestId("ride-details").getByRole("heading").first()).toContainText(wanted);
+  });
+
+  test("the same role a year later: the row says its year, still on the clock the server gives", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));
+    await open(page, { tickets: CLOCKED });
+    await refuseZones(page);
+    await page.reload();
+    await expect(row(page, "Anna").locator("time")).toHaveText("26 Oct 2026 · 10:00");
   });
 
   const DUE = { firstReplyDueAt: "2026-10-26T09:30:00Z", solveDueAt: "2026-10-26T12:00:00Z", notFinished: true, leftAt: "2026-10-26T09:10:00Z", leftReason: "left", leftBy: { adminId: "A9", name: "Erik" } };
