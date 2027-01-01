@@ -28,12 +28,11 @@ const KIND_WORDS: Record<CancelFeeKind, { name: string; free: string; unit: stri
 /** A money box that can be left empty (no limit). */
 function OptionalMoney({ label, value, unit, money, disabled, onChange }: { label: string; value: number | null; unit: string; money: MarketId; disabled?: boolean; onChange: (next: number | null) => void }) {
   const [text, setText] = useState(value === null ? "" : String(value));
-  const putBack = usePutBack(value, onChange);
-  const { isPutBack } = putBack;
+  const putBack = usePutBack(value);
   useEffect(() => {
-    if (isPutBack(value)) return;
+    if (putBack.isPutBack(value)) return;
     setText((current) => (current.trim() === "" ? value === null : Number(current.replace(",", ".")) === value) ? current : value === null ? "" : String(value));
-  }, [value, isPutBack]);
+  }, [value, putBack]);
   const errorId = useId();
   const report = useFieldErrorReport();
   const error = disabled || text.trim() === "" ? null : numberInputError(text, 0, undefined, unit, moneyDecimals(money));
@@ -55,13 +54,18 @@ function OptionalMoney({ label, value, unit, money, disabled, onChange }: { labe
           placeholder={tr("none")}
           value={text}
           disabled={disabled}
-          onFocus={putBack.start}
+          onFocus={() => putBack.start(value)}
           onChange={(event) => {
             const next = event.target.value.replace(/[^\d.,]/g, "");
             setText(next);
-            if (next.trim() === "") putBack.take(null);
-            else if (!numberInputError(next, 0, undefined, unit, moneyDecimals(money))) putBack.take(Math.min(CANCEL_FEE_LIMITS.fixedMax, parseNumberInput(next)));
-            else putBack.refuse();
+            const empty = next.trim() === "";
+            if (empty || !numberInputError(next, 0, undefined, unit, moneyDecimals(money))) {
+              putBack.take();
+              onChange(empty ? null : Math.min(CANCEL_FEE_LIMITS.fixedMax, parseNumberInput(next)));
+              return;
+            }
+            const back = putBack.refuse(value);
+            if (back) onChange(back.value);
           }}
           // A refused text stays, so its message can be read; anything else shows the value that is kept.
           onBlur={() => { if (!error) setText(value === null ? "" : String(value)); }}

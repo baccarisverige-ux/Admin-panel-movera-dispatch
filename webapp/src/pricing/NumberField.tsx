@@ -37,12 +37,11 @@ export function NumberField({ value, onChange, label, unit, money, step = 1, min
   const [text, setText] = useState(String(value));
   const errorId = useId();
   const report = useFieldErrorReport();
-  const putBack = usePutBack(value, onChange);
-  const { isPutBack } = putBack;
+  const putBack = usePutBack(value);
   useEffect(() => {
-    if (isPutBack(value)) return;
+    if (putBack.isPutBack(value)) return;
     setText((current) => (Number(current.replace(",", ".")) === value ? current : String(value)));
-  }, [value, isPutBack]);
+  }, [value, putBack]);
   const decimals = money ? moneyDecimals(money) : undefined;
   const error = disabled ? null : numberInputError(text, min, max, unit, decimals);
   useEffect(() => {
@@ -66,12 +65,17 @@ export function NumberField({ value, onChange, label, unit, money, step = 1, min
           max={max}
           step={step}
           data-step={step}
-          onFocus={putBack.start}
+          onFocus={() => putBack.start(value)}
           onChange={(event) => {
             const next = event.target.value;
             setText(next);
-            if (!numberInputError(next, min, max, unit, decimals)) putBack.take(parseNumberInput(next));
-            else if (money) putBack.refuse();
+            if (!numberInputError(next, min, max, unit, decimals)) {
+              putBack.take();
+              onChange(parseNumberInput(next));
+              return;
+            }
+            const back = money ? putBack.refuse(value) : null;
+            if (back) onChange(back.value);
           }}
           onBlur={() => {
             // Only an emptied box goes back to the value; anything else typed stays so its message can be read.
