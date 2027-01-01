@@ -29,6 +29,8 @@ export const APP_IDS = ["rider", "driver", "admin"] as const;
 export type LanguageApp = (typeof APP_IDS)[number];
 
 export type CountrySettings = {
+  /** Live Tips & limits: the read of the server these values came from (live/tipsMerge.ts). Never sent, never shown. */
+  readNo?: number;
   tips: AmountOption[];
   raiseSteps: AmountOption[];
   /** The highest promo discount on one ride, in local money; null = no cap. */

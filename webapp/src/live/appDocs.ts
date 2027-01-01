@@ -21,7 +21,7 @@ const NOT_SAVED = "Not saved: {0}." as const;
 export const scopeName = (id: string): string => zoneById(id)?.name ?? marketOfZone(id)?.name ?? id;
 
 /** Equal whatever the order of the keys; the server's stamps, marks and the document's own zone do not count. */
-function sameDoc(a: Doc, b: Doc): boolean {
+export function sameDoc(a: Doc, b: Doc): boolean {
   const sorted = (value: unknown): unknown => (Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)).map(([key, item]) => [key, sorted(item)])) : value);
   const strip = (doc: Doc) => JSON.stringify(sorted({ ...doc, version: 0, publishedAt: "", usesStandard: undefined, zoneId: "" }));
   return strip(a) === strip(b);

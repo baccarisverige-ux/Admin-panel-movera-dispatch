@@ -36,7 +36,7 @@ import { noPickupPay, withDriverSide, type PickupPay } from "../pricing/pickupPa
 import { defaultZoneBook, normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
 import { catalogChanges, explainCleaningFee, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
 import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, liveCountry, countryLines, type CountryDispatch, type DispatchBook } from "../dispatch/rules.ts";
-import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
+import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, driverBonusHardMax, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
 import {
   OWNED,
@@ -47,7 +47,6 @@ import {
   type OwnedParts,
   SettingsChanged,
   bookOfPricing,
-  countryRulesOf,
   dispatchDocumentOf,
   withoutRemovedPricingKeys,
   publishedView, readDraft, readPublished, forgetUnanswered,
@@ -63,6 +62,7 @@ import {
   scopeOf,
   patchChanged,
   zoneFacts,
+  countryRulesOf,
   type ConfigDocName, type ConfigHttp, type Doc, type Draft,
 } from "./configDocs.ts";
 import { copiedNoteText, copyDrafts, copyToAllZones, publishedDocumentOf as publishedOf, waitingDrafts, type CopyDeps } from "./copyAllZones.ts";
@@ -72,7 +72,8 @@ import { tr, trx } from "../i18n/core.ts";
 import { COUNTRY_LABEL } from "../i18n/countries.ts";
 import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePaymentMethod } from "../config/zoneDefaults.ts";
 import { ApiError } from "../api/httpClient.ts";
-import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
+import { createTipsReads, saveTips } from "./tipsMerge.ts";
+import { TIPS_DOCS, TIPS_LAST_SAVE_KEY, lastTipsSave, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { pricingToPublish } from "./pricingMerge.ts";
 export { wholeCleaningClaims } from "./pricingMerge.ts";
 import { LONG_RIDE_NO_CATEGORIES, LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, longRideRefusalText, needsNeverCategories, NEVER_CATEGORIES_SINCE, sameLongRide, sameNeverCategories, turnsLongRideOn } from "../dispatch/longRide.ts";
@@ -227,7 +228,10 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     return found;
   }
 
-  const pricingCopies = pageCopies(http, "pricing", async (id) => publishedView(await draft("pricing", id, true), id, (standard) => draft("pricing", standard, true)));
+  /** What is live, for showing (never a draft nobody published). */
+  const published = async (doc: ConfigDocName, id: string) => publishedView(await draft(doc, id, true), id, (standard) => draft(doc, standard, true));
+  const pricingCopies = pageCopies(http, "pricing", (id) => published("pricing", id));
+  const tipsReads = createTipsReads();
 
   let historyIndex: HistoryIndex = new Map();
   let surgeVersions: Record<string, number> = {};
@@ -648,7 +652,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const book = normalizeCountrySettingsBook(fallback ?? null);
     const countries = { ...book.countries };
     await Promise.all(readMarkets().map(async (market) => {
-      const found = await draft("country_rules", standardKey(market.id), true);
+      const found = await published("country_rules", standardKey(market.id));
       if (found) countries[market.id] = settingsOfRules(countrySettingsOf(book, market.id), market, found.document);
       // v0.18.10 (G8): payment methods, tip rules and languages as the riders and drivers of the country get them.
       const rider = await draft("rider_app_config", standardKey(market.id), true).catch(() => null);
@@ -687,20 +691,23 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
   async function readZoneRules(): Promise<Record<string, CountrySettings>> {
     const book = (slices.get(COUNTRY_SETTINGS_KEY) as CountrySettingsBook | undefined) ?? { draftRev: 0, countries: {} as CountrySettingsBook["countries"] };
     const zones: Record<string, CountrySettings> = {};
+    const read = tipsReads.begin();
     await Promise.all(readScopes().map(async (id) => {
       const market = marketOfZone(id);
       if (!market) return;
       // A zone the server cannot answer for keeps its country's values (the tab still opens).
-      const found = await draft("country_rules", id, true).catch(() => null);
+      const found = await published("country_rules", id).catch(() => undefined);
       const base = countrySettingsOf(book, market.id);
-      const settings = found ? settingsOfRules(base, market, found.document) : base;
+      const settings = { ...(found ? settingsOfRules(base, market, found.document) : base), readNo: read.no };
       // Live G8 round 3 item 1: the tip rules this scope's riders get (its own rider document, else the Standard's).
       // The page read them only from the country's Standard, so after a zone save it showed the switch off.
-      const own = await draft("rider_app_config", id, true).catch(() => null);
-      const served = own && !own.usesStandard ? own : await draft("rider_app_config", standardKey(market.id), true).catch(() => null);
+      const served = await published("rider_app_config", id).then((own) => own ?? published("rider_app_config", standardKey(market.id))).catch(() => undefined);
+      read.documents.country_rules.set(id, found);
+      read.documents.rider_app_config.set(id, served);
       const rest = { ...settings, mixedTipRules: undefined };
       if (found || served) zones[id] = served ? { ...rest, tipRules: tipRulesOf(served.document, market, base.tipRules) } : rest;
     }));
+    for (const doc of TIPS_DOCS) read.settings[doc] = { ...zones };
     baseline.zoneRules = zones;
     return zones;
   }
@@ -717,11 +724,11 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
    * G3 (owner: every admin setting must work on live): compared with what is LIVE, not with the draft, so a draft
    * that already holds the change is published too; a scope with nothing on the server gets the admin's full
    * document (it was skipped before, so the change never reached the apps). `source` builds the parts from another
-   * scope (a zone that follows its country's Standard rules gets the Standard's parts). `save` (a Tips & limits
-   * save): its id goes into the publish note, and with `viaStandard` a zone whose document uses the Standard is left
+   * scope (a zone that follows its country's Standard rules gets the Standard's parts). `save`: with
+   * `viaStandard` a zone whose document uses the Standard is left
    * on it (the Standard is saved too, so the zone gets the change by using it).
    */
-  async function publishAppParts(id: string, owned: OwnedParts, state: ReturnType<typeof appConfigState>, source: string, before: ReturnType<typeof appConfigState>, save?: { saveId?: string; viaStandard: boolean }): Promise<void> {
+  async function publishAppParts(id: string, owned: OwnedParts, state: ReturnType<typeof appConfigState>, source: string, before: ReturnType<typeof appConfigState>, save?: { viaStandard?: boolean; note?: string }): Promise<void> {
     for (const [doc, keys, build] of [["rider_app_config", owned.rider, riderAppConfig], ["driver_app_config", owned.driver, driverAppConfig]] as const) {
       if (!keys.length) continue;
       const current = await draft(doc, id, true);
@@ -746,7 +753,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       if (!current && doc === "driver_app_config") delete (written["waiting"] as Doc | undefined)?.["driverSharePct"];
       const document = current && keys.includes("longRide") && JSON.stringify(written["longRide"]) !== JSON.stringify(current.document["longRide"]) ? { ...written, longRide: { ...(written["longRide"] as Doc), ...(built["longRide"] as Doc) } } : written;
       const live = current ? await liveDocumentOf(http, doc, id) : null;
-      await savePublishLive(http, doc, id, current, document, live, save?.saveId ? saveNote(save.saveId, current?.usesStandard === true) : undefined);
+      await savePublishLive(http, doc, id, current, document, live, save?.note);
       drafts.delete(key(doc, id));
       unpublishedMarks.set(doc, id, countryOfStandard(id) ? undefined : []);
       if (current?.usesStandard) standardMarks.set(doc, id, false);
@@ -833,6 +840,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     forgetReads();
     forgetUnanswered(http);
     pricingCopies.forget();
+    tipsReads.forget();
     onboardingCopies.forget();
     drafts.clear();
     readAt.clear();
@@ -1081,33 +1089,21 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
   async function saveCountries(book: CountrySettingsBook, targets: readonly string[]): Promise<string> {
     if (!targets.length) throw new Error("Choose the zones at the top first.");
     const priorBook = baseline.countries ?? (await readCountries(null));
-    const priorZones = baseline.zoneRules ?? (await readZoneRules());
-    const prior: CountrySettingsBook = { ...priorBook, zones: { ...(priorBook as { zones?: Record<string, CountrySettings> }).zones, ...priorZones } } as CountrySettingsBook;
-    const saveId = newSaveId(now());
+    if (!baseline.zoneRules) await readZoneRules();
     tipsSaves.clear();
-    const viaStandardNames: string[] = [];
-    for (const id of [...targets.filter((item) => countryOfStandard(item)), ...targets.filter((item) => !countryOfStandard(item))]) {
-      const market = marketOfZone(id);
-      if (!market) continue;
-      const next = zoneSettingsOf(book, market.id as MarketId, id);
-      const current = await draft("country_rules", id, true);
-      const viaStandard = !countryOfStandard(id) && targets.includes(standardKey(market.id));
-      const appState = [stateWith({ countrySettings: { ...book, countries: { ...book.countries, [market.id]: next } } }), stateWith({ countrySettings: { ...prior, countries: { ...prior.countries, [market.id]: zoneSettingsOf(prior, market.id as MarketId, id) } } })] as const;
-      if (viaStandard && current?.usesStandard === true) {
-        viaStandardNames.push(zoneById(id)?.name ?? id);
-        // Its rider document, when it has one of its own, still needs the tip rules (the Standard's do not reach it).
-        await publishAppParts(id, { rider: ["tipRules"], driver: [] }, appState[0], id, appState[1], { saveId, viaStandard });
-        continue;
-      }
-      const facts = zoneFacts(id);
-      const hardMax = driverBonusHardMax(market.id as MarketId);
-      const doc = countryRulesOf(market.id, facts.currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, driverSound: next.driverSound, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined && JSON.stringify(next.smsSignInOther) !== JSON.stringify(smsOtherOf((current?.document as { smsSignInOtherCountries?: unknown } | undefined)?.smsSignInOtherCountries)) ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, current?.document ?? null, { standard: id === standardKey(market.id) });
-      await savePublish(http, "country_rules", id, current, doc, saveNote(saveId, current?.usesStandard === true));
-      drafts.delete(key("country_rules", id));
-      standardMarks.set("country_rules", id, false);
-      // v0.18.10 (G8): the tip rules (cash after the trip, typed amount + max) live in the rider app document.
-      await publishAppParts(id, { rider: ["tipRules"], driver: [] }, appState[0], id, appState[1], { saveId, viaStandard });
-    }
+    const viaStandardNames = await saveTips(http, {
+      book, targets, saved: priorBook, reads: tipsReads, now,
+      fresh: (doc, id) => readPublished(http, doc, id).catch((error: unknown) => { if (notFound(error)) return null; throw error; }),
+      build: (id, next, base) => {
+        const market = marketOfZone(id)!;
+        const hardMax = driverBonusHardMax(market.id as MarketId);
+        return countryRulesOf(market.id, zoneFacts(id).currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, driverSound: next.driverSound, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, base, { standard: id === standardKey(market.id) });
+      },
+      // The parts of the rider document this tab owns, with these values.
+      rider: (from, id, market, own) => riderAppConfig(id, stateWith({ countrySettings: { ...from, countries: { ...from.countries, [market]: own } } })) as unknown as Doc,
+      written: (doc, id) => { drafts.delete(key(doc, id)); standardMarks.set(doc, id, false); if (doc === "rider_app_config") unpublishedMarks.set(doc, id, countryOfStandard(id) ? undefined : []); },
+      create: (id, state, note) => publishAppParts(id, { rider: ["tipRules"], driver: [] }, stateWith({ countrySettings: state }), id, stateWith({ countrySettings: state }), { note }),
+    });
     slices.set(COUNTRY_SETTINGS_KEY, book);
     // What the server took is the next baseline; the zones' rules are read again by the page.
     baseline.countries = normalizeCountrySettingsBook(book);
