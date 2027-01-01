@@ -19,7 +19,7 @@ import {
   isLegalCountry,
   legalPath,
   legalProblems,
-  publishBody,
+  publishLegal,
   unknownPlaceholders,
   ZONE_PLACEHOLDER,
   missesWaitingRules,
@@ -71,6 +71,7 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
   const [from, setFrom] = useState<LegalVersion | null>(null);
   const [language, setLanguage] = useState<LegalLanguage>(country === "FR" ? "fr" : "sv");
   const [confirm, setConfirm] = useState(false);
+  const [changedByOther, setChangedByOther] = useState(false);
   const editable = live.can("settings.publish");
   const current = query.data?.live ?? null;
   useEffect(() => {
@@ -81,6 +82,15 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
   }, [current, draft]);
   const dirty = Boolean(draft && from && draftChanged(draft, from));
   useDirtyWarning(dirty);
+
+  const edit = (next: LegalDraft) => {
+    setDraft(next);
+    setChangedByOther(false);
+  };
+  const show = (version: LegalVersion) => {
+    edit(draftFrom(version));
+    setFrom(version);
+  };
 
   const switcher = (
     <div className="dash-tabs dx-views" role="group" aria-label={tr("Country")} data-testid="legal-country">
@@ -93,13 +103,13 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
   );
 
   if (query.isLoading || (current && !draft)) return <section className="panel gr-panel" data-testid="legal-editor">{switcher}<p className="state-line">{tr("Loading.")}</p></section>;
-  if (query.error || !current || !draft) return <section className="panel gr-panel" data-testid="legal-editor">{switcher}<ErrorLine error={query.error ?? new Error(tr("Something failed."))} onRetry={() => void query.refetch()} /></section>;
+  if (!current || !draft || !from) return <section className="panel gr-panel" data-testid="legal-editor">{switcher}<ErrorLine error={query.error ?? new Error(tr("Something failed."))} onRetry={() => void query.refetch()} /></section>;
 
   const problems = legalProblems(draft);
   const unknown = unknownPlaceholders(draft);
   const history = [...(query.data?.history ?? [])].sort((a, b) => b.version - a.version);
-  const patchDoc = (id: LegalDocumentId, part: "title" | "text", value: string) => setDraft({ ...draft, [id]: { ...draft[id], [part]: { ...draft[id][part], [language]: value } } });
-  const patchCompany = (field: LegalCompanyField, value: string) => setDraft({ ...draft, company: { ...draft.company, [field]: value } });
+  const patchDoc = (id: LegalDocumentId, part: "title" | "text", value: string) => edit({ ...draft, [id]: { ...draft[id], [part]: { ...draft[id][part], [language]: value } } });
+  const patchCompany = (field: LegalCompanyField, value: string) => edit({ ...draft, company: { ...draft.company, [field]: value } });
   const countryName = trx(COUNTRY_LABEL[country]);
 
   return (
@@ -157,11 +167,12 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
         </ul>
       ) : null}
       {!editable ? <p className="gr-help">{tr("Your role can read these texts but not publish them.")}</p> : null}
+      {changedByOther ? <p className="gr-warn" role="alert"><TriangleAlert size={13} aria-hidden="true" /> {tr("Someone changed this since you opened it. The page shows the newest version; make your change again.")}</p> : null}
       <div className="actions">
-        <button type="button" className="primary-btn" data-command="admin.server.legalPublish" disabled={!editable || problems.length > 0 || !dirty} title={!dirty ? tr("Nothing changed yet.") : undefined} onClick={() => setConfirm(true)}>
+        <button type="button" className="primary-btn" data-command="admin.server.legalPublish" disabled={!editable || problems.length > 0 || !dirty} title={!dirty ? tr("Nothing changed yet.") : undefined} onClick={() => { void query.refetch(); setConfirm(true); }}>
           <FileCheck size={14} aria-hidden="true" /> {tr("Publish for {0}", [countryName])}
         </button>
-        {dirty ? <button type="button" className="secondary-btn" data-command="admin.content.view" onClick={() => { setDraft(draftFrom(current)); setFrom(current); }}>{tr("Undo changes")}</button> : null}
+        {dirty ? <button type="button" className="secondary-btn" data-command="admin.content.view" onClick={() => show(current)}>{tr("Undo changes")}</button> : null}
       </div>
 
       <h4><History size={14} aria-hidden="true" /> {tr("History")}</h4>
@@ -171,7 +182,7 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
             <b>{tr("Version {0}", [String(item.version)])}</b> · <DateText value={item.publishedAt} withTime />{item.publishedBy ? <> · {item.publishedBy}</> : null}
             {item.reaccept ? <span className="chip warn">{tr("Accept again")}</span> : null}
             {item.version === current.version ? <em> · {tr("live now")}</em> : null}
-            {" "}<button type="button" className="link-action" data-command="admin.content.view" onClick={() => { setDraft(draftFrom(item)); setFrom(current); }}>{tr("Copy into the editor")}</button>
+            {" "}<button type="button" className="link-action" data-command="admin.content.view" onClick={() => { edit(draftFrom(item)); setFrom(current); }}>{tr("Copy into the editor")}</button>
           </li>
         ))}
         <li><b>{tr("Version {0}", ["0"])}</b> · {tr("Movera's draft texts")}{current.version === 0 ? <em> · {tr("live now")}</em> : null}</li>
@@ -189,10 +200,15 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
         note="none"
         onClose={() => setConfirm(false)}
         onConfirm={async () => {
-          const saved = await live.client.post<LegalVersion>(`${legalPath(country)}/publish`, publishBody(draft));
-          setDraft(draftFrom(saved));
-          setFrom(saved);
-          onNotice(tr("Terms and privacy for {0}: version {1} published.", [countryName, String(saved.version)]));
+          const result = await publishLegal(live.client, country, draft, from);
+          if ("changed" in result) {
+            show(result.changed.live);
+            queryClient.setQueryData(["live", "legal", country], result.changed);
+            setChangedByOther(true);
+            return;
+          }
+          show(result.saved);
+          onNotice(tr("Terms and privacy for {0}: version {1} published.", [countryName, String(result.saved.version)]));
           void queryClient.invalidateQueries({ queryKey: ["live", "legal", country] });
         }}
       />
