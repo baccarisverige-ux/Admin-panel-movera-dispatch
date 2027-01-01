@@ -59,9 +59,7 @@ import {
   standardKey,
   goBackToStandard,
   scopeOf,
-  patchChanged, sameDocument,
-  zoneFacts,
-  countryRulesOf,
+  patchChanged, sameDocument, zoneFacts, countryRulesOf,
   type ConfigDocName, type ConfigHttp, type Doc, type Draft, type Published,
 } from "./configDocs.ts";
 import { copiedNoteText, copyDrafts, copyToAllZones, publishedDocumentOf as publishedOf, waitingDrafts, type CopyDeps } from "./copyAllZones.ts";
