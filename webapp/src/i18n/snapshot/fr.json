@@ -2044,7 +2044,7 @@
 ["Friday 16:00–19:00 ×1.4","Vendredi 16:00–19:00 ×1,4"],
 ["Friends invited","Amis invités"],
 ["From","De"],
-["From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. Only an offline driver loses it, after the offline minutes.","De Partir maintenant jusqu’à l’arrivée du chauffeur, son heure d’arrivée est vérifiée. S’il arriverait avec plus de retard que les minutes autorisées, la course passe plus tôt à un autre chauffeur. Sinon, un chauffeur en ligne garde la course. Seul un chauffeur hors ligne la perd, après les minutes hors ligne."],
+["From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. A driver who is offline, or goes offline before he starts the ride, loses it after the offline minutes; a blocked driver at once.","De Partir maintenant jusqu’à l’arrivée du chauffeur, son heure d’arrivée est vérifiée. S’il arriverait avec plus de retard que les minutes autorisées, la course passe plus tôt à un autre chauffeur. Sinon, un chauffeur en ligne garde la course. Un chauffeur hors ligne, ou qui passe hors ligne avant de démarrer la course, la perd après les minutes hors ligne ; un chauffeur bloqué tout de suite."],
 ["From {0} to another city","De {0} vers une autre ville"],
 ["From a reservation's page you can give the ride to one driver. The driver must accept.","Depuis la page d’une réservation, vous pouvez donner la course à un chauffeur. Le chauffeur doit accepter."],
 ["From date","Date de début"],

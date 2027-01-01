@@ -189,7 +189,7 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
         </div>
       </Card>
 
-      <Card title={tr("5 · Running late")} tone="red" icon={<Clock size={18} />} help={tr("From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. Only an offline driver loses it, after the offline minutes.")} off={!resv.on}>
+      <Card title={tr("5 · Running late")} tone="red" icon={<Clock size={18} />} help={tr("From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. A driver who is offline, or goes offline before he starts the ride, loses it after the offline minutes; a blocked driver at once.")} off={!resv.on}>
         <Row info="dispatch.res.watchArrivalTime" label={tr("Watch arrival time")} help={tr("Checks the driver's estimated arrival at the pickup, from Leave now until they are there.")} on={late.on} disabled={off} onToggle={(on) => setLate({ on })}>
           <Num label={tr("Minutes late allowed")} before="up to" value={late.toleranceMin} unit="min late" min={0} max={30} disabled={disabled} onChange={(toleranceMin) => setLate({ toleranceMin })} />
           <Num label={tr("Check every (seconds)")} before="every" value={late.checkEverySeconds} unit="s" min={15} max={600} disabled={disabled} onChange={(checkEverySeconds) => setLate({ checkEverySeconds })} />

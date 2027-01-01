@@ -2044,7 +2044,7 @@
 ["Friday 16:00–19:00 ×1.4","Fredag 16:00–19:00 ×1,4"],
 ["Friends invited","Inbjudna vänner"],
 ["From","Från"],
-["From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. Only an offline driver loses it, after the offline minutes.","Från Åk nu tills föraren är framme kontrolleras förarens ankomsttid. Skulle föraren komma fram mer än de tillåtna minuterna för sent går resan tidigt till en annan förare. Annars behåller en förare som är online resan. Bara en förare som är offline förlorar den, efter offline-minuterna."],
+["From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. A driver who is offline, or goes offline before he starts the ride, loses it after the offline minutes; a blocked driver at once.","Från Åk nu tills föraren är framme kontrolleras förarens ankomsttid. Skulle föraren komma fram mer än de tillåtna minuterna för sent går resan tidigt till en annan förare. Annars behåller en förare som är online resan. En förare som är offline, eller går offline innan föraren startar resan, förlorar den efter offline-minuterna; en spärrad förare direkt."],
 ["From {0} to another city","Från {0} till en annan stad"],
 ["From a reservation's page you can give the ride to one driver. The driver must accept.","Från en boknings sida kan du ge resan till en förare. Föraren måste acceptera."],
 ["From date","Från datum"],

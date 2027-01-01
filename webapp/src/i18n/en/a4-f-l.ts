@@ -138,7 +138,7 @@ export const enA4FL = {
   "Friday 16:00–19:00 ×1.4": "Friday 16:00–19:00 ×1.4",
   "Friends invited": "Friends invited",
   "From": "From",
-  "From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. Only an offline driver loses it, after the offline minutes.": "From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. Only an offline driver loses it, after the offline minutes.",
+  "From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. A driver who is offline, or goes offline before he starts the ride, loses it after the offline minutes; a blocked driver at once.": "From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. A driver who is offline, or goes offline before he starts the ride, loses it after the offline minutes; a blocked driver at once.",
   "From {0} to another city": "From {0} to another city",
   "From a reservation's page you can give the ride to one driver. The driver must accept.": "From a reservation's page you can give the ride to one driver. The driver must accept.",
   "From date": "From date",

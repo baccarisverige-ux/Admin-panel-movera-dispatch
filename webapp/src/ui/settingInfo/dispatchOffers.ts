@@ -359,7 +359,7 @@ export const DISPATCH_OFFERS_INFO: Readonly<Record<string, SettingInfoText>> = {
     "Exclusive to the nearest: fastest; Radar: many drivers; Back to dispatch: the normal search starts again.",
     "Riders with booked rides and the drivers who take them, in that zone (or every zone on the Standard).",
   ),
-  "dispatch.res.offlineDriverLosesTheRide": t("A driver who is offline at Leave now loses the ride after these minutes; it goes to another driver and admins get an alert. An online driver keeps it.", RES, "Minutes, 1 to 60.",
+  "dispatch.res.offlineDriverLosesTheRide": t("A driver who is offline at Leave now, or who goes offline after it before he starts the ride: after these minutes the ride goes to another driver and you get an alert. A driver who stays online keeps the ride. A driver whose account is blocked loses the ride at once.", RES, "Minutes, 1 to 60.",
     "5.", "Offline at 09:30 Leave now: at 09:35 the ride moves on.",
     "1 minute: offline drivers lose it at once; 60: an hour of grace.",
     "Riders with booked rides and the drivers who take them, in that zone (or every zone on the Standard).",
