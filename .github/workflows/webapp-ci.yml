@@ -88,22 +88,27 @@ jobs:
           npm test -- --experimental-test-coverage
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/lcov.info"
+      # On a pull request the BASE branch's copy of the script decides, and the higher floor of the two branches counts.
       - name: Coverage floors (scripts/coverage-floors.json), its own self-test first
-        run: |
-          node scripts/check_coverage.mjs --self-test
-          node scripts/check_coverage.mjs "$RUNNER_TEMP/lcov.info" --table
-      - name: No coverage floor is lower than on the base branch
-        if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.base_ref }}
         run: |
-          git fetch -q --depth=1 origin "refs/heads/$BASE"
-          if git cat-file -e FETCH_HEAD:webapp/scripts/coverage-floors.json 2>/dev/null; then
-            git show FETCH_HEAD:webapp/scripts/coverage-floors.json > "$RUNNER_TEMP/floors-base.json"
-            node scripts/check_coverage.mjs --not-lowered "$RUNNER_TEMP/floors-base.json"
-          else
-            echo "The base branch has no floors yet."
+          node scripts/check_coverage.mjs --self-test
+          gate=(scripts/check_coverage.mjs "$RUNNER_TEMP/lcov.info" --table)
+          if [ -n "$BASE" ]; then
+            git fetch -q --depth=1 origin "refs/heads/$BASE"
+            from=FETCH_HEAD:webapp/scripts
+            if git cat-file -e "$from/coverage-floors.json" && git cat-file -e "$from/check_coverage.mjs"; then
+              mkdir .coverage-base
+              git show "$from/check_coverage.mjs" > .coverage-base/check_coverage.mjs
+              git show "$from/unit_test_files.mjs" > .coverage-base/unit_test_files.mjs
+              git show "$from/coverage-floors.json" > .coverage-base/floors.json
+              gate=(.coverage-base/check_coverage.mjs "${gate[@]:1}" --base .coverage-base/floors.json)
+            else
+              echo "The base branch has no coverage gate yet: this branch's own copy runs."
+            fi
           fi
+          node "${gate[@]}"
       - name: Build
         run: npx vite build
       - name: First-load size budget (audit Phase 7)

@@ -11,8 +11,10 @@
 //   node scripts/check_coverage.mjs <lcov file>                  check
 //   node scripts/check_coverage.mjs <lcov file> --table          every folder, with and without a floor
 //   node scripts/check_coverage.mjs <lcov file> --update         write higher floors; it never lowers one
-//   node scripts/check_coverage.mjs --not-lowered <older floors> fails when a floor is lower than there, or gone
 //   node scripts/check_coverage.mjs --self-test                  proves the rules above on made-up numbers
+//   ... --base <floors of the base branch>, with a check: the higher of the two floors counts, and a lower one is red
+// On a pull request CI runs the base branch's copy of this file (from webapp/.coverage-base/) with the base branch's
+// floors, so a pull request cannot weaken the gate by editing this file or the floors. A change counts from the next one on.
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -75,16 +77,27 @@ export function problems(sum, floors) {
     if (!sum[folder]) { out.push(`${folder}: has a floor but no source file (renamed? then its floor moves with it)`); continue; }
     for (const kind of KINDS) {
       if (!Number.isInteger(floor[kind])) out.push(`${folder}: no floor for ${kind}`);
+      else if (!sum[folder][kind][1]) out.push(`${folder}: no ${kind} in the report`);
       else if (percent(sum[folder][kind]) < floor[kind]) out.push(`${folder}: ${kind} ${percent(sum[folder][kind]).toFixed(2)} % is below the floor ${floor[kind]} %`);
     }
   }
   return out;
 }
 
-export function lowered(older, newer) {
-  return Object.entries(older).flatMap(([folder, floor]) => KINDS
-    .filter((kind) => !(newer[folder]?.[kind] >= floor[kind]))
-    .map((kind) => `${folder}: the floor for ${kind} was ${floor[kind]} and is ${newer[folder]?.[kind] ?? 'gone'}; a floor is never lowered`));
+/** Folders of the base branch's floors that have no source file any more and no floor here: removed or renamed. */
+export const leftBehind = (sum, base, floors) => Object.keys(base).filter((folder) => folder !== '(whole)' && !sum[folder] && !floors[folder]);
+const stillThere = (sum, base, floors) => Object.entries(base).filter(([folder]) => !leftBehind(sum, base, floors).includes(folder));
+
+export function lowered(sum, base, floors) {
+  return stillThere(sum, base, floors).flatMap(([folder, floor]) => KINDS
+    .filter((kind) => !(floors[folder]?.[kind] >= floor[kind]))
+    .map((kind) => `${folder}: the floor for ${kind} was ${floor[kind]} and is ${floors[folder]?.[kind] ?? 'gone'}; a floor is never lowered`));
+}
+
+/** For each floor the higher of the base branch and this one. */
+export function higher(sum, base, floors) {
+  return { ...floors, ...Object.fromEntries(stillThere(sum, base, floors).map(([folder, floor]) => [folder,
+    Object.fromEntries(KINDS.map((kind) => [kind, Math.max(floors[folder]?.[kind] ?? 0, floor[kind])]))])) };
 }
 
 function raised(sum, floors) {
@@ -111,7 +124,10 @@ function selfTest() {
   const b = 'SF:src/pay/b.ts\nFNF:1\nFNH:1\nBRF:2\nBRH:2\nLF:3\nLH:3\nend_of_record\n';
   const full = sums(readLcov(a + b), source);
   const less = sums(readLcov(a), source); // the test of b.ts was deleted: b.ts is not in the report any more
+  const noBranches = sums(readLcov((a + b).replace(/^BR.*\n/gm, '')), source);
+  const noFunctions = sums(readLcov((a + b).replace(/^FN.*\n/gm, '')), source);
   const floors = { '(whole)': { lines: 100, branches: 100, functions: 100 }, 'src/pay': { lines: 100, branches: 100, functions: 100 } };
+  const old = { ...floors, 'src/old': floors['src/pay'] };
   const low = { ...floors, 'src/pay': { lines: 99, branches: 100, functions: 100 } };
   const checks = {
     'all covered is green': problems(full, floors).length === 0,
@@ -119,11 +135,16 @@ function selfTest() {
     'a file no test loads counts with nothing covered': less['src/pay'].lines.join() === '1,4' && less['src/pay'].notLoaded === 1,
     'a deleted test is red for every kind, whole and folder': problems(less, floors).length === 6,
     'an empty report is red': problems(sums(readLcov(''), source), floors).length === 6,
+    'a report without branches is red': problems(noBranches, floors).length === 2,
+    'a report without functions is red': problems(noFunctions, floors).length === 2,
     'a floor for a folder that is gone is red': problems(full, { ...floors, 'src/gone': floors['src/pay'] }).length === 1,
     'no floor for the whole is red': problems(full, {}).length === 1,
-    'a lower floor is red': lowered(floors, low).length === 1,
-    'a floor taken away is red': lowered(floors, { '(whole)': floors['(whole)'] }).length === 3,
-    'a higher floor and a new one are green': lowered(low, { ...floors, 'src/new': floors['src/pay'] }).length === 0,
+    'a lower floor is red': lowered(full, floors, low).length === 1,
+    'a floor taken away is red': lowered(full, floors, { '(whole)': floors['(whole)'] }).length === 3,
+    'a higher floor and a new one are green': lowered(full, low, { ...floors, 'src/new': floors['src/pay'] }).length === 0,
+    'the higher floor of the two branches counts': higher(full, floors, low)['src/pay'].lines === 100 && higher(full, low, floors)['src/pay'].lines === 100,
+    'a floor taken away still counts': problems(less, higher(less, floors, {})).length === 6,
+    'the floor of a removed folder goes, never the one of the whole': leftBehind(full, old, {}).join() === 'src/old' && lowered(full, old, floors).length === 0 && !higher(full, old, floors)['src/old'],
     '--update never lowers': raised(less, floors)['src/pay'].lines === 100,
   };
   for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? 'ok' : 'FAIL'}: ${name}`);
@@ -138,8 +159,7 @@ function finish(found, good) {
 
 const args = process.argv.slice(2);
 if (args[0] === '--self-test') process.exit(selfTest() ? 0 : 1);
-const floors = JSON.parse(readFileSync(FLOORS, 'utf8'));
-if (args[0] === '--not-lowered' && args[1]) finish(lowered(JSON.parse(readFileSync(args[1], 'utf8')), floors), 'No floor was lowered.');
+let floors = JSON.parse(readFileSync(FLOORS, 'utf8'));
 if (!args[0] || !existsSync(args[0])) finish([`no report ${args[0] ?? '(none named)'}`]);
 const sum = sums(readLcov(readFileSync(args[0], 'utf8')), sourceFiles());
 if (args[1] === '--update') {
@@ -147,8 +167,17 @@ if (args[1] === '--update') {
   writeFileSync(FLOORS, `{\n${lines.join(',\n')}\n}\n`);
   finish([], 'coverage-floors.json written: floors only went up.');
 }
+let fell = [];
+if (args.includes('--base')) {
+  const base = JSON.parse(readFileSync(args[args.indexOf('--base') + 1], 'utf8'));
+  for (const folder of leftBehind(sum, base, floors)) {
+    console.log(`::warning::coverage: ${folder} has no source file any more, its floor is gone. Renamed? Then give the new folder the same floor.`);
+  }
+  fell = lowered(sum, base, floors);
+  floors = higher(sum, base, floors);
+}
 const screens = inSrc().filter((f) => f.endsWith('.tsx') && !TEST_FILE.test(f)).length;
-const text = `${table(sum, floors, args[1] === '--table')}\n\nNot in these numbers: ${screens} screen files (*.tsx), run by the browser tests only.`;
+const text = `${table(sum, floors, args.includes('--table'))}\n\nNot in these numbers: ${screens} screen files (*.tsx), run by the browser tests only.`;
 console.log(text);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Unit test coverage of the admin\n\n${text}\n`);
-finish(problems(sum, floors), 'Coverage: every floor holds.');
+finish([...fell, ...problems(sum, floors)], 'Coverage: every floor holds.');
