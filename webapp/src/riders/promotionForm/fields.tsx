@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { tooManyDecimals } from "../../pricing/numberInput";
+import { usePutBack } from "../../pricing/usePutBack";
+import { useFieldErrorReport } from "../../ui/fieldErrors";
 import { trx } from "../../i18n";
 import type { Languages, Problem } from "./model.ts";
 
@@ -20,10 +23,36 @@ export const problemOf = (problems: readonly Problem[], field: string) => proble
 /** Major units typed by the admin, stored in minor units (2 decimals; 3 for the dinar). */
 export function MoneyInput({ label, valueMinor, digits, onChange, problem, disabled }: { label: string; valueMinor: number | null; digits: number; onChange: (minor: number | null) => void; problem?: Problem; disabled?: boolean }) {
   const scale = 10 ** digits;
+  const shown = valueMinor === null ? "" : String(valueMinor / scale);
+  const [text, setText] = useState(shown);
+  const putBack = usePutBack(valueMinor);
+  useEffect(() => {
+    if (putBack.isPutBack(valueMinor)) return;
+    setText((current) => (current !== "" && Math.round(Number(current) * scale) === valueMinor ? current : shown));
+  }, [valueMinor, shown, scale, putBack]);
+  // An amount with more decimals than its currency is asked again, and the form is not saved while it stands there.
+  const errorId = useId();
+  const report = useFieldErrorReport();
+  const refused = !disabled && tooManyDecimals(text, digits) ? "Enter a number like 12.5, without spaces or thousands separators." : null;
+  useEffect(() => {
+    report?.(errorId, refused);
+    return () => report?.(errorId, null);
+  }, [report, errorId, refused]);
   return (
-    <Field label={label} problem={problem}>
-      <input type="number" min={0} step="any" disabled={disabled} value={valueMinor === null ? "" : valueMinor / scale}
-        onChange={(e) => onChange(e.target.value === "" ? null : Math.round(Number(e.target.value) * scale))} />
+    <Field label={label} problem={refused ? { field: errorId, message: refused } : problem}>
+      <input type="number" min={0} step="any" disabled={disabled} value={text}
+        onFocus={() => putBack.start(valueMinor)}
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          if (tooManyDecimals(next, digits)) {
+            const back = putBack.refuse(valueMinor);
+            if (back) onChange(back.value);
+            return;
+          }
+          putBack.take();
+          onChange(next === "" ? null : Math.round(Number(next) * scale));
+        }} />
     </Field>
   );
 }

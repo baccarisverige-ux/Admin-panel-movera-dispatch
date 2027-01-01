@@ -14,6 +14,7 @@ import { PhonePreview } from "./PhonePreview.tsx";
 import { FIXTURE_GROUPS } from "./fixtures.ts";
 import { OverlapPanel } from "./OverlapPanel.tsx";
 import type { PromotionOverlap } from "../../api/promotionOverlap.ts";
+import { FieldErrorScope, useFieldErrors } from "../../ui/fieldErrors";
 import "./promotionForm.css";
 /**
  * Lane B job 2 a3 + b4: the promotion form, steps + Review, with the phone preview beside it. Mounted in Riders ›
@@ -85,6 +86,8 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
   const held = useMemo(() => heldRidersOf?.(draft) ?? [], [heldRidersOf, draft]);
   const heldPanel = <OverlapPanel overlaps={held} riders={riders} onOpen={onOpenPromotion} />;
   const done = (id: StepId) => !shown.some((p) => stepOfField(p.field) === id);
+  // A money box that is asked again keeps Save waiting; its own line says why (Start stands on Review, where no box is open).
+  const fieldErrors = useFieldErrors();
   const canSave = !ended && !busy && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
   const canStart = status === "draft" && !busy && promoCan(role, "start") && start.length === 0;
   const title = draft.name.en || draft.name.sv || draft.name.fr;
@@ -102,6 +105,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
       </nav>
       <div className="pf-body">
         <div className="pf-main">
+          <FieldErrorScope value={fieldErrors.report}>
           {step === "name" ? <StepName {...props} /> : null}
           {step === "who" ? <StepWho {...props} /> : null}
           {step === "discount" ? <StepDiscount {...props} /> : null}
@@ -112,6 +116,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
           {step === "code" ? <StepCode {...props} usedCodes={usedCodes} /> : null}
           {step === "home" ? <HomeDesignsStep {...props} /> : null}
           {step === "review" ? <ReviewStep draft={draft} country={market.id} groups={groups ?? FIXTURE_GROUPS} rideTypes={rideTypes} hidden={hidden} /> : null}
+          </FieldErrorScope>
           {step === "who" || step === "review" ? heldPanel : null}
           {(tried || step === "review") && shown.length > 0 ? <ul className="pf-error">{shown.map((p) => <li key={p.field}>{trx(p.message)}</li>)}</ul> : null}
           {failure ? <p className="pf-error" role="alert" data-testid="promotion-failure">{failure}</p> : null}
@@ -119,7 +124,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
             {onClose ? <button data-command="admin.promo.view" type="button" className="pf-button" onClick={onClose}>{tr("Back to the list")}</button> : null}
             <button data-command="admin.promo.view" type="button" className="pf-button" disabled={index === 0} onClick={() => setStep(steps[index - 1]!.id)}>{tr("Back")}</button>
             {step !== "review" ? <button data-command="admin.promo.view" type="button" className="pf-button primary" onClick={() => setStep(steps[index + 1]!.id)}>{tr("Next: {0}", [stepName(steps[index + 1]!)])}</button> : null}
-            <button data-command="admin.riders.promoCreate" type="button" className="pf-button" disabled={!canSave} onClick={() => { setTried(true); if (save.length === 0) onSaveDraft(draft); }}>{busy ? tr("Saving.") : status === "draft" ? tr("Save draft") : tr("Save changes")}</button>
+            <button data-command="admin.riders.promoCreate" type="button" className="pf-button" disabled={!canSave || fieldErrors.first !== null} onClick={() => { setTried(true); if (save.length === 0) onSaveDraft(draft); }}>{busy ? tr("Saving.") : status === "draft" ? tr("Save draft") : tr("Save changes")}</button>
             {step === "review" && status === "draft" ? (
               <button data-command="admin.riders.promoToggle" type="button" className="pf-button primary" disabled={!canStart} onClick={() => { setTried(true); if (canStart) onStart(draft); }}>
                 {countryOn ? tr("Start promotion") : tr("Start promotion (country is off)")}

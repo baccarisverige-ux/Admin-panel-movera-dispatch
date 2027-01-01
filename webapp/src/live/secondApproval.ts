@@ -1,6 +1,7 @@
-import { tr } from "../i18n/index.ts";
+import { tr, trx } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
 import type { LiveClient } from "./session.ts";
+import { tooManyDecimals } from "../pricing/numberInput.ts";
 import { isRefundReason, type RefundReasonCode } from "./refundReasons.ts";
 import { moneyPost } from "./moneyKey.ts";
 
@@ -106,6 +107,7 @@ export async function saveApprovalSetting(client: LiveClient, on: boolean, maxMa
   for (const [currency, raw] of Object.entries(maxMajor)) {
     const text = raw.trim().replace(",", ".");
     if (!text) continue;
+    if (tooManyDecimals(text, minorDigits(currency))) throw new Error(trx("Enter a number like 12.5, without spaces or thousands separators."));
     const value = Math.round(Number(text) * 10 ** minorDigits(currency));
     if (!Number.isFinite(value) || value <= 0) throw new Error(tr("A maximum must be a number above 0."));
     maxMinor[currency] = value;

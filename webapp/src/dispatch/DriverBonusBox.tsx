@@ -17,6 +17,7 @@ import type { CommandResult } from "../api/create";
 import { BONUS_SCOPES, bonusBoxSplit, bonusInScope, bonusIssue, bonusOf, canAssign, scopeCovers, waitingMoney, type AdminOffer, type BonusIssue, type BonusScope } from "./assign";
 import { tr, trn, trSentences, trx } from "../i18n";
 import { moneyPost } from "../live/moneyKey.ts";
+import { tooManyDecimals } from "../pricing/numberInput.ts";
 
 
 /** The admin offers of a trip, read every second while the panel is open (countdowns, answers, the lock). */
@@ -61,7 +62,7 @@ export function draftMoney(draft: MoneyDraft, view: Bonused, zoneId: string): { 
   if (draft.amount.trim() === "") return { addMinor: 0, issue: null };
   const raw = Number(draft.amount) * minor;
   const addMinor = Number.isFinite(raw) ? Math.round(raw) : 0;
-  if (Number.isFinite(raw) && Math.abs(raw - addMinor) > 1e-6) return { addMinor: 0, issue: { code: "invalid", message: "Too many decimals for this currency." } };
+  if (Number.isFinite(raw) && (Math.abs(raw - addMinor) > 1e-6 || tooManyDecimals(draft.amount, Math.round(Math.log10(minor))))) return { addMinor: 0, issue: { code: "invalid", message: "Too many decimals for this currency." } };
   const issue = bonusIssue(Number.isFinite(raw) ? addMinor : Number.NaN, bonusInScope(view, draft.scope), view.limits, (value) => formatMoney(value, country));
   return { addMinor: issue ? 0 : addMinor, issue };
 }
