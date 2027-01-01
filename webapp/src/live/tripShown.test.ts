@@ -22,6 +22,8 @@ type Step = { action: string; path: string; more?: Row; booked?: true; change?: 
 const searching = { status: "searching", driverId: null, driver: null, driverTotal: undefined, driverEarnings: undefined };
 const requested = { ...searching, status: "requested", kind: "scheduled" };
 const accepted = { status: "accepted", kind: "scheduled" };
+/** A finished, paid ride: 200.00, of which `refunded` is given back. */
+const paid = (refunded: number): Row => ({ status: "completed", paymentStatus: refunded ? "partially_refunded" : "captured", moneySplit: { riderPaid: sek(20_000), driverTotal: sek(16_000), movera: sek(4_000), refunded: sek(refunded) } });
 const STEPS: Step[] = [
   { action: "admin.trip.cancel", path: "/cancel", patch: { cancelReasonCode: "admin_other" } },
   { action: "admin.trip.reassign", path: "/reassign" },
@@ -36,6 +38,12 @@ const STEPS: Step[] = [
   { action: "admin.reservation.offer", path: "/radar-group", booked: true, more: requested, value: { driverId: "drv_9" } },
   { action: "admin.reservation.raise", path: "/driver-bonus", booked: true, more: requested, value: { amountMinor: 2_000 } },
   { action: "admin.reservation.noShow", path: "/no-show", booked: true, more: accepted },
+  // FABLE APPS, point 3: the other tools of the trip page that act on the ride the admin saw.
+  { action: "admin.trip.driverBonus", path: "/driver-bonus", more: searching, value: { amountMinor: 2_000, bonusScope: "both" } },
+  { action: "admin.trip.assign", path: "/assign", more: searching, value: { driverId: "drv_9" } },
+  { action: "admin.trip.radarGroup", path: "/radar-group", more: searching, value: { driverIds: ["drv_9"] } },
+  { action: "admin.trip.pinUnlock", path: "/pin/unlock", more: { pinBlocked: true, pinAttempts: 9 } },
+  { action: "admin.trip.refund", path: "/refund", more: paid(0), patch: { reasonCode: "goodwill" } },
 ];
 /** The ways the ride is another one than the dialog showed. */
 const CHANGES: [string, Row][] = [
@@ -45,6 +53,8 @@ const CHANGES: [string, Row][] = [
   ["price", { fare: sek(25_000) }],
   ["driver's pay", { driverTotal: sek(19_000) }],
   ["money added for the driver", { driverBonus: sek(3_000) }],
+  ["amount paid", { moneySplit: { ...(paid(0)["moneySplit"] as Row), riderPaid: sek(15_000) } }],
+  ["amount given back", { moneySplit: paid(5_000)["moneySplit"] }],
 ];
 type Post = { path: string; body: Row; key?: string | undefined };
 /** A server with one ride. `answer` may refuse or lose a write. */
@@ -52,10 +62,11 @@ function world(row: Row, answer: (post: Post, n: number) => unknown = () => ({ .
   forgetMoneyKeys();
   const posts: Post[] = [];
   const now = { ride: row };
+  const post = async (path: string, body: Row, key?: string) => { posts.push({ path, body, key }); return answer(posts.at(-1)!, posts.length); };
   const client = {
     baseUrl: "https://api.example.test", state: () => ({ accessToken: "a" }), admin: () => ({ adminId: "adm_1" }), subscribe: () => () => undefined,
-    put: async () => ({}), del: async () => ({}), json: async () => structuredClone(now.ride),
-    post: async (path: string, body: Row, key?: string) => { posts.push({ path, body, key }); return answer(posts.at(-1)!, posts.length); },
+    put: async () => ({}), del: async () => ({}), post,
+    json: async (path: string, init?: { method?: string; body?: string; idempotencyKey?: string }) => (init?.method === "POST" ? post(path, JSON.parse(init.body ?? "{}") as Row, init.idempotencyKey) : structuredClone(now.ride)),
   } as unknown as LiveClient;
   return { api: createLiveAdminApi(client), posts, now };
 }
@@ -79,6 +90,7 @@ for (const step of STEPS) {
   test(`${step.action}: the ride is another one by now: nothing is sent`, async () => {
     for (const [what, change] of CHANGES) {
       if (what === "driver's pay" && !shown["driverId"]) continue; // the server names a driver's pay only with a driver
+      if (what.startsWith("amount ") && !shown["moneySplit"]) continue; // and what was paid only after a paid end
       const { api, posts } = world({ ...shown, version: 8, ...change });
       await assert.rejects(api.command(press(step, shown)), CHANGED, what);
       assert.equal(posts.length, 0, what);
@@ -117,12 +129,27 @@ test("a logged contact is a note, not a step on the ride: it is kept also when t
   assert.equal(posts.length, 1);
 });
 
-test("two admins do the same step at the same moment: one is done, the other is told", async () => {
-  for (const step of STEPS.filter((item) => item.action !== "admin.trip.waiting")) {
+/** An offer leaves the ride searching for the eye, so the two presses are told apart only when they are at the same moment. */
+const AT_ONCE = ["admin.trip.assign", "admin.trip.radarGroup", "admin.trip.pinUnlock"];
+test("two admins send an offer or unlock the PIN in the same second: one is done, the other is told", async () => {
+  for (const step of STEPS.filter((item) => AT_ONCE.includes(item.action))) {
     const shown = ride(step.more);
     const server = world(shown, (post) => {
       if (post.body["expectedVersion"] !== server.now.ride["version"]) throw conflict();
-      const added = step.action === "admin.reservation.raise" ? { driverBonus: sek(2_000) } : step.action === "admin.trip.adjust" ? { driverTotal: sek(18_000) } : { status: "cancelled_by_admin" };
+      return (server.now.ride = { ...shown, version: 6 });
+    });
+    const [a, b] = await Promise.allSettled([server.api.command(press(step, shown)), server.api.command(press(step, shown))]);
+    assert.equal(a!.status, "fulfilled", step.action);
+    assert.ok(b!.status === "rejected" && CHANGED.test((b.reason as Error).message), step.action);
+  }
+});
+
+test("two admins do the same step at the same moment: one is done, the other is told", async () => {
+  for (const step of STEPS.filter((item) => item.action !== "admin.trip.waiting" && !AT_ONCE.includes(item.action))) {
+    const shown = ride(step.more);
+    const server = world(shown, (post) => {
+      if (post.body["expectedVersion"] !== server.now.ride["version"]) throw conflict();
+      const added = step.action === "admin.trip.refund" ? paid(20_000) : ["admin.reservation.raise", "admin.trip.driverBonus"].includes(step.action) ? { driverBonus: sek(2_000) } : step.action === "admin.trip.adjust" ? { driverTotal: sek(18_000) } : { status: "cancelled_by_admin" };
       server.now.ride = { ...shown, ...added, version: 6 };
       return server.now.ride;
     });
@@ -134,11 +161,11 @@ test("two admins do the same step at the same moment: one is done, the other is 
 });
 
 test("a money step without an answer keeps its one key: the next press sends the same request, or asks, and never a second one", async () => {
-  for (const step of STEPS.filter((item) => ["admin.trip.adjust", "admin.trip.waiting", "admin.reservation.raise"].includes(item.action))) {
+  for (const step of STEPS.filter((item) => ["admin.trip.adjust", "admin.trip.waiting", "admin.reservation.raise", "admin.trip.driverBonus", "admin.trip.refund"].includes(item.action))) {
     const shown = ride(step.more);
     const lost = (landed: boolean) => {
       const server = world(shown, (_post, n) => {
-        if (landed && n === 1) server.now.ride = { ...shown, version: 6, driverTotal: sek(18_000), driverBonus: sek(2_000) };
+        if (landed && n === 1) server.now.ride = { ...shown, version: 6, driverTotal: sek(18_000), driverBonus: sek(2_000), ...(step.action === "admin.trip.refund" ? paid(20_000) : {}) };
         if (n === 1) throw new ApiError(0, "No answer", { code: "conflict", retryable: true });
         return { ...server.now.ride, version: 7 };
       });

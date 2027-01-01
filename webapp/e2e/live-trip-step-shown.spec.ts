@@ -77,3 +77,90 @@ for (const reread of [false, true]) {
     await expect.poll(() => writes(state)).toEqual(["/api/v1/admin/trips/T3001/reservation/unassign"]);
   });
 }
+
+/** The page reads the ride again by itself (a live event, or the slower pace without one). */
+async function reread(page: Page, state: Awaited<ReturnType<typeof fakeTripServer>>, id: string) {
+  const before = state.calls.length;
+  await expect.poll(() => state.calls.slice(before).filter((call) => call.method === "GET" && call.path.split("?")[0] === `/api/v1/admin/trips/${id}`).length, { timeout: 60_000 }).toBeGreaterThan(1);
+  await page.waitForTimeout(500);
+}
+const sek = (amountMinor: number) => ({ amountMinor, currency: "SEK" });
+const split = (refunded: number) => ({ riderPaid: sek(52_000), driverTotal: sek(41_600), movera: sek(10_400), debtCollected: sek(0), refunded: sek(refunded) });
+const PAID = { ...ACTIVE_TRIP, status: "completed", paymentStatus: "captured", fare: sek(52_000), driverTotal: sek(41_600), moneySplit: split(0) };
+const TOLD = "Someone else changed this record. It was reloaded; check it and try again.";
+
+async function openTrip(page: Page, trip: Record<string, unknown>) {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const state = await fakeTripServer(page, { trips: [trip] as never, admin: { ...RIGHTS, permissions: [...RIGHTS.permissions, "payments.refund", "finance.read"] } as never });
+  await signIn(page);
+  await page.goto("/trips/T2002");
+  return state;
+}
+
+test("Give money back: a colleague gave it back while the amount was typed: nothing is sent, then it can be sent for the newest ride", async ({ page }) => {
+  const state = await openTrip(page, PAID);
+  const box = page.getByTestId("refund-box");
+  await box.getByLabel("Refund amount").fill("100");
+  await box.getByLabel("Why", { exact: true }).fill("Late");
+  await box.getByRole("radio", { name: "Goodwill" }).check();
+  change(state, { paymentStatus: "partially_refunded", moneySplit: split(10_000) });
+  await reread(page, state, "T2002");
+  await box.getByRole("button", { name: "Give money back" }).click();
+  await expect(page.getByText(TOLD).first()).toBeVisible();
+  expect(writes(state)).toEqual([]);
+  await shot(page, "order10-refund-told");
+  await expect(page.getByTestId("live-trip-money").getByText("Refunded")).toBeVisible();
+  await box.getByRole("button", { name: "Give money back" }).click();
+  await expect.poll(() => writes(state)).toEqual(["/api/v1/admin/trips/T2002/refund"]);
+});
+
+test("Change the driver's pay: it was changed while the admin typed: nothing is sent", async ({ page }) => {
+  const state = await openTrip(page, PAID);
+  const money = page.getByTestId("live-trip-money");
+  await money.getByLabel("Driver pay change").fill("+20");
+  await money.getByLabel("Reason for the pay change").fill("Waited");
+  change(state, { driverTotal: sek(43_600), moneySplit: { ...split(0), driverTotal: sek(43_600) } });
+  await reread(page, state, "T2002");
+  await money.getByRole("button", { name: "Change pay" }).click();
+  await expect(page.getByText(TOLD).first()).toBeVisible();
+  expect(writes(state)).toEqual([]);
+});
+
+test("Refund dialog: a colleague gave money back while it was open: nothing is sent", async ({ page }) => {
+  const state = await openTrip(page, PAID);
+  await page.locator('button[data-command="admin.trip.refund"]').click();
+  const dialog = page.getByRole("dialog", { name: "Refund trip" });
+  await dialog.getByLabel(/^Amount/).fill("100");
+  await dialog.getByLabel("Reason (required)").fill("Late");
+  await dialog.getByRole("radio", { name: "Goodwill" }).check();
+  change(state, { paymentStatus: "partially_refunded", moneySplit: split(10_000) });
+  await reread(page, state, "T2002");
+  await dialog.locator('button[data-command="admin.server.dialogConfirm"]').click();
+  await expect(dialog.getByText(TOLD)).toBeVisible();
+  expect(writes(state)).toEqual([]);
+});
+
+test("Add money for the driver: another admin added some while the dialog was open: nothing is sent", async ({ page }) => {
+  const state = await openTrip(page, { ...ACTIVE_TRIP, status: "searching", driverId: null, driver: null });
+  const box = page.getByTestId("driver-bonus-box");
+  await box.getByLabel("Money for the driver").fill("20");
+  await box.locator('button[data-command="admin.trip.driverBonus"]').click();
+  const dialog = page.locator(".modal.open").last();
+  await expect(dialog).toBeVisible();
+  change(state, { driverBonus: sek(3_000) });
+  await reread(page, state, "T2002");
+  await dialog.getByRole("button", { name: /^Confirm$/ }).click();
+  await expect(page.getByText(CHANGED).first()).toBeVisible();
+  expect(writes(state)).toEqual([]);
+});
+
+test("Unlock PIN: the rider is in the car by now: nothing is sent", async ({ page }) => {
+  const state = await openTrip(page, { ...ARRIVED, pinRequired: true, pinBlocked: true, pinAttempts: 9 });
+  await page.locator('button[data-command="admin.trip.pinUnlock"]').click();
+  const dialog = page.locator(".modal.open").last();
+  await expect(dialog).toBeVisible();
+  change(state, { status: "rider_onboard" });
+  await dialog.getByRole("button", { name: /^Confirm$/ }).click();
+  await expect(page.getByText(CHANGED).first()).toBeVisible();
+  expect(writes(state)).toEqual([]);
+});
