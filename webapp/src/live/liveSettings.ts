@@ -69,7 +69,7 @@ import { tr, trx } from "../i18n/core.ts";
 import { COUNTRY_LABEL } from "../i18n/countries.ts";
 import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePaymentMethod } from "../config/zoneDefaults.ts";
 import { ApiError } from "../api/httpClient.ts";
-import { appToPublish, createDispatchReads, dispatchNow, dispatchView, rulesToPublish, saveDrafts, type DispatchRead } from "./dispatchMerge.ts";
+import { appToPublish, createDispatchReads, dispatchNow, dispatchView, draftsSeen, rulesToPublish, saveDrafts, type DispatchRead } from "./dispatchMerge.ts";
 import { createTipsReads, saveTips } from "./tipsMerge.ts";
 import { TIPS_DOCS, TIPS_LAST_SAVE_KEY, lastTipsSave, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
 import { pricingToPublish } from "./pricingMerge.ts";
@@ -910,11 +910,12 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
   }
 
   /** Owner 2026-10-28: "Ångra" puts back the zone's version before the chosen one (a new version, in the Audit). */
-  async function undoDispatch(targetId: string): Promise<string> {
+  async function undoDispatch(targetId: string, book?: Partial<DispatchBook>): Promise<string> {
     const rev = Number(/(\d+)$/.exec(targetId)?.[1]);
     const row = dispatchVersions.get(rev);
     if (!row) throw new Error("That version was not found. Open History again.");
     if (row.previous === null) throw new Error("There is no earlier version of this zone to go back to.");
+    await draftsSeen(http, dispatchReads.of(book?.readNo), row.zoneId, ["dispatch"]);
     await restoreVersion(http, "dispatch", row.zoneId, row.previous, row.liveVersion);
     drafts.delete(key("dispatch", row.zoneId));
     return "Undone. The version before is live again.";
@@ -980,7 +981,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       const current = await dispatchNow(http, "dispatch", id);
       const standardId = countryOfStandard(id) ? null : standardKey(marketOfZone(id)?.id ?? "");
       if (standardId && zoneIds.includes(standardId) && current?.usesStandard === true && JSON.stringify({ ...liveRules(book, id), zoneId: "" }) === JSON.stringify({ ...liveRules(book, standardId), zoneId: "" })) continue;
-      rules.set(id, { current, document: rulesToPublish(read?.documents.get(key("dispatch", id)), current, (from, base) => dispatchDocumentOf(liveRules(from === "after" ? book : priorBook, id), id, base)) });
+      rules.set(id, { current, document: rulesToPublish(id, read?.documents.get(key("dispatch", id)), current, (from, base) => dispatchDocumentOf(liveRules(from === "after" ? book : priorBook, id), id, base)) });
       await appParts(id, true);
     }
     slices.set(DISPATCH_KEY, book);
@@ -1398,8 +1399,9 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     }
     if (!confirmCardChanges(changes, country, tr(CARD_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
     if (longRideOn && !confirmCardOn(tr(LONG_RIDE_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
+    const seen = docs.includes("dispatch") ? await draftsSeen(http, dispatchReads.of(undefined), zoneId, docs) : null;
     for (const doc of docs) {
-      const current = await draft(doc, zoneId, true);
+      const current = seen?.get(doc) ?? (await draft(doc, zoneId, true));
       if (!current || current.usesStandard) continue;
       await goBackToStandard(http, doc, zoneId, current);
       standardMarks.set(doc, zoneId, true);
@@ -1464,7 +1466,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     if (action === "admin.pricing.undo") return undoLast();
     if (action === "admin.dispatch.publish") return writingLongRide(() => publishDispatch(normalizeDispatchBook(input.value)));
     if (action === "admin.dispatch.saveDraft") return saveDispatchDraft(normalizeDispatchBook(input.value), input.scope);
-    if (action === "admin.dispatch.undo") return undoDispatch(input.targetId);
+    if (action === "admin.dispatch.undo") return undoDispatch(input.targetId, input.value as Partial<DispatchBook> | undefined);
     // v0.18.6 (G4-F2..F4, F6): the dispatch tools are the server's.
     if (action === "admin.dispatch.preset") return saveTools(normalizeDispatchBook(input.value), "Preset saved.");
     if (action === "admin.dispatch.group") return saveTools(normalizeDispatchBook(input.value), "Group saved.");

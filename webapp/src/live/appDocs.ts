@@ -15,7 +15,7 @@ export type Served = { current: Draft; live: Doc };
 export type AppChange = { doc: AppDoc; id: string; current: Draft; live: Doc; document: Doc };
 
 export const UNREAD = "Could not be read from the server. Nothing here is sent until it can be read. Reload the page." as const;
-const OTHER_DRAFT = "{0}: other app settings are saved but not published. Publish them first, then publish this again." as const;
+export const OTHER_DRAFT = "{0}: other app settings are saved but not published. Publish them first, then publish this again." as const;
 const NOT_SAVED = "Not saved: {0}." as const;
 
 export const scopeName = (id: string): string => zoneById(id)?.name ?? marketOfZone(id)?.name ?? id;

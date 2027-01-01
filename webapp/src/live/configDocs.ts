@@ -470,7 +470,7 @@ export function patchChanged(server: Doc, before: Doc, after: Doc, keys?: readon
 
 const sorted = (value: unknown): unknown => (Array.isArray(value) ? value.map(sorted) : isPlain(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
 /** Equal whatever the order of the keys: the server may answer them in another order than they were sent. */
-const equal = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+export const equal = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
 /**
  * patchChanged over a document that changed meanwhile: whether a value this admin changed (`before` → `after`) was
