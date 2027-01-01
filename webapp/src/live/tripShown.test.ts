@@ -185,3 +185,55 @@ test("a money step without an answer keeps its one key: the next press sends the
     }
   }
 });
+
+/** A no-show whose fee is not paid; the server's own rules for it (movera-server src/admin/trips.ts:444 and :550-556). */
+function endedRide(feeStatus: "owed" | "paid" = "owed") {
+  const shown = ride({ status: "no_show", cancellation: { actor: "driver", reasonCode: "no_show", fee: sek(7_000), feeStatus, driverShare: sek(4_500) } });
+  let moved = 0;
+  let now: Row = shown;
+  const server = world(shown, ({ path, body }) => {
+    const end = now["cancellation"] as Row;
+    if (path.endsWith("/reverse-no-show") && end["reversal"]) return now;
+    if (body["expectedVersion"] !== now["version"]) throw conflict();
+    if (path.endsWith("/adjust") && end["feeStatus"] !== "owed") throw new ApiError(409, "There is no unpaid fee on this trip.", { code: "conflict", reason: "no_fee_to_waive", retryable: false });
+    if (end["feeStatus"] !== "waived") moved += 1;
+    const reversal = path.endsWith("/reverse-no-show") ? { reversal: { at: "2026-12-31T10:00:00Z", by: "adm_1", reason: body["reason"], driverShareTakenBack: body["takeBackDriverShare"] === true } } : {};
+    return (now = server.now.ride = { ...now, version: Number(now["version"]) + 1, cancellation: { ...end, feeStatus: "waived", ...reversal } });
+  });
+  const step = (name: "waiveFee" | "reverseNoShow", reason: string, takeBackDriverShare = false) => server.api.command({ action: `admin.trip.${name}`, targetId: "trp_1", reason, before: "no_show", after: "x", value: { takeBackDriverShare } } as unknown as CommandInput);
+  return { ...server, step, moved: () => moved, saved: () => now, /** The second admin read the ride just before the first one's step was done. */ readBefore: () => { server.now.ride = shown; } };
+}
+
+test("ended ride, two admins, the second on his older page: waive or reverse again is not sent, he is told, the first one stays", async () => {
+  for (const [name, told] of [["waiveFee", /already waived/], ["reverseNoShow", /already reversed/]] as const) {
+    const { step, posts, now, moved } = endedRide();
+    await step(name, "first");
+    const after = structuredClone(now.ride);
+    assert.match((await step(name, "second", true)).message, told);
+    assert.deepEqual([posts.length, moved(), now.ride], [1, 1, after], name);
+  }
+});
+
+test("ended ride, two admins in the same second: the fee moves once and the first one's record stays", async () => {
+  for (const name of ["waiveFee", "reverseNoShow"] as const) {
+    const { step, posts, saved, moved, readBefore } = endedRide();
+    await step(name, "first");
+    readBefore();
+    // The server refuses the second waive; the second reverse gets the first one's answer.
+    if (name === "waiveFee") await assert.rejects(step(name, "second"), (error: unknown) => error instanceof ApiError && error.status === 409);
+    else assert.match((await step(name, "second")).message, /No-show reversed/);
+    assert.deepEqual([posts.length, moved(), saved()["version"]], [2, 1, 6], name);
+    if (name === "reverseNoShow") assert.equal(((saved()["cancellation"] as Row)["reversal"] as Row)["reason"], "first");
+  }
+});
+
+test("ended ride, one waives and the other reverses: the fee moves once; a fee the rider paid meanwhile is not waived", async () => {
+  for (const order of [["waiveFee", "reverseNoShow"], ["reverseNoShow", "waiveFee"]] as const) {
+    const { step, moved } = endedRide();
+    for (const name of order) await step(name, "Because");
+    assert.equal(moved(), 1, order.join());
+  }
+  const { step, moved } = endedRide("paid");
+  await assert.rejects(step("waiveFee", "Because"), /no unpaid fee/);
+  assert.equal(moved(), 0);
+});
