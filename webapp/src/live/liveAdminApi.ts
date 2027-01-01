@@ -54,7 +54,8 @@ import { remember, setLiveData } from "./realData.ts";
 import { bonusByKind, commissionBeforeBonus, liveBonusLimits } from "./tripLive.ts";
 import { errorText } from "./format.ts";
 import { DRIVER_BY_ID_LIST, OPEN_TICKETS_LIST, RIDE_CHECK_ALERTS_LIST, RIDE_CHECKS_OF_TRIP_LIST, WAITING_TRIPS_LIST } from "./listNames.ts";
-import { expectedOf, freshRunCard, runChangedText } from "./payoutRunGuard.ts";
+import { expectedOf, runChangedError } from "./payoutRunGuard.ts";
+import { decidedText } from "./secondApproval.ts";
 import { tr } from "../i18n/index.ts";
 import { revealPath, type Revealed } from "./masking.ts";
 import { UNLOCK_SIGN_IN_PATH, fullPhone, unlockMessage } from "./unlockSignIn.ts";
@@ -532,8 +533,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const expected = expectedOf(input.value);
       if (!expected) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", reason: "expected_total_required", retryable: false });
       const ran = await moneyPost(client, `payout-run:${country}:${periodEnd}`, "/admin/payouts/runs/approve", { country, periodEnd, ...expected, reason: reason.slice(0, 300), approvalAware: true }).catch((error: unknown) => {
-        const card = freshRunCard(error);
-        if (card && error instanceof ApiError) throw new ApiError(409, runChangedText(card), { code: error.code, reason: "run_changed", projection: card, requestId: error.requestId ?? undefined, retryable: false });
+        const changed = runChangedError(error);
+        if (changed) throw changed;
         return explained(error);
       });
       if (isPendingApproval(ran)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: one approval for the run
@@ -926,8 +927,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     }
     if (input.action === "admin.approval.approve" || input.action === "admin.approval.reject") {
       const decision = input.action.endsWith("approve") ? "approve" : "reject";
-      await moneyPost(client, `approval:${input.targetId}`, `/admin/approvals/${encodeURIComponent(input.targetId)}/${decision}`, { note: input.reason });
-      return done(decision === "approve" ? "Approved." : "Rejected.");
+      return done(decidedText(await moneyPost(client, `approval:${input.targetId}`, `/admin/approvals/${encodeURIComponent(input.targetId)}/${decision}`, { note: input.reason })));
     }
     if (input.action === "admin.refund.markPaid") {
       // v0.18.226 P1 step 4 (contract.json#adminApproval): a held answer is "pending_approval", never "Marked as paid.".
