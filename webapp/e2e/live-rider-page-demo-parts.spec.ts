@@ -50,7 +50,27 @@ test("no Refund a ride section, and no button that leads to it", async ({ page }
 
 test("the tile With promotion says Not connected yet; the other tiles keep their numbers", async ({ page }) => {
   await open(page, "/riders");
-  const tile = (name: string) => page.getByRole("region", { name: "Rider categories" }).getByRole("button").filter({ hasText: name });
+  const tile = (name: string) => page.getByRole("region", { name: "Rider categories" }).locator(".rd-seg").filter({ hasText: name });
   await expect(tile("All riders").locator("strong")).toHaveText(/^\d+$/);
   await expect(tile("With promotion").locator("strong")).toHaveText("Not connected yet");
+});
+
+test("no Refund button at the top; Add money stays", async ({ page }) => {
+  await open(page, "/riders/R501");
+  const top = page.locator(".fd-hero-actions");
+  await expect(top.getByRole("button", { name: "Add money" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Refund" })).toHaveCount(0);
+});
+
+test("the tile With promotion is not pressable, and its old address lists every rider; the other tiles still filter", async ({ page }) => {
+  await open(page, "/riders?seg=promo");
+  const tiles = page.getByRole("region", { name: "Rider categories" });
+  await expect(tiles.getByText("With promotion")).toBeVisible();
+  await expect(tiles.getByRole("button").filter({ hasText: "With promotion" })).toHaveCount(0);
+  await expect(tiles.getByRole("button").filter({ hasText: "All riders" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/No rider in with promotion/)).toHaveCount(0);
+  await tiles.getByText("With promotion").click();
+  await expect(page).toHaveURL(/seg=promo$/);
+  await tiles.getByRole("button").filter({ hasText: "Unpaid balance" }).click();
+  await expect(page).toHaveURL(/seg=unpaid/);
 });
