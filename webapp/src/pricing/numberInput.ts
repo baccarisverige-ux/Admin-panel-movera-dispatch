@@ -6,9 +6,14 @@ function withUnit(value: number, unit?: string): string {
   return unit === "%" ? `${value}%` : `${value} ${unit}`;
 }
 
-/** What is wrong with the typed text, or null when it is a number inside the bounds. */
-export function numberInputError(text: string, min: number, max: number | undefined, unit?: string): string | null {
-  if (!NUMBER.test(text)) return text.trim() === "" ? "Enter a number." : "Enter a number like 12.5, without spaces or thousands separators.";
+/**
+ * What is wrong with the typed text, or null when it is a number inside the bounds. `decimals`, for an amount of money:
+ * the most its currency has (the rule of live/format.ts parseMinor), so "1,500" kr is asked again and not read as 1.5.
+ */
+export function numberInputError(text: string, min: number, max: number | undefined, unit?: string, decimals?: number): string | null {
+  if (text.trim() === "") return "Enter a number.";
+  const typed = /[.,](\d*)\s*$/.exec(text)?.[1]?.length ?? 0;
+  if (!NUMBER.test(text) || (decimals !== undefined && typed > decimals)) return "Enter a number like 12.5, without spaces or thousands separators.";
   const parsed = parseNumberInput(text);
   if (!Number.isFinite(parsed)) return "Enter a number.";
   if (parsed < min) return min === 0 ? "Must be 0 or more." : `Min ${withUnit(min, unit)}.`;

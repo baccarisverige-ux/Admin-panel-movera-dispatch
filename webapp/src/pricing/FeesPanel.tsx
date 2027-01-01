@@ -52,7 +52,7 @@ export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, publ
             <strong>{trx(row.label)}</strong>
             <small>{trx(row.hint)}</small>
           </div>
-          <NumberField info={`pricing.fee.${row.key}`} label={trx(row.label)} value={book.fees[row.key]} unit={symbol} step={inputStep(currency)} max={row.key === "cleaningFee" && highFeeLive ? undefined : feeMax(row.key, currency)} disabled={!canEdit} changed={book.fees[row.key] !== published.fees[row.key]} invalid={bad.has(`fees.${row.key}`)} onChange={(value) => onChange({ [row.key]: value })} />
+          <NumberField info={`pricing.fee.${row.key}`} label={trx(row.label)} value={book.fees[row.key]} unit={symbol} money={currency} step={inputStep(currency)} max={row.key === "cleaningFee" && highFeeLive ? undefined : feeMax(row.key, currency)} disabled={!canEdit} changed={book.fees[row.key] !== published.fees[row.key]} invalid={bad.has(`fees.${row.key}`)} onChange={(value) => onChange({ [row.key]: value })} />
           {row.key === "cleaningFee" && highFeeLive && book.fees.cleaningFee > cleaningMax ? <small className="fee-note" data-testid="cleaning-fee-high" role="status">{tr("Above the maximum of {0}. The saved fee can stay; a new fee can be at most {0}.", [money(cleaningMax, currency)])}</small> : null}
           {row.key.startsWith("airport") && !airport && book.fees[row.key] > 0 ? <small className="fee-note">{trn("{0} is not an airport zone, so this only applies to rides to or from an airport.", zoneName)}</small> : null}
         </div>
@@ -127,7 +127,7 @@ export function FixedRoutes({ currency, categories, routes, problems, canEdit, z
                 <select aria-label={tr("Route category")} value={route.categoryId} disabled={!canEdit} onChange={(event) => patch(route.id, { categoryId: event.target.value })}>
                   {categories.map((category) => <option key={category.id} value={category.id}>{trx(category.label)}</option>)}
                 </select><SettingInfo id="pricing.route.category" label={tr("Route category")} />
-                <NumberField info="pricing.route.price" label={tr("Route price")} value={route.price} unit={currencySymbol(currency)} step={inputStep(currency)} max={routeMax(currency)} disabled={!canEdit} onChange={(value) => patch(route.id, { price: value })} />
+                <NumberField info="pricing.route.price" label={tr("Route price")} value={route.price} unit={currencySymbol(currency)} money={currency} step={inputStep(currency)} max={routeMax(currency)} disabled={!canEdit} onChange={(value) => patch(route.id, { price: value })} />
                 <button data-command="admin.pricing.edit" type="button" className="icon-ghost" aria-label={tr("Remove route {0} to {1}", [route.from, route.to])} disabled={!canEdit} onClick={() => onChange(routes.filter((item) => item.id !== route.id))}><Trash2 size={15} aria-hidden="true" /></button>
               </li>
             ))}

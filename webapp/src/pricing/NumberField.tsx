@@ -3,12 +3,15 @@ import { useFieldErrorReport } from "../ui/fieldErrors";
 import { numberInputError, parseNumberInput } from "./numberInput";
 import { trSentences, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
+import { market, type MarketId } from "../markets/markets";
 
 type Props = {
   value: number;
   onChange: (value: number) => void;
   label: string;
   unit?: string;
+  /** An amount of money in this country's currency: at most that currency's decimals. */
+  money?: MarketId;
   step?: number;
   min?: number;
   max?: number;
@@ -28,14 +31,15 @@ type Props = {
  * Text that is not a number or is outside min/max is kept as typed and marked invalid with a message; it is
  * never changed silently, and the last valid value stays in the draft until the text is fixed.
  */
-export function NumberField({ value, onChange, label, unit, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
+export function NumberField({ value, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
   const [text, setText] = useState(String(value));
   const errorId = useId();
   const report = useFieldErrorReport();
   useEffect(() => {
     setText((current) => (Number(current.replace(",", ".")) === value ? current : String(value)));
   }, [value]);
-  const error = disabled ? null : numberInputError(text, min, max, unit);
+  const decimals = money ? Math.round(Math.log10(market(money).minorUnits)) : undefined;
+  const error = disabled ? null : numberInputError(text, min, max, unit, decimals);
   useEffect(() => {
     report?.(errorId, error ? `${label}: ${error}` : null);
   }, [report, errorId, error, label]);
@@ -60,7 +64,7 @@ export function NumberField({ value, onChange, label, unit, step = 1, min = 0, m
           onChange={(event) => {
             const next = event.target.value;
             setText(next);
-            if (numberInputError(next, min, max, unit)) return;
+            if (numberInputError(next, min, max, unit, decimals)) return;
             onChange(parseNumberInput(next));
           }}
           onBlur={() => {
