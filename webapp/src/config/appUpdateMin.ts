@@ -45,6 +45,12 @@ export function minFieldsIssues(fields: MinVersionFields): string[] {
 
 export const sameMinFields = (a: MinVersionFields, b: MinVersionFields) => JSON.stringify(a) === JSON.stringify(b);
 
+/** What a save would change, old and new as typed ("" = off / the app's own link), for the dialog that asks first. */
+export type MinChange = { app: MinApp; kind: MinFieldKind; platform: MinPlatform; from: string; to: string };
+export function minChanges(now: Record<MinApp, MinVersionFields>, next: Record<MinApp, MinVersionFields>): MinChange[] {
+  return MIN_APPS.flatMap((app) => MIN_FIELD_KINDS.flatMap((kind) => MIN_PLATFORMS.map((platform) => ({ app, kind, platform, from: now[app][kind][platform].trim(), to: next[app][kind][platform].trim() })))).filter((row) => row.from !== row.to);
+}
+
 /**
  * The server's document with appUpdate.minVersion and appUpdate.storeUrls set from the fields ("" = null); every other
  * key, also the older appUpdate keys, stays as the server has it.

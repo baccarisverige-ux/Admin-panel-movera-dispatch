@@ -57,7 +57,7 @@ export function changeOf(doc: AppDoc, id: string, { current, live }: Served, pat
   throw new Error(tr(OTHER_DRAFT, [scopeName(id)]));
 }
 
-export const writeChange = (http: ConfigHttp, change: AppChange) => savePublishLive(http, change.doc, change.id, change.current, change.document, change.live);
+export const writeChange = (http: ConfigHttp, change: AppChange, note?: string) => savePublishLive(http, change.doc, change.id, change.current, change.document, change.live, note);
 
 /** `error` that also names what of the publish was not saved. Its own words and kind stay (a late refusal is read from them). */
 export function notSaved(error: unknown, parts: readonly string[]): Error {

@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { readPublished, type Published } from "../live/configDocs";
+import { standardMarks } from "../live/liveSettings";
 import { saveMinVersion } from "../live/saveMinVersion";
 import { OPEN } from "../drivers/onboardingSettings";
 import { COUNTRY_LABEL } from "../i18n/countries";
 import { marketZoneIds, standardZoneId, zoneById, type MarketId } from "../markets/markets";
 import { tr, trx } from "../i18n";
+import { CommandButton } from "../ui/CommandButton";
 import { SettingInfo } from "../ui/SettingInfo";
 import {
   MIN_APPS,
   MIN_APP_DOC,
   MIN_PLATFORMS,
+  minChanges,
   minFieldIssue,
   minFieldsIssues,
   minVersionFieldsOf,
@@ -50,6 +53,8 @@ export default function AppUpdatePanel({ editable }: { editable: boolean }) {
     const out = {} as Record<MinApp, Loaded>;
     for (const app of MIN_APPS) {
       const draft = await readPublished(live!.client, MIN_APP_DOC[app], id);
+      // The dialog says what the zone follows now (like every read in live/liveSettings.ts).
+      if (draft) standardMarks.set(MIN_APP_DOC[app], id, draft.usesStandard === true);
       out[app] = { draft, fields: minVersionFieldsOf(draft?.document ?? null) };
     }
     return out;
@@ -78,13 +83,19 @@ export default function AppUpdatePanel({ editable }: { editable: boolean }) {
   const dirty = Boolean(shown && loaded && MIN_APPS.some((app) => !sameMinFields(shown[app], loaded[app].fields)));
   const usesStandard = Boolean(loaded && MIN_APPS.some((app) => loaded[app].draft?.usesStandard === true));
 
-  async function save() {
+  // DEEP-ADMIN-MIN-VERSION-NO-GUARD: a minimum can stop every phone, so the dialog names each change, old and new, before anything is sent.
+  const changes = shown && loaded ? minChanges({ rider: loaded.rider.fields, driver: loaded.driver.fields }, shown) : [];
+  const said = (kind: MinFieldKind, value: string) => value || (kind === "minVersion" ? tr("Off") : tr("The app's own link"));
+  const lines = changes.map((row) => `${trx(APP_LABEL[row.app])} ${trx(FIELD_LABEL[row.kind][row.platform])}: ${said(row.kind, row.from)} → ${said(row.kind, row.to)}`);
+  const details = changes.some((row) => row.kind === "minVersion") ? [...lines, tr("Phones below this version must update before they can book or go online.")] : lines;
+
+  async function save(reason: string) {
     if (!live || !shown || !loaded || issues.length) return;
     setBusy(true);
     try {
       for (const app of MIN_APPS) {
         if (sameMinFields(shown[app], loaded[app].fields)) continue;
-        await saveMinVersion(live.client, MIN_APP_DOC[app], scope, loaded[app].draft, shown[app]);
+        await saveMinVersion(live.client, MIN_APP_DOC[app], scope, loaded[app].draft, shown[app], reason);
       }
       const fresh = await read(scope);
       setLoaded(fresh);
@@ -149,9 +160,9 @@ export default function AppUpdatePanel({ editable }: { editable: boolean }) {
             ))
           )}
           {message ? <p role="status">{message}</p> : null}
-          <button type="button" data-command="admin.config.publish" className="dash-btn publish" disabled={!editable || !dirty || busy || issues.length > 0} onClick={() => void save()}>
+          <CommandButton command="admin.config.publish" className="dash-btn publish" summary={tr("Minimum app version")} details={details} where={{ zoneIds: [scope], doc: MIN_APP_DOC[changes[0]?.app ?? "rider"], keepFollowers: false }} info={{ change: lines.join("; ") }} disabled={!editable || !dirty || busy || issues.length > 0} onConfirmed={(reason) => void save(reason)}>
             {tr("Save minimum app version")}
-          </button>
+          </CommandButton>
         </>
       )}
     </article>

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contractJson } from "../contract/load.ts";
-import { minFieldIssue, minFieldsIssues, minVersionFieldsOf, withMinVersion } from "./appUpdateMin.ts";
+import { minChanges, minFieldIssue, minFieldsIssues, minVersionFieldsOf, withMinVersion } from "./appUpdateMin.ts";
 
 /** Contract v0.18.154 P16c (contract.json#appUpdate): the admin's Minimum app version card. Fails on main (no card). */
 const contract = contractJson<{ configDefaults: { appUpdate: { minVersion: unknown } }; appUpdate: { adminTexts: { warning: { en: string } } } }>("contract.json");
@@ -31,4 +31,16 @@ test("the save writes only minVersion and storeUrls; empty is null; the rest sta
 test("the contract's default is off and its warning is the card's", () => {
   assert.deepEqual(contract.configDefaults.appUpdate.minVersion, { android: null, ios: null });
   assert.equal(contract.appUpdate.adminTexts.warning.en, "Phones below this version must update before they can book or go online.");
+});
+
+test("DEEP-ADMIN-MIN-VERSION-NO-GUARD: what a save changes is listed per app and platform, old and new; off and spaces included", () => {
+  const fields = (android: string, ios: string, link = "") => ({ minVersion: { android, ios }, storeUrls: { android: link, ios: "" } });
+  const now = { rider: fields("1.0.0", ""), driver: fields("1.2.0", "1.2.0") };
+  assert.deepEqual(minChanges(now, now), []);
+  assert.deepEqual(minChanges(now, { ...now, rider: fields(" 1.0.0 ", "") }), [], "a space is no change");
+  assert.deepEqual(minChanges(now, { rider: fields("10.0.0", ""), driver: fields("1.2.0", "", "https://example.fake/app") }), [
+    { app: "rider", kind: "minVersion", platform: "android", from: "1.0.0", to: "10.0.0" },
+    { app: "driver", kind: "minVersion", platform: "ios", from: "1.2.0", to: "" },
+    { app: "driver", kind: "storeUrls", platform: "android", from: "", to: "https://example.fake/app" },
+  ]);
 });
