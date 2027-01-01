@@ -82,3 +82,38 @@ test("Reject says Rejected, and a colleague's own note is shown as written", asy
   await expect(box.getByRole("status")).toHaveText("Rejected.");
   expect(pressed).toEqual(["reject"]);
 });
+
+/** An approval of several amounts carries them as `run` (contract.json#adminApproval.partB): they stand where the one amount stood. */
+const ROW = {
+  en: { hand: "Payout made by hand", week: "Weekly payout run", of: (n: number) => `${n} payouts` },
+  sv: { hand: "Manuell utbetalning", week: "Veckans utbetalningsk\u00f6rning", of: (n: number) => `${n} utbetalningar` },
+  fr: { hand: "Paiement manuel", week: "Versement hebdomadaire", of: (n: number) => `${n} paiements` },
+} as const;
+const EUR = (amountMinor: number) => ({ amountMinor, currency: "EUR" });
+const plain = async (text: Promise<string | null>) => ((await text) ?? "").replace(/[\u00a0\u202f]/g, " ");
+const EURO = "2,00 \u20ac", KRONA = "450,00 kr";
+const rowsOf = (language: keyof typeof ROW) => {
+  const { hand, week, of } = ROW[language];
+  const waiting = { ...request("payout_changed"), status: "pending_approval", requestedBy: "A2" };
+  return [
+    ["by hand, euro first", { ...waiting, amount: EUR(200), run: { count: 2, total: [EUR(200), SEK(45_000)] } }, `${hand} \u00b7 ${of(2)}: ${EURO} + ${KRONA}`],
+    ["by hand, kronor first", { ...waiting, amount: EUR(200), run: { count: 2, total: [SEK(45_000), EUR(200)] } }, `${hand} \u00b7 ${of(2)}: ${KRONA} + ${EURO}`],
+    ["a weekly run", { ...waiting, action: "money.payout_run", amount: SEK(45_000), run: { count: 3, total: [SEK(45_000)] } }, `${week} \u00b7 ${of(3)}: ${KRONA}`],
+    ["by hand, one amount", { ...waiting, amount: SEK(45_000) }, `${hand} \u00b7 ${KRONA}`],
+  ] as const;
+};
+for (const language of ["en", "sv", "fr"] as const) for (const [name, item, start] of rowsOf(language)) test(`${language}, ${name}: the amounts stand after the name, all of them and each once`, async ({ page }) => {
+  const { box } = await queue(page, item, {}, language);
+  const row = box.getByTestId("approval-row");
+  await expect(row).toBeVisible();
+  const text = await plain(row.textContent());
+  expect(text.startsWith(`${start} \u00b7 SE:2026-12-14 \u00b7 `), `${text} starts with ${start}`).toBe(true);
+  expect(text.split(KRONA).length - 1, "the krona amount is said once").toBe(1);
+});
+
+test("the requester's line of a request with several amounts shows them all too", async ({ page }) => {
+  const { box } = await queue(page, { ...request("payout_changed"), requestedBy: ADMIN.adminId, ...rejectedBy("payout_changed"), amount: EUR(200), run: { count: 2, total: [EUR(200), SEK(45_000)] } }, {});
+  const line = box.getByTestId("approval-mine-closed");
+  await expect(line).toBeVisible();
+  expect(await plain(line.textContent())).toBe(`Payout made by hand \u00b7 2 payouts: ${EURO} + ${KRONA} \u00b7 Rejected \u00b7 ${WHY.payout_changed}`);
+});

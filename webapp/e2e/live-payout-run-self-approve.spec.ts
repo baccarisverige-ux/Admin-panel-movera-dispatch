@@ -29,6 +29,7 @@ async function open(page: Page, answers: Answer[]) {
     if (!body.secondFactor) return json(route, 403, { code: "forbidden", reason: "second_factor_required", message: "This amount is over the limit.", requestId: "r-403", retryable: false });
     sent.push({ body, key: request.headers()["idempotency-key"] });
     const [status, answer] = answers[Math.min(sent.length, answers.length) - 1]!;
+    if (status === 0) return route.abort();
     if (status === 200) state.payouts[0] = { ...state.payouts[0]!, status: "pending" };
     return json(route, status, answer);
   });
@@ -94,4 +95,26 @@ test("busy (503): the words for a busy server, never approved; the next press se
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[1]!.key).toBe(sent[0]!.key);
   await expect(page.getByTestId("live-payout-runs")).toHaveCount(0);
+});
+
+const busy: Answer = [503, { code: "unavailable", reason: "server_busy", message: "The server is busy. Try again in a moment.", requestId: "r-503", retryable: true, retryAfterSeconds: 2 }];
+const tooMany: Answer = [429, { code: "rate_limited", message: "Too many attempts.", requestId: "r-429", retryable: true }];
+for (const [name, refusal] of [["busy (503)", busy], ["too many attempts (429)", tooMany]] as const) test(`${name}, then a new code: the code typed now is sent, as the same request`, async ({ page }) => {
+  const { sent, approve } = await open(page, [refusal, approved]);
+  await approve("123456");
+  await expect.poll(() => sent.length).toBe(1);
+  await approve("654321");
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]!.body).toEqual({ ...sent[0]!.body, secondFactor: { totpCode: "654321" } });
+  expect(sent[1]!.key).toBe(sent[0]!.key);
+  await expect(page.getByTestId("live-payout-runs")).toHaveCount(0);
+});
+
+test("no answer at all, then a new code: the first request goes again as it was, because it may have gone through", async ({ page }) => {
+  const { sent, approve } = await open(page, [[0, null], busy, approved]);
+  for (const [at, code] of [[1, "123456"], [2, "654321"], [3, "111222"]] as const) {
+    await approve(code);
+    await expect.poll(() => sent.length).toBe(at);
+  }
+  for (const again of sent.slice(1)) expect(again).toEqual(sent[0]);
 });

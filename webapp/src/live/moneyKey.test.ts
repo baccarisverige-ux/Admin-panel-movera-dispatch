@@ -70,6 +70,23 @@ test("which answers are definite: 2xx and a plain 4xx are; no answer, 5xx, 429 a
   }
 });
 
+test("a code typed after a refusal that ran nothing goes with the same request; after an unknown answer the first body stays", async () => {
+  const busy = () => { throw new ApiError(503, "The server is busy.", { code: "unavailable", reason: "server_busy", retryable: true }); };
+  const slow = () => { throw new ApiError(429, "slow", { code: "rate_limited", retryable: true }); };
+  const signedOut = () => { throw new ApiError(401, "sign in", { code: "unauthenticated" }); };
+  const down = () => { throw new ApiError(503, "The service is down.", { code: "unavailable", retryable: true }); };
+  const body = (code: string) => ({ amount: 1, secondFactor: { totpCode: code } });
+  for (const [name, first, second, fresh] of [["busy", busy, null, true], ["429", slow, null, true], ["401", signedOut, null, true], ["503 without a reason", down, null, false], ["lost", timeout, null, false], ["lost, then busy", timeout, busy, false]] as const) {
+    forgetMoneyKeys();
+    const { client, sent } = fakeClient(second ? [first, second, ok({})] : [first, ok({})]);
+    await assert.rejects(moneyPost(client, "x:1", "/p", body("111111")), name);
+    if (second) await assert.rejects(moneyPost(client, "x:1", "/p", body("222222")), name);
+    await moneyPost(client, "x:1", "/p", body("333333"));
+    assert.equal(new Set(sent.map((one) => one.key)).size, 1, `${name}: one key`);
+    assert.equal(sent.at(-1)!.body, JSON.stringify(body(fresh ? "333333" : "111111")), name);
+  }
+});
+
 test("each money command and target has its own key", async () => {
   forgetMoneyKeys();
   const { client, sent } = fakeClient([timeout, timeout]);
