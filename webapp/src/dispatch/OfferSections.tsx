@@ -84,10 +84,10 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
       <StartOrderCard zone={zone} onChange={onChange} disabled={disabled} zoneId={zoneId} />
       <Card title={tr("Radar")} info="dispatch.offer.radar" tone="purple" icon={<Radar size={18} />} help={tr("One request is shown to several nearby drivers at once. The first to accept gets it.")} off={!zone.radar.on} aside={<Switch label={tr("Radar")} on={zone.radar.on} disabled={disabled} onChange={(on) => set({ radar: { ...zone.radar, on } })} />}>
         <Row info="dispatch.offer.driversWhoSeeIt" label={tr("Drivers who see it")} help={tr("The nearest suitable drivers, all at the same time.")}>
-          <Num label={tr("Radar drivers")} value={zone.radar.drivers} unit="drivers" min={1} max={30} disabled={off} onChange={(drivers) => set({ radar: { ...zone.radar, drivers } })} />
+          <Num whole label={tr("Radar drivers")} value={zone.radar.drivers} unit="drivers" min={1} max={30} disabled={off} onChange={(drivers) => set({ radar: { ...zone.radar, drivers } })} />
         </Row>
         <Row info="dispatch.offer.timeOnTheRadar" label={tr("Time on the radar")} help={tr("How long the request stays before the next step. A radar group sent from Live or the Dashboard counts down this time too.")}>
-          <Num label={tr("Radar time")} value={zone.radar.seconds} unit="s" min={5} max={120} disabled={off} onChange={(seconds) => set({ radar: { ...zone.radar, seconds } })} />
+          <Num whole label={tr("Radar time")} value={zone.radar.seconds} unit="s" min={5} max={120} disabled={off} onChange={(seconds) => set({ radar: { ...zone.radar, seconds } })} />
           {zone.secondsDefaulted?.includes("radar") ? <small className="as-help" data-testid="radar-seconds-defaulted">{tr("Set to the default because it was 0")}</small> : null}
         </Row>
         <Row info="dispatch.offer.ifNobodyAccepts" label={tr("If nobody accepts")}>
@@ -102,7 +102,7 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
           <b>{trn("{0} Full-screen radar list", <Smartphone size={13} aria-hidden="true" />)}</b>
           <small>{tr("When the driver opens the radar screen: a list of the rides on the radar.")}</small>
           <Row info="dispatch.offer.fullScreenRadar" label={tr("Full-screen radar")} help={tr("Most rides shown in the list at once.")} on={app.fullOn} disabled={off} onToggle={(fullOn) => setApp({ fullOn })}>
-            <Num label={tr("Offers on full-screen radar")} before="up to" value={radarListShown(app.full)} unit="offers" min={1} max={RADAR_LIST_MAX} disabled={off || !app.fullOn} onChange={(full) => setApp({ full })} />
+            <Num whole label={tr("Offers on full-screen radar")} before="up to" value={radarListShown(app.full)} unit="offers" min={1} max={RADAR_LIST_MAX} disabled={off || !app.fullOn} onChange={(full) => setApp({ full })} />
           </Row>
           <Row info="dispatch.offer.lockTheFullScreenListWhile" label={tr("Lock the full-screen list while driving")} help={tr("While the car is moving the driver cannot open the list. It opens again as soon as the car stops.")} on={app.fullLockWhileDriving} disabled={off || !app.fullOn} onToggle={(fullLockWhileDriving) => setApp({ fullLockWhileDriving })} />
         </div>
@@ -110,10 +110,10 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
           <b>{trn("{0} Offer cards on the map", <Car size={13} aria-hidden="true" />)}</b>
           <small>{tr("Small offer cards while the driver is on the map screen. Independent of the full-screen list.")}</small>
           <Row info="dispatch.offer.popupOverTheMap" label={tr("Popup over the map")} help={app.popupSplitByDriving ? tr("Most cards at the same time while the car is stopped.") : tr("Most cards at the same time, all the time.")} on={app.popupOn} disabled={off} onToggle={(popupOn) => setApp({ popupOn })}>
-            <Num label={tr("Offers in the popup")} before="up to" value={app.popup} unit="cards" min={1} max={5} disabled={off || !app.popupOn} onChange={(popup) => setApp({ popup })} />
+            <Num whole label={tr("Offers in the popup")} before="up to" value={app.popup} unit="cards" min={1} max={5} disabled={off || !app.popupOn} onChange={(popup) => setApp({ popup })} />
           </Row>
           <Row info="dispatch.offer.differentLimitWhileDriving" label={tr("Different limit while driving")} help={tr("On: the cards have their own limit while the car is moving with no rider. Off: one number all the time.")} on={app.popupSplitByDriving} disabled={off || !app.popupOn} onToggle={(popupSplitByDriving) => setApp({ popupSplitByDriving })}>
-            {app.popupSplitByDriving ? <Num label={tr("Offer cards while driving")} before="while driving up to" value={app.popupWhileDriving} unit="cards" min={1} max={5} disabled={off || !app.popupOn} onChange={(popupWhileDriving) => setApp({ popupWhileDriving: Math.round(popupWhileDriving) })} /> : null}
+            {app.popupSplitByDriving ? <Num whole label={tr("Offer cards while driving")} before="while driving up to" value={app.popupWhileDriving} unit="cards" min={1} max={5} disabled={off || !app.popupOn} onChange={(popupWhileDriving) => setApp({ popupWhileDriving: Math.round(popupWhileDriving) })} /> : null}
           </Row>
           <p className="dx-note">{trn("{0} The app waits about 10 seconds before switching between stopped and driving, so a traffic light does not flip the cards. Cards never pop over the navigation while driving.", <Car size={13} aria-hidden="true" />)}</p>
         </div>
@@ -125,23 +125,23 @@ export function RadarRules({ zone, onChange, disabled, zoneId }: Props) {
 
       <Card title={tr("Go offline automatically")} info="dispatch.offer.goOfflineAutomatically" tone="red" icon={<Power size={18} />} help={tr("A driver who lets Exclusive offers run out is set offline, so riders are not kept waiting. Declining an offer never counts.")} off={!zone.autoOffline.on} aside={<Switch label={tr("Go offline automatically")} on={zone.autoOffline.on} disabled={disabled} onChange={(on) => set({ autoOffline: { ...zone.autoOffline, on } })} />}>
         <Row info="dispatch.offer.afterOffersNotAcceptedInA" label={tr("After Exclusive offers ignored in a row")} help={`${autoOfflineText(zone.autoOffline.after)} ${tr("Offers sent during a trip do not count. The driver can go online again at once.")} ${tr("Offers that ran out while the server's live link was down do not count either.")}`}>
-          <Num label={tr("Offline after offers not accepted")} value={zone.autoOffline.after} unit="offers" min={1} max={99} disabled={disabled || !zone.autoOffline.on} onChange={(after) => set({ autoOffline: { ...zone.autoOffline, after: Math.round(after) } })} />
+          <Num whole label={tr("Offline after offers not accepted")} value={zone.autoOffline.after} unit="offers" min={1} max={99} disabled={disabled || !zone.autoOffline.on} onChange={(after) => set({ autoOffline: { ...zone.autoOffline, after: Math.round(after) } })} />
         </Row>
       </Card>
 
       <Card title={tr("Set offline without position")} tone="red" icon={<Power size={18} />} help={tr("A driver online whose phone sends no position for this long (not during a trip) is set offline by the server and told so. 0 = never.")}>
         <Row info="dispatch.offer.setOfflineAfterMinutesWithoutPosition" label={tr("Set offline after minutes without position")} help={tr("Default 5 minutes. The driver can go online again at once. Each automatic set offline is in the audit log.")}>
-          <Num label={tr("Set offline after minutes without position")} value={zone.autoOffline.noFixMinutes} unit="min" min={0} max={120} disabled={disabled} onChange={(noFixMinutes) => set({ autoOffline: { ...zone.autoOffline, noFixMinutes: Math.round(noFixMinutes) } })} />
+          <Num whole label={tr("Set offline after minutes without position")} value={zone.autoOffline.noFixMinutes} unit="min" min={0} max={120} disabled={disabled} onChange={(noFixMinutes) => set({ autoOffline: { ...zone.autoOffline, noFixMinutes: Math.round(noFixMinutes) } })} />
         </Row>
         {/* v0.18.220 (contract.json#silentWhileOnline): before he is set offline, a silent driver is left out of offers, then reminded once. */}
         <Row info="dispatch.offer.silentExcludeSeconds" label={tr("Leave out of offers after seconds without position")} help={tr("Default 35 seconds. A driver whose phone sends no position for this long gets no offers and is not shown to riders. He stays online and is back the moment a position arrives.")}>
-          <Num label={tr("Leave out of offers after seconds without position")} value={silentValue(zone.autoOffline, "silentExcludeSeconds")} unit="s" min={SILENT_RANGES.silentExcludeSeconds.min} max={SILENT_RANGES.silentExcludeSeconds.max} disabled={disabled} onChange={(silentExcludeSeconds) => set({ autoOffline: { ...zone.autoOffline, silentExcludeSeconds: Math.round(silentExcludeSeconds) } })} />
+          <Num whole label={tr("Leave out of offers after seconds without position")} value={silentValue(zone.autoOffline, "silentExcludeSeconds")} unit="s" min={SILENT_RANGES.silentExcludeSeconds.min} max={SILENT_RANGES.silentExcludeSeconds.max} disabled={disabled} onChange={(silentExcludeSeconds) => set({ autoOffline: { ...zone.autoOffline, silentExcludeSeconds: Math.round(silentExcludeSeconds) } })} />
         </Row>
         <Row info="dispatch.offer.silentPushSeconds" label={tr("Remind by push after seconds without position")} help={tr("Default 75 seconds. The driver gets one push, “You're still online — open Movera to keep getting rides”. Only once until his phone sends a position again. Must be later than leaving him out of offers.")}>
-          <Num label={tr("Remind by push after seconds without position")} value={silentValue(zone.autoOffline, "silentPushSeconds")} unit="s" min={SILENT_RANGES.silentPushSeconds.min} max={SILENT_RANGES.silentPushSeconds.max} disabled={disabled} onChange={(silentPushSeconds) => set({ autoOffline: { ...zone.autoOffline, silentPushSeconds: Math.round(silentPushSeconds) } })} />
+          <Num whole label={tr("Remind by push after seconds without position")} value={silentValue(zone.autoOffline, "silentPushSeconds")} unit="s" min={SILENT_RANGES.silentPushSeconds.min} max={SILENT_RANGES.silentPushSeconds.max} disabled={disabled} onChange={(silentPushSeconds) => set({ autoOffline: { ...zone.autoOffline, silentPushSeconds: Math.round(silentPushSeconds) } })} />
         </Row>
         <Row info="dispatch.offer.stayOnlineAfterAppRestart" label={tr("Stay online after an app restart (seconds)")} help={tr("Default 120 seconds. A driver who closes the app and opens it again within this time stays online; later he is set offline and told so. 0 = always offline after a restart. The server's clock decides.")}>
-          <Num label={tr("Stay online after an app restart (seconds)")} value={zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds} unit="s" min={0} max={600} disabled={disabled} onChange={(reopenGraceSeconds) => set({ autoOffline: { ...zone.autoOffline, reopenGraceSeconds: Math.round(reopenGraceSeconds) } })} />
+          <Num whole label={tr("Stay online after an app restart (seconds)")} value={zone.autoOffline.reopenGraceSeconds ?? CONFIG_DEFAULTS.reopenGraceSeconds} unit="s" min={0} max={600} disabled={disabled} onChange={(reopenGraceSeconds) => set({ autoOffline: { ...zone.autoOffline, reopenGraceSeconds: Math.round(reopenGraceSeconds) } })} />
         </Row>
       </Card>
     </>
@@ -159,25 +159,25 @@ export function ExclusiveRules({ zone, onChange, disabled, zoneId }: Props) {
       <StartOrderCard zone={zone} onChange={onChange} disabled={disabled} zoneId={zoneId} />
       <Card title={tr("Exclusive")} info="dispatch.offer.exclusive" tone="blue" icon={<Target size={18} />} help={tr("One request goes to one driver at a time, the best first.")} off={!zone.exclusive.on} aside={<Switch label={tr("Exclusive")} on={zone.exclusive.on} disabled={disabled} onChange={(on) => set({ exclusive: { ...zone.exclusive, on } })} />}>
         <Row info="dispatch.offer.timeToAccept" label={tr("Time to accept")} help={tr("Each driver has this long to say yes.")}>
-          <Num label={tr("Exclusive time")} value={zone.exclusive.seconds} unit="s" min={5} max={60} disabled={off} onChange={(seconds) => set({ exclusive: { ...zone.exclusive, seconds } })} />
+          <Num whole label={tr("Exclusive time")} value={zone.exclusive.seconds} unit="s" min={5} max={60} disabled={off} onChange={(seconds) => set({ exclusive: { ...zone.exclusive, seconds } })} />
           {zone.secondsDefaulted?.includes("exclusive") ? <small className="as-help" data-testid="exclusive-seconds-defaulted">{tr("Set to the default because it was 0")}</small> : null}
         </Row>
         {/* v0.18.219 (contract.json#oldPositionOffers): a parked car whose phone only re-sends its last position gets a shorter Exclusive offer. */}
         <Row info="dispatch.offer.oldPositionSeconds" label={tr("Time to accept with an old position")} help={tr("A parked driver whose phone only re-sends its last position may be asleep: the offer runs out sooner and goes to the next driver. Never longer than the time to accept.")}>
-          <Num label={tr("Old-position answer time")} value={oldPositionSecondsOf(zone.exclusive.oldPositionSeconds)} unit="s" min={OLD_POSITION_SECONDS_RANGE.min} max={OLD_POSITION_SECONDS_RANGE.max} disabled={off} onChange={(oldPositionSeconds) => set({ exclusive: { ...zone.exclusive, oldPositionSeconds: Math.round(oldPositionSeconds) } })} />
+          <Num whole label={tr("Old-position answer time")} value={oldPositionSecondsOf(zone.exclusive.oldPositionSeconds)} unit="s" min={OLD_POSITION_SECONDS_RANGE.min} max={OLD_POSITION_SECONDS_RANGE.max} disabled={off} onChange={(oldPositionSeconds) => set({ exclusive: { ...zone.exclusive, oldPositionSeconds: Math.round(oldPositionSeconds) } })} />
         </Row>
         <Row info="dispatch.offer.driversToTry" label={tr("Drivers to try")} help={tr("One after the other, before the next step.")}>
-          <Num label={tr("Exclusive drivers")} value={zone.exclusive.drivers} unit="drivers" min={1} max={10} disabled={off} onChange={(drivers) => set({ exclusive: { ...zone.exclusive, drivers } })} />
+          <Num whole label={tr("Exclusive drivers")} value={zone.exclusive.drivers} unit="drivers" min={1} max={10} disabled={off} onChange={(drivers) => set({ exclusive: { ...zone.exclusive, drivers } })} />
         </Row>
         <Row info="dispatch.offer.ifAllSayNo" label={tr("If all say no")}>
           <Choice label={tr("After Exclusive")} value={zone.exclusive.then} disabled={off} onChange={(then) => set({ exclusive: { ...zone.exclusive, then } })} options={[{ id: "radar", label: tr("Radar") }, { id: "widen", label: tr("Wider area") }, { id: "widen_then_radar", label: tr("Wider area, then Radar") }]} />
         </Row>
         <ModeSteps zone={zone} onChange={onChange} disabled={off} zoneId={zoneId} mode="exclusive" />
         <Row info="dispatch.offer.exclusiveWhileDriving" label={tr("Exclusive while driving")} help={tr("Offers for the next ride during a trip. Only Exclusive, never Radar. Off: no more finishing-nearby Exclusives; a driver who has done the country's share of their route (Settings › Offers on a trip) still gets Exclusive rides and booked rides (owner, no switch).")} on={zone.exclusiveWhileDriving.on} disabled={off} onToggle={(on) => set({ exclusiveWhileDriving: { ...zone.exclusiveWhileDriving, on } })}>
-          <Num label={tr("Exclusive offers while driving")} before="up to" value={zone.exclusiveWhileDriving.count} unit="at a time" min={1} max={5} disabled={off} onChange={(count) => set({ exclusiveWhileDriving: { ...zone.exclusiveWhileDriving, count } })} />
+          <Num whole label={tr("Exclusive offers while driving")} before="up to" value={zone.exclusiveWhileDriving.count} unit="at a time" min={1} max={5} disabled={off} onChange={(count) => set({ exclusiveWhileDriving: { ...zone.exclusiveWhileDriving, count } })} />
         </Row>
         <Row info="dispatch.offer.bookedRideForADriverOn" label={tr("Booked ride for a driver on a trip")} help={tr("A driver on a trip gets only Exclusive offers. A booked ride can come to them as Exclusive when they can finish their trip and reach the pickup in time.")} on={zone.bookedNext.on} disabled={off} onToggle={(on) => set({ bookedNext: { ...zone.bookedNext, on } })}>
-          <Num label={tr("Driver on a trip can get a booked ride starting within (min)")} value={zone.bookedNext.withinMin} unit="min" min={0} max={240} disabled={off || !zone.bookedNext.on} onChange={(withinMin) => set({ bookedNext: { ...zone.bookedNext, withinMin } })} />
+          <Num whole label={tr("Driver on a trip can get a booked ride starting within (min)")} value={zone.bookedNext.withinMin} unit="min" min={0} max={240} disabled={off || !zone.bookedNext.on} onChange={(withinMin) => set({ bookedNext: { ...zone.bookedNext, withinMin } })} />
         </Row>
         <p className="dx-note">{trn("{0} The best driver, drivers finishing a ride nearby and favourite drivers are in {1}. What the offer card shows is in {2}.", <Target size={13} aria-hidden="true" />, <Link to={`/dispatch?tab=best&zone=${zoneId}`}>{tr("Dispatch › Best driver")}</Link>, <Link to={`/dispatch?zone=${zoneId}&card=Offer+card`}>{tr("Dispatch › Modes")}</Link>)}</p>
       </Card>

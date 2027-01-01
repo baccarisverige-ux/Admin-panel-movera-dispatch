@@ -32,10 +32,10 @@ export function ComebackCard({ zone, onChange, disabled, zoneId }: { zone: ZoneD
         <Choice label={tr("How it comes back")} value={rules.as} options={as} disabled={off} onChange={(value) => set({ as: value })} />
       </Row>
       <Row info="dispatch.offer.reofferOthersFirst" label={tr("Other drivers first")} help={tr("This many other drivers get the ride first. When nobody else can be asked, it may come back sooner.")} on={rules.othersFirst.on} disabled={off} onToggle={(on) => set({ othersFirst: { ...rules.othersFirst, on } })}>
-        <Num label={tr("Other drivers first, drivers")} value={rules.othersFirst.drivers} unit="drivers" min={minDrivers} max={maxDrivers} disabled={off} onChange={(drivers) => set({ othersFirst: { ...rules.othersFirst, drivers: Math.round(drivers) } })} />
+        <Num whole label={tr("Other drivers first, drivers")} value={rules.othersFirst.drivers} unit="drivers" min={minDrivers} max={maxDrivers} disabled={off} onChange={(drivers) => set({ othersFirst: { ...rules.othersFirst, drivers: Math.round(drivers) } })} />
       </Row>
       <Row info="dispatch.offer.reofferWait" label={tr("Wait before it comes back")} help={tr("Seconds, counted from when the driver declined or the offer ran out.")} on={rules.waitSeconds > 0} disabled={off} onToggle={(on) => set({ waitSeconds: on ? REOFFER_WAIT_START : 0 })}>
-        <Num label={tr("Wait before it comes back, seconds")} value={rules.waitSeconds} unit="s" min={1} max={REOFFER_RANGES.waitSeconds[1]} disabled={off} onChange={(seconds) => set({ waitSeconds: Math.round(seconds) })} />
+        <Num whole label={tr("Wait before it comes back, seconds")} value={rules.waitSeconds} unit="s" min={1} max={REOFFER_RANGES.waitSeconds[1]} disabled={off} onChange={(seconds) => set({ waitSeconds: Math.round(seconds) })} />
       </Row>
       {reofferWarnings(zone).map((id) => <p key={id} className="dx-note warn" role="status">{warning[id]}</p>)}
       <p className="dx-note">{tr('How they combine: "Ask one driver at most" is the hard limit and always wins. A "No" above stops it after the first time. "Other drivers first" and the wait must BOTH be met before it comes back.')}</p>

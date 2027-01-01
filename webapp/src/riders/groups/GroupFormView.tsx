@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { AlertTriangle, Plus, X } from "lucide-react";
 import { currentLanguage, tr } from "../../i18n/core.ts";
 import {
   LIMITS, OP_SIGN, PERIODS, QUALITY_WARNING, addRuleMenu, filterOf, matchesLine, minorOf, newRule, periodText, ruleProblem, usesQuality,
   type GroupRule, type Op, type RuleKey,
 } from "./groupRules.ts";
+import { numberInputError, parseNumberInput, RATE_DECIMALS } from "../../pricing/numberInput.ts";
 import type { GroupPreview, RiderGroup } from "./api/riderGroups.ts";
 
 /**
@@ -30,6 +32,9 @@ export function formOf(group: RiderGroup | null): FormState {
 }
 
 /** The body the server gets: City becomes one zone rule (last 90 days), max riders a whole number or null. */
+/** Digits only: "10.000" can mean 10 or 10000, so it is asked again. */
+const refusedMax = (text: string) => text.trim() !== "" && numberInputError(text, 1, LIMITS.maxRidersMax, undefined, 0) !== null;
+
 export function bodyOf(form: FormState, country: string): { body: { name: string; country: string; rules: GroupRule[]; maxRiders: number | null } } | { error: string } {
   const name = form.name.trim();
   if (!name || name.length > LIMITS.nameMax) return { error: tr("Give the group a name (at most 60 characters).") };
@@ -38,7 +43,7 @@ export function bodyOf(form: FormState, country: string): { body: { name: string
   if (rules.length > LIMITS.rulesMax) return { error: tr("At most 10 rules.") };
   if (rules.some((rule) => ruleProblem(rule) !== null)) return { error: tr("A rule is not complete. Check its value.") };
   const max = form.maxRiders.trim() === "" ? null : Number(form.maxRiders);
-  if (max !== null && (!Number.isInteger(max) || max < 1 || max > LIMITS.maxRidersMax)) return { error: tr("Max riders is a whole number from 1, or empty for no limit.") };
+  if (max !== null && (refusedMax(form.maxRiders) || max < 1 || max > LIMITS.maxRidersMax)) return { error: tr("Max riders is a whole number from 1, or empty for no limit.") };
   return { body: { name, country, rules, maxRiders: max } };
 }
 
@@ -117,7 +122,7 @@ export function GroupFormView({ form, zones, currency, preview, previewNote, men
         {quality ? <p className="state-line warn" data-testid="quality-warning" role="note"><AlertTriangle size={13} aria-hidden="true" /> {tr(QUALITY_WARNING)}</p> : null}
         <div className="field-row">
           <label className="field">{tr("Max riders")}
-            <input inputMode="numeric" value={form.maxRiders} placeholder={tr("No limit")} onChange={(e) => set({ maxRiders: e.target.value })} />
+            <input inputMode="numeric" aria-invalid={refusedMax(form.maxRiders) || undefined} value={form.maxRiders} placeholder={tr("No limit")} onChange={(e) => set({ maxRiders: e.target.value })} />
           </label>
           <label className="field">{tr("When full")}
             <select value="wait_list" disabled><option value="wait_list">{tr("Wait list (first in, first served)")}</option></select>
@@ -156,6 +161,19 @@ export function GroupFormView({ form, zones, currency, preview, previewNote, men
   );
 }
 
+const isWhole = (kind: string) => kind === "count" || kind === "days";
+const ruleNumberProblem = (kind: string, typed: string) => numberInputError(typed, kind === "rating" ? 1 : 0, kind === "rating" ? 5 : undefined, undefined, isWhole(kind) ? 0 : RATE_DECIMALS);
+/** The number of a rule, as it is typed ("4," on the way to "4,8"). A refused text stays to be read; its rule is -1: not complete. */
+function RuleNumber({ value, kind, onValue }: { value: unknown; kind: string; onValue: (v: unknown) => void }) {
+  const [text, setText] = useState(String(value ?? ""));
+  const problem = (typed: string) => ruleNumberProblem(kind, typed);
+  useEffect(() => {
+    // The rule above was removed, so this row holds another rule now.
+    setText((current) => (value === -1 ? (ruleNumberProblem(kind, current) ? current : "") : parseNumberInput(current) === value ? current : String(value ?? "")));
+  }, [value, kind]);
+  return <input inputMode={isWhole(kind) ? "numeric" : "decimal"} aria-label={tr("Value")} aria-invalid={problem(text) !== null || undefined} value={text} onChange={(e) => { setText(e.target.value); onValue(problem(e.target.value) ? -1 : parseNumberInput(e.target.value)); }} />;
+}
+
 function RuleValue({ rule, zones, exponent, currency, onValue, onCategories }: { rule: GroupRule; zones: readonly { zoneId: string; label: string }[]; exponent: number; currency: string; onValue: (v: unknown) => void; onCategories: (ids: string[]) => void }) {
   const spec = filterOf(rule.key)!;
   switch (spec.valueType) {
@@ -190,7 +208,7 @@ function RuleValue({ rule, zones, exponent, currency, onValue, onCategories }: {
     default:
       return (
         <>
-          <input inputMode="decimal" aria-label={tr("Value")} value={String(rule.value ?? "")} onChange={(e) => onValue(e.target.value === "" ? -1 : Number(e.target.value.replace(",", ".")))} />
+          <RuleNumber key={rule.key} value={rule.value} kind={spec.valueType} onValue={onValue} />
           {spec.needsCategories ? <input aria-label={tr("Categories")} placeholder={tr("Category ids, e.g. comfort, xl")} defaultValue={(rule.categoryIds ?? []).join(", ")} onChange={(e) => onCategories(e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} /> : null}
         </>
       );
