@@ -420,6 +420,9 @@ test("view ride on a phone: nothing wider than the screen, on the lines and in e
 });
 
 test("list: every row says its date and time, also today", async ({ page }) => {
+  // The rows are from 26 Oct 2026; from 2027 a row from last year rightly shows its year. Freeze the page clock on that
+  // day (so "also today" is really today) rather than loosen the pattern.
+  await page.clock.setFixedTime(new Date("2026-10-26T12:00:00Z"));
   await open(page);
   await expect(list(page).locator("li time").first()).toBeVisible();
   for (const text of await list(page).locator("li time").allTextContents()) expect(text).toMatch(/^\d+ [A-Z][a-z]{2} · \d\d:\d\d$/);
@@ -726,6 +729,8 @@ test.describe("the ride's own clock, on a computer with another clock", () => {
   const CLOCKED = [{ ...ROWS[0]!, zoneId: "Z001", ...zone, trip: { tripId: "T2001", startsAt: "2026-10-25T08:00:00Z", zoneId: "Z001", ...zone }, messages: [{ messageId: "M9", from: "rider", text: "The price is not right", at: "2026-10-26T09:00:00Z" }] }];
 
   test("a role that may not read the zones reads the ride and the messages on the clock the server gives", async ({ page }) => {
+    // The ticket is from 26 Oct 2026; from 2027 the row rightly adds the year. Freeze the page clock inside 2026.
+    await page.clock.setFixedTime(new Date("2026-10-26T12:00:00Z"));
     await open(page, { tickets: CLOCKED });
     await refuseZones(page);
     await page.reload();
