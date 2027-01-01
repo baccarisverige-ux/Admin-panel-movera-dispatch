@@ -71,7 +71,8 @@ export * from "./recordMappers.ts";
 export * from "./sendNotices.ts";
 import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, reservationRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
 import { clashNotice, moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
-import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
+import { moneyOpen, moneyPost, postMaybeMoney } from "./moneyKey.ts";
+import { orRideChanged, rideChanged, sameRide } from "./tripShown.ts";
 import { noShowReversedText } from "./noShowReversed.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
 const ALERT_TRIP_MAX_AGE_MS = FALLBACK_POLL_MS;
@@ -459,6 +460,12 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       if (error instanceof ApiError) throw new ApiError(error.status, errorText(error), { code: error.code, reason: error.reason ?? undefined, details: [...error.details], requestId: error.requestId ?? undefined, retryable: false });
       throw error;
     };
+    /** A step on a ride: the server's "changed" in the last moment says the same as the comparison before it. */
+    const stepRefused = (error: unknown): never => {
+      const said = orRideChanged(error);
+      if (said !== error) throw said;
+      return explained(error);
+    };
     const toStatus = STATUS_COMMANDS[input.action];
     if (toStatus) {
       const driver = drivers.get(input.targetId) ?? (await client.json<Driver>(`/admin/drivers/${encodeURIComponent(input.targetId)}`));
@@ -737,7 +744,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     if (reservationAction) {
       const trip = await client.json<ServerReservation>(`/admin/trips/${encodeURIComponent(input.targetId)}`);
       const call = reservationCall(reservationAction, trip, { reason: input.reason, driverId: (input.value as { driverId?: string } | undefined)?.driverId ?? "", amountMinor: (input.value as { amountMinor?: number } | undefined)?.amountMinor ?? 0 });
-      await postMaybeMoney(client, `reservation:${call.path}`, call.path, call.body).catch(explained);
+      if (input.action !== "admin.reservation.contact" && !moneyOpen(call.path, call.body) && !sameRide(trip, input.shown, input.entityState)) throw rideChanged();
+      await postMaybeMoney(client, `reservation:${call.path}`, call.path, call.body).catch(stepRefused);
       return done("Saved.");
     }
     // v0.18.15 review rules (contract.json#reviewRules): the lines and bad words of one country go to the server.
@@ -813,8 +821,13 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
         if (!Number.isFinite(minutes) || minutes < 0) throw new ApiError(400, tr("Type the waiting minutes."), { code: "invalid_request", retryable: false });
         body = { ...body, waitingSeconds: Math.round(minutes * 60), reason: note };
       }
+      // The step is for the ride its dialog showed (live/tripShown.ts); an open money request is decided by its own key.
+      if (!moneyOpen(path, body) && !sameRide(trip, input.shown, input.entityState)) {
+        trips.set(trip.tripId, trip);
+        throw rideChanged();
+      }
       // Supervisor's NO on 2e842038: a fare change (adjust) is a money command: one kept key until the server answers.
-      const next = await postMaybeMoney<Trip>(client, `trip-step:${trip.tripId}:${tripStep}`, path, body).catch(explained);
+      const next = await postMaybeMoney<Trip>(client, `trip-step:${trip.tripId}:${tripStep}`, path, body).catch(stepRefused);
       if (next?.tripId) trips.set(next.tripId, next);
       // Contract 0.18.298 adminApproval.partB.bonusInside: the step ran; a bonus inside it may still wait.
       const bonusWaits = isPendingApproval((next as { bonusApproval?: unknown } | undefined)?.bonusApproval);

@@ -271,6 +271,7 @@ export function useCommands() {
         expectedRev,
         expectedSliceRev: extra.expectedSliceRev,
         entityState: extra.entityState,
+        ...(extra.shown ? { shown: extra.shown } : {}),
         amountOre: extra.amountOre,
         before: extra.before ?? "",
         after: extra.after ?? spec.label,

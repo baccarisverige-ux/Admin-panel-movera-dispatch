@@ -629,6 +629,7 @@ export function TripPage() {
                   targetId={trip.id}
                   confirmTarget={false}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={trip.status}
@@ -684,6 +685,7 @@ export function TripPage() {
                   targetId={trip.id}
                   confirmTarget={false}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={trip.driverId ?? "none"}
@@ -701,6 +703,7 @@ export function TripPage() {
                   className="secondary-btn"
                   targetId={trip.id}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={trip.status}
@@ -719,6 +722,7 @@ export function TripPage() {
                   className="secondary-btn"
                   targetId={trip.id}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={trip.status}
@@ -761,6 +765,7 @@ export function TripPage() {
                   targetId={trip.id}
                   confirmTarget={false}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={payNow !== null ? liveMoney(payNow) : "—"}
@@ -781,6 +786,7 @@ export function TripPage() {
                   targetId={trip.id}
                   confirmTarget={false}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={`${fare.waitingMin} min`}

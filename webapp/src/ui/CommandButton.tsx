@@ -10,6 +10,7 @@ import { commandById } from "../commands/registry";
 import { tr, trn, trSentences, trx } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { liveHandles } from "../live/liveCommands";
+import type { ShownTrip } from "../live/tripShown";
 import type { WhereProps } from "../live/WhereItLands";
 import { ConfirmInfo, type ConfirmInfoProps } from "./ConfirmInfo";
 import { canConfirm, initialTicks, type WhereLoad } from "./confirmGate";
@@ -36,6 +37,8 @@ type CommandButtonProps = {
   before?: string;
   after?: string;
   entityState?: string;
+  /** Live: the ride as the page shows it (live/tripShown.ts); the dialog keeps the one it was opened with. */
+  shown?: ShownTrip;
   amountOre?: number;
   collection?: string;
   patch?: Record<string, string | number | boolean | null>;
@@ -100,6 +103,7 @@ export function CommandButton({
   before,
   after,
   entityState,
+  shown,
   amountOre,
   collection,
   patch,
@@ -140,6 +144,7 @@ export function CommandButton({
   const coded = Boolean(reasonChoices);
   const choose = coded || mustChooseReason(command);
   const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(shown);
   const [reason, setReason] = useState<string>(() => initialReason(command));
   const [otherText, setOtherText] = useState("");
   const [typed, setTyped] = useState("");
@@ -180,6 +185,7 @@ export function CommandButton({
         setWhereLoad("ready");
       }, () => setWhereLoad("failed"));
     }
+    setOpened(shown);
     setOpen(true);
   }
 
@@ -195,6 +201,7 @@ export function CommandButton({
       before,
       after,
       entityState,
+      shown: spec?.reason ? opened : shown,
       amountOre,
       collection,
       patch: patch ? { ...patch, ...(storeReason ? { notes: why } : {}), ...(reasonField && code ? { [reasonField]: code } : {}) } : undefined,

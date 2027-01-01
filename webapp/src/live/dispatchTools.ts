@@ -5,6 +5,7 @@
  * server's POST / PUT / DELETE calls (one per item that changed, with its version), and the server's items are read
  * back into the book. Pure helpers plus the calls, so node --test covers them.
  */
+import { CHANGED_SINCE_OPENED } from "./tripShown.ts";
 import type { MarketId } from "../markets/markets.ts";
 import { market, MARKETS } from "../markets/markets.ts";
 import { zoneDefault, type DispatchBook, type DispatchEvent, type DriverGroup, type EventText, type Preset, type RadarZone, type RadarZoneRule, type ZoneDispatch } from "../dispatch/rules.ts";
@@ -381,6 +382,6 @@ const REASON_TEXT: Record<string, string> = {
 /** The panel's sentence for a dispatch-tools refusal, or null when the server's own message should stay. */
 export function toolRefusal(error: unknown): string | null {
   const value = error as { status?: number; reason?: string | null; code?: string } | null;
-  if (value?.status === 409 && value.code === "version_mismatch") return "Someone changed this since you opened it. The page shows the newest version; make your change again.";
+  if (value?.status === 409 && value.code === "version_mismatch") return CHANGED_SINCE_OPENED;
   return (value?.reason && REASON_TEXT[value.reason]) || null;
 }
