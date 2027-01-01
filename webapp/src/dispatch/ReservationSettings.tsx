@@ -199,7 +199,7 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
             <Choice label={tr("Late ride goes to")} value={late.reassignTo} disabled={off} onChange={(reassignTo) => setLate({ reassignTo })} options={LATE_ETA_REASSIGN_TO.map((item) => ({ id: item.id, label: item.label, hint: item.help }))} />
           </Row>
         ) : null}
-        <Row info="dispatch.res.offlineDriverLosesTheRide" label={tr("Offline driver loses the ride")} help={tr("Only a driver who is offline at Leave now: after these minutes the ride goes to another driver and you get an alert. An online driver keeps the ride.")}>
+        <Row info="dispatch.res.offlineDriverLosesTheRide" label={tr("Offline driver loses the ride")} help={tr("A driver who is offline at Leave now, or who goes offline after it before he starts the ride: after these minutes the ride goes to another driver and you get an alert. A driver who stays online keeps the ride. A driver whose account is blocked loses the ride at once.")}>
           <Num label={tr("Offline driver loses the ride after")} before="after" value={resv.lateBackupAfterMin} unit="min" min={1} max={60} disabled={off} onChange={(lateBackupAfterMin) => setResv({ lateBackupAfterMin })} />
         </Row>
         {late.on ? <p className="dx-resv-foot" aria-label={tr("Running late example")}>{trn("Example: pickup {0}. At {1} the driver is {2} min away, so they would arrive at {3}: more than {4} min late. The ride goes to: {5}.", clock(SAMPLE_PICKUP, 0), clock(SAMPLE_PICKUP, -10), lateAway, <b>{clock(SAMPLE_PICKUP, late.toleranceMin + 1)}</b>, late.toleranceMin, trx(lateTo.label))}</p> : null}

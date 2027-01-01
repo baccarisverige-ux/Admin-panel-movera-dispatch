@@ -2910,7 +2910,7 @@
 ["Only {0} can solve it","Only {0} can solve it"],
 ["Only {0} free drivers in {1}","Only {0} free drivers in {1}"],
 ["Only 1 free driver in {0}","Only 1 free driver in {0}"],
-["Only a driver who is offline at Leave now: after these minutes the ride goes to another driver and you get an alert. An online driver keeps the ride.","Only a driver who is offline at Leave now: after these minutes the ride goes to another driver and you get an alert. An online driver keeps the ride."],
+["A driver who is offline at Leave now, or who goes offline after it before he starts the ride: after these minutes the ride goes to another driver and you get an alert. A driver who stays online keeps the ride. A driver whose account is blocked loses the ride at once.","A driver who is offline at Leave now, or who goes offline after it before he starts the ride: after these minutes the ride goes to another driver and you get an alert. A driver who stays online keeps the ride. A driver whose account is blocked loses the ride at once."],
 ["Only admins who approve money can change the schedule.","Only admins who approve money can change the schedule."],
 ["Only admins who approve money can change these rules.","Only admins who approve money can change these rules."],
 ["Only admins who can activate drivers can change the steps.","Only admins who can activate drivers can change the steps."],
