@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { useFieldErrorReport } from "../ui/fieldErrors";
 import { numberInputError, parseNumberInput } from "./numberInput";
+import { usePutBack } from "./usePutBack";
 import { trSentences, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
-import { market, type MarketId } from "../markets/markets";
+import { moneyDecimals, type MarketId } from "../markets/markets";
 
 type Props = {
   value: number;
@@ -29,16 +30,20 @@ type Props = {
 /**
  * A number box that lets people type "12," or "0." without the value jumping, with its unit inside.
  * Text that is not a number or is outside min/max is kept as typed and marked invalid with a message; it is
- * never changed silently, and the last valid value stays in the draft until the text is fixed.
+ * never changed silently, and the last valid value stays in the draft until the text is fixed (an amount of money: the
+ * value from before the typing).
  */
 export function NumberField({ value, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
   const [text, setText] = useState(String(value));
   const errorId = useId();
   const report = useFieldErrorReport();
+  const putBack = usePutBack(value, onChange);
+  const { isPutBack } = putBack;
   useEffect(() => {
+    if (isPutBack(value)) return;
     setText((current) => (Number(current.replace(",", ".")) === value ? current : String(value)));
-  }, [value]);
-  const decimals = money ? Math.round(Math.log10(market(money).minorUnits)) : undefined;
+  }, [value, isPutBack]);
+  const decimals = money ? moneyDecimals(money) : undefined;
   const error = disabled ? null : numberInputError(text, min, max, unit, decimals);
   useEffect(() => {
     report?.(errorId, error ? `${label}: ${error}` : null);
@@ -61,11 +66,12 @@ export function NumberField({ value, onChange, label, unit, money, step = 1, min
           max={max}
           step={step}
           data-step={step}
+          onFocus={putBack.start}
           onChange={(event) => {
             const next = event.target.value;
             setText(next);
-            if (numberInputError(next, min, max, unit, decimals)) return;
-            onChange(parseNumberInput(next));
+            if (!numberInputError(next, min, max, unit, decimals)) putBack.take(parseNumberInput(next));
+            else if (money) putBack.refuse();
           }}
           onBlur={() => {
             // Only an emptied box goes back to the value; anything else typed stays so its message can be read.

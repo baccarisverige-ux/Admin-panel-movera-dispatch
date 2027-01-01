@@ -33,7 +33,7 @@ type Props = {
 };
 
 /** One value a rule can change. Unticked: the same as the zone's own terms. */
-function OverrideField({ rule, field, unit, label, disabled, onChange }: { rule: WaitOverride; field: keyof WaitOverride; unit: string; label: string; disabled: boolean; onChange: (next: WaitOverride) => void }) {
+function OverrideField({ rule, field, unit, country, label, disabled, onChange }: { rule: WaitOverride; field: keyof WaitOverride; unit: string; country: MarketId; label: string; disabled: boolean; onChange: (next: WaitOverride) => void }) {
   const value = rule[field];
   const name = WAIT_FIELDS.find((item) => item.id === field)!.label;
   return (
@@ -41,7 +41,7 @@ function OverrideField({ rule, field, unit, label, disabled, onChange }: { rule:
       {/* info-skip: one value of an extra waiting rule; the rule's i explains it */}
       <Check label={name} on={value !== null} disabled={disabled} onChange={(on) => onChange({ ...rule, [field]: on ? (field === "noShowAfterMin" ? 5 : field === "freeWaitMin" ? 2 : 0) : null })} />
       {value !== null
-        ? /* info-skip: one value of an extra waiting rule; the rule's i explains it */ <Num label={`${label} ${name.toLowerCase()}`} value={value} unit={unit} step={field === "perMin" ? 0.01 : field === "noShowFee" ? 0.5 : 1} min={field === "noShowAfterMin" ? 1 : 0} max={field === "perMin" || field === "noShowFee" ? 1000 : 60} disabled={disabled} onChange={(next) => onChange({ ...rule, [field]: next })} />
+        ? /* info-skip: one value of an extra waiting rule; the rule's i explains it */ <Num label={`${label} ${name.toLowerCase()}`} value={value} unit={unit} money={field === "perMin" || field === "noShowFee" ? country : undefined} step={field === "perMin" ? 0.01 : field === "noShowFee" ? 0.5 : 1} min={field === "noShowAfterMin" ? 1 : 0} max={field === "perMin" || field === "noShowFee" ? 1000 : 60} disabled={disabled} onChange={(next) => onChange({ ...rule, [field]: next })} />
         : <small>{tr("same")}</small>}
     </span>
   );
@@ -66,7 +66,7 @@ export function PickupWaitCard({ zone, onChange, disabled, symbol, money, countr
   const unitOf = (field: keyof WaitOverride) => (WAIT_FIELDS.find((item) => item.id === field)!.unit === "money" ? (field === "perMin" ? `${symbol}/min` : symbol) : "min");
   const fields = (rule: WaitOverride, label: string, onRule: (next: WaitOverride) => void, skip?: keyof WaitOverride) => (
     <span className="dx-overrides">
-      {WAIT_FIELDS.filter((item) => item.id !== skip).map((item) => <OverrideField key={item.id} rule={rule} field={item.id} unit={unitOf(item.id)} label={label} disabled={disabled} onChange={onRule} />)}
+      {WAIT_FIELDS.filter((item) => item.id !== skip).map((item) => <OverrideField key={item.id} rule={rule} field={item.id} unit={unitOf(item.id)} country={countryId} label={label} disabled={disabled} onChange={onRule} />)}
     </span>
   );
   return (

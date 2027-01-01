@@ -1,15 +1,18 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { CalendarClock, Coins, Copy, Eye, Layers, Zap } from "lucide-react";
-import type { MarketId } from "../markets/markets";
+import { moneyDecimals, type MarketId } from "../markets/markets";
+import { usePutBack } from "../pricing/usePutBack";
+import { numberInputError, parseNumberInput } from "../pricing/numberInput";
 import { fromSek } from "../pricing/zonePricing";
 import { Modal } from "../ui/Modal";
+import { useFieldErrorReport } from "../ui/fieldErrors";
 import { Card, Choice, Num } from "./fields";
 import type { ZoneDispatch } from "./rules";
 import {
   CANCEL_FEE_LIMITS, cancelFeeDefaults, feeRow, feeRows, riderSeesLine, sameForAll,
   type CancelFeeKind, type CancelFeeRow, type CancelFeeTable, type CancelFeeType, type FeeCategory,
 } from "./cancelFees";
-import { tr, trn, trx } from "../i18n";
+import { tr, trSentences, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
 
 const FEE_TYPES: { id: CancelFeeType; label: string }[] = [
@@ -23,12 +26,22 @@ const KIND_WORDS: Record<CancelFeeKind, { name: string; free: string; unit: stri
 };
 
 /** A money box that can be left empty (no limit). */
-function OptionalMoney({ label, value, unit, disabled, onChange }: { label: string; value: number | null; unit: string; disabled?: boolean; onChange: (next: number | null) => void }) {
+function OptionalMoney({ label, value, unit, money, disabled, onChange }: { label: string; value: number | null; unit: string; money: MarketId; disabled?: boolean; onChange: (next: number | null) => void }) {
   const [text, setText] = useState(value === null ? "" : String(value));
+  const putBack = usePutBack(value, onChange);
+  const { isPutBack } = putBack;
   useEffect(() => {
+    if (isPutBack(value)) return;
     setText((current) => (current.trim() === "" ? value === null : Number(current.replace(",", ".")) === value) ? current : value === null ? "" : String(value));
-  }, [value]);
-  const invalid = value !== null && (value < 0 || value > CANCEL_FEE_LIMITS.fixedMax);
+  }, [value, isPutBack]);
+  const errorId = useId();
+  const report = useFieldErrorReport();
+  const error = disabled || text.trim() === "" ? null : numberInputError(text, 0, undefined, unit, moneyDecimals(money));
+  useEffect(() => {
+    report?.(errorId, error ? `${label}: ${error}` : null);
+  }, [report, errorId, error, label]);
+  useEffect(() => () => report?.(errorId, null), [report, errorId]);
+  const invalid = Boolean(error) || value !== null && (value < 0 || value > CANCEL_FEE_LIMITS.fixedMax);
   return (
     <span className="dx-num" style={{ "--u": unit.length } as CSSProperties}>
       <span className={invalid ? "num-field invalid" : "num-field"}>
@@ -38,19 +51,24 @@ function OptionalMoney({ label, value, unit, disabled, onChange }: { label: stri
           inputMode="decimal"
           aria-label={label}
           aria-invalid={invalid || undefined}
+          aria-describedby={error ? errorId : undefined}
           placeholder={tr("none")}
           value={text}
           disabled={disabled}
+          onFocus={putBack.start}
           onChange={(event) => {
             const next = event.target.value.replace(/[^\d.,]/g, "");
             setText(next);
-            if (next.trim() === "") onChange(null);
-            else if (Number.isFinite(Number(next.replace(",", ".")))) onChange(Math.min(CANCEL_FEE_LIMITS.fixedMax, Number(next.replace(",", "."))));
+            if (next.trim() === "") putBack.take(null);
+            else if (!numberInputError(next, 0, undefined, unit, moneyDecimals(money))) putBack.take(Math.min(CANCEL_FEE_LIMITS.fixedMax, parseNumberInput(next)));
+            else putBack.refuse();
           }}
-          onBlur={() => setText(value === null ? "" : String(value))}
+          // A refused text stays, so its message can be read; anything else shows the value that is kept.
+          onBlur={() => { if (!error) setText(value === null ? "" : String(value)); }}
         />
         <i aria-hidden="true">{unit}</i>
       </span>
+      {error ? <small id={errorId} className="num-field-error" role="status">{trSentences(error)}</small> : null}
     </span>
   );
 }
@@ -115,10 +133,10 @@ export function CancelFeeTable({ kind, table, onChange, disabled, symbol, money,
                 </td>
                 <td data-label="Fee">
                   {/* info-at: dispatch.cancelFee.value */}
-                  <Num label={tr("{0} fee", [name])} value={row.value} unit={percent ? "%" : symbol} step={percent ? 1 : 0.5} min={0} max={percent ? CANCEL_FEE_LIMITS.pctMax : CANCEL_FEE_LIMITS.fixedMax} disabled={disabled} onChange={(value) => setRow(id, { value })} />
+                  <Num label={tr("{0} fee", [name])} value={row.value} unit={percent ? "%" : symbol} money={percent ? undefined : countryId} step={percent ? 1 : 0.5} min={0} max={percent ? CANCEL_FEE_LIMITS.pctMax : CANCEL_FEE_LIMITS.fixedMax} disabled={disabled} onChange={(value) => setRow(id, { value })} />
                 </td>
-                <td data-label="Min" className={percent ? undefined : "dx-fee-na"}>{/* info-at: dispatch.cancelFee.min */}{percent ? <OptionalMoney label={tr("{0} lowest fee", [name])} value={row.min} unit={symbol} disabled={disabled} onChange={(min) => setRow(id, { min })} /> : <span className="dx-fee-none" aria-label={tr("No min for a fixed fee")}>—</span>}</td>
-                <td data-label="Max" className={percent ? undefined : "dx-fee-na"}>{/* info-at: dispatch.cancelFee.max */}{percent ? <OptionalMoney label={tr("{0} highest fee", [name])} value={row.max} unit={symbol} disabled={disabled} onChange={(max) => setRow(id, { max })} /> : <span className="dx-fee-none" aria-label={tr("No max for a fixed fee")}>—</span>}</td>
+                <td data-label="Min" className={percent ? undefined : "dx-fee-na"}>{/* info-at: dispatch.cancelFee.min */}{percent ? <OptionalMoney label={tr("{0} lowest fee", [name])} value={row.min} unit={symbol} money={countryId} disabled={disabled} onChange={(min) => setRow(id, { min })} /> : <span className="dx-fee-none" aria-label={tr("No min for a fixed fee")}>—</span>}</td>
+                <td data-label="Max" className={percent ? undefined : "dx-fee-na"}>{/* info-at: dispatch.cancelFee.max */}{percent ? <OptionalMoney label={tr("{0} highest fee", [name])} value={row.max} unit={symbol} money={countryId} disabled={disabled} onChange={(max) => setRow(id, { max })} /> : <span className="dx-fee-none" aria-label={tr("No max for a fixed fee")}>—</span>}</td>
               </tr>
             );
           })}
@@ -140,7 +158,7 @@ export function CancelFeeTable({ kind, table, onChange, disabled, symbol, money,
       <div className="dx-fee-sees" aria-label={tr("{0}: rider sees", [words.name])}>
         <span className="dx-fee-sample">{trn("{0} Rider sees{1}{2}{3}", <Eye size={13} aria-hidden="true" />, /* info-skip: preview input, not a setting */ <select className="dx-select" aria-label={tr("{0} preview car type", [words.name])} value={sample} onChange={(event) => setSample(event.target.value)}>
             {categories.map((item) => <option key={item.id} value={item.id}>{trx(item.label)}</option>)}
-          </select>, /* info-skip: preview input, not a setting */ <Num label={tr("{0} preview trip price", [words.name])} before="trip" value={fare} unit={symbol} step={1} min={0} max={100000} onChange={setFare} />, kind === "reservation" ? <small>{tr("pickup 14:00")}</small> : null)}</span>
+          </select>, /* info-skip: preview input, not a setting */ <Num label={tr("{0} preview trip price", [words.name])} before="trip" value={fare} unit={symbol} money={countryId} step={1} min={0} max={100000} onChange={setFare} />, kind === "reservation" ? <small>{tr("pickup 14:00")}</small> : null)}</span>
         <p role="status"><span className="sr-only">{sampleLabel}: </span><b>{trx(seen.line)}</b>{seen.detail ? <> {trx(seen.detail)}</> : null}</p>
       </div>
       <Modal open={copyOpen} title={tr("Copy {0} cancel fees", [words.name.toLowerCase()])} onClose={() => setCopyOpen(false)}>
