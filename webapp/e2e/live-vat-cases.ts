@@ -109,6 +109,17 @@ export function vatCases(language: "en" | "sv") {
     await page.waitForTimeout(300);
     expect(puts).toEqual([]);
   });
+  for (const typed of ["1,500", "1.500"]) test(`Promotion, Min ride distance: "${typed}" km is refused and not read as 1.5`, async ({ page }) => {
+    const puts = await promotion(page, "Limits");
+    const box = page.getByLabel("Min ride distance");
+    await box.fill("");
+    await box.pressSequentially(typed, { delay: 30 });
+    await expect(page.locator(".pf-field").filter({ hasText: "Min ride distance" }).getByRole("alert")).toHaveText("Enter a number like 12.5, without spaces or thousands separators.");
+    const save = page.getByRole("button", { name: "Save draft" });
+    if (await save.isEnabled()) await save.click();
+    await page.waitForTimeout(300);
+    expect(puts).toEqual([]);
+  });
   test("Promotion, Max riders: 10000 is saved, and an emptied box is no limit", async ({ page }) => {
     const puts = await promotion(page, "Limits");
     await page.getByLabel("Max riders").fill("10000");

@@ -59,3 +59,23 @@ for (const [file, values] of Object.entries(WHOLE_BOXES)) for (const value of va
   assert.ok(box, "the box is there");
   assert.match(box, / whole\b/);
 });
+
+// Every other number box (a distance, hours, minutes with a part, a factor) takes a comma or a point and at most two decimals.
+test("a box that is no money and not whole has at most two decimals, whatever its unit; an amount without its country is left as it was", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "number-field-"));
+  const out = join(dir, "field.mjs");
+  const { build } = await import("esbuild");
+  await build({
+    entryPoints: [fileURLToPath(new URL("./NumberField.tsx", import.meta.url))],
+    bundle: true, format: "esm", platform: "node", outfile: out, jsx: "automatic", logLevel: "silent", define: { "import.meta.env": "{}" },
+    banner: { js: `import { createRequire } from "node:module"; const require = createRequire(import.meta.url);` },
+  });
+  const { boxDecimals } = (await import(pathToFileURL(out).href)) as { boxDecimals?: (box: { unit?: string; whole?: boolean; money?: string; decimals?: number }) => number | undefined };
+  rmSync(dir, { recursive: true, force: true });
+  assert.ok(boxDecimals, "the rule is one function");
+  for (const unit of ["km", "h", "min", "min left", "\u00d7", "per driver", "%", undefined]) assert.equal(boxDecimals({ unit }), 2, String(unit));
+  for (const unit of ["kr", "\u20ac", "DT", "SEK", "EUR", "TND"]) assert.equal(boxDecimals({ unit }), undefined, unit);
+  assert.equal(boxDecimals({ unit: "km", whole: true }), 0);
+  assert.equal(boxDecimals({ unit: "km", decimals: 3 }), 3);
+  assert.deepEqual(["SE", "TN"].map((money) => boxDecimals({ unit: "kr", money })), [2, 3]);
+});

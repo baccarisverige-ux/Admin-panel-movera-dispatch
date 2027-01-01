@@ -143,3 +143,34 @@ test("guard: a box that takes decimals still does, a percent at most two of them
   await expect(await messageOf(page, box)).toHaveText(DECIMAL);
   await expect(page.locator('[data-command="admin.pricing.publish"]:visible')).toHaveCount(0);
 });
+
+const DISPATCH = (tab: string) => ({ path: `/dispatch?zone=Z002&tab=${tab}`, command: "admin.dispatch.publish" });
+// A distance, hours, minutes with a part, a factor: a comma or a point, at most two decimals, as a percent has.
+const AGAIN = ["1,500", "1.500", "2.125"];
+const PARTS = [
+  { ...DISPATCH("rides"), label: "Free wait per stop", again: AGAIN },
+  { ...DISPATCH("drivers"), label: "Work hours before rest", again: AGAIN },
+  { ...DISPATCH("best"), label: "Farthest pickup", again: AGAIN },
+  { ...DISPATCH("modes"), label: "Busy level for Radar", again: AGAIN },
+  { ...DISPATCH("offers"), label: "Rider raise limit", again: ["1,500", "1.500"] },
+  { ...DISPATCH("reservations"), label: "Long trip from", again: ["25,500", "25.500", "25.125"] },
+];
+for (const { path, command, label, again } of PARTS) test(`${label}: "1,500" is asked again and not read as 1.5, a part with a comma or a point is taken`, async ({ page }) => {
+  const sent = await open(page, path);
+  const box = page.getByRole("textbox", { name: label, exact: true }).first();
+  const before = await box.inputValue();
+  for (const text of again) {
+    await type(box, text);
+    await expect(box).toHaveValue(text);
+    await expect(box).toHaveAttribute("aria-invalid", "true");
+    await expect(await messageOf(page, box)).toHaveText(DECIMAL);
+    const save = page.locator(`[data-command="${command}"]:visible`).first();
+    if (await save.count()) await expect(save).toBeDisabled();
+  }
+  for (const text of ["1,5", "1.25", before]) {
+    await type(box, text);
+    const message = await box.getAttribute("aria-invalid") === "true" ? await (await messageOf(page, box)).textContent() : "";
+    expect(message, text).not.toBe(DECIMAL);
+  }
+  expect(sent()).toEqual([]);
+});
