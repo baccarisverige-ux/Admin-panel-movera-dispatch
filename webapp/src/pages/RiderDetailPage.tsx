@@ -110,7 +110,9 @@ export function RiderDetailPage() {
   // §76: a revealed value belongs to ONE record; the route element is reused when only the id changes, so reset it.
   useEffect(() => setRevealed(null), [riderId]);
   const [params, setParams] = useSearchParams();
-  const tab = TABS.find((item) => item.id === params.get("tab"))?.id ?? "overview";
+  // Live: promotions are made on Riders › Promotions, so the built-in form of this page is not shown.
+  const tabs = isLiveData() ? TABS.filter((item) => item.id !== "promotions") : TABS;
+  const tab = tabs.find((item) => item.id === params.get("tab"))?.id ?? "overview";
   const data = useRidersData("month", null, { riderId });
   // B1.26b: this page lists the rider's cases of every status. useRidersData no longer reads them (it runs on every
   // page through the alerts); L78-A (v0.18.78): live reads them with the server's riderId filter (an older server:
@@ -242,7 +244,7 @@ export function RiderDetailPage() {
             <div className="fd-action-row">
               {can(role, "finance.read") ? <button data-command="admin.rider.walletCredit" type="button" className="dash-btn ghost" onClick={() => openTab("wallet")}>{trn("{0} Add money", <Wallet size={15} aria-hidden="true" />)}</button> : null}
               {can(role, "finance.read") ? <button data-command="admin.rider.refund" type="button" className="dash-btn ghost" onClick={() => openTab("wallet")}>{trn("{0} Refund", <RotateCcw size={15} aria-hidden="true" />)}</button> : null}
-              {can(role, "riders.promotions") ? <button data-command="admin.rider.promoAdd" type="button" className="dash-btn ghost" onClick={() => openTab("promotions")}>{trn("{0} Promotion", <Gift size={15} aria-hidden="true" />)}</button> : null}
+              {!liveData && can(role, "riders.promotions") ? <button data-command="admin.rider.promoAdd" type="button" className="dash-btn ghost" onClick={() => openTab("promotions")}>{trn("{0} Promotion", <Gift size={15} aria-hidden="true" />)}</button> : null}
             </div>
             <label className="fd-reason"><span>{tr("Reason")}</span><input aria-label={tr("Account reason")} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={tr("Stored in the rider's activity")} /></label>
             <div className="fd-action-row">
@@ -306,7 +308,7 @@ export function RiderDetailPage() {
       {profile.fraudFlags.length ? <p className="fd-banner amber">{trn("{0} To check: {1}. Nothing happens automatically; a person decides.", <AlertTriangle size={16} aria-hidden="true" />, profile.fraudFlags.join(" · "))}</p> : null}
       {mergedInto ? <p className="fd-banner amber">{trn("{0} Merged into {1}. Use that account from now on.", <Link2 size={16} aria-hidden="true" />, <Link to={`/riders/${mergedInto}`}>{mergedInto}</Link>)}</p> : null}
 
-      <Tabs tabs={TABS} activeId={tab} onChange={openTab} />
+      <Tabs tabs={tabs} activeId={tab} onChange={openTab} />
 
       <div className="fd-panel">
         <TabPanel id="overview" activeId={tab}>
@@ -370,7 +372,7 @@ export function RiderDetailPage() {
             </section>
             <section className="fd-box">
               <h3>{trn("{0} Active promotions", <Gift size={16} aria-hidden="true" />)}</h3>
-              {row.promos.length === 0 ? <p className="state-line">{tr("None right now.")}</p> : row.promos.map((item) => <PromoTicketCard key={item.ticket.id} ticket={item.ticket} used={item.used} locale={place.locale} />)}
+              {row.promos.length === 0 ? <p className="state-line">{liveData ? tr("Not connected yet") : tr("None right now.")}</p> : row.promos.map((item) => <PromoTicketCard key={item.ticket.id} ticket={item.ticket} used={item.used} locale={place.locale} />)}
             </section>
           </div>
           <section className="fd-box">
@@ -383,7 +385,7 @@ export function RiderDetailPage() {
         </TabPanel>
 
         <TabPanel id="bookings" activeId={tab}>
-          <BookingHistory bookings={row.bookings} country={country} refunded={refunded} onRefund={can(role, "finance.read") ? startRefund : undefined} />
+          <BookingHistory bookings={row.bookings} country={country} refunded={refunded} onRefund={!liveData && can(role, "finance.read") ? startRefund : undefined} />
         </TabPanel>
 
         <TabPanel id="wallet" activeId={tab}>
@@ -411,6 +413,8 @@ export function RiderDetailPage() {
             </section>
             )}
 
+            {/* Live: a ride is refunded on the trip's own page; this form has no button there. */}
+            {liveData ? null : (
             <section className="fd-box rd-refund">
               <h3 id="refund-title">{trn("{0} Refund a ride", <RotateCcw size={16} aria-hidden="true" />)}</h3>
               <label className="field">{trn("Ride{0}", <select aria-label={tr("Ride to refund")} value={refundId} onChange={(event) => {
@@ -435,6 +439,7 @@ export function RiderDetailPage() {
               {refund.error && refundRide && refundReason ? <p className="rd-form-error">{trSentences(refund.error)}</p> : null}
               <CommandButton command="admin.rider.refund" className="dash-btn" targetId={rider.id} confirmTarget={false} scope={rider.zoneId} amountOre={Math.round(refundAmount * place.minorUnits)} before={refundRide?.id ?? ""} after={`${typedMoneyText(refundAmount, country)} to ${refundTo}`} expectedSliceRev={care.draftRev} sliceKey={CARE_KEY} value={refund.care} disabled={!can(role, "finance.read") || Boolean(refund.error)} title={refund.error} onDone={() => { setNotice(refund.needsApproval ? tr("Refund of {0} is waiting for a second admin to approve.", [typedMoneyText(refundAmount, country)]) : tr("Refunded {0} to the rider's {1}.", [typedMoneyText(refundAmount, country), DESTINATIONS.find((item) => item.id === refundTo)?.label.toLowerCase()])); setRefundReason(""); setRefundId(""); }}>{trn("{0} Refund {1}", <RotateCcw size={14} aria-hidden="true" />, refundAmount ? typedMoneyText(refundAmount, country) : "")}</CommandButton>
             </section>
+            )}
           </div>
           <section className="fd-box">
             <h3>{tr("Refund history")}</h3>
@@ -454,7 +459,7 @@ export function RiderDetailPage() {
           </section>
         </TabPanel>
 
-        <TabPanel id="promotions" activeId={tab}>
+        {liveData ? null : <TabPanel id="promotions" activeId={tab}>
           {promos.length ? (
             <section className="fd-box">
               <h3>{trn("{0} Promotions on this account", <Gift size={16} aria-hidden="true" />)}</h3>
@@ -466,7 +471,7 @@ export function RiderDetailPage() {
           <section className="fd-box">
             <PromoBuilder single country={country} care={care} agentId={agent?.id ?? null} canEdit={can(role, "riders.promotions")} rows={[row]} onCreated={setNotice} />
           </section>
-        </TabPanel>
+        </TabPanel>}
 
         <TabPanel id="messages" activeId={tab}>
           <div className="rd-msg-head">

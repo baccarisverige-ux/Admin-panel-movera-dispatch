@@ -188,7 +188,7 @@ export function RidersPage() {
               <button data-command="admin.table.filter" key={item.id} type="button" className={`rd-seg tone-${TONE[item.id]}${segment === item.id ? " active" : ""}`} aria-pressed={segment === item.id} title={trx(item.hint)} onClick={() => go({ seg: item.id })}>
                 <span className="rd-seg-icon" aria-hidden="true">{ICONS[item.id]}</span>
                 <span className="rd-seg-label">{trx(item.label)}</span>
-                <strong>{counts[item.id]}</strong>
+                <strong>{item.id === "promo" && isLiveData() ? tr("Not connected yet") : counts[item.id]}</strong>
               </button>
             ))}
           </section>
