@@ -33,6 +33,8 @@ async function saveTip(page: Page, value: string) {
   await panel(page).getByLabel("Tip 1", { exact: true }).fill(value);
   await panel(page).locator('[data-command="admin.pricing.saveCountry"]').click();
   const modal = page.locator(".modal.open").last();
+  // The list of places is its own file: it is there a moment after the dialog.
+  await expect(modal.getByTestId("where-pick")).toBeVisible();
   const all = modal.locator('[data-command="admin.confirm.tickAll"]');
   if (await all.count()) await all.click();
   const reason = modal.getByLabel(/^Reason$/);
