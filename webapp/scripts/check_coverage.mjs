@@ -145,6 +145,7 @@ function selfTest() {
     'the higher floor of the two branches counts': higher(full, floors, low)['src/pay'].lines === 100 && higher(full, low, floors)['src/pay'].lines === 100,
     'a floor taken away still counts': problems(less, higher(less, floors, {})).length === 6,
     'the floor of a removed folder goes, never the one of the whole': leftBehind(full, old, {}).join() === 'src/old' && lowered(full, old, floors).length === 0 && !higher(full, old, floors)['src/old'],
+    'a removed folder is red as long as its line stands in the floors file': problems(full, higher(full, old, old)).length === 1 && leftBehind(full, old, old).length === 0,
     '--update never lowers': raised(less, floors)['src/pay'].lines === 100,
   };
   for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? 'ok' : 'FAIL'}: ${name}`);
