@@ -145,12 +145,15 @@ test("the profile picker shows codes; French is saved for this admin, logged in 
 
 test("Swedish on every main page, dates in Swedish, then back to the country default", async ({ page }) => {
   test.setTimeout(180_000);
+  // The top bar says today's date, and Swedish writes three months with four letters (mars, juni, juli). Freeze the page
+  // clock so the month is the same one every day; the test below reads the others.
+  await page.clock.setFixedTime(new Date("2026-11-16T10:00:00+01:00"));
   await session(page);
   await page.goto("/");
   await loaded(page, "en");
   await pickLanguage(page, "sv");
   await expect(page.locator(".topbar h1")).toHaveText("Kontrollpanel");
-  await expect(page.locator(".profile-meta")).toContainText(/\d{1,2} [a-zåäö]{3}\.? \d{4}/);
+  await expect(page.locator(".profile-meta")).toContainText("16 nov. 2026");
   await visitAll(page, "sv");
 
   // Back to the default ("Country default", value ""): the build default (English in this suite) applies again.
@@ -160,6 +163,23 @@ test("Swedish on every main page, dates in Swedish, then back to the country def
   await pickLanguage(page, "", "Spara språket");
   await expect(page.locator(".topbar h1")).toHaveText("Dashboard");
 });
+
+// Swedish writes most months short with a dot and three of them whole, with four letters.
+for (const [at, text] of [
+  ["2026-10-14T12:00:00+02:00", "14 okt. 2026"],
+  ["2027-03-10T12:00:00+01:00", "10 mars 2027"],
+  ["2027-06-30T12:00:00+02:00", "30 juni 2027"],
+  ["2027-07-15T12:00:00+02:00", "15 juli 2027"],
+] as const) {
+  test(`the top bar's date in Swedish: ${text}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(at));
+    await session(page);
+    await page.goto("/");
+    await loaded(page, "en");
+    await pickLanguage(page, "sv");
+    await expect(page.locator(".profile-meta")).toContainText(text);
+  });
+}
 
 test("dialog texts follow the language: confirm, reason and Please wait", async ({ page }) => {
   await session(page);
