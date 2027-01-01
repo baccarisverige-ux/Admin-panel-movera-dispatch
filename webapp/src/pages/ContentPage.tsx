@@ -14,7 +14,8 @@ import { CommandButton } from "../ui/CommandButton";
 import { DiffTable } from "../content/DiffTable";
 import { DriverTextsView } from "../content/DriverTexts";
 import { LegalEditor } from "../content/LegalEditor";
-import { emptyStudioText, publishBody, validateStudio } from "../content/studio";
+import { emptyStudioText, validateStudio } from "../content/studio";
+import { changedText, storedText, type ContentItem, type ContentPublish } from "../content/zonePublish";
 import { tr, trn } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { PublishTargetsLine } from "../live/StandardBar";
@@ -25,12 +26,12 @@ import { RealAppPreview } from "../ui/RealAppPreview";
 import { zoneById } from "../markets/markets";
 import { SettingInfo } from "../ui/SettingInfo";
 
-/** ContentItem of contract v0.10.0 §19 (as the server sends it). */
-type ContentItem = { slot: string; zoneId: string; version: number; publishedAt: string; publishedBy?: string; title: string; text: { sv: string; fr: string; en: string }; image?: string; expiresAt?: string; reaccept?: boolean; versions?: { rider: { min: string; recommended: string }; driver: { min: string; recommended: string } } };
 const itemsOf = <T,>(answer: { items?: T[] } | T[] | null | undefined): T[] => (Array.isArray(answer) ? answer : answer?.items ?? []);
 
 function textFromItem(item: ContentItem): StudioText {
-  return { ...emptyStudioText(), title: item.title, sv: item.text.sv, fr: item.text.fr, en: item.text.en, image: item.image ?? "", expiresAt: item.expiresAt ? item.expiresAt.slice(0, 16) : "", reaccept: Boolean(item.reaccept), riderMin: item.versions?.rider.min ?? "", riderRecommended: item.versions?.rider.recommended ?? "", driverMin: item.versions?.driver.min ?? "", driverRecommended: item.versions?.driver.recommended ?? "" };
+  // The date box holds the admin's own local time.
+  const end = item.expiresAt ? new Date(item.expiresAt) : null;
+  return { ...storedText(item), expiresAt: end ? new Date(end.getTime() - end.getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : "" };
 }
 
 const SLOT_LABEL: Record<string, Parameters<typeof tr>[0]> = {
@@ -60,6 +61,8 @@ export function ContentPage() {
   const ops = normalizeContentOps(extraSlice.value);
   const [id, setId] = useState<string>("driver-home");
   const [draft, setDraft] = useState<StudioText | null>(null);
+  // What the boxes showed when the typing began: a publish writes only what differs from it.
+  const [before, setBefore] = useState<StudioText | null>(null);
   const [extraDraft, setExtraDraft] = useState<SlotExtra | null>(null);
   const [notice, setNotice] = useState("");
   const targets = publishTargets(scope);
@@ -79,6 +82,7 @@ export function ContentPage() {
   const diff = base ? compare(base, text) : [];
   const expired = Boolean(text.expiresAt && new Date(text.expiresAt).getTime() < Date.now());
   function patch(v: Partial<StudioText>) {
+    if (!draft) setBefore(text);
     setDraft({ ...text, ...v });
   }
   function patchExtra(v: Partial<SlotExtra>) {
@@ -160,7 +164,7 @@ export function ContentPage() {
             </fieldset>
             {live ? (
               <div className="actions">
-                <CommandButton command="admin.studio.publish" className="dash-btn small" targetId={id} value={{ zoneIds: targets, ...publishBody(id, text) }} confirmTarget={false} disabled={!editable || Boolean(publishError)} title={publishError ? tr(publishError as Parameters<typeof tr>[0]) : undefined} summary={<PublishTargetsLine zoneIds={targets} />} onDone={() => { setDraft(null); setNotice(tr("{0}: published.", [slotLabel(id)])); void queryClient.invalidateQueries({ queryKey: ["live", "content-history"] }); }}>{tr("Publish")}</CommandButton>
+                <CommandButton command="admin.studio.publish" className="dash-btn small" targetId={id} value={{ zoneIds: targets, shown: text, changed: changedText(before && draft ? before : text, text) } satisfies ContentPublish} confirmTarget={false} disabled={!editable || Boolean(publishError)} title={publishError ? tr(publishError as Parameters<typeof tr>[0]) : undefined} summary={<PublishTargetsLine zoneIds={targets} />} onDone={() => { setDraft(null); setNotice(tr("{0}: published.", [slotLabel(id)])); void queryClient.invalidateQueries({ queryKey: ["live", "content-history"] }); }}>{tr("Publish")}</CommandButton>
               </div>
             ) : (
             <div className="actions">
