@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore, typ
 import { useQueryClient } from "@tanstack/react-query";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { listQueryOf, setListQuery, subscribeLists } from "../live/liveLists";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import {
   AlertTriangle,
   BarChart3,
@@ -30,6 +30,7 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
+import { liveMenuAllows, menuItem } from "../nav";
 import { useSession } from "../auth/SessionContext";
 import { can } from "../auth/permissions";
 import { AccountChip, Avatar, ContactActions } from "../fleet/ui";
@@ -38,6 +39,9 @@ import { useMarketScope } from "../markets/useMarketScope";
 import { AUTO_AUDIENCES, CARE_KEY, REPLY_TEMPLATES, autoState, type AutoAudience, editPromotion, messageGroup, promoResults, promoUsed, saveFilter, setAutoPromos, setPromotionOn, stopPromotion, type AutoPromos, type PromoEdit, type RiderCare } from "../riders/care";
 import { PromoBuilder } from "../riders/PromoBuilder";
 import { PromoShare } from "../riders/PromoShare";
+import { promoCan } from "../riders/promotionForm/roles";
+import type { NewPromotionState } from "../riders/promotions/PromotionsTab";
+import { promoRoleOfPermissions } from "../riders/promotions/promotionWire";
 import { RiderPicker } from "../riders/RiderPicker";
 import { RealAppPreview } from "../ui/RealAppPreview";
 import { categoryName } from "../riders/profile";
@@ -77,6 +81,7 @@ const TONE: Record<SegmentId, string> = {
 };
 
 const PAGE = 40;
+const REAL_PROMOTIONS = menuItem("rider-promotions")!;
 
 export function RidersPage() {
   const { agent } = useSession();
@@ -84,7 +89,7 @@ export function RidersPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { market: place, country } = useMarketScope();
-  const view = (["riders", "promotions", "insights"].includes(params.get("view") ?? "") ? params.get("view") : "riders") as View;
+  const asked = (["riders", "promotions", "insights"].includes(params.get("view") ?? "") ? params.get("view") : "riders") as View;
   const segment = (SEGMENTS.find((item) => item.id === params.get("seg"))?.id ?? "all") as SegmentId;
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortId>(segment === "top" ? "rides" : "recent");
@@ -100,6 +105,12 @@ export function RidersPage() {
   // Step 33 (2026-11-09, plan U3 prep): on the live server the box searches ALL riders (GET /admin/riders?q=, phone, first
   // name or id), not only the first page in memory; "Load more" asks for the next server page. Same pattern as DataTable.
   const live = useLiveSessionMaybe();
+  // Live: this page's own promotions are the built-in demo ones. The real ones are Riders › Promotions, offered here to
+  // the people who may open it from the menu (the menu's own rule).
+  const realPromotions = live ? liveMenuAllows(REAL_PROMOTIONS, live.can) : false;
+  const showPromotions = !live || realPromotions;
+  const makePromotions = live ? realPromotions && promoCan(promoRoleOfPermissions(live.can), "saveDraft") : can(role, "riders.promotions");
+  const view: View = live && asked === "promotions" ? "riders" : asked;
   const queryClient = useQueryClient();
   const serverList = useSyncExternalStore(subscribeLists, () => listQueryOf("riders"), () => listQueryOf("riders"));
   useEffect(() => {
@@ -134,6 +145,14 @@ export function RidersPage() {
     if (next.seg === "top") setSort("rides");
   }
 
+  const promotionsPage = `${REAL_PROMOTIONS.path}?tab=promotions${params.get("country") ? `&country=${params.get("country")}` : ""}`;
+  /** A new promotion for these riders: on live in the real page's form, in the demo in this page's own. */
+  function newPromotion(riderIds: string[]) {
+    if (live) return void navigate(promotionsPage, { state: { newPromotionFor: riderIds } satisfies NewPromotionState });
+    setBuilder(riderIds);
+    go({ view: "promotions" });
+  }
+
   function toggle(id: string) {
     setSelected((current) => {
       const next = new Set(current);
@@ -157,6 +176,7 @@ export function RidersPage() {
   const save = agent && filterName !== null ? saveFilter(care, { name: filterName, by: agent.id, segment, query, sort, period }) : { care, error: "Name the filter." };
   const mine = care.savedFilters.filter((item) => item.by === agent?.id);
 
+  if (realPromotions && asked === "promotions") return <Navigate to={promotionsPage} replace />;
   return (
     <div className="fd-page rd-page">
       <div className="fd-head">
@@ -164,14 +184,14 @@ export function RidersPage() {
           <h2>{tr("Riders")}</h2>
           <p>{trn("{0} Click a rider to see every booking, payment, message and promotion.", data.loading ? tr("Loading riders.") : tr("{0} riders in {1}.", [rows.length, trx(place.name)]))}</p>
         </div>
-        {can(role, "riders.promotions") ? (
-          <button data-command="admin.riders.promoCreate" type="button" className="dash-btn publish" onClick={() => { setBuilder([]); go({ view: "promotions" }); }}>{trn("{0} New promotion", <Ticket size={15} aria-hidden="true" />)}</button>
+        {makePromotions ? (
+          <button data-command="admin.riders.promoCreate" type="button" className="dash-btn publish" onClick={() => newPromotion([])}>{trn("{0} New promotion", <Ticket size={15} aria-hidden="true" />)}</button>
         ) : null}
       </div>
 
       <div className="dash-tabs" role="tablist" aria-label={tr("Riders sections")}>
-        {([["riders", "Riders", <Users key="u" size={15} />], ["promotions", "Promotions", <Gift key="g" size={15} />], ["insights", "Insights", <BarChart3 key="b" size={15} />]] as const).map(([id, label, icon]) => (
-          <button data-command="admin.riders.view" key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? "active" : undefined} onClick={() => go({ view: id })}>
+        {([["riders", "Riders", <Users key="u" size={15} />], ["promotions", "Promotions", <Gift key="g" size={15} />], ["insights", "Insights", <BarChart3 key="b" size={15} />]] as const).filter(([id]) => id !== "promotions" || showPromotions).map(([id, label, icon]) => (
+          <button data-command="admin.riders.view" key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? "active" : undefined} onClick={() => (live && id === "promotions" ? void navigate(promotionsPage) : go({ view: id }))}>
             {icon}{trx(label)}
             {id === "riders" && counts.attention ? <span className="tab-count">{counts.attention}</span> : null}
           </button>
@@ -188,7 +208,7 @@ export function RidersPage() {
               <button data-command="admin.table.filter" key={item.id} type="button" className={`rd-seg tone-${TONE[item.id]}${segment === item.id ? " active" : ""}`} aria-pressed={segment === item.id} title={trx(item.hint)} onClick={() => go({ seg: item.id })}>
                 <span className="rd-seg-icon" aria-hidden="true">{ICONS[item.id]}</span>
                 <span className="rd-seg-label">{trx(item.label)}</span>
-                <strong>{counts[item.id]}</strong>
+                <strong>{item.id === "promo" && isLiveData() ? tr("Not connected yet") : counts[item.id]}</strong>
               </button>
             ))}
           </section>
@@ -240,7 +260,7 @@ export function RidersPage() {
             <div className="rd-bulk" role="region" aria-label={tr("Selected riders")}>
               <b>{trn("{0} selected", selected.size)}</b>
               {can(role, "support.reply") ? <button data-command="admin.riders.bulkMessage" type="button" className="dash-btn small" onClick={() => setMessageOpen(true)}>{trn("{0} Message", <MessageSquare size={13} aria-hidden="true" />)}</button> : null}
-              {can(role, "riders.promotions") ? <button data-command="admin.riders.promoCreate" type="button" className="dash-btn small" onClick={() => { setBuilder([...selected]); go({ view: "promotions" }); }}>{trn("{0} Add promotion", <Gift size={13} aria-hidden="true" />)}</button> : null}
+              {makePromotions ? <button data-command="admin.riders.promoCreate" type="button" className="dash-btn small" onClick={() => newPromotion([...selected])}>{trn("{0} Add promotion", <Gift size={13} aria-hidden="true" />)}</button> : null}
               <button data-command="admin.riders.export" type="button" className="dash-btn small ghost" onClick={() => exportCsv(chosen)}>{trn("{0} Export", <Download size={13} aria-hidden="true" />)}</button>
               <button data-command="admin.riders.select" type="button" className="link-action" onClick={() => setSelected(new Set())}>{tr("Clear")}</button>
             </div>
