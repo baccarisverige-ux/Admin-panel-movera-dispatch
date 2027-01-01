@@ -737,6 +737,8 @@ export type RadarZoneRule = {
 };
 
 export type DispatchBook = {
+  /** Live: the read of the server this book came from (live/dispatchMerge.ts). Never sent, never shown. */
+  readNo?: number;
   draftRev: number;
   draft: Record<string, ZoneDispatch>;
   live: Record<string, ZoneDispatch>;

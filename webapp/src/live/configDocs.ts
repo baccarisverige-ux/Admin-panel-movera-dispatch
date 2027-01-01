@@ -470,7 +470,7 @@ export function patchChanged(server: Doc, before: Doc, after: Doc, keys?: readon
 
 const sorted = (value: unknown): unknown => (Array.isArray(value) ? value.map(sorted) : isPlain(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
 /** Equal whatever the order of the keys: the server may answer them in another order than they were sent. */
-const equal = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+export const equal = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
 /**
  * patchChanged over a document that changed meanwhile: whether a value this admin changed (`before` → `after`) was
@@ -791,8 +791,9 @@ async function sendAgain(http: ConfigHttp, doc: ConfigDocName, id: string, sent:
  * written. Over a copy of what is published (readPublished), a draft nobody published is replaced: it is not the page's.
  * A press after a lost answer sends the same save and publish again. `note` goes into the publish (History and the audit
  * keep it): a Tips & limits save names itself there, so its documents can be undone together (live/tipsUndo.ts).
+ * `overLeftover` false (Dispatch, which has a "Save draft"): a draft newer than the copy is a colleague's, never replaced.
  */
-export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string, removeKeys: readonly string[] = []): Promise<{ version: number } | null> {
+export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string, removeKeys: readonly string[] = [], overLeftover = draft === null || "published" in draft): Promise<{ version: number } | null> {
   const live = draft && draft.liveVersion > 0 && !draft.usesStandard ? draft.liveDocument ?? (draft.version <= 1 ? draft.document : undefined) : undefined;
   // After a lost answer another change may be live by now: a copy from before it does not say what is live, a newer one does.
   const earlier = sentBy(http).get(`${doc}:${id}`);
@@ -800,7 +801,7 @@ export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: stri
     sentBy(http).delete(`${doc}:${id}`);
     return null;
   }
-  return publishOver(http, doc, id, draft, document, { note, removeKeys, overLeftover: draft === null || "published" in draft });
+  return publishOver(http, doc, id, draft, document, { note, removeKeys, overLeftover });
 }
 
 async function publishOver(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, { note, removeKeys = [], overLeftover }: { note?: string; removeKeys?: readonly string[]; overLeftover: boolean }): Promise<{ version: number }> {
