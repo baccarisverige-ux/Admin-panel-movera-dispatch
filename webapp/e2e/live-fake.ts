@@ -1043,9 +1043,11 @@ export async function fakeContent(page: Page) {
     if (slot === "legal" && action === "acceptances") return configJson(route, 200, { items: acceptances });
     if (!slot) return configJson(route, 200, { items: items.filter((item) => item.zoneId === zoneId) });
     const of = (zone: string) => items.filter((item) => item.slot === slot && item.zoneId === zone);
+    // As the server counts: one above the newest version of this place in this zone.
+    const nextVersion = (zone: string) => Math.max(0, ...of(zone).map((item) => item.version)) + 1;
     if (action === "history") return configJson(route, 200, { items: of(zoneId) });
     if (action === "publish") {
-      const made = ((body?.["zoneIds"] as string[]) ?? []).map((zone) => ({ ...(body as object), slot, zoneId: zone, version: of(zone).length + 1, publishedAt: "2026-10-28T10:00:00Z", publishedBy: "Mia Admin" }) as unknown as ContentFakeItem);
+      const made = ((body?.["zoneIds"] as string[]) ?? []).map((zone) => ({ ...(body as object), slot, zoneId: zone, version: nextVersion(zone), publishedAt: "2026-10-28T10:00:00Z", publishedBy: "Mia Admin" }) as unknown as ContentFakeItem);
       items.push(...made);
       return configJson(route, 200, { items: made });
     }
@@ -1053,7 +1055,7 @@ export async function fakeContent(page: Page) {
       const zone = String(body?.["zoneId"]);
       const earlier = of(zone).find((item) => item.version === body?.["version"]);
       if (!earlier) return configJson(route, 404, { code: "not_found", message: "No such version.", requestId: "r-404", retryable: false });
-      const next = { ...earlier, version: of(zone).length + 1, publishedAt: "2026-10-28T10:05:00Z" };
+      const next = { ...earlier, version: nextVersion(zone), publishedAt: "2026-10-28T10:05:00Z" };
       items.push(next);
       return configJson(route, 200, { items: [next] });
     }
