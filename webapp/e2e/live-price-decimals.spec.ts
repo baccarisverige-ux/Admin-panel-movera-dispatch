@@ -157,3 +157,133 @@ test("Tips & limits: a refused limit leaves nothing behind when the tab is left"
   await press(page, "admin.pricing.saveCountry");
   expect(sent("country_rules")).toEqual([]);
 });
+
+/** Types at the end of what stands in the box, as somebody who comes back to it. */
+async function addLater(page: Page, label: string, text: string) {
+  const box = page.getByLabel(label, { exact: true });
+  await box.click();
+  await box.press("End");
+  await box.pressSequentially(text);
+  return box;
+}
+const pricingTab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true }).click();
+
+test("a price finished in a second visit of its box and refused goes back to the live price", async ({ page }) => {
+  const sent = await open(page, "prices");
+  const { box, before } = await typed(page, FEE, "1,50");
+  await typed(page, OTHER, "37,5");
+  await addLater(page, FEE, "0");
+  await expect(box).toHaveValue("1,500");
+  await pricingTab(page, "Fees");
+  await press(page, "admin.pricing.publish");
+  await expect.poll(() => sent("pricing").length).toBe(1);
+  expect(sent("pricing")[0]).toContain(JSON.stringify(SEK(3750)));
+  expect(sent("pricing")[0]).not.toContain(JSON.stringify(SEK(150)));
+  await pricingTab(page, "Prices");
+  await expect(box).toHaveValue(before);
+});
+
+test("the same when its tab was left between the two visits", async ({ page }) => {
+  const sent = await open(page, "prices");
+  const { box, before } = await typed(page, FEE, "1,50");
+  await pricingTab(page, "Fees");
+  await pricingTab(page, "Prices");
+  await expect(box).toHaveValue("1.5");
+  await addLater(page, FEE, "00");
+  await expect(box).toHaveValue("1.500");
+  await pricingTab(page, "Fees");
+  await press(page, "admin.pricing.publish");
+  expect(sent("pricing")).toEqual([]);
+  await pricingTab(page, "Prices");
+  await expect(box).toHaveValue(before);
+});
+
+for (const [what, tab, label, text, max] of [
+  ["a commission over 100 %", "Commission", "Movera commission", "150", "Max 100%."],
+  ["an app fee over its maximum", "Commission", "Movera app fee", "150", "Max "],
+  ["free waiting over its maximum", "Prices", "Södermalm Movera Free waiting at pickup", "1500", "Max "],
+  ["a word instead of a number", "Prices", FEE, "12x", "Enter a number like"],
+] as const) {
+  test(`${what} leaves nothing behind when its tab is left`, async ({ page }) => {
+    const sent = await open(page, tab.toLowerCase());
+    const { box, before } = await typed(page, label, text);
+    expect(before).not.toBe(text.slice(0, 2));
+    await expect(page.locator("small.num-field-error")).toContainText(max);
+    await pricingTab(page, "Fees");
+    await press(page, "admin.pricing.publish");
+    expect(sent("pricing")).toEqual([]);
+    await pricingTab(page, tab);
+    await expect(box).toHaveValue(before);
+  });
+}
+
+test("an emptied box shows the live price again, not the last letter that was left", async ({ page }) => {
+  const sent = await open(page, "commission");
+  const { box, before } = await typed(page, "Movera commission", "37");
+  await box.press("Backspace");
+  await box.press("Backspace");
+  await box.blur();
+  await expect(box).toHaveValue(before);
+  await press(page, "admin.pricing.publish");
+  expect(sent("pricing")).toEqual([]);
+});
+
+test("Tips & limits: a refused percent is no change", async ({ page }) => {
+  const sent = await open(page, "extras");
+  const minutes = "Offers on a trip from (% of the route to the drop-off)";
+  const first = await typed(page, minutes, "250");
+  await expect(page.locator("small.num-field-error")).toContainText("Max 100");
+  await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
+  expect(sent("country_rules")).toEqual([]);
+  await expect(first.box).toHaveValue("250");
+});
+
+test("Tips & limits: a refused tip limit whose box is switched away is not saved with another change", async ({ page }) => {
+  const sent = await open(page, "extras");
+  const own = page.getByTestId("tip-customAmount");
+  await own.check();
+  await typed(page, "Highest typed tip", "1,50");
+  await addLater(page, "Highest typed tip", "0");
+  await own.uncheck();
+  await expect(page.getByLabel("Highest typed tip", { exact: true })).toHaveCount(0);
+  const limit = page.getByLabel("Driver bonus limit", { exact: true });
+  await limit.fill(String(Number(await limit.inputValue()) - 1));
+  await press(page, "admin.pricing.saveCountry");
+  await expect.poll(() => sent("country_rules").length).toBe(1);
+  // The tip rules travel in the rider app's own document.
+  await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
+  expect(sent("").filter((body) => body.includes(JSON.stringify(SEK(150))))).toEqual([]);
+});
+
+test("after a publish the amount that went live is the one a refused box goes back to", async ({ page }) => {
+  const sent = await open(page, "prices");
+  const { box } = await typed(page, FEE, "37,5");
+  await press(page, "admin.pricing.publish");
+  await expect.poll(() => sent("pricing").length).toBe(1);
+  await expect(page.locator('[data-command="admin.pricing.publish"]')).toHaveCount(0);
+  await typed(page, FEE, "1,500");
+  await pricingTab(page, "Fees");
+  await press(page, "admin.pricing.publish");
+  expect(sent("pricing").length).toBe(1);
+  await pricingTab(page, "Prices");
+  await expect(box).toHaveValue("37.5");
+});
+
+test("a new commission step keeps the percent it started with when a later visit of its box is refused", async ({ page }) => {
+  const sent = await open(page, "commission");
+  const card = page.getByTestId("commission-steps").first();
+  await card.getByTestId("step-add").click();
+  const box = () => page.getByTestId("commission-steps").first().getByTestId("step-value").first().locator("input");
+  const before = await box().inputValue();
+  await box().fill("1");
+  await pricingTab(page, "Prices");
+  await pricingTab(page, "Commission");
+  await expect(box()).toHaveValue("1");
+  await box().press("End");
+  await box().pressSequentially("50");
+  await expect(page.locator("small.num-field-error")).toContainText("Max ");
+  await pricingTab(page, "Prices");
+  await pricingTab(page, "Commission");
+  await expect(box()).toHaveValue(before);
+  expect(sent("pricing")).toEqual([]);
+});
