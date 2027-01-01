@@ -478,7 +478,9 @@ const equal = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.str
  */
 export function changedByBoth(start: Doc, now: Doc, before: Doc, after: Doc): boolean {
   const clash = (s: unknown, n: unknown, b: unknown, a: unknown): boolean => {
-    if (equal(b, a) || equal(s, n) || equal(n, a)) return false;
+    // Not in the document the page read: the page showed its own start value (`b`) for it.
+    if (equal(b, a) || equal(s, n) || equal(n, a) || (s === undefined && equal(b, n))) return false;
+    if (s === undefined && isPlain(a) && isPlain(n)) s = {};
     if (Array.isArray(a) && Array.isArray(s) && Array.isArray(n)) {
       const own = Array.isArray(b) ? b : [];
       const field = itemKey([...own, ...a]);
