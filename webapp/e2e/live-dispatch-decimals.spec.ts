@@ -112,6 +112,17 @@ test("a refused highest fee leaves nothing behind, and the box takes the next am
   await expect(box).toHaveValue("61.5");
 });
 
+test("a refused fee never stands in another zone's box", async ({ page }) => {
+  const sent = await open(page, "rides");
+  const box = page.getByLabel("Live trips Movera fee", { exact: true });
+  await type(page, "Live trips Movera fee", "1,500");
+  await page.getByRole("navigation", { name: "Zones" }).getByRole("button", { name: /Östermalm/ }).click();
+  await expect(page.getByText("1,500")).toHaveCount(0);
+  await expect(box).not.toHaveValue("1,500");
+  await expect(card(page).locator("small.num-field-error")).toHaveCount(0);
+  expect(sent()).toEqual([]);
+});
+
 test("a cancel fee with two decimals, and an empty lowest fee, are published as typed", async ({ page }) => {
   const sent = await open(page, "rides");
   await card(page).getByRole("radiogroup", { name: "Live trips Movera fee type" }).getByRole("radio", { name: "% of price" }).click();
