@@ -85,7 +85,9 @@ export function RidersPage() {
   const [params, setParams] = useSearchParams();
   const { market: place, country } = useMarketScope();
   const view = (["riders", "promotions", "insights"].includes(params.get("view") ?? "") ? params.get("view") : "riders") as View;
-  const segment = (SEGMENTS.find((item) => item.id === params.get("seg"))?.id ?? "all") as SegmentId;
+  // Live: which riders have a promotion is not connected yet, so that tile is no filter there.
+  const noFilter = (id: SegmentId) => id === "promo" && isLiveData();
+  const segment = (SEGMENTS.find((item) => item.id === params.get("seg") && !noFilter(item.id))?.id ?? "all") as SegmentId;
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortId>(segment === "top" ? "rides" : "recent");
   const [period, setPeriod] = useState<Period>("month");
@@ -184,13 +186,16 @@ export function RidersPage() {
         <>
           {isLiveData() ? <Suspense fallback={<p className="state-line">{tr("Loading.")}</p>}><LiveDeletionRequests /></Suspense> : null}
           <section className="rd-segments" aria-label={tr("Rider categories")}>
-            {SEGMENTS.map((item) => (
-              <button data-command="admin.table.filter" key={item.id} type="button" className={`rd-seg tone-${TONE[item.id]}${segment === item.id ? " active" : ""}`} aria-pressed={segment === item.id} title={trx(item.hint)} onClick={() => go({ seg: item.id })}>
+            {SEGMENTS.map((item) => {
+              const body = <>
                 <span className="rd-seg-icon" aria-hidden="true">{ICONS[item.id]}</span>
                 <span className="rd-seg-label">{trx(item.label)}</span>
-                <strong>{item.id === "promo" && isLiveData() ? tr("Not connected yet") : counts[item.id]}</strong>
-              </button>
-            ))}
+                <strong>{noFilter(item.id) ? tr("Not connected yet") : counts[item.id]}</strong>
+              </>;
+              return noFilter(item.id) ? <div key={item.id} className={`rd-seg tone-${TONE[item.id]}`} title={trx(item.hint)}>{body}</div> : (
+                <button data-command="admin.table.filter" key={item.id} type="button" className={`rd-seg tone-${TONE[item.id]}${segment === item.id ? " active" : ""}`} aria-pressed={segment === item.id} title={trx(item.hint)} onClick={() => go({ seg: item.id })}>{body}</button>
+              );
+            })}
           </section>
 
           <div className="rd-toolbar">
