@@ -69,6 +69,7 @@ import {
   type ZoneBook,
 } from "../pricing/zonePricing";
 import { CommandButton } from "../ui/CommandButton";
+import { PutBackScope, usePutBackMemory } from "../pricing/usePutBack";
 import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { Flag } from "../ui/Flag";
 import { useDirtyWarning } from "../ui/useDirtyWarning";
@@ -167,6 +168,7 @@ export function PricingPage() {
   const largeChanges = dirty.flatMap((draft) => largePriceChanges(zoneBook(store, draft.zoneId), draft, store.categories, zoneById(draft.zoneId)?.name ?? draft.zoneId));
   // Typed values that are not numbers or are over a field's maximum stay in their box until fixed (UI-05, UI-10).
   const fieldErrors = useFieldErrors();
+  const putBack = usePutBackMemory(zoneId, dirty.length === 0);
   // Leaving Pricing with unpublished changes asks first, like Content, Messages and Team (UI-09).
   useDirtyWarning(dirty.length > 0 || extrasDirty);
   const at = new Date(now).toISOString();
@@ -228,6 +230,7 @@ export function PricingPage() {
 
   return (
     <FieldErrorScope value={fieldErrors.report}>
+    <PutBackScope value={putBack}>
     <div className="pricing">
       <header className="pricing-hero">
         <div className="pricing-title">
@@ -340,7 +343,7 @@ export function PricingPage() {
                   } : undefined}
                 />
               </section>
-              <FixedRoutes key={zoneId} currency={currency} categories={categories} routes={book.routes} problems={problems} canEdit={canPublish} zoneId={zoneId} onChange={(routes) => update((draft) => { draft.routes = routes; })} />
+              <FixedRoutes key={zoneId} currency={currency} categories={categories} routes={book.routes} published={published.routes} problems={problems} canEdit={canPublish} zoneId={zoneId} onChange={(routes) => update((draft) => { draft.routes = routes; })} />
             </>
           ) : null}
 
@@ -362,6 +365,7 @@ export function PricingPage() {
               rows={rows}
               alerts={alerts}
               book={book}
+              published={published}
               live={zoneLive(store, zoneId)}
               store={store}
               problems={problems}
@@ -459,6 +463,7 @@ export function PricingPage() {
       ) : null}
       {catsOpen ? <CategoryManager store={store} usageOf={usageOf} agentId={agent?.id ?? null} canEdit={canPublish} locale={market.locale} onClose={() => setCatsOpen(false)} onNotice={setNotice} /> : null}
     </div>
+    </PutBackScope>
     </FieldErrorScope>
   );
 }

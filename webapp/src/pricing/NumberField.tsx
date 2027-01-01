@@ -8,6 +8,8 @@ import { market, type MarketId } from "../markets/markets";
 
 type Props = {
   value: number;
+  /** The published or saved amount: a refused text puts this one back in the draft. */
+  was?: number | null;
   onChange: (value: number) => void;
   label: string;
   unit?: string;
@@ -30,14 +32,13 @@ type Props = {
 /**
  * A number box that lets people type "12," or "0." without the value jumping, with its unit inside.
  * Text that is not a number or is outside min/max is kept as typed and marked invalid with a message; it is
- * never changed silently, and the last valid value stays in the draft until the text is fixed (an amount of money: the
- * value from before the typing).
+ * never changed silently, and the draft goes back to the published value (putBack.ts) until the text is fixed.
  */
-export function NumberField({ value, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
+export function NumberField({ value, was, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
   const [text, setText] = useState(String(value));
   const errorId = useId();
   const report = useFieldErrorReport();
-  const putBack = usePutBack(value);
+  const putBack = usePutBack(value, label);
   useEffect(() => {
     if (putBack.isPutBack(value)) return;
     setText((current) => (Number(current.replace(",", ".")) === value ? current : String(value)));
@@ -70,11 +71,11 @@ export function NumberField({ value, onChange, label, unit, money, step = 1, min
             const next = event.target.value;
             setText(next);
             if (!numberInputError(next, min, max, unit, decimals)) {
-              putBack.take();
+              putBack.take(value, parseNumberInput(next));
               onChange(parseNumberInput(next));
               return;
             }
-            const back = money ? putBack.refuse(value) : null;
+            const back = money || putBack.onPage ? putBack.refuse(value, was ?? undefined) : null;
             if (back) onChange(back.value);
           }}
           onBlur={() => {
