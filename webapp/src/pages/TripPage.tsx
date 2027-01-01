@@ -536,7 +536,7 @@ export function TripPage() {
                 {facts.pin.blocked ? <div><dt>{tr("State")}</dt><dd data-testid="trip-pin-blocked">{tr("Blocked after too many wrong codes")}</dd></div> : null}
               </dl>
               {live && facts.pin.blocked && can(role, "trips.intervene") ? (
-                <CommandButton command="admin.trip.pinUnlock" className="dash-btn small ghost" targetId={trip.id} scope={trip.zoneId} confirmTarget={false} before="blocked" after="unlocked" onDone={(result) => { setNotice(result?.message ?? tr("PIN unlocked. The driver can enter the code again.")); void dispatchOffers.refetch(); void trips.refetch(); }}>{tr("Unlock PIN")}</CommandButton>
+                <CommandButton command="admin.trip.pinUnlock" className="dash-btn small ghost" targetId={trip.id} scope={trip.zoneId} confirmTarget={false} entityState={trip.status} shown={liveTripOf(trip)?.shown} before="blocked" after="unlocked" onDone={(result) => { setNotice(result?.message ?? tr("PIN unlocked. The driver can enter the code again.")); void dispatchOffers.refetch(); void trips.refetch(); }}>{tr("Unlock PIN")}</CommandButton>
               ) : null}
               <p className="op-help">{tr("Read the code to the driver only when you have checked who is calling.")}</p>
             </div>
@@ -666,6 +666,7 @@ export function TripPage() {
                   targetId={trip.id}
                   confirmTarget={false}
                   entityState={trip.status}
+                  shown={liveTripOf(trip)?.shown}
                   scope={trip.zoneId}
                   collection="trips"
                   before={trip.status}

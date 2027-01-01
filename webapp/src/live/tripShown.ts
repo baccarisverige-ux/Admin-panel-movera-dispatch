@@ -6,13 +6,14 @@
  */
 import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/core.ts";
+import { moneyOpen } from "./moneyKey.ts";
 import { inView, type ServerReservation, type View } from "./reservations.ts";
 import type { Trip } from "./types.ts";
 
 export const CHANGED_SINCE_OPENED = "Someone changed this since you opened it. The page shows the newest version; make your change again.";
 
 /** `null` = the server did not say it (a list may say less than the ride's own page): not compared. */
-export type ShownTrip = { status: string; driverId: string | null; paymentMethod: string | null; fare: number | null; driverPay: number | null; driverBonus: number };
+export type ShownTrip = { status: string; driverId: string | null; paymentMethod: string | null; fare: number | null; driverPay: number | null; driverBonus: number; /** After a paid end: what the rider paid, and what of it was given back. */ paid: number | null; refunded: number | null };
 
 /** One state for the eye: it searches, or the rider is in the car. */
 const SAME_STATE: Record<string, string> = { offered: "searching", approaching_dropoff: "in_trip" };
@@ -24,6 +25,7 @@ const minor = (value: unknown): number | null => {
 
 export function shownTrip(trip: Trip | ServerReservation): ShownTrip {
   const row = trip as unknown as Record<string, unknown>;
+  const split = row["moneySplit"] as Record<string, unknown> | null | undefined;
   const text = (value: unknown) => (typeof value === "string" && value ? value : null);
   return {
     status: trip.status,
@@ -32,6 +34,8 @@ export function shownTrip(trip: Trip | ServerReservation): ShownTrip {
     fare: minor(row["fare"]),
     driverPay: minor(row["driverTotal"]),
     driverBonus: minor(row["driverBonus"]) ?? 0,
+    paid: minor(split?.["riderPaid"]),
+    refunded: split ? minor(split["refunded"]) ?? 0 : null,
   };
 }
 
@@ -43,7 +47,8 @@ export function sameRide(now: Trip | ServerReservation, shown: ShownTrip | undef
   if (!shown) return !entityState || (VIEWS.has(entityState) && now.status !== entityState ? inView(now as ServerReservation, entityState as View) : state(entityState) === state(now.status));
   const is = shownTrip(now);
   return state(shown.status) === state(is.status) && shown.driverId === is.driverId && !differ(shown.paymentMethod, is.paymentMethod)
-    && !differ(shown.fare, is.fare) && !differ(shown.driverPay, is.driverPay) && shown.driverBonus === is.driverBonus;
+    && !differ(shown.fare, is.fare) && !differ(shown.driverPay, is.driverPay) && shown.driverBonus === is.driverBonus
+    && !differ(shown.paid, is.paid) && !differ(shown.refunded, is.refunded);
 }
 
 export class RideChanged extends ApiError {}
@@ -51,4 +56,15 @@ export const rideChanged = (): RideChanged => new RideChanged(409, tr(CHANGED_SI
 /** The server's own "changed" in the last moment: the same text. */
 export function orRideChanged(error: unknown): unknown {
   return error instanceof ApiError && !(error instanceof RideChanged) && error.status === 409 && error.code === "version_mismatch" ? rideChanged() : error;
+}
+
+/**
+ * The ride of a money step that a page sends itself: read again, and the step goes only when it is still the one shown.
+ * An earlier request without an answer is not compared: its kept key decides (moneyKey.ts).
+ */
+export async function shownRideNow<T extends Trip>(client: { json: <R>(path: string) => Promise<R> }, trip: T, path: string, body: unknown, shown: ShownTrip | undefined): Promise<T> {
+  if (moneyOpen(path, body)) return trip;
+  const now = await client.json<T>(`/admin/trips/${encodeURIComponent(trip.tripId)}`);
+  if (!sameRide(now, shown)) throw rideChanged();
+  return now;
 }

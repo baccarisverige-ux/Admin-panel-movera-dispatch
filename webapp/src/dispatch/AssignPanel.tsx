@@ -220,6 +220,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
                           scope={trip?.zoneId}
                           confirmTarget={false}
                           entityState={status}
+                          shown={view?.shown}
                           collection="trips"
                           patch={{ status: "offered" }}
                           before={status}
@@ -229,7 +230,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
                           title={!assignable ? tr("This trip cannot be assigned now.") : !free ? tr("{0} is on a trip.", [row.name]) : row.openOfferId ? tr("{0} already sees this ride: an exclusive offer replaces it.", [row.name]) : tr("Send an exclusive offer to {0}", [row.name])}
                           summary={<>{trn("Send an exclusive offer for {0} to {1}, {2} away. {3} has {4} s to accept or decline.", <b>{trip?.name ?? tripId}</b>, <b>{row.name}</b>, distanceLabel(row.distanceMeters), row.name, timers?.exclusiveSeconds ?? 15)}{exclusiveSees ? ` ${seesSentence(exclusiveMoney, zoneId)}` : ""}</>}
                           onDone={(result) => setNotice(finish(result))}
-                          onError={(error) => { if (exclusiveMoney.used) refused.note(error, { command: "admin.trip.assign", value, finish }); }}
+                          onError={(error) => { if (exclusiveMoney.used) refused.note(error, { command: "admin.trip.assign", shown: view?.shown, value, finish }); }}
                         >
                           {row.name}
                         </CommandButton>
@@ -280,6 +281,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
               scope={trip?.zoneId}
               confirmTarget={false}
               entityState={status}
+              shown={view?.shown}
               collection="trips"
               patch={{ status: "offered" }}
               before={status}
@@ -288,7 +290,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
               disabled={!assignable || selected.length === 0 || Boolean(radarMoney.blocked)}
               title={!assignable ? tr("This trip cannot be assigned now.") : selected.length === 0 ? tr("Tick 1 to 10 drivers first.") : radarMoney.blocked ? trx(radarMoney.blocked) : radarSees || undefined}
               onDone={(result) => setNotice(radarFinish(result))}
-              onError={(error) => { if (radarMoney.used) refused.note(error, { command: "admin.trip.radarGroup", value: radarValue, finish: radarFinish }); }}
+              onError={(error) => { if (radarMoney.used) refused.note(error, { command: "admin.trip.radarGroup", shown: view?.shown, value: radarValue, finish: radarFinish }); }}
             >{trn("{0} Send to radar", <Send size={13} aria-hidden="true" />)}</CommandButton>
           </div>
         </section>

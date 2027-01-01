@@ -1,3 +1,4 @@
+import type { ShownTrip } from "../live/tripShown.ts";
 import type { LiveTripFacts } from "./seed.ts";
 import { COUNTRY_SETTINGS_KEY, countrySettingsOf, driverBonusHardMax, normalizeCountrySettingsBook } from "../config/countrySettings.ts";
 import { liveDrivers } from "../dashboard/live.ts";
@@ -47,6 +48,8 @@ import type { DemoDb, DemoRecord } from "./seed.ts";
 export type TripOffersView = {
   tripId: string;
   status: string;
+  /** Live: what a send or added money on this ride is compared with at the press (live/tripShown.ts). */
+  shown?: ShownTrip;
   currency: string;
   offers: AdminOffer[];
   groups: RadarGroup[];
