@@ -28,7 +28,7 @@ const KIND_WORDS: Record<CancelFeeKind, { name: string; free: string; unit: stri
 /** A money box that can be left empty (no limit). */
 function OptionalMoney({ label, value, unit, money, disabled, onChange }: { label: string; value: number | null; unit: string; money: MarketId; disabled?: boolean; onChange: (next: number | null) => void }) {
   const [text, setText] = useState(value === null ? "" : String(value));
-  const putBack = usePutBack(value);
+  const putBack = usePutBack(value, label);
   useEffect(() => {
     if (putBack.isPutBack(value)) return;
     setText((current) => (current.trim() === "" ? value === null : Number(current.replace(",", ".")) === value) ? current : value === null ? "" : String(value));
@@ -60,8 +60,9 @@ function OptionalMoney({ label, value, unit, money, disabled, onChange }: { labe
             setText(next);
             const empty = next.trim() === "";
             if (empty || !numberInputError(next, 0, undefined, unit, moneyDecimals(money))) {
-              putBack.take();
-              onChange(empty ? null : Math.min(CANCEL_FEE_LIMITS.fixedMax, parseNumberInput(next)));
+              const good = empty ? null : Math.min(CANCEL_FEE_LIMITS.fixedMax, parseNumberInput(next));
+              putBack.take(value, good);
+              onChange(good);
               return;
             }
             const back = putBack.refuse(value);

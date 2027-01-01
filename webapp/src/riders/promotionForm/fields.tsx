@@ -25,7 +25,7 @@ export function MoneyInput({ label, valueMinor, digits, onChange, problem, disab
   const scale = 10 ** digits;
   const shown = valueMinor === null ? "" : String(valueMinor / scale);
   const [text, setText] = useState(shown);
-  const putBack = usePutBack(valueMinor);
+  const putBack = usePutBack(valueMinor, label);
   useEffect(() => {
     if (putBack.isPutBack(valueMinor)) return;
     setText((current) => (current !== "" && Math.round(Number(current) * scale) === valueMinor ? current : shown));
@@ -50,8 +50,9 @@ export function MoneyInput({ label, valueMinor, digits, onChange, problem, disab
             if (back) onChange(back.value);
             return;
           }
-          putBack.take();
-          onChange(next === "" ? null : Math.round(Number(next) * scale));
+          const minor = next === "" ? null : Math.round(Number(next) * scale);
+          putBack.take(valueMinor, minor);
+          onChange(minor);
         }} />
     </Field>
   );

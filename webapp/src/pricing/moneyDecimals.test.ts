@@ -51,3 +51,10 @@ test("Dispatch: every box with a currency behind it says whose money it is, and 
   assert.ok(found.filter((box) => isMoney(box.source)).length >= 8);
   for (const box of found) assert.equal(/ money=\{/.test(box.source), isMoney(box.source), `${box.file}: ${box.source.slice(0, 120)}`);
 });
+
+test("every box knows the published amount a refused text goes back to; only rows counted by their place and tries do not", () => {
+  const byPlaceOrTry = /^TestRide\.tsx|^CommissionSteps\.tsx|^PickupPayPanel\.tsx.*("\{0\} (to km|per km|per minute)"|Example pickup)|^SurgePanel\.tsx.*stepIndex \+ 1/;
+  const without = boxes.filter((box) => !/\bwas=\{/.test(box.source) && !/\{\.\.\.level\(/.test(box.source));
+  for (const box of without) assert.match(`${box.file} ${box.source.replace(/\s+/g, " ").slice(0, 200)}`, byPlaceOrTry);
+  assert.match(readFileSync(new URL("DriverSoundCard.tsx", import.meta.url), "utf8"), /was: saved\[key\]/);
+});
