@@ -52,7 +52,7 @@ export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, publ
             <strong>{trx(row.label)}</strong>
             <small>{trx(row.hint)}</small>
           </div>
-          <NumberField info={`pricing.fee.${row.key}`} label={trx(row.label)} value={book.fees[row.key]} unit={symbol} step={inputStep(currency)} max={row.key === "cleaningFee" && highFeeLive ? undefined : feeMax(row.key, currency)} disabled={!canEdit} changed={book.fees[row.key] !== published.fees[row.key]} invalid={bad.has(`fees.${row.key}`)} onChange={(value) => onChange({ [row.key]: value })} />
+          <NumberField info={`pricing.fee.${row.key}`} label={trx(row.label)} was={published.fees[row.key]} value={book.fees[row.key]} unit={symbol} money={currency} step={inputStep(currency)} max={row.key === "cleaningFee" && highFeeLive ? undefined : feeMax(row.key, currency)} disabled={!canEdit} changed={book.fees[row.key] !== published.fees[row.key]} invalid={bad.has(`fees.${row.key}`)} onChange={(value) => onChange({ [row.key]: value })} />
           {row.key === "cleaningFee" && highFeeLive && book.fees.cleaningFee > cleaningMax ? <small className="fee-note" data-testid="cleaning-fee-high" role="status">{tr("Above the maximum of {0}. The saved fee can stay; a new fee can be at most {0}.", [money(cleaningMax, currency)])}</small> : null}
           {row.key.startsWith("airport") && !airport && book.fees[row.key] > 0 ? <small className="fee-note">{trn("{0} is not an airport zone, so this only applies to rides to or from an airport.", zoneName)}</small> : null}
         </div>
@@ -80,13 +80,13 @@ export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, publ
           <strong>{tr("Shortest trip")}</strong>
           <small>{tr("A drop-off closer than this to the pickup is refused: the rider sees \"Drop-off is too close to pickup\". 0 = off.")}</small>
         </div>
-        <NumberField info="pricing.fee.minTrip" label={tr("Shortest trip")} value={book.fees.minTripMeters} unit="m" step={10} min={MIN_TRIP_METERS.min} max={MIN_TRIP_METERS.max} disabled={!canEdit} changed={book.fees.minTripMeters !== published.fees.minTripMeters} invalid={bad.has("fees.minTripMeters")} onChange={(value) => onChange({ minTripMeters: Math.round(value) })} />
+        <NumberField info="pricing.fee.minTrip" label={tr("Shortest trip")} was={published.fees.minTripMeters} value={book.fees.minTripMeters} unit="m" step={10} min={MIN_TRIP_METERS.min} max={MIN_TRIP_METERS.max} disabled={!canEdit} changed={book.fees.minTripMeters !== published.fees.minTripMeters} invalid={bad.has("fees.minTripMeters")} onChange={(value) => onChange({ minTripMeters: Math.round(value) })} />
       </div>
       {/* v0.18.259 (contract.json#cleaningClaims.setting; owner decisions 185-188): off by default; a currency without a
           maximum (TND) cannot switch it on. */}
       {book.fees.cleaningClaims ? <CleaningClaimsCard value={book.fees.cleaningClaims} published={published.fees.cleaningClaims} currency={currency} canEdit={canEdit}
         invalid={bad.has("fees.cleaningClaims")} onChange={(cleaningClaims) => onChange({ cleaningClaims })} /> : null}
-      <PickupLockCard lock={book.fees.pickupLock} isStandard={zoneId === standardZoneId(currency)} canEdit={canEdit}
+      <PickupLockCard lock={book.fees.pickupLock} was={published.fees.pickupLock?.meters} isStandard={zoneId === standardZoneId(currency)} canEdit={canEdit}
         changed={JSON.stringify(book.fees.pickupLock ?? null) !== JSON.stringify(published.fees.pickupLock ?? null)} invalid={bad.has("fees.pickupLock")}
         dispatchHref={featureTarget(FEATURE_INDEX.find((entry) => entry.id === "pickup-move")!, zoneId === standardZoneId(currency) ? "" : zoneId)}
         onChange={(pickupLock) => onChange({ pickupLock })} />
@@ -98,6 +98,8 @@ type RoutesProps = {
   currency: MarketId;
   categories: CategoryDef[];
   routes: FixedRoute[];
+  /** The routes that are live. */
+  published?: FixedRoute[];
   problems: Problem[];
   canEdit: boolean;
   zoneId: string;
@@ -105,7 +107,7 @@ type RoutesProps = {
 };
 
 /** Flat prices for a known trip, like the airport to the city centre. Not shown on the live page (dispatch/hiddenSettings.ts). */
-export function FixedRoutes({ currency, categories, routes, problems, canEdit, zoneId, onChange }: RoutesProps) {
+export function FixedRoutes({ currency, categories, routes, published = [], problems, canEdit, zoneId, onChange }: RoutesProps) {
   const bad = new Set(problems.map((problem) => problem.path));
   const patch = (id: string, change: Partial<FixedRoute>) => onChange(routes.map((route) => (route.id === id ? { ...route, ...change } : route)));
   if (isHidden("fixed-routes")) return null;
@@ -127,7 +129,7 @@ export function FixedRoutes({ currency, categories, routes, problems, canEdit, z
                 <select aria-label={tr("Route category")} value={route.categoryId} disabled={!canEdit} onChange={(event) => patch(route.id, { categoryId: event.target.value })}>
                   {categories.map((category) => <option key={category.id} value={category.id}>{trx(category.label)}</option>)}
                 </select><SettingInfo id="pricing.route.category" label={tr("Route category")} />
-                <NumberField info="pricing.route.price" label={tr("Route price")} value={route.price} unit={currencySymbol(currency)} step={inputStep(currency)} max={routeMax(currency)} disabled={!canEdit} onChange={(value) => patch(route.id, { price: value })} />
+                <NumberField info="pricing.route.price" label={tr("Route price")} was={published.find((item) => item.id === route.id)?.price} value={route.price} unit={currencySymbol(currency)} money={currency} step={inputStep(currency)} max={routeMax(currency)} disabled={!canEdit} onChange={(value) => patch(route.id, { price: value })} />
                 <button data-command="admin.pricing.edit" type="button" className="icon-ghost" aria-label={tr("Remove route {0} to {1}", [route.from, route.to])} disabled={!canEdit} onClick={() => onChange(routes.filter((item) => item.id !== route.id))}><Trash2 size={15} aria-hidden="true" /></button>
               </li>
             ))}
@@ -162,7 +164,7 @@ function CleaningClaimsCard({ value, published, currency, canEdit, invalid, onCh
       </label><SettingInfo id="pricing.cleaningClaims.chargeOn" label={tr("Customers may pay an approved claim in the app")} />
       <small className="fee-note" data-testid="cleaning-charge-locked">{tr("Locked off: paying in the app comes when the server's payout for it is ready.")}</small>
       <small>{tr("Driver asks within")}</small>
-      <NumberField info="pricing.cleaningClaims.askWithinHours" label={tr("Driver asks within")} value={value.askWithinHours} unit={tr("hours")} step={1} min={CLEANING_ASK_HOURS.min} max={CLEANING_ASK_HOURS.max} disabled={!canEdit}
+      <NumberField info="pricing.cleaningClaims.askWithinHours" label={tr("Driver asks within")} was={published?.askWithinHours} value={value.askWithinHours} unit={tr("hours")} step={1} min={CLEANING_ASK_HOURS.min} max={CLEANING_ASK_HOURS.max} disabled={!canEdit}
         onChange={(askWithinHours) => onChange({ ...value, askWithinHours })} />
       {noMax ? <small className="fee-note" data-testid="cleaning-claims-no-max" role="status">{tr("This currency has no maximum for a cleaning fee, so claims cannot be switched on.")}</small>
         : <small className="fee-note">{tr("At most {0} per claim.", [money(max / 100, currency)])}</small>}

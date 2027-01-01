@@ -28,7 +28,7 @@ export function SmsSignInCard({ value, saved, canEdit, onStandard, onChange }: P
         {value.enabled ? tr("On") : tr("Off")}<SettingInfo id="tips.smsSignIn.enabled" label={tr("Real SMS sign-in codes")} />
       </label>
       <div data-testid="sms-sign-in-cap">
-        <NumberField info="tips.smsSignIn.dailyCap" label={tr("Sign-in SMS per day, at most")} value={value.dailyCap} step={1} min={SMS_DAILY_CAP.min} max={SMS_DAILY_CAP.max} disabled={!editable} changed={value.dailyCap !== saved.dailyCap} onChange={(dailyCap) => onChange({ ...value, dailyCap: Math.round(dailyCap) })} />
+        <NumberField info="tips.smsSignIn.dailyCap" label={tr("Sign-in SMS per day, at most")} was={saved.dailyCap} value={value.dailyCap} step={1} min={SMS_DAILY_CAP.min} max={SMS_DAILY_CAP.max} disabled={!editable} changed={value.dailyCap !== saved.dailyCap} onChange={(dailyCap) => onChange({ ...value, dailyCap: Math.round(dailyCap) })} />
       </div>
       <SmsProviderOrderField info="tips.smsSignIn.providerOrder" testId="sms-sign-in-order" value={value.providerOrder} saved={saved.providerOrder} disabled={!editable} onChange={(providerOrder) => onChange({ ...value, providerOrder })} />
     </div>

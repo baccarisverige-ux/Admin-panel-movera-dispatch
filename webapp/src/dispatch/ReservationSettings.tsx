@@ -263,14 +263,14 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
           <Link className="dash-btn small ghost" to="/alerts">{tr("Alert times in Alerts")}</Link>
         </Row>
         <Row info="dispatch.res.raiseTheDriverSFare" label={tr("Raise the driver's fare")} help={tr("Paid from Movera's commission. The rider pays the same. Never more than {0} in {1}{2}.", [money(cap), countryName, countryId === "SE" ? "" : " (500 kr in Sweden)"])} on={resv.raiseFare} disabled={off} onToggle={(raiseFare) => setResv({ raiseFare })}>
-          <Num label={tr("Highest fare raise")} before="up to" value={resv.raiseMax} unit={symbol} step={0.5} min={0} max={cap} disabled={disabled} onChange={(raiseMax) => setResv({ raiseMax })} />
+          <Num label={tr("Highest fare raise")} before="up to" value={resv.raiseMax} unit={symbol} money={countryId} step={0.5} min={0} max={cap} disabled={disabled} onChange={(raiseMax) => setResv({ raiseMax })} />
         </Row>
         {resv.raiseFare ? (
           <div className="dx-sub" role="group" aria-label={tr("Try a raise")}>
             <b>{trn("{0} Try a raise", <TrendingUp size={13} aria-hidden="true" />)}</b>
             <small>{trn("Sample booked ride {0}. Movera's commission here is {1} (set in Pricing).", money(sampleFare), money(split.commission))}</small>
             <span className="dx-resv-pick">
-              {/* info-skip: preview input, not a setting */}<Num label={tr("Sample raise")} before="raise by" value={tryRaise} unit={symbol} step={0.5} min={0} max={cap} onChange={setTryRaise} />
+              {/* info-skip: preview input, not a setting */}<Num label={tr("Sample raise")} before="raise by" value={tryRaise} unit={symbol} money={countryId} step={0.5} min={0} max={cap} onChange={setTryRaise} />
             </span>
             {split.beyond > 0
               ? <p className="dx-note warn" role="status"><AlertTriangle size={13} aria-hidden="true" /> <span>{trn("Goes {0} beyond Movera's commission. Movera pays the difference.", <b>{money(split.beyond)}</b>)}</span></p>

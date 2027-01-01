@@ -6,6 +6,7 @@ import { BonusAreaMap } from "../drivers/BonusAreaMap";
 import type { Market, MarketZone } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
 import { Choice, Num, Switch } from "./fields";
+import { PutBackScope, usePutBackMemory } from "../pricing/usePutBack";
 import { ringAreaKm } from "../zones/studioTools";
 import {
   blankRadarRule, blankRadarZone, driversInRadarZone, RADAR_RULE_LIMITS, radarRuleError, radarRuleFor, radarRulesIn, radarZoneError, radarZonesIn, radarZonesOf,
@@ -112,6 +113,7 @@ type RulesProps = { book: DispatchBook; market: Market; canEdit: boolean; onNoti
 /** Rules for radar zones, for the whole country: which radar zones each one applies to, its time, most drivers and repeat. */
 export function RadarZoneRulesCard({ book, market, canEdit, onNotice }: RulesProps) {
   const [editing, setEditing] = useState<RadarZoneRule | null>(null);
+  const memory = usePutBackMemory("rule", editing === null);
   const rules = radarRulesIn(book, market.id);
   const zones = radarZonesIn(book, market.id);
   const zoneName = (id: string) => market.zones.find((zone) => zone.id === id)?.name ?? id;
@@ -164,10 +166,12 @@ export function RadarZoneRulesCard({ book, market, canEdit, onNotice }: RulesPro
                 </div>
               ) : <p className="dx-calm">{tr("No radar zone yet. Draw one first.")}</p>
             ) : null}
+            <PutBackScope value={memory}>
             <div className="dx-modal-row">
               <label className="field">{trn("Time on the radar{0}", <Num info="dispatch.radarZones.ruleSeconds" label={tr("Rule radar time")} value={editing.seconds} unit="s" min={RADAR_RULE_LIMITS.seconds.min} max={RADAR_RULE_LIMITS.seconds.max} onChange={(seconds) => setEditing({ ...editing, seconds })} />)}</label>
               <label className="field">{trn("Most drivers who see it{0}", <Num info="dispatch.radarZones.ruleMaxDrivers" label={tr("Rule most drivers")} before="up to" value={editing.maxDrivers} unit="drivers" min={RADAR_RULE_LIMITS.maxDrivers.min} max={RADAR_RULE_LIMITS.maxDrivers.max} onChange={(maxDrivers) => setEditing({ ...editing, maxDrivers: Math.round(maxDrivers) })} />)}</label>
             </div>
+            </PutBackScope>
             <div className="dx-row"><span className="dx-row-text"><b>{tr("Send again by itself")}</b><small>{tr("When the time runs out and nobody accepted, it goes out again to whoever is free inside then, drivers who came in too, until a driver accepts, an admin stops it or the rider's search ends (8 min).")}</small></span><Switch info="dispatch.radarZones.ruleRepeat" label={tr("Send again by itself")} on={editing.repeat} onChange={(repeat) => setEditing({ ...editing, repeat })} /></div>
             {error ? <p className="dx-issues" role="alert">{trSentences(error)}</p> : null}
             <div className="dx-modal-actions">

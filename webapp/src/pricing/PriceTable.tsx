@@ -87,8 +87,10 @@ export function PriceTable({ zoneName, currency, categories, book, published, pr
                         {/* info-at: pricing.price.* (the row header's "i") */}
                         <NumberField
                           label={`${zoneName} ${trx(category.label)} ${trx(row.label)}`}
+                          was={before?.[field]}
                           value={price[field]}
                           unit={unitOf(row.unit)}
+                          money={row.unit === "money" ? currency : undefined}
                           step={row.unit === "money" ? inputStep(currency) : 1}
                           max={priceMax(field, currency)}
                           disabled={!canEdit}

@@ -119,3 +119,28 @@ test("rider cancel fees are not set in Pricing: the Cancellation group points to
   await expect(card).toBeInViewport();
   await expect(card.getByRole("group", { name: "Live trips cancel fees" })).toBeVisible();
 });
+
+test("a fixed route typed as \"1,500\" kr cannot be published; in Tunisia three decimals are the currency's own", async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole("link", { name: "Pricing", exact: true })).toBeVisible();
+  const publish = page.getByRole("button", { name: "Publish changes" });
+  for (const [country, zone, refused] of [["Sweden", "Z003", true], ["Tunisia", "", false]] as const) {
+    await page.goto(zone ? `/pricing?zone=${zone}&tab=prices` : "/pricing?tab=prices");
+    if (!zone) {
+      await topbarMore(page);
+      await page.getByRole("radio", { name: country }).click();
+    }
+    await page.getByRole("button", { name: "Add fixed route" }).click();
+    const row = page.locator(".route-list li").last();
+    await row.getByLabel("Route from").fill("Airport");
+    await row.getByLabel("Route to").fill("City");
+    await row.getByLabel("Route price").fill("1,500");
+    if (refused) {
+      await expect(publish).toBeDisabled();
+      await expect(row.locator("small.num-field-error")).toHaveText("Enter a number like 12.5, without spaces or thousands separators.");
+      await row.getByLabel("Route price").fill("1500");
+    }
+    await expect(row.locator("small.num-field-error")).toHaveCount(0);
+    await expect(publish).toBeEnabled();
+  }
+});

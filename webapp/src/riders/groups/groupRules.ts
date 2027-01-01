@@ -1,4 +1,5 @@
 import { tr, type MessageKey } from "../../i18n/core.ts";
+import { tooManyDecimals } from "../../pricing/numberInput.ts";
 
 /**
  * v0.18.210 (contract.json#riderGroups; Lane C job 1 step A-3): the "+ Add rule" menu of the New group form and the
@@ -112,8 +113,9 @@ export function periodText(days: number | null | undefined): string {
   if (days === 90) return tr("in last 90 days");
   return tr("all time");
 }
-/** Money rules in minor units; the form shows major units ("1 500 kr" = 150000). */
+/** Money rules in minor units; the form shows major units ("1 500 kr" = 150000). More decimals than the currency has: null. */
 export const minorOf = (major: string, exponent: number): number | null => {
+  if (tooManyDecimals(major, exponent)) return null;
   const n = Number(major.replace(/\s/g, "").replace(",", "."));
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 10 ** exponent) : null;
 };
