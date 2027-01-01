@@ -64,3 +64,26 @@ test("both changed the same tip: refused with the existing text, and the colleag
   expect(firstTip(s)).toEqual(sek(25));
   expect(s.sent.slice(sent).filter((call) => call.method !== "GET" && call.path.includes("country_rules"))).toEqual([]);
 });
+
+test("two zones chosen: the other one gets what is live in the shown zone, not the older copy on the page", async ({ page }) => {
+  const s = await open(page);
+  const standard = s.docs.get(KEY)!;
+  const key = (id: string) => `country_rules:${id}`;
+  const limit = (kr: number) => ({ driverBonus: { defaultLimit: sek(kr), hardMax: sek(1000) } });
+  for (const id of ["Z002", "Z003"]) {
+    const document: Record<string, unknown> = { ...standard.document, ...limit(200), zoneId: id };
+    for (const name of ["walletCreditMax", "maxRiderDebt", "driverOwesLimit", "emergencyNumbers", "sosContactsSms"]) delete document[name];
+    s.docs.set(key(id), { ...standard, document, live: document });
+  }
+  await page.goto("/pricing?tab=extras&scope=Z003,Z002&zone=Z002");
+  await expect(panel(page).getByLabel("Tip 1", { exact: true })).toHaveValue("10");
+  const now = s.docs.get(key("Z002"))!;
+  const document = { ...now.document, ...limit(50) };
+  s.docs.set(key("Z002"), { ...now, version: now.version + 2, liveVersion: now.liveVersion + 1, document, live: document });
+  await page.waitForTimeout(11_000);
+  await saveTip(page, "12");
+  for (const id of ["Z002", "Z003"]) {
+    await expect.poll(() => (s.docs.get(key(id))!.live!["tips"] as Array<{ amount: unknown }>)[0]!.amount, id).toEqual(sek(12));
+    expect((s.docs.get(key(id))!.live!["driverBonus"] as Record<string, unknown>)["defaultLimit"], id).toEqual(sek(50));
+  }
+});

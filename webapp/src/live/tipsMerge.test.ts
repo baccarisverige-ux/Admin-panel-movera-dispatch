@@ -1,7 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import type { CountrySettings, CountrySettingsBook } from "../config/countrySettings.ts";
+import { COUNTRY_WIDE_FIELDS, STANDARD_ONLY_FIELDS, zoneValuesForSave, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { scopeName } from "./appDocs.ts";
 import { countryRulesOf, type ConfigHttp, type Doc } from "./configDocs.ts";
 import { fakeConfigServer } from "./fakeConfigServer.ts";
@@ -228,4 +228,85 @@ test("an answer lost in the middle: the list names what is not live, the second 
     const ids = [STANDARD, "Z002"].map((id) => parseSaveNote(server.history(`country_rules:${id}`)[0]!.note)?.saveId);
     assert.ok(ids[0] && ids[0] === ids[1], "one save, one id");
   }
+});
+
+/**
+ * FABLE APPS, point 1: with several zones chosen the page sends the values of the zone it SHOWS to all of them. What the
+ * others get is what goes live in the shown zone, never the older copy the page held.
+ */
+const ZONES = ["Z002", "Z003"] as const;
+const twoZones = (more: Record<string, Doc> = {}) => start(Object.fromEntries(ZONES.flatMap((id) => [[`country_rules:${id}`, { liveVersion: 1, document: { ...rules(), ...more[id], zoneId: id } }], [`rider_app_config:${id}`, { liveVersion: 1, document: { ...rider(), zoneId: id } }]])));
+/** The page's own save (CountryExtrasPanel): the shown zone's values for every chosen one. */
+const saveShown = async (settings: Settings, book: CountrySettingsBook, shownScope: string, patch: Patch, targets: readonly string[]) =>
+  String(await settings.command("admin.pricing.saveCountry", { targetId: "SE tips and limits", scope: targets.join(","), value: { ...book, draftRev: book.draftRev + 1, shownScope, zones: { ...book.zones, ...zoneValuesForSave({ ...book.zones![shownScope]!, ...patch }, targets, (id) => book.zones![id]!, shownScope) } } }));
+const zoneLive = (server: Server, id: string) => ({ ...live(server, id), zoneId: "" });
+
+for (const [name, { theirs }] of Object.entries(VALUES).filter(([key]) => ![...COUNTRY_WIDE_FIELDS, ...STANDARD_ONLY_FIELDS, "driverPayRequest"].includes(key as never))) {
+  test(`${name}: a colleague's newer value of the shown zone goes to the other chosen zone too, not the older copy`, async () => {
+    const other = (now: CountrySettings): Patch => (name === "tips" ? VALUES["raiseSteps"]! : VALUES["tips"]!).mine(now);
+    const server = twoZones();
+    const [a, b] = [page(server.http), page(server.http)];
+    const [aBook, bBook] = [await open(a), await open(b)];
+    await save(b, bBook, theirs(bBook.zones!["Z002"]!), ["Z002"]);
+    const older = zoneLive(server, "Z003");
+    await later(() => saveShown(a, aBook, "Z002", other(aBook.zones!["Z002"]!), ZONES));
+    const alone = twoZones();
+    for (const patch of [theirs, other]) { const at = page(alone.http); const book = await open(at); await save(at, book, patch(book.zones!["Z002"]!), ["Z002"]); }
+    assert.deepEqual(zoneLive(server, "Z002"), zoneLive(alone, "Z002"));
+    assert.deepEqual(zoneLive(server, "Z003"), zoneLive(alone, "Z002"));
+    assert.notDeepEqual(zoneLive(server, "Z003"), older);
+  });
+}
+
+test("the other zone had its own value: it gets the shown zone's live one; its own cash-tip time and the Standard's own limits stay", async () => {
+  const server = twoZones({ Z003: { driverBonus: { defaultLimit: sek(200), hardMax: sek(1000) } } });
+  const [b, a] = [page(server.http), page(server.http)];
+  const first = await open(b);
+  await save(b, first, { tipRules: { ...first.zones!["Z003"]!.tipRules, cashInCarMinutes: 9 } }, ["Z003"]);
+  const [aBook, bBook] = [await later(() => open(a)), await later(() => open(b))];
+  await later(() => save(b, bBook, { driverBonusLimit: 90, tipRules: { ...bBook.zones!["Z002"]!.tipRules, cashInCarMinutes: 7 } }, ["Z002"]));
+  const mixed = { mixedCashInCar: { Z002: 5, Z003: 9 } };
+  await later(() => later(() => saveShown(a, aBook, "Z002", { tips: option(15), ...mixed }, [STANDARD, ...ZONES])));
+  for (const id of [STANDARD, ...ZONES]) assert.deepEqual((live(server, id)["driverBonus"] as Doc)["defaultLimit"], sek(90), id);
+  assert.deepEqual(ZONES.map((id) => (live(server, id)["tipRules"] as Doc)["cashInCarMinutes"]), [7, 9]);
+  assert.deepEqual([live(server)["maxRiderDebt"], live(server)["walletCreditMax"], live(server)["emergencyNumbers"]], [sek(300), sek(5000), numbers("000-1")]);
+});
+
+test("a colleague changed the same value in both zones to different numbers: refused, nothing written", async () => {
+  const server = twoZones();
+  const [a, b] = [page(server.http), page(server.http)];
+  const [aBook, bBook] = [await open(a), await open(b)];
+  await save(b, bBook, { driverBonusLimit: 90 }, ["Z002"]);
+  await save(b, bBook, { driverBonusLimit: 70 }, ["Z003"]);
+  const writes = server.writes().length;
+  await assert.rejects(later(() => saveShown(a, aBook, "Z002", { tips: option(15) }, ZONES)), CHANGED);
+  assert.equal(server.writes().length, writes);
+});
+
+test("the shown zone uses the Standard: the other zone gets what is live there now", async () => {
+  const server = twoZones();
+  const [a, b] = [page(server.http), page(server.http)];
+  const [aBook, bBook] = [await open(a), await open(b)];
+  await save(b, bBook, { driverBonusLimit: 90 });
+  await later(() => saveShown(a, aBook, "Z001", { tips: option(15) }, ["Z001", "Z002"]));
+  for (const id of ["Z001", "Z002"]) assert.deepEqual([(live(server, id)["driverBonus"] as Doc)["defaultLimit"], live(server, id)["tips"]], [sek(90), [{ amount: sek(15), enabled: true }]], id);
+});
+
+test("the answer for the shown zone is lost: the second press gives the other zone the live value too, and publishes the first only once", async () => {
+  const server = twoZones();
+  let lose = true;
+  const http = { ...server.http, post: async (path: string, sent: unknown, ...rest: unknown[]) => {
+    const answer = await (server.http.post as (...all: unknown[]) => Promise<unknown>)(path, sent, ...rest);
+    if (lose && path === "/admin/config/country_rules/publish" && (sent as { zoneId?: string }).zoneId === "Z002") { lose = false; throw new TypeError("Failed to fetch"); }
+    return answer;
+  } } as ConfigHttp;
+  const [a, b] = [page(http), page(server.http)];
+  const [aBook, bBook] = [await open(a), await open(b)];
+  await save(b, bBook, { driverBonusLimit: 90 }, ["Z002"]);
+  const press = () => later(() => saveShown(a, aBook, "Z002", { tips: option(15) }, ZONES));
+  await assert.rejects(press());
+  const once = server.live("country_rules:Z002");
+  await press();
+  assert.equal(server.live("country_rules:Z002"), once);
+  for (const id of ZONES) assert.deepEqual([(live(server, id)["driverBonus"] as Doc)["defaultLimit"], live(server, id)["tips"]], [sek(90), [{ amount: sek(15), enabled: true }]], id);
 });
