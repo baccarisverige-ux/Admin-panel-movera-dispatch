@@ -117,6 +117,16 @@ export function draftChanged(draft: LegalDraft, from: LegalVersion): boolean {
 }
 
 /**
+ * What a press on Publish does, given the version the draft was made from and the newest one on the server:
+ * publish it; nothing, because this very text is live already (the answer of his own publish was lost); or nothing,
+ * because somebody else published in between. Legal texts are never merged.
+ */
+export function publishStep(draft: LegalDraft, from: LegalVersion, newest: LegalVersion): "publish" | "published" | "changed" {
+  if (newest.version === from.version) return "publish";
+  return draftChanged(draft, newest) ? "changed" : "published";
+}
+
+/**
  * The newest version that asked everyone to accept again (live or in the history), or null. Server rule (v0.18.5
  * checker note): a person must accept the newest version at or after it, so a new version published without the tick
  * still has to be accepted by everyone who has not accepted that version yet.
