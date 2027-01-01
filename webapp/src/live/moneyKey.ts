@@ -191,6 +191,9 @@ export function dropHeld(intent: string): void {
   notify();
 }
 
+/** True while an earlier request of this money command has no answer: the next press is decided by its kept key. */
+export const moneyOpen = (path: string, body: unknown): boolean => isMoneyCall("POST", path, body) && open.has(nameOf(path, body));
+
 /** A POST that is a money command only sometimes (a reservation call, an offer with money added): moneyPost when it is. */
 export function postMaybeMoney<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {
   return isMoneyCall("POST", path, body) ? moneyPost<T>(client, intent, path, body) : client.post<T>(path, body);

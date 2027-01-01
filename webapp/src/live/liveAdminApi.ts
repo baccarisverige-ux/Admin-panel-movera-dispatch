@@ -71,7 +71,8 @@ export * from "./recordMappers.ts";
 export * from "./sendNotices.ts";
 import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullName, liveEmptyBook, nearbyRow, ownerRecord, paymentRecord, presenceRecord, ratingRecord, refundPayoutRecord, reservationRecord, riderRecord, ticketRecord, tripFacts, tripRecord, vehicleRecord } from "./recordMappers.ts";
 import { clashNotice, moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
-import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
+import { moneyOpen, moneyPost, postMaybeMoney } from "./moneyKey.ts";
+import { orRideChanged, rideChanged, sameRide, shownTrip } from "./tripShown.ts";
 import { noShowReversedText } from "./noShowReversed.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
 const ALERT_TRIP_MAX_AGE_MS = FALLBACK_POLL_MS;
@@ -459,6 +460,19 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       if (error instanceof ApiError) throw new ApiError(error.status, errorText(error), { code: error.code, reason: error.reason ?? undefined, details: [...error.details], requestId: error.requestId ?? undefined, retryable: false });
       throw error;
     };
+    /** A step on a ride: the server's "changed" in the last moment says the same as the comparison before it. */
+    const stepRefused = (error: unknown): never => {
+      const said = orRideChanged(error);
+      if (said !== error) throw said;
+      return explained(error);
+    };
+    const changedOnly = (error: unknown): never => { throw orRideChanged(error); };
+    /** The step is for the ride its dialog showed (live/tripShown.ts); an open money request is decided by its own key. */
+    const asShown = (press: CommandInput, trip: Trip, path = "", body: unknown = undefined): void => {
+      if (moneyOpen(path, body) || sameRide(trip, press.shown, press.entityState)) return;
+      trips.set(trip.tripId, trip);
+      throw rideChanged();
+    };
     const toStatus = STATUS_COMMANDS[input.action];
     if (toStatus) {
       const driver = drivers.get(input.targetId) ?? (await client.json<Driver>(`/admin/drivers/${encodeURIComponent(input.targetId)}`));
@@ -669,10 +683,13 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       // pick. Without a reasonCode nothing is sent; the admin does it with the trip page's refund control.
       const reasonCode = (input.patch as { reasonCode?: unknown } | undefined)?.reasonCode;
       if (!isRefundReason(reasonCode)) throw new ApiError(400, tr("Pick who carries the refund on the trip page."), { code: "invalid_request", reason: "reason_required" });
-      const trip = trips.get(input.targetId) ?? (await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`));
+      const trip = await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`);
+      const path = `/admin/trips/${encodeURIComponent(trip.tripId)}/refund`;
+      const body = { expectedVersion: trip.version, amount: trip.fare, reason: input.reason, reasonCode, approvalAware: true };
+      asShown(input, trip, path, body);
       // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum the refund waits for a second admin (202):
       // "pending_approval", never "Refunded."; the only admin approves it on the trip page with their own code.
-      const answer = await moneyPost(client, `refund:${trip.tripId}`, `/admin/trips/${encodeURIComponent(trip.tripId)}/refund`, { expectedVersion: trip.version, amount: trip.fare, reason: input.reason, reasonCode, approvalAware: true });
+      const answer = await moneyPost(client, `refund:${trip.tripId}`, path, body).catch(changedOnly);
       return isPendingApproval(answer) ? done("Waiting for a second admin to approve.", "pending_approval") : done("Refunded.");
     }
     if (input.action === "admin.trip.waiveFee") {
@@ -697,11 +714,12 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const reason = (input.reason ?? "").trim();
       if (!reason) throw new ApiError(400, tr("Write a reason."), { code: "invalid_request", reason: "reason_required", retryable: false });
       const trip = await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`);
+      asShown(input, trip);
       if (!trip.pinBlocked && !trip.pinAttempts) {
         trips.set(trip.tripId, trip);
         return done("The PIN is not locked.");
       }
-      const next = await client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/pin/unlock`, { method: "POST", body: JSON.stringify({ expectedVersion: trip.version, reason: reason.slice(0, 1000) }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) });
+      const next = await client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.tripId)}/pin/unlock`, { method: "POST", body: JSON.stringify({ expectedVersion: trip.version, reason: reason.slice(0, 1000) }), ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}) }).catch(changedOnly);
       if (next?.tripId) trips.set(next.tripId, next);
       return done("PIN unlocked. The driver can enter the code again.");
     }
@@ -737,7 +755,8 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     if (reservationAction) {
       const trip = await client.json<ServerReservation>(`/admin/trips/${encodeURIComponent(input.targetId)}`);
       const call = reservationCall(reservationAction, trip, { reason: input.reason, driverId: (input.value as { driverId?: string } | undefined)?.driverId ?? "", amountMinor: (input.value as { amountMinor?: number } | undefined)?.amountMinor ?? 0 });
-      await postMaybeMoney(client, `reservation:${call.path}`, call.path, call.body).catch(explained);
+      if (input.action !== "admin.reservation.contact" && !moneyOpen(call.path, call.body) && !sameRide(trip, input.shown, input.entityState)) throw rideChanged();
+      await postMaybeMoney(client, `reservation:${call.path}`, call.path, call.body).catch(stepRefused);
       return done("Saved.");
     }
     // v0.18.15 review rules (contract.json#reviewRules): the lines and bad words of one country go to the server.
@@ -813,8 +832,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
         if (!Number.isFinite(minutes) || minutes < 0) throw new ApiError(400, tr("Type the waiting minutes."), { code: "invalid_request", retryable: false });
         body = { ...body, waitingSeconds: Math.round(minutes * 60), reason: note };
       }
+      asShown(input, trip, path, body);
       // Supervisor's NO on 2e842038: a fare change (adjust) is a money command: one kept key until the server answers.
-      const next = await postMaybeMoney<Trip>(client, `trip-step:${trip.tripId}:${tripStep}`, path, body).catch(explained);
+      const next = await postMaybeMoney<Trip>(client, `trip-step:${trip.tripId}:${tripStep}`, path, body).catch(stepRefused);
       if (next?.tripId) trips.set(next.tripId, next);
       // Contract 0.18.298 adminApproval.partB.bonusInside: the step ran; a bonus inside it may still wait.
       const bonusWaits = isPendingApproval((next as { bonusApproval?: unknown } | undefined)?.bonusApproval);
@@ -829,7 +849,10 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       const trip = await client.json<Trip>(`/admin/trips/${encodeURIComponent(input.targetId)}`);
       const params = (input.value ?? {}) as { amountMinor?: number; priority?: boolean; bonusScope?: "exclusive" | "radar" | "both" };
       if (!params.amountMinor || params.amountMinor <= 0) throw new ApiError(400, "Type an amount above 0.", { code: "invalid_request", retryable: false });
-      const next = await moneyPost<Trip>(client, `driver-bonus:${trip.tripId}`, `/admin/trips/${encodeURIComponent(trip.tripId)}/driver-bonus`, { expectedVersion: trip.version, amount: { amountMinor: params.amountMinor, currency: trip.fare.currency }, ...(params.priority !== undefined ? { priority: params.priority } : {}), ...(params.bonusScope ? { applyTo: params.bonusScope } : {}), ...(input.reason ? { note: input.reason } : {}), approvalAware: true }).catch(explained);
+      const path = `/admin/trips/${encodeURIComponent(trip.tripId)}/driver-bonus`;
+      const body = { expectedVersion: trip.version, amount: { amountMinor: params.amountMinor, currency: trip.fare.currency }, ...(params.priority !== undefined ? { priority: params.priority } : {}), ...(params.bonusScope ? { applyTo: params.bonusScope } : {}), ...(input.reason ? { note: input.reason } : {}), approvalAware: true };
+      asShown(input, trip, path, body);
+      const next = await moneyPost<Trip>(client, `driver-bonus:${trip.tripId}`, path, body).catch(stepRefused);
       if (isPendingApproval(next)) return done("Waiting for a second admin to approve.", "pending_approval"); // v0.18.226 Part B: the bonus waits
       if (next?.tripId) trips.set(next.tripId, next);
       // Owner bug 2026-11-01 ("Exclusif" arrived as Radar): applyTo sends the chosen kind; the server keeps the money per
@@ -848,6 +871,11 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       // applyTo: "Both" also raises the other kind of offer; without it the server uses this send's kind.
       const bonus = params.driverBonusMinor ? { driverBonus: { amountMinor: params.driverBonusMinor, currency: trip.fare.currency }, ...(params.bonusScope ? { applyTo: params.bonusScope } : {}) } : {};
       const common = { expectedVersion: trip.version, ...(input.reason ? { note: input.reason } : {}), ...bonus, ...(params.priority ? { priority: true } : {}), approvalAware: true, ...(params.secondFactor ? { secondFactor: params.secondFactor } : {}) };
+      // v0.18.6 (G4-F3, F4): a driver group or a radar zone with its rule; the server picks the free drivers.
+      const target = input.action === "admin.trip.assign" ? { driverId: params.driverId } : params.groupId ? { groupId: params.groupId } : params.radarZoneId && params.ruleId ? { radarZoneId: params.radarZoneId, ruleId: params.ruleId } : { driverIds: params.driverIds ?? [] };
+      const path = `/admin/trips/${encodeURIComponent(trip.tripId)}/${input.action === "admin.trip.assign" ? "assign" : "radar-group"}`;
+      const body = { ...common, ...target };
+      asShown(input, trip, path, body);
       // Contract 0.18.298 bonusInside: the send ran at once; its bonus may wait for a second admin (then nothing was raised).
       let bonusWaits = false;
       const readBonus = <T,>(answer: T): T => { bonusWaits = isPendingApproval((answer as { bonusApproval?: unknown } | undefined)?.bonusApproval); return answer; };
@@ -859,12 +887,10 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
         throw error;
       };
       if (input.action === "admin.trip.assign") {
-        await postMaybeMoney(client, `offer:${trip.tripId}`, `/admin/trips/${encodeURIComponent(trip.tripId)}/assign`, { ...common, driverId: params.driverId }).then(readBonus, refused);
+        await postMaybeMoney(client, `offer:${trip.tripId}`, path, body).then(readBonus, refused);
         return done("Exclusive offer sent.");
       }
-      // v0.18.6 (G4-F3, F4): a driver group or a radar zone with its rule; the server picks the free drivers.
-      const target = params.groupId ? { groupId: params.groupId } : params.radarZoneId && params.ruleId ? { radarZoneId: params.radarZoneId, ruleId: params.ruleId } : { driverIds: params.driverIds ?? [] };
-      const answer = await postMaybeMoney<{ groupId?: string; offers?: Array<{ groupId?: string | null }>; skipped?: Array<{ driverId: string; reason: string }>; radarZoneSend?: RadarZoneSend }>(client, `offer:${trip.tripId}`, `/admin/trips/${encodeURIComponent(trip.tripId)}/radar-group`, { ...common, ...target }).then(readBonus, refused);
+      const answer = await postMaybeMoney<{ groupId?: string; offers?: Array<{ groupId?: string | null }>; skipped?: Array<{ driverId: string; reason: string }>; radarZoneSend?: RadarZoneSend }>(client, `offer:${trip.tripId}`, path, body).then(readBonus, refused);
       // A driver who already saw the ride keeps that offer, now with the raise: the server lists it outside the new group.
       const offers = answer?.offers ?? [];
       const refreshed = offers.filter((offer) => offer.groupId !== answer?.groupId).length;
@@ -987,6 +1013,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     return {
       tripId,
       status: trip.status,
+      shown: shownTrip(trip),
       currency: tripCurrency,
       offers: page.items.map((offer) => ({
         offerId: offer.offerId,

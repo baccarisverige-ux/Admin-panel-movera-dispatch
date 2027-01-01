@@ -16,7 +16,9 @@ import { clearSecondFactorAsk, needsOwnCode } from "../live/secondApproval";
 import type { CommandResult } from "../api/create";
 import { BONUS_SCOPES, bonusBoxSplit, bonusInScope, bonusIssue, bonusOf, canAssign, scopeCovers, waitingMoney, type AdminOffer, type BonusIssue, type BonusScope } from "./assign";
 import { tr, trn, trSentences, trx } from "../i18n";
-import { moneyPost } from "../live/moneyKey.ts";
+import { moneyOpen, moneyPost } from "../live/moneyKey.ts";
+import { rideChanged, sameRide, type ShownTrip } from "../live/tripShown.ts";
+import type { Trip } from "../live/types.ts";
 
 
 /** The admin offers of a trip, read every second while the panel is open (countdowns, answers, the lock). */
@@ -102,7 +104,7 @@ export function sentWords(text: string, result: CommandResult | undefined): stri
 }
 
 /** An Exclusive or Radar send with money that the server refused until the only admin's own code (nothing went out). */
-type RefusedSend = { command: "admin.trip.assign" | "admin.trip.radarGroup"; value: Record<string, unknown>; finish: (result?: CommandResult) => string };
+type RefusedSend = { command: "admin.trip.assign" | "admin.trip.radarGroup"; /** The ride as it was shown when this send was pressed. */ shown?: ShownTrip; value: Record<string, unknown>; finish: (result?: CommandResult) => string };
 
 /**
  * The refused send of one panel: the code field in the money box repeats exactly THAT send. It is dropped, and the
@@ -208,6 +210,7 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
           scope={trip.zoneId}
           confirmTarget={false}
           entityState={trip.status}
+          shown={view.shown}
           before={money(already)}
           after={money(already + addMinor)}
           value={{ amountMinor: addMinor, priority: draft.priority, bonusScope: draft.scope }}
@@ -221,12 +224,14 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
         <SelfApproveCode withReason disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)} doneText={(answer) => (typeof (answer as { said?: unknown } | null)?.said === "string" ? (answer as { said: string }).said : tr("{0} added for the driver.", [money(addMinor)]))} send={async (secondFactor, reason) => {
           const again = refused?.send;
           if (again) {
-            const result = await api.command({ action: again.command, targetId: trip.id, scope: trip.zoneId, before: "", after: "", reason, value: { ...again.value, secondFactor } });
+            const result = await api.command({ action: again.command, targetId: trip.id, scope: trip.zoneId, before: "", after: "", reason, ...(again.shown ? { shown: again.shown } : {}), value: { ...again.value, secondFactor } });
             void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
             return { said: again.finish(result) };
           }
-          const now = await liveSession!.client.json<{ tripId: string; version: number; fare: { currency: string } }>(`/admin/trips/${encodeURIComponent(trip.id)}`);
-          const answer = await moneyPost(liveSession!.client, `driver-bonus:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/driver-bonus`, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
+          const path = `/admin/trips/${encodeURIComponent(trip.id)}/driver-bonus`;
+          const now = await liveSession!.client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.id)}`);
+          if (!moneyOpen(path, {}) && !sameRide(now, view.shown, trip.status)) throw rideChanged();
+          const answer = await moneyPost(liveSession!.client, `driver-bonus:${now.tripId}`, path, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
           set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
           return answer;
         }} />

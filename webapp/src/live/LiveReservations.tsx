@@ -14,7 +14,8 @@ import { useMarketScope } from "../markets/useMarketScope";
 import { zoneFilterOf } from "./zoneFilter";
 import { atRisk, inView, raiseAmountMinor, isOverdue, needsAttention, notStarted, readReservations, reservationActions, reservationCall, reservationStateLabel, reservationsPath, sortReservations, type ReservationAction, type ServerReservation, type View } from "./reservations";
 import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
-import { postMaybeMoney } from "./moneyKey";
+import { moneyOpen, postMaybeMoney } from "./moneyKey";
+import { orRideChanged, rideChanged, RideChanged, sameRide, shownTrip, type ShownTrip } from "./tripShown";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "all", label: "All" },
@@ -55,7 +56,7 @@ export function LiveReservations() {
   const path = reservationsPath(zoneFilterOf(scope.effective));
   const list = useQuery({ queryKey: ["live", "reservations", path], queryFn: () => readReservations(client, path), refetchInterval });
   const [view, setView] = useState<View>("all");
-  const [open, setOpen] = useState<{ tripId: string; action: Exclude<ReservationAction, "open"> } | null>(null);
+  const [open, setOpen] = useState<{ tripId: string; action: Exclude<ReservationAction, "open">; /** The ride as it stood when the admin chose the step. */ shown: ShownTrip } | null>(null);
   const [reason, setReason] = useState("");
   const [driverId, setDriverId] = useState("");
   const [amount, setAmount] = useState("");
@@ -65,11 +66,14 @@ export function LiveReservations() {
   const rows = useMemo(() => sortReservations((list.data?.items ?? []).filter((trip) => trip.kind === "scheduled" && inView(trip, view))), [list.data, view]);
   const canAct = can("trips.intervene");
 
-  async function run(trip: ServerReservation, action: Exclude<ReservationAction, "open">) {
+  async function run(tripId: string, action: Exclude<ReservationAction, "open">, shown: ShownTrip) {
     setBusy(true);
     setError(null);
     try {
+      // The ride is read again and the step goes only when it is still the one the admin saw (live/tripShown.ts).
+      const trip = await client.json<ServerReservation>(`/admin/trips/${encodeURIComponent(tripId)}`);
       const call = reservationCall(action, trip, { reason, driverId, amountMinor: raiseAmountMinor(amount, trip) ?? 0 });
+      if (action !== "contact" && !moneyOpen(call.path, call.body) && !sameRide(trip, shown)) throw rideChanged();
       const answer = await postMaybeMoney<unknown>(client, `reservation:${call.path}`, call.path, call.body);
       // v0.18.226 Part B (contract.json#adminApproval.partB): a raise over the maximum waits for a second admin.
       setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : tr("Done: {0}.", [trx(BUTTON[action])]));
@@ -79,7 +83,11 @@ export function LiveReservations() {
       setAmount("");
       void queryClient.invalidateQueries({ queryKey: ["live", "reservations"] });
     } catch (failure) {
-      setError(failure);
+      const said = orRideChanged(failure);
+      setError(said);
+      if (said !== failure || failure instanceof RideChanged) setOpen(null);
+      // The text says the page shows the newest ride: so it does.
+      void queryClient.invalidateQueries({ queryKey: ["live", "reservations"] });
     } finally {
       setBusy(false);
     }
@@ -93,7 +101,7 @@ export function LiveReservations() {
         ))}
       </div>
       {notice ? <p className="dx-note" role="status">{notice}</p> : null}
-      {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
+      {error instanceof RideChanged ? <p className="state-line live-error" role="alert">{error.message}</p> : error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
       {list.data?.cut ? <p className="dx-note warn" role="status" data-testid="reservations-list-cut">{tr("Only the first {0} are shown. There are more on the server.", [formatNumber(list.data.items.length)])}</p> : null}
       {list.isLoading ? <p className="state-line">{tr("Loading reservations.")}</p> : list.error ? <ErrorLine error={list.error} onRetry={() => void list.refetch()} /> : rows.length === 0 ? <p className="state-line">{tr("No booked rides in this view.")}</p> : (
         <table className="data-table">
@@ -123,7 +131,7 @@ export function LiveReservations() {
                   <span className="op-inline">
                     <Link className="dash-btn small ghost" to={`/trips/${trip.tripId}`}>{tr("Open")}</Link>
                     {canAct ? reservationActions(trip).filter((a): a is Exclude<ReservationAction, "open"> => a !== "open").map((action) => (
-                      <ActButton key={action} action={action} disabled={busy} onClick={() => (action === "dispatchNow" ? void run(trip, action) : setOpen({ tripId: trip.tripId, action }))}>{trx(BUTTON[action])}</ActButton>
+                      <ActButton key={action} action={action} disabled={busy} onClick={() => (action === "dispatchNow" ? void run(trip.tripId, action, shownTrip(trip)) : setOpen({ tripId: trip.tripId, action, shown: shownTrip(trip) }))}>{trx(BUTTON[action])}</ActButton>
                     )) : null}
                   </span>
                   {open?.tripId === trip.tripId ? (
@@ -140,7 +148,7 @@ export function LiveReservations() {
                       {open.action === "raise" ? <input aria-label={tr("Amount to add")} inputMode="decimal" value={amount} maxLength={10} onChange={(event) => setAmount(event.target.value)} /> : null}
                       <input aria-label={tr("Reason")} value={reason} maxLength={500} placeholder={open.action === "assign" || open.action === "offer" || open.action === "raise" ? tr("Note (optional)") : tr("Reason")} onChange={(event) => setReason(event.target.value)} />
                       <ConfirmInfo what={trx(BUTTON[open.action])} where={tr("Trip {0} only.", [trip.tripId])} command={`admin.reservation.${open.action}`} />
-                      <ActButton action={open.action} disabled={busy || (["unassign", "cancel", "noShow", "contact"].includes(open.action) && !reason.trim()) || ((open.action === "assign" || open.action === "offer") && !driverId.trim()) || (open.action === "raise" && raiseAmountMinor(amount, trip) === null)} onClick={() => void run(trip, open.action)}>{tr("Confirm")}</ActButton>
+                      <ActButton action={open.action} disabled={busy || (["unassign", "cancel", "noShow", "contact"].includes(open.action) && !reason.trim()) || ((open.action === "assign" || open.action === "offer") && !driverId.trim()) || (open.action === "raise" && raiseAmountMinor(amount, trip) === null)} onClick={() => void run(open.tripId, open.action, open.shown)}>{tr("Confirm")}</ActButton>
                       <button type="button" className="dash-btn small ghost" data-command="admin.table.filter" onClick={() => setOpen(null)}>{tr("Close")}</button>
                     </span>
                   ) : null}
