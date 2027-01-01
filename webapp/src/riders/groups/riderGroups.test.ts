@@ -1,3 +1,4 @@
+import { registerDictionary, setLanguage } from "../../i18n/core.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
@@ -196,4 +197,19 @@ test("v0.18.213 heldByPromotions: parsed from the group's own read (counts only)
   const night = parseGroup(await http.json("/admin/rider-groups/rgp_demo_night"));
   assert.equal(heldLines(night?.heldByPromotions).length, 1);
   await assert.rejects(http.put("/admin/rider-groups/rgp_demo_night", { expectedVersion: 1, maxRiders: 5 }), (e: unknown) => (e as ApiError).reason === "group_in_use");
+});
+
+test("group_in_use without names (only another country's promotion uses it) is a closed sentence, in the three languages; with names as before", async () => {
+  const load = { sv: "../../i18n/sv/c87-rider-groups.ts", fr: "../../i18n/fr/c87-rider-groups.ts" } as const;
+  const words = { en: ["Used by an active promotion.", "Used by an active promotion: Winter 20%, Night 15%"], sv: ["Används av en aktiv kampanj.", "Används av en aktiv kampanj: Winter 20%, Night 15%"], fr: ["Utilisé par une promotion active.", "Utilisé par une promotion active : Winter 20%, Night 15%"] } as const;
+  const err = (details: string[]) => new ApiError(409, "x", { code: "conflict", reason: "group_in_use", details } as never);
+  try {
+    for (const language of ["en", "sv", "fr"] as const) {
+      if (language !== "en") registerDictionary(language, Object.values(await import(load[language])).find((value) => typeof value === "object") as Parameters<typeof registerDictionary>[1]);
+      setLanguage(language);
+      assert.deepEqual([groupErrorText(err([])), groupErrorText(err(["Winter 20%", "Night 15%"])).replace(/\u00a0/g, " ")], [...words[language]]);
+    }
+  } finally {
+    setLanguage("en");
+  }
 });

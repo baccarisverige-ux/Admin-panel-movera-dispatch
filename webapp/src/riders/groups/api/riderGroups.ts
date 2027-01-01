@@ -117,7 +117,12 @@ export function groupErrorText(error: unknown): string {
     case "preview_rate_limited": return tr("Too many previews. The count updates again in a moment.");
     case "built_in_group": return tr("A built-in group cannot be changed.");
     case "group_archived": return tr("This group is archived.");
-    case "group_in_use": return `${tr("Used by an active promotion:")} ${(error as ApiError).details.join(", ")}`;
+    case "group_in_use": {
+      // No names: only a promotion this admin may not see uses it. The same sentence, closed (French has a space before the colon).
+      const names = (error as ApiError).details.join(", ");
+      const sentence = tr("Used by an active promotion:");
+      return names ? `${sentence} ${names}` : sentence.replace(/\s*:$/, ".");
+    }
     case "version_mismatch": return tr("Someone changed this group. It was loaded again.");
     default: return errorText(error);
   }

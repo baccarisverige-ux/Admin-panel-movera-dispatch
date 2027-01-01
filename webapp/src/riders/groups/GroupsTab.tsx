@@ -1,3 +1,5 @@
+import { ApiError } from "../../api/httpClient";
+import { isLiveData } from "../../live/realData";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../../i18n/core.ts";
@@ -28,6 +30,19 @@ const moneyOf = (country: string) => (minor: number) => {
   const c = CURRENCY[country] ?? { code: "", exponent: 2 };
   return `${(minor / 10 ** c.exponent).toLocaleString(currentLanguage())} ${c.code}`.trim();
 };
+
+/**
+ * The question before Archive. Live: its first sentence, "No promotion uses this group.", is not said when the list names
+ * an active promotion (then that one is named) or when the server has just refused because of one.
+ */
+function archiveText(group: RiderGroup, error: unknown): string {
+  const text = tr("No promotion uses this group. It leaves the list and its riders are no longer counted. It is kept in the history.");
+  if (!isLiveData()) return text;
+  const rest = text.slice(text.indexOf(".") + 1).trim();
+  const names = group.usedBy.filter((item) => item.active).map((item) => item.name);
+  if (names.length) return `${tr("Used by an active promotion:")} ${names.join(", ")}. ${rest}`;
+  return error instanceof ApiError && error.reason === "group_in_use" ? rest : text;
+}
 
 /** The tab: loads the groups for the country and sends the buttons' requests (live: the server; demo: in memory). */
 export function GroupsTab({ country, http, can, demoZones }: { country: string; http: GroupsHttp; can: (permission: string) => boolean; demoZones?: readonly DemoZone[] }) {
@@ -68,9 +83,9 @@ export function GroupsTab({ country, http, can, demoZones }: { country: string; 
       {confirm ? (
         <div className="dash-card" role="alertdialog" aria-labelledby="archive-group-title">
           <h3 id="archive-group-title">{tr("Archive {name}?", { name: confirm.name })}</h3>
-          <p>{tr("No promotion uses this group. It leaves the list and its riders are no longer counted. It is kept in the history.")}</p>
+          <p>{archiveText(confirm, error)}</p>
           <ConfirmInfo
-            what={tr("No promotion uses this group. It leaves the list and its riders are no longer counted. It is kept in the history.")}
+            what={archiveText(confirm, error)}
             where={confirm.country ?? tr("Every country")}
             who={tr("Only admins see groups. No rider sees a change.")}
             money={tr("No money moves.")}
@@ -91,7 +106,7 @@ export function GroupsTab({ country, http, can, demoZones }: { country: string; 
         money={moneyOf(country)}
         onNew={() => setEditing("new")}
         onEdit={(group) => setEditing(group)}
-        onArchive={(group) => setConfirm(group)}
+        onArchive={(group) => { setError(null); setConfirm(group); }}
         onRecount={(group) => void run(async () => parseGroup(await client.post(recountPath(group.groupId))), tr("Recount asked. The numbers change when it is done."))}
         onNightly={(on) => void run(() => client.put(settingsPath, { expectedVersion: settings.data?.version ?? 1, nightlyRecountOn: on }), on ? tr("Nightly recount on.") : tr("Nightly recount off."))}
       />

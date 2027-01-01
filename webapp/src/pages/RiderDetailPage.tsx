@@ -243,7 +243,7 @@ export function RiderDetailPage() {
             <ContactActions kind="rider" id={rider.id} name={rider.name} phone={rider.phone} zoneId={rider.zoneId} messageTo={`/riders/${rider.id}?tab=messages`} />
             <div className="fd-action-row">
               {can(role, "finance.read") ? <button data-command="admin.rider.walletCredit" type="button" className="dash-btn ghost" onClick={() => openTab("wallet")}>{trn("{0} Add money", <Wallet size={15} aria-hidden="true" />)}</button> : null}
-              {can(role, "finance.read") ? <button data-command="admin.rider.refund" type="button" className="dash-btn ghost" onClick={() => openTab("wallet")}>{trn("{0} Refund", <RotateCcw size={15} aria-hidden="true" />)}</button> : null}
+              {!liveData && can(role, "finance.read") ? <button data-command="admin.rider.refund" type="button" className="dash-btn ghost" onClick={() => openTab("wallet")}>{trn("{0} Refund", <RotateCcw size={15} aria-hidden="true" />)}</button> : null}
               {!liveData && can(role, "riders.promotions") ? <button data-command="admin.rider.promoAdd" type="button" className="dash-btn ghost" onClick={() => openTab("promotions")}>{trn("{0} Promotion", <Gift size={15} aria-hidden="true" />)}</button> : null}
             </div>
             <label className="fd-reason"><span>{tr("Reason")}</span><input aria-label={tr("Account reason")} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={tr("Stored in the rider's activity")} /></label>
