@@ -73,6 +73,7 @@ import { NOT_CONNECTED, approvalRow, auditRow, driverRecord, fleetRecord, fullNa
 import { clashNotice, moneySendNotice, refreshedNotice, switchedOffNotice, type MoneySendAnswer } from "./sendNotices.ts";
 import { moneyPost, postMaybeMoney } from "./moneyKey.ts";
 import { noShowReversedText } from "./noShowReversed.ts";
+import { publishContent, type ContentPublish } from "../content/zonePublish.ts";
 /** Poll cost: an alert trip's both-sides read is kept at most this long, even with no event for it (the stream's fallback pace). */
 const ALERT_TRIP_MAX_AGE_MS = FALLBACK_POLL_MS;
 /** No-answer checks older than this belong to trips long over (the map shows checks of trips going on now). */
@@ -912,9 +913,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
       // Content (contract v0.10.0 §19): one admin publishes to the zones chosen at the top; rollback per zone.
       const slot = encodeURIComponent(input.targetId);
       if (input.action === "admin.studio.publish") {
-        const body = (input.value ?? {}) as { zoneIds?: string[] };
-        if (!body.zoneIds?.length) throw new ApiError(400, "Choose the zones first.", { code: "invalid_request", retryable: false });
-        await client.post(`/admin/content/${slot}/publish`, body);
+        const publish = input.value as ContentPublish | undefined;
+        if (!publish?.zoneIds.length) throw new ApiError(400, "Choose the zones first.", { code: "invalid_request", retryable: false });
+        await publishContent(client, input.targetId, publish);
         return done("Published.");
       }
       await client.post(`/admin/content/${slot}/rollback`, input.value ?? {});
