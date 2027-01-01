@@ -4,7 +4,7 @@ const NUMBER = /^\s*-?(\d+([.,]\d*)?|[.,]\d+)\s*$/;
 /** A whole number: digits only. "10,000" and "10.000" can mean two numbers, so they are asked again and never guessed. */
 const DIGITS = /^\s*-?\d+\s*$/;
 
-/** The most decimals a percent or a rating can be typed with: "1,500" % is asked again and not read as 1.5. */
+/** The most decimals a percent, a rating, a distance, a time or a factor can be typed with: "1,500" is asked again and not read as 1.5. */
 export const RATE_DECIMALS = 2;
 
 function withUnit(value: number, unit?: string): string {

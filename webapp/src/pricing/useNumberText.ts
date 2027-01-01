@@ -1,16 +1,16 @@
 import { useEffect, useId, useState } from "react";
 import { useFieldErrorReport } from "../ui/fieldErrors";
-import { numberInputError, parseNumberInput } from "./numberInput";
+import { numberInputError, parseNumberInput, RATE_DECIMALS } from "./numberInput";
 import { usePutBack } from "./usePutBack";
 
 type Options = { value: number | null; label: string; decimals?: number; disabled?: boolean; onChange: (value: number | null) => void };
 
 /**
  * A number box that may be empty (null): a text box that we read ourselves, and not the browser's number box, which
- * reads a comma by the language of the browser ("6,5" became 65). `decimals` 0 = a whole number. A refused text stays to
+ * reads a comma by the language of the browser ("6,5" became 65). `decimals`: two when not said, 0 = a whole number. A refused text stays to
  * be read, the draft goes back to the value from before it, and the page's Save waits.
  */
-export function useNumberText({ value, label, decimals, disabled, onChange }: Options) {
+export function useNumberText({ value, label, decimals = RATE_DECIMALS, disabled, onChange }: Options) {
   const shown = value === null ? "" : String(value);
   const [text, setText] = useState(shown);
   const putBack = usePutBack(value, label);
