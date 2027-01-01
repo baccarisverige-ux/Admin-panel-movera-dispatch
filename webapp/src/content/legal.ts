@@ -60,6 +60,12 @@ const copyDoc = (doc: LegalDocument | undefined): LegalDocument => ({
   text: { sv: doc?.text.sv ?? "", fr: doc?.text.fr ?? "", en: doc?.text.en ?? "" },
 });
 
+/** As the server stores it: without the spaces and empty lines around a title or a text. */
+const storedDoc = (doc: LegalDocument): LegalDocument => ({
+  title: { sv: doc.title.sv.trim(), fr: doc.title.fr.trim(), en: doc.title.en.trim() },
+  text: { sv: doc.text.sv.trim(), fr: doc.text.fr.trim(), en: doc.text.en.trim() },
+});
+
 /** The editor starts from a version (the live one, or an older one from the history). */
 export function draftFrom(version: LegalVersion): LegalDraft {
   const company = Object.fromEntries(LEGAL_PLACEHOLDERS.map((field) => [field, version.company?.[field] ?? ""])) as Record<LegalCompanyField, string>;
@@ -67,7 +73,7 @@ export function draftFrom(version: LegalVersion): LegalDraft {
 }
 
 /**
- * The publish body: trimmed company fields, only the filled ones (an empty one is removed from the texts). Nobody is asked
+ * The publish body: the texts as the server stores them, trimmed company fields, only the filled ones (an empty one is removed from the texts). Nobody is asked
  * to accept again: terms never stop a rider or a driver (the owner, 26 December 2026).
  */
 export function publishBody(draft: LegalDraft): { terms: LegalDocument; privacy: LegalDocument; company: LegalCompany; reaccept: boolean } {
@@ -76,7 +82,7 @@ export function publishBody(draft: LegalDraft): { terms: LegalDocument; privacy:
     const value = field === "supportPhone" ? draft.company[field].replace(/\s+/g, "") : draft.company[field].trim();
     if (value) company[field] = value;
   }
-  return { terms: copyDoc(draft.terms), privacy: copyDoc(draft.privacy), company, reaccept: false };
+  return { terms: storedDoc(draft.terms), privacy: storedDoc(draft.privacy), company, reaccept: false };
 }
 
 export type LegalProblem = { key: MessageKey; vars?: readonly unknown[] };
@@ -124,6 +130,30 @@ export function draftChanged(draft: LegalDraft, from: LegalVersion): boolean {
 export function publishStep(draft: LegalDraft, from: LegalVersion, newest: LegalVersion): "publish" | "published" | "changed" {
   if (newest.version === from.version) return "publish";
   return draftChanged(draft, newest) ? "changed" : "published";
+}
+
+type LegalHttp = { json: <T>(path: string) => Promise<T>; post: <T>(path: string, body: unknown) => Promise<T> };
+const refusedAsOlder = (error: unknown) => (error as { code?: string } | null)?.code === "version_mismatch";
+
+/**
+ * Publishes from the newest version only. The server refuses a publish made from an older one (v0.18.358,
+ * contract.json#legal.publishExpected): somebody published in the same second. Then the newest version is read again.
+ */
+export async function publishLegal(http: LegalHttp, country: LegalCountry, draft: LegalDraft, from: LegalVersion): Promise<{ changed: LegalAdminView } | { saved: LegalVersion }> {
+  const compare = async () => {
+    const newest = await http.json<LegalAdminView>(legalPath(country));
+    const step = publishStep(draft, from, newest.live);
+    return step === "changed" ? { changed: newest } : step === "published" ? { saved: newest.live } : null;
+  };
+  const before = await compare();
+  if (before) return before;
+  try {
+    return { saved: await http.post<LegalVersion>(`${legalPath(country)}/publish`, { ...publishBody(draft), expectedVersion: from.version }) };
+  } catch (error) {
+    const after = refusedAsOlder(error) ? await compare() : null;
+    if (after) return after;
+    throw error;
+  }
 }
 
 /**

@@ -19,8 +19,7 @@ import {
   isLegalCountry,
   legalPath,
   legalProblems,
-  publishBody,
-  publishStep,
+  publishLegal,
   unknownPlaceholders,
   ZONE_PLACEHOLDER,
   missesWaitingRules,
@@ -201,16 +200,15 @@ function LiveLegal({ country, onCountry, onNotice }: { country: LegalCountry; on
         note="none"
         onClose={() => setConfirm(false)}
         onConfirm={async () => {
-          const newest = await live.client.json<LegalAdminView>(legalPath(country));
-          const step = publishStep(draft, from, newest.live);
-          const saved = step === "publish" ? await live.client.post<LegalVersion>(`${legalPath(country)}/publish`, publishBody(draft)) : newest.live;
-          show(saved);
-          if (step === "changed") {
-            queryClient.setQueryData(["live", "legal", country], newest);
+          const result = await publishLegal(live.client, country, draft, from);
+          if ("changed" in result) {
+            show(result.changed.live);
+            queryClient.setQueryData(["live", "legal", country], result.changed);
             setChangedByOther(true);
             return;
           }
-          onNotice(tr("Terms and privacy for {0}: version {1} published.", [countryName, String(saved.version)]));
+          show(result.saved);
+          onNotice(tr("Terms and privacy for {0}: version {1} published.", [countryName, String(result.saved.version)]));
           void queryClient.invalidateQueries({ queryKey: ["live", "legal", country] });
         }}
       />

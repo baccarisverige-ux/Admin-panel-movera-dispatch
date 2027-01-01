@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { contractJson } from "../contract/load.ts";
-import { LEGAL_COUNTRIES, LEGAL_PLACEHOLDERS, draftChanged, missesWaitingRules, latestReacceptVersion, draftFrom, legalPath, legalProblems, publishBody, publishStep, unknownPlaceholders, type LegalVersion } from "./legal.ts";
+import { LEGAL_COUNTRIES, LEGAL_PLACEHOLDERS, draftChanged, missesWaitingRules, latestReacceptVersion, draftFrom, legalPath, legalProblems, publishBody, publishLegal, publishStep, unknownPlaceholders, type LegalVersion } from "./legal.ts";
 import { withWaitingParagraphs } from "./legalWaiting.ts";
 
 /**
@@ -102,4 +102,37 @@ test("a publish is made from the newest version: another one is not written over
   assert.equal(publishStep(draft, four, theirs), "changed");
   assert.equal(publishStep(draft, four, { ...four, version: 5 }), "changed", "the same texts published again are still another version");
   assert.equal(publishStep(draft, four, mine), "published", "the answer of his own publish was lost");
+});
+
+test("a text differs only by what the server stores: spaces and empty lines around it are no change", () => {
+  const four: LegalVersion = { ...drafts("SE"), version: 4, source: "admin" };
+  const draft = draftFrom(four);
+  draft.terms.text.en = `\n ${four.terms.text.en}\n\n`;
+  draft.privacy.title.sv = `${four.privacy.title.sv} `;
+  assert.equal(draftChanged(draft, four), false);
+  assert.equal(publishBody(draft).terms.text.en, four.terms.text.en.trim());
+  draft.terms.text.en = `${four.terms.text.en}\n\nA new paragraph.`;
+  assert.equal(draftChanged(draft, four), true);
+});
+
+test("v0.18.358: a publish says its version; refused, the newest decides; another refusal is shown as it is", async () => {
+  const four: LegalVersion = { ...drafts("SE"), version: 4, source: "admin" };
+  const draft = draftFrom(four);
+  draft.terms.text.en = "My new terms";
+  const mine: LegalVersion = { ...four, version: 5, ...publishBody(draft) };
+  const theirs: LegalVersion = { ...four, version: 5 };
+  const run = async (reads: LegalVersion[], answer: () => LegalVersion) => {
+    const sent: unknown[] = [];
+    const http = {
+      json: async <T>() => { const live = reads.shift()!; return { live, history: [live] } as T; },
+      post: async <T>(_path: string, body: unknown) => { sent.push((body as { expectedVersion?: number }).expectedVersion); return answer() as T; },
+    };
+    return { result: await publishLegal(http, "SE", draft, four).catch((error: unknown) => ({ error })), sent };
+  };
+  const refuse = (code: string) => () => { throw Object.assign(new Error(code), { code }); };
+  assert.deepEqual(await run([four], () => mine), { result: { saved: mine }, sent: [4] });
+  assert.deepEqual(await run([four, theirs], refuse("version_mismatch")), { result: { changed: { live: theirs, history: [theirs] } }, sent: [4] });
+  assert.deepEqual(await run([four, mine], refuse("version_mismatch")), { result: { saved: mine }, sent: [4] });
+  assert.equal(((await run([four], refuse("forbidden"))).result as { error: Error }).error.message, "forbidden");
+  assert.equal(((await run([four, four], refuse("version_mismatch"))).result as { error: Error }).error.message, "version_mismatch", "never sent again by itself");
 });
