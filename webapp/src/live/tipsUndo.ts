@@ -227,7 +227,7 @@ export function scopeName(id: string): string {
   return name ? `${name} (${id})` : id;
 }
 
-const docName = (doc: TipsDoc): string => (doc === "country_rules" ? tr("Tips & limits") : tr("Rider app tip rules"));
+export const tipsDocTitle = (doc: TipsDoc): string => (doc === "country_rules" ? tr("Tips & limits") : tr("Rider app tip rules"));
 
 /** One line of the Undo dialog: the document, the version the save published and what Undo does with it. */
 /**
@@ -239,7 +239,7 @@ export function shownDocuments(save: Pick<TipsSave, "documents">): string[] {
 }
 
 export function savedLine(item: SavedDocument): string {
-  const head = [scopeName(item.id), docName(item.doc)];
+  const head = [scopeName(item.id), tipsDocTitle(item.doc)];
   if (item.back.to === "version") return tr("{0} · {1}: version {2} → back to version {3}", [...head, item.version, item.back.version]);
   if (item.back.to === "standard") return tr("{0} · {1}: its own version {2} → back to the Standard", [...head, item.version]);
   if (item.back.why === "first") return tr("{0} · {1}: version {2} is its first version. Not touched.", [...head, item.version]);
@@ -248,10 +248,10 @@ export function savedLine(item: SavedDocument): string {
 
 /** One line of the Undo dialog for a document whose History could not be read. */
 export function unreadLine(item: { doc: TipsDoc; id: string }): string {
-  return tr("{0} · {1}: could not be read.", [scopeName(item.id), docName(item.doc)]);
+  return tr("{0} · {1}: could not be read.", [scopeName(item.id), tipsDocTitle(item.doc)]);
 }
 
 /** One line of the Undo dialog for a document whose History is too long to read here (SF-A3). */
 export function tooLongLine(item: { doc: TipsDoc; id: string }): string {
-  return tr("{0} · {1}: Undo not available (history too long).", [scopeName(item.id), docName(item.doc)]);
+  return tr("{0} · {1}: Undo not available (history too long).", [scopeName(item.id), tipsDocTitle(item.doc)]);
 }

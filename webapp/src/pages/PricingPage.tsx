@@ -123,6 +123,10 @@ export function PricingPage() {
   // v0.18.7 (G5): Test a ride also shows the Dispatch switches the apps get with these prices.
   const dispatchSlice = useSlice<DispatchBook>(DISPATCH_KEY, emptyDispatchBook());
   const [drafts, setDrafts] = useState<Record<string, ZoneBook>>({});
+  /** The published version each zone's edit was started from: the page may read a newer one while the edit is open. */
+  const [draftSeen, setDraftSeen] = useState<Record<string, number>>({});
+  const startedFrom = (ids: readonly string[]) => setDraftSeen((current) => ({ ...Object.fromEntries(ids.flatMap((id) => (store.seen?.[id] === undefined ? [] : [[id, store.seen[id]]]))), ...current }));
+  const clearDrafts = () => { setDrafts({}); setDraftSeen({}); };
   const [notice, setNotice] = useState("");
   const [testOpen, setTestOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState<false | CopyPart[]>(false);
@@ -177,6 +181,7 @@ export function PricingPage() {
 
   function update(change: (draft: ZoneBook) => void) {
     if (!canPublish) return;
+    startedFrom([zoneId]);
     setDrafts((current) => {
       const next = structuredClone(current[zoneId] ?? published);
       change(next);
@@ -399,6 +404,7 @@ export function PricingPage() {
               onUseInAllZones={() => {
                 if (!canPublish) return;
                 const targets = zones.filter((item) => item.id !== zoneId).map((item) => item.id);
+                startedFrom([zoneId, ...targets]);
                 setDrafts((current) => {
                   const next = { ...current, [zoneId]: book };
                   for (const target of targets) next[target] = copyInto(book, current[target] ?? zoneBook(store, target), ["pickup"]);
@@ -417,7 +423,7 @@ export function PricingPage() {
                 <h3 id="history-title">{trn("{0} History", <History size={16} aria-hidden="true" />)}</h3>
                 <span className="fine-print">{tr("Every publish, newest first")}</span>
               </div>
-              <HistoryPanel store={store} zoneId={zoneId} agentId={agent?.id ?? null} canEdit={canPublish} locale={market.locale} timeZone={market.timeZone} onRestored={(message) => { setDrafts({}); setNotice(message); }} />
+              <HistoryPanel store={store} zoneId={zoneId} agentId={agent?.id ?? null} canEdit={canPublish} locale={market.locale} timeZone={market.timeZone} onRestored={(message) => { clearDrafts(); setNotice(message); }} />
             </section>
           ) : null}
         </div>
@@ -431,8 +437,8 @@ export function PricingPage() {
             <strong>{trn("Unpublished changes in {0}", dirty.map((draft) => zoneById(draft.zoneId)?.name ?? draft.zoneId).join(", "))}</strong>
             <small>{fieldErrors.first ?? (dirtyProblems.length ? dirtyProblems[0].message : tr("{0} change{1} · riders see them after you publish", [publish.changes.length, publish.changes.length === 1 ? "" : "s"]))}</small>
           </div>
-          <button data-command="admin.pricing.discard" type="button" className="dash-btn ghost" onClick={() => { setDrafts({}); setEditorKey((key) => key + 1); setNotice(tr("Changes discarded.")); }}>{tr("Discard")}</button>
-          <CommandButton command="admin.pricing.publish" where={liveSession ? { zoneIds: dirty.map((draft) => draft.zoneId), doc: "pricing", keepFollowers: false } : undefined} className="dash-btn publish" targetId={`pricing-rev-${store.draftRev + 1}`} confirmTarget={false} scope="all" before={`pricing rev ${store.draftRev}`} after={`pricing rev ${store.draftRev + 1}: ${publish.changes.slice(0, 3).join("; ")}`} expectedSliceRev={store.draftRev} sliceKey={SLICE_KEY} value={publish.store} disabled={slice.loading || !canPublish || Boolean(publish.error) || dirtyProblems.length > 0 || fieldErrors.count > 0} title={fieldErrors.first ?? publish.error ?? dirtyProblems[0]?.message} largeChanges={largeChanges} onDone={() => { setDrafts({}); setNotice(tr("Published as pricing revision {0}.", [publish.store.draftRev])); }}>{trn("{0} Publish changes", <Save size={15} aria-hidden="true" />)}</CommandButton>
+          <button data-command="admin.pricing.discard" type="button" className="dash-btn ghost" onClick={() => { clearDrafts(); setEditorKey((key) => key + 1); setNotice(tr("Changes discarded.")); }}>{tr("Discard")}</button>
+          <CommandButton command="admin.pricing.publish" where={liveSession ? { zoneIds: dirty.map((draft) => draft.zoneId), doc: "pricing", keepFollowers: false } : undefined} className="dash-btn publish" targetId={`pricing-rev-${store.draftRev + 1}`} confirmTarget={false} scope="all" before={`pricing rev ${store.draftRev}`} after={`pricing rev ${store.draftRev + 1}: ${publish.changes.slice(0, 3).join("; ")}`} expectedSliceRev={store.draftRev} sliceKey={SLICE_KEY} value={publish.store.seen ? { ...publish.store, seen: { ...publish.store.seen, ...draftSeen } } : publish.store} disabled={slice.loading || !canPublish || Boolean(publish.error) || dirtyProblems.length > 0 || fieldErrors.count > 0} title={fieldErrors.first ?? publish.error ?? dirtyProblems[0]?.message} largeChanges={largeChanges} onDone={() => { clearDrafts(); setNotice(tr("Published as pricing revision {0}.", [publish.store.draftRev])); }}>{trn("{0} Publish changes", <Save size={15} aria-hidden="true" />)}</CommandButton>
         </div>
       ) : null}
 
@@ -444,6 +450,7 @@ export function PricingPage() {
           allowed={(id) => !agent || canUseZone(agent, id)}
           onClose={() => setCopyOpen(false)}
           onCopy={(targets, parts) => {
+            startedFrom(targets);
             setDrafts((current) => {
               const next = { ...current };
               for (const target of targets) next[target] = copyInto(book, current[target] ?? zoneBook(store, target), parts);

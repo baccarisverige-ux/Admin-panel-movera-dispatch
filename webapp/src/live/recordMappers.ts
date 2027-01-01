@@ -10,6 +10,7 @@ import { vehicleMissing } from "./activation.ts";
 import { requiredForVehicle } from "./format.ts";
 import { inView, type ServerReservation, type View } from "./reservations.ts";
 import { docState, performanceFacts } from "./docState.ts";
+import { shownTrip } from "./tripShown.ts";
 /**
  * The server-record to demo-record mappers of the live admin API (drivers, cars, fleets, trips, riders, payments,
  * ratings, tickets, audit, approvals). Moved out of liveAdminApi.ts unchanged (file size, Rule 25); liveAdminApi.ts
@@ -180,6 +181,7 @@ const minorOf = (money?: LiveMoney | null): number | null => (money && Number.is
 /** The server's facts of a trip, kept whole on the record (owner rule, part 3: no page invents them). */
 export function tripFacts(trip: Trip): LiveTripFacts {
   return {
+    shown: shownTrip(trip),
     kind: trip.kind,
     categoryId: trip.categoryId,
     paymentMethod: trip.paymentMethod,

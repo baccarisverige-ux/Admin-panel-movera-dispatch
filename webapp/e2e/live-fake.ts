@@ -961,6 +961,7 @@ type Sent = { method: string; path: string; body: Record<string, unknown> | null
 export async function fakeSettings(page: Page) {
   const docs = new Map<string, Entry>();
   const sent: Sent[] = [];
+  const answers = new Map<string, Record<string, unknown>>();
   const names = { pricing: "pricing_document", dispatch: "dispatch_document", rider_app_config: "rider_app_config", driver_app_config: "driver_app_config" } as const;
   // v0.8.1 Tips & limits: the Standard, a zone on it (Z001) and a zone with its own (Z002).
   const rules = (tips: number[]) => ({ version: 1, publishedAt: "2026-10-27T09:00:00Z", country: "SE", currency: "SEK", tips: tips.map((kr) => ({ amount: { amountMinor: kr * 100, currency: "SEK" }, enabled: true })), raiseSteps: [{ amount: { amountMinor: 2000, currency: "SEK" }, enabled: true }], driverBonus: { defaultLimit: { amountMinor: 20000, currency: "SEK" }, hardMax: { amountMinor: 100000, currency: "SEK" } } });
@@ -993,21 +994,26 @@ export async function fakeSettings(page: Page) {
     }
     if (request.method() === "GET") {
       const entry = docs.get(`${doc}:${scope({ zoneId: url.searchParams.get("zoneId"), country: url.searchParams.get("country") })}`);
-      return entry ? configJson(route, 200, { doc, ...entry, updatedAt: "2026-10-27T09:00:00Z" }) : configJson(route, 404, { code: "not_found", message: "No such zone.", requestId: "r-404", retryable: false, reason: "zone_not_found" });
+      // Contract v0.18.348 (configDocs.liveDocument): what is published, beside the draft.
+      return entry ? configJson(route, 200, { doc, ...entry, ...(entry.liveVersion > 0 && !entry.usesStandard ? { liveDocument: entry.live ?? entry.document } : {}), updatedAt: "2026-10-27T09:00:00Z" }) : configJson(route, 404, { code: "not_found", message: "No such zone.", requestId: "r-404", retryable: false, reason: "zone_not_found" });
     }
     const key = `${doc}:${scope(body ?? {})}`;
     const entry = docs.get(key) ?? { version: 1, liveVersion: 0, document: {} };
+    // The same Idempotency-Key gives the first answer again (movera-server src/http/idempotency.ts).
+    const idem = request.headers()["idempotency-key"] ?? "";
+    if (idem && answers.has(idem)) return configJson(route, 200, answers.get(idem));
+    const kept = (answer: Record<string, unknown>) => { if (idem) answers.set(idem, answer); return configJson(route, 200, answer); };
     if (action === "use-standard") {
       docs.set(key, { ...entry, version: 1, liveVersion: 0, usesStandard: true });
       return configJson(route, 200, { doc, zoneId: body?.["zoneId"], version: 9, publishedAt: "2026-10-27T10:00:00Z" });
     }
     if (body?.["expectedVersion"] !== entry.version) return configJson(route, 409, { code: "version_mismatch", message: "The settings changed since you last saw them.", requestId: "r-409", retryable: false });
     if (request.method() === "PUT") {
-      docs.set(key, { ...entry, version: entry.version + 1, document: body["document"] as Record<string, unknown> });
-      return configJson(route, 200, { doc, ...docs.get(key), updatedAt: "2026-10-27T10:00:00Z" });
+      docs.set(key, { ...entry, version: entry.version + 1, document: body["document"] as Record<string, unknown>, ...(entry.liveVersion > 0 && !entry.usesStandard ? { live: entry.live ?? entry.document } : {}) });
+      return kept({ doc, ...docs.get(key), updatedAt: "2026-10-27T10:00:00Z" });
     }
     docs.set(key, { ...entry, version: entry.version + 1, liveVersion: entry.liveVersion + 1, usesStandard: false, live: entry.document });
-    return configJson(route, 200, { doc, version: entry.liveVersion + 1, publishedAt: "2026-10-27T10:00:00Z" });
+    return kept({ doc, version: entry.liveVersion + 1, publishedAt: "2026-10-27T10:00:00Z" });
   });
   return { docs, sent };
 }

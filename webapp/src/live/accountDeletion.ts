@@ -6,7 +6,7 @@
  * The server part WAITS FOR THE NEW SERVER: an older server answers 404 and the panel says it is not there yet.
  */
 import { tr } from "../i18n/index.ts";
-import { readDraft, savePublish, type ConfigHttp } from "./configDocs.ts";
+import { readPublished, savePublish, type ConfigHttp, type Published } from "./configDocs.ts";
 
 export type DeletionMoney = { amountMinor: number; currency: string };
 export type DeletionRequest = {
@@ -62,12 +62,12 @@ export function withDeletionSetting(document: Record<string, unknown>, setting: 
   return { ...structuredClone(document), accountDeletion: { eraseEnabled: setting.eraseEnabled, eraseAfterDays: setting.eraseAfterDays } };
 }
 
-/** Saves and publishes CountryRules.accountDeletion on the country's Standard (settings.edit on the server). */
-export async function saveDeletionSetting(http: ConfigHttp, country: string, setting: DeletionSetting): Promise<void> {
+/** Saves and publishes CountryRules.accountDeletion on the country's Standard (settings.edit on the server). `seen`: the copy the page showed. */
+export async function saveDeletionSetting(http: ConfigHttp, country: string, setting: DeletionSetting, seen?: Published | null): Promise<void> {
   const problem = deletionSettingProblem(setting.eraseAfterDays);
   if (problem) throw new Error(problem);
   const id = `standard-${country}`;
-  const draft = await readDraft(http, "country_rules", id);
+  const draft = seen === undefined ? await readPublished(http, "country_rules", id) : seen;
   const base = (draft?.document ?? { country }) as Record<string, unknown>;
   await savePublish(http, "country_rules", id, draft, withDeletionSetting(base, setting), "Account deletion setting");
 }
