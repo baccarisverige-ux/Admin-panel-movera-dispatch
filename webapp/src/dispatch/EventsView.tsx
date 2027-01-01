@@ -1,3 +1,4 @@
+import { PutBackScope, usePutBackMemory } from "../pricing/usePutBack";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ArrowLeft, CalendarDays, Flame, MapPin, Pencil, Plus, Radar, Target, Trash2 } from "lucide-react";
@@ -69,6 +70,7 @@ function TextTriple({ label, value, multiline = false, max, onChange, info }: { 
 export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props) {
   const navigate = useNavigate();
   const [editing, setEditingRaw] = useState<DispatchEvent | null>(null);
+  const memory = usePutBackMemory("event", editing === null);
   // The latitude and longitude as typed, so one can be typed before the other (the pin needs both).
   const [typed, setTyped] = useState<{ lat: string; lng: string }>({ lat: "", lng: "" });
   const setEditing = (next: DispatchEvent | null) => {
@@ -118,7 +120,7 @@ export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props)
             <p className="dx-note">{tr("Drivers see a small event icon at the pin on their map; a tap shows the title, the time, the place, the description and the pickup note. Events change no dispatch rules.")}</p>
             {live ? null : <>
               <div className="field">{trn("Dispatch in the area{0}", <Choice info="dispatch.events.mode" label={tr("Event mode")} value={editing.mode} onChange={(mode) => setEditing({ ...editing, mode })} options={[{ id: "radar", label: tr("Radar") }, { id: "exclusive", label: tr("Exclusive") }]} />)}</div>
-              {editing.mode === "radar" ? <label className="field">{trn("Drivers who see each request{0}", <Num info="dispatch.events.radarDrivers" label={tr("Event radar drivers")} value={editing.radarDrivers} unit="drivers" min={1} max={30} onChange={(radarDrivers) => setEditing({ ...editing, radarDrivers })} />)}</label> : null}
+              {editing.mode === "radar" ? <label className="field">{trn("Drivers who see each request{0}", <PutBackScope value={memory}><Num info="dispatch.events.radarDrivers" label={tr("Event radar drivers")} value={editing.radarDrivers} unit="drivers" min={1} max={30} onChange={(radarDrivers) => setEditing({ ...editing, radarDrivers })} /></PutBackScope>)}</label> : null}
               <label className="field">{trn("Pickup point for riders{0}", <input aria-label={tr("Event pickup note")} maxLength={100} value={editing.pickupNote} onChange={(event) => setEditing({ ...editing, pickupNote: event.target.value })} placeholder={tr("For example North gate, lane P2")} />)}<SettingInfo id="dispatch.events.pickupPoint" label={tr("Event pickup note")} /></label>
               <label className="field">{trn("Message to drivers before the event{0}", <textarea aria-label={tr("Event driver message")} rows={2} maxLength={140} value={editing.driverMessage} onChange={(event) => setEditing({ ...editing, driverMessage: event.target.value })} placeholder={tr("For example Concert ends at 22:30. Wait at the north gate.")} />)}<SettingInfo id="dispatch.events.driverMessage" label={tr("Event driver message")} /></label>
             </>}

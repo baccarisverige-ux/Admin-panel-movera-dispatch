@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { numberInputError, parseNumberInput } from "../../pricing/numberInput";
+import { usePutBack } from "../../pricing/usePutBack";
+import { useFieldErrorReport } from "../../ui/fieldErrors";
 import { trx } from "../../i18n";
 import type { Languages, Problem } from "./model.ts";
 
@@ -20,10 +23,39 @@ export const problemOf = (problems: readonly Problem[], field: string) => proble
 /** Major units typed by the admin, stored in minor units (2 decimals; 3 for the dinar). */
 export function MoneyInput({ label, valueMinor, digits, onChange, problem, disabled }: { label: string; valueMinor: number | null; digits: number; onChange: (minor: number | null) => void; problem?: Problem; disabled?: boolean }) {
   const scale = 10 ** digits;
+  const shown = valueMinor === null ? "" : String(valueMinor / scale);
+  const [text, setText] = useState(shown);
+  const putBack = usePutBack(valueMinor, label);
+  useEffect(() => {
+    if (putBack.isPutBack(valueMinor)) return;
+    setText((current) => (current !== "" && Math.round(parseNumberInput(current) * scale) === valueMinor ? current : shown));
+  }, [valueMinor, shown, scale, putBack]);
+  // A text that is no amount in this currency is asked again, and the form is not saved while it stands there. A text box
+  // and not the browser's number box: that one reads a comma by the language of the browser ("37,50" became 3750).
+  const problemOfText = (typed: string) => (typed.trim() === "" ? null : numberInputError(typed, 0, undefined, undefined, digits));
+  const errorId = useId();
+  const report = useFieldErrorReport();
+  const refused = disabled ? null : problemOfText(text);
+  useEffect(() => {
+    report?.(errorId, refused);
+    return () => report?.(errorId, null);
+  }, [report, errorId, refused]);
   return (
-    <Field label={label} problem={problem}>
-      <input type="number" min={0} step="any" disabled={disabled} value={valueMinor === null ? "" : valueMinor / scale}
-        onChange={(e) => onChange(e.target.value === "" ? null : Math.round(Number(e.target.value) * scale))} />
+    <Field label={label} problem={refused ? { field: errorId, message: refused } : problem}>
+      <input type="text" inputMode="decimal" disabled={disabled} value={text}
+        onFocus={() => putBack.start(valueMinor)}
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          if (problemOfText(next)) {
+            const back = putBack.refuse(valueMinor);
+            if (back) onChange(back.value);
+            return;
+          }
+          const minor = next.trim() === "" ? null : Math.round(parseNumberInput(next) * scale);
+          putBack.take(valueMinor, minor);
+          onChange(minor);
+        }} />
     </Field>
   );
 }

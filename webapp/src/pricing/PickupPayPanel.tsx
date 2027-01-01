@@ -44,6 +44,7 @@ type RangesProps = {
   categoryLabel: string;
   rate: PickupRate;
   old: PickupRate | undefined;
+  currency: MarketId;
   symbol: string;
   step: number;
   locked: boolean;
@@ -56,7 +57,7 @@ type RangesProps = {
  * A category's pickup-distance ranges: from (read-only, follows the range before), to or "and above", per km,
  * per minute. There is always at least one; 0 rates make a range free.
  */
-function PickupRanges({ categoryLabel, rate, old, symbol, step, locked, bad, pathPrefix, onChange }: RangesProps) {
+function PickupRanges({ categoryLabel, rate, old, currency, symbol, step, locked, bad, pathPrefix, onChange }: RangesProps) {
   const ranges = rate.ranges;
   const cheaper = new Set(cheaperFartherRanges(ranges));
   return (
@@ -83,8 +84,8 @@ function PickupRanges({ categoryLabel, rate, old, symbol, step, locked, bad, pat
                 <label className="pp-range-above">{trn("{0}and above", /* info-at: pricing.pickup.ranges */ <input type="checkbox" aria-label={tr("{0} and above", [name])} checked={range.toKm === null} disabled={locked} onChange={(event) => onChange(updatePickupRange(ranges, index, { toKm: event.target.checked ? null : range.fromKm + 10 }))} />)}</label>
               ) : null}
             </span>
-            {/* info-at: pricing.pickup.ranges */}<NumberField className="pp-unit" label={tr("{0} per km", [name])} value={range.krPerKm} unit={`${symbol}/km`} step={step} disabled={locked} changed={range.krPerKm !== was?.krPerKm} invalid={bad.has(`${at}.krPerKm`)} onChange={(krPerKm) => onChange(updatePickupRange(ranges, index, { krPerKm }))} />
-            {/* info-at: pricing.pickup.ranges */}<NumberField className="pp-unit" label={tr("{0} per minute", [name])} value={range.krPerMinute} unit={`${symbol}/min`} step={step} disabled={locked} changed={range.krPerMinute !== was?.krPerMinute} invalid={bad.has(`${at}.krPerMinute`)} onChange={(krPerMinute) => onChange(updatePickupRange(ranges, index, { krPerMinute }))} />
+            {/* info-at: pricing.pickup.ranges */}<NumberField className="pp-unit" label={tr("{0} per km", [name])} value={range.krPerKm} unit={`${symbol}/km`} money={currency} step={step} disabled={locked} changed={range.krPerKm !== was?.krPerKm} invalid={bad.has(`${at}.krPerKm`)} onChange={(krPerKm) => onChange(updatePickupRange(ranges, index, { krPerKm }))} />
+            {/* info-at: pricing.pickup.ranges */}<NumberField className="pp-unit" label={tr("{0} per minute", [name])} value={range.krPerMinute} unit={`${symbol}/min`} money={currency} step={step} disabled={locked} changed={range.krPerMinute !== was?.krPerMinute} invalid={bad.has(`${at}.krPerMinute`)} onChange={(krPerMinute) => onChange(updatePickupRange(ranges, index, { krPerMinute }))} />
             <span className="pp-range-end">
               {free ? <span className="pp-free-tag">{tr("Free")}</span> : null}
               <button data-command="admin.pricing.edit" type="button" className="icon-ghost danger" aria-label={tr("Delete {0} ({1})", [name, rangeLabel(range)])} disabled={locked || ranges.length <= 1} title={ranges.length <= 1 ? tr("A category keeps at least one range.") : undefined} onClick={() => onChange(removePickupRange(ranges, index))}><Trash2 size={14} aria-hidden="true" /></button>
@@ -174,11 +175,11 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
                         <Switch info="pricing.pickup.max" label={tr("{0} maximum per ride", [label])} checked={maxOn} disabled={locked} onChange={(on) => setRate(category.id, { maxPerRide: on ? fromSek(DEFAULT_MAX_SEK, currency) : null })} />
                         <span className="pp-max-label">{tr("Maximum per ride")}</span>
                         {maxOn ? (
-                          /* info-at: pricing.pickup.max */ <NumberField className="pp-unit" label={tr("{0} maximum pickup pay per ride", [label])} value={item.maxPerRide ?? 0} unit={symbol} step={step} disabled={locked} changed={item.maxPerRide !== old?.maxPerRide} invalid={bad.has(`pickup.${category.id}.maxPerRide`)} onChange={(maxPerRide) => setRate(category.id, { maxPerRide })} />
+                          /* info-at: pricing.pickup.max */ <NumberField className="pp-unit" label={tr("{0} maximum pickup pay per ride", [label])} was={old?.maxPerRide} value={item.maxPerRide ?? 0} unit={symbol} money={currency} step={step} disabled={locked} changed={item.maxPerRide !== old?.maxPerRide} invalid={bad.has(`pickup.${category.id}.maxPerRide`)} onChange={(maxPerRide) => setRate(category.id, { maxPerRide })} />
                         ) : <span className="pp-muted">{tr("No maximum")}</span>}
                       </div>
                     </div>
-                    <PickupRanges categoryLabel={category.label} rate={item} old={old} symbol={symbol} step={step} locked={locked} bad={bad} pathPrefix={`pickup.${category.id}`} onChange={(ranges) => setRate(category.id, { ranges })} />
+                    <PickupRanges categoryLabel={category.label} rate={item} old={old} currency={currency} symbol={symbol} step={step} locked={locked} bad={bad} pathPrefix={`pickup.${category.id}`} onChange={(ranges) => setRate(category.id, { ranges })} />
                     </>}
                     <div className="pp-rider" role="group" aria-label={tr("{0} rider pickup fee", [label])}>
                       <span className="pp-rider-title"><UserRound size={14} aria-hidden="true" /> {tr("Rider pays")}</span>
@@ -189,7 +190,7 @@ export function PickupPayPanel({ zoneName, currency, categories, book, published
                           <span key={side} className="pp-rider-fee">
                             <Switch info="pricing.pickup.riderFee" label={tr("{0} rider pickup fee for {1}", [label, sideLabel])} checked={fee.on} disabled={!canEdit} onChange={(on) => setFee(category.id, side, { on })} />
                             <span className={fee.on ? "pp-rider-label" : "pp-rider-label off"}>{sideLabel}</span>
-                            {/* info-at: pricing.pickup.riderFee */}<NumberField className="pp-unit" label={tr("{0} rider pickup fee amount for {1}", [label, sideLabel])} value={fee.amount} unit={symbol} step={step} disabled={!canEdit || !fee.on} changed={fee.amount !== was?.amount || fee.on !== was?.on} invalid={bad.has(`pickup.${category.id}.riderFee.${side}`)} onChange={(amount) => setFee(category.id, side, { amount })} />
+                            {/* info-at: pricing.pickup.riderFee */}<NumberField className="pp-unit" label={tr("{0} rider pickup fee amount for {1}", [label, sideLabel])} was={was?.amount} value={fee.amount} unit={symbol} money={currency} step={step} disabled={!canEdit || !fee.on} changed={fee.amount !== was?.amount || fee.on !== was?.on} invalid={bad.has(`pickup.${category.id}.riderFee.${side}`)} onChange={(amount) => setFee(category.id, side, { amount })} />
                           </span>
                         );
                       })}

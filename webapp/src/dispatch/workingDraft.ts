@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import type { Kept } from "../pricing/putBack";
 
 /**
  * Live fix 2026-11-02 (audits/live-dispatch-2026-11-02.md 1e): the unpublished dispatch edits live outside the page,
@@ -27,7 +28,18 @@ export type WorkingDraft = { owner: string; zones: Record<string, Patch>; countr
 let store: WorkingDraft = { owner: "", zones: {}, countries: {} };
 const listeners = new Set<() => void>();
 
+/**
+ * What the number boxes go back to (pricing/putBack.ts), kept next to the edits for as long as they wait to be published,
+ * also while the page is left. Keys begin with the zone, or with the country for a box that stands in every zone.
+ */
+const kept: Kept = new Map();
+export const putBackScope = (scope: string) => ({ kept, scope });
+
 function emit() {
+  for (const key of kept.keys()) {
+    const scope = key.split("|")[0];
+    if (!(scope in store.zones) && !(scope in store.countries)) kept.delete(key);
+  }
   for (const listener of listeners) listener();
 }
 

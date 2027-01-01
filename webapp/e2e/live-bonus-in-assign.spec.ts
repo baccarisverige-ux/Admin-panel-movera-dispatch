@@ -53,7 +53,7 @@ async function open(page: Page, mode: Mode) {
   await page.getByRole("button", { name: /^Nearby drivers for / }).first().click();
   const panel = page.getByTestId("assign-panel");
   await expect(panel).toBeVisible();
-  const amount = panel.getByTestId("driver-bonus-box").locator("input[type=number]").first();
+  const amount = panel.getByTestId("driver-bonus-box").getByLabel("Money for the driver");
   await amount.fill("50");
   return { panel, amount, posts, state };
 }

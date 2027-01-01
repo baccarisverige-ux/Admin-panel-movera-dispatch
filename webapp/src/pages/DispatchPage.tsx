@@ -22,6 +22,7 @@ import { rememberCountry } from "../markets/useMarketScope";
 import { useMarketScope } from "../markets/useMarketScope";
 import { ruleOf } from "../pricing/commissionSteps";
 import { CommandButton } from "../ui/CommandButton";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { useAlertsMaybe } from "../alerts/AlertsContext";
 import { useRideCheckRows } from "../alerts/useOnDemand";
 import { DispatchAlerts } from "../alerts/DispatchAlerts";
@@ -139,6 +140,9 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   // Live fix 2026-11-02: unpublished edits survive moving between the section's sub-pages (one publish covers all).
   // Checker fix (PR #200): only the changed fields are kept, with the revision they were made against (see workingDraft.ts).
   const { patches, setPatches, countryPatches, setCountryPatches } = useWorkingDraft(agent?.id ?? "");
+  const fieldErrors = useFieldErrors();
+  // Discard remounts the boxes, as on Pricing: a text still marked invalid goes back too.
+  const [editorKey, setEditorKey] = useState(0);
   const [notice, setNotice] = useState("");
   const [note, setNote] = useState("");
   const [showChanges, setShowChanges] = useState(false);
@@ -246,6 +250,8 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   const at = new Date(now).toISOString();
   const countries = { ...(book.countries[country] ? { [country]: draftCountry(book, country) } : {}), ...(workingCountry[country] ? { [country]: countryRules } : {}) };
   const published = agent ? publish(book, allRules, countries, zoneIds, agent.id, at, note.trim(), { direct: true }) : { book, live: [], waiting: [], error: "Sign in again." };
+  // A box whose text was refused keeps its last good value: nothing is published or saved while it stands there, as on Pricing.
+  const stop = fieldErrors.first ?? published.error;
   const drafted = saveDraft(book, working, workingCountry);
 
   const live = useMemo(() => liveDrivers(drivers.data ?? [], vehicles.data ?? [], trips.data ?? [], incidents.data ?? [], tick), [drivers.data, vehicles.data, trips.data, incidents.data, tick]);
@@ -426,12 +432,12 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
           {changes.length || countryChanged.length ? (
             <div className="dx-publish-actions">
               <button data-command="admin.dispatch.view" type="button" className="dash-btn small ghost" aria-expanded={showChanges} onClick={() => setShowChanges((value) => !value)}>{showChanges ? tr("Hide changes") : tr("See changes")}</button>
-              {unsaved ? <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" onClick={() => { forgetPublished(); setNotice(tr("Unsaved changes were thrown away.")); }}>{trn("{0} Discard", <Undo2 size={13} aria-hidden="true" />)}</button> : null}
+              {unsaved ? <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" onClick={() => { forgetPublished(); setEditorKey((key) => key + 1); setNotice(tr("Unsaved changes were thrown away.")); }}>{trn("{0} Discard", <Undo2 size={13} aria-hidden="true" />)}</button> : null}
               {unsaved ? (
-                <CommandButton command="admin.dispatch.saveDraft" className="dash-btn small ghost" targetId="dispatch draft" confirmTarget={false} scope={scopeLabel([...changed])} before={`draft ${book.draftRev}`} after={`draft ${drafted.draftRev}`} expectedSliceRev={baseRev} sliceKey={DISPATCH_KEY} value={drafted} disabled={slice.loading || !canEditRole || conflicts.length > 0} largeChanges={largeDraftChanges} onDone={() => { forgetPublished(); setNotice(tr("Draft saved. Nothing is live yet. Test it in Test a ride, then publish.")); }}>{trn("{0} Save draft", <Save size={13} aria-hidden="true" />)}</CommandButton>
+                <CommandButton command="admin.dispatch.saveDraft" className="dash-btn small ghost" targetId="dispatch draft" confirmTarget={false} scope={scopeLabel([...changed])} before={`draft ${book.draftRev}`} after={`draft ${drafted.draftRev}`} expectedSliceRev={baseRev} sliceKey={DISPATCH_KEY} value={drafted} disabled={slice.loading || !canEditRole || conflicts.length > 0 || fieldErrors.count > 0} title={fieldErrors.first ?? undefined} largeChanges={largeDraftChanges} onDone={() => { forgetPublished(); setNotice(tr("Draft saved. Nothing is live yet. Test it in Test a ride, then publish.")); }}>{trn("{0} Save draft", <Save size={13} aria-hidden="true" />)}</CommandButton>
               ) : null}
               {view !== "test" ? <button data-command="admin.dispatch.view" type="button" className="dash-btn small ghost" onClick={() => go({ view: "test" })}>{trn("{0} Test it", <FlaskConical size={13} aria-hidden="true" />)}</button> : null}
-              <CommandButton command="admin.dispatch.publish" className="dash-btn small publish" targetId="dispatch rules" confirmTarget={false} {...(liveSession && countryChanged.length ? { info: { where: [tr("All of {0}: its Standard and every zone with settings of its own.", [trx(market.name)]), [...changed].map((id) => zoneById(id)?.name ?? id).join(", ")].filter(Boolean).join(" ") } } : {})} where={liveSession && changed.size ? { zoneIds: [...changed], doc: "dispatch", keepFollowers: (id) => JSON.stringify({ ...rulesOf(id), zoneId: "" }) === JSON.stringify({ ...rulesOf(standardZoneId(country)), zoneId: "" }) } : undefined} scope={scopeLabel([...changed])} before={`rev ${book.draftRev}`} after={`rev ${published.book.draftRev}`} expectedSliceRev={baseRev} sliceKey={DISPATCH_KEY} value={published.book} disabled={slice.loading || !canEditRole || Boolean(published.error) || conflicts.length > 0} title={published.error} largeChanges={largeChanges} onDone={() => {
+              <CommandButton command="admin.dispatch.publish" className="dash-btn small publish" targetId="dispatch rules" confirmTarget={false} {...(liveSession && countryChanged.length ? { info: { where: [tr("All of {0}: its Standard and every zone with settings of its own.", [trx(market.name)]), [...changed].map((id) => zoneById(id)?.name ?? id).join(", ")].filter(Boolean).join(" ") } } : {})} where={liveSession && changed.size ? { zoneIds: [...changed], doc: "dispatch", keepFollowers: (id) => JSON.stringify({ ...rulesOf(id), zoneId: "" }) === JSON.stringify({ ...rulesOf(standardZoneId(country)), zoneId: "" }) } : undefined} scope={scopeLabel([...changed])} before={`rev ${book.draftRev}`} after={`rev ${published.book.draftRev}`} expectedSliceRev={baseRev} sliceKey={DISPATCH_KEY} value={published.book} disabled={slice.loading || !canEditRole || Boolean(stop) || conflicts.length > 0} title={stop} largeChanges={largeChanges} onDone={() => {
                 const liveNames = published.live.map((id) => zoneById(id)?.name ?? id);
                 const waitNames = published.waiting.map((id) => zoneById(id)?.name ?? id);
                 forgetPublished();
@@ -456,7 +462,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
               <label className="field">{trn("Note for the history (optional){0}", /* info-skip: note for the history of one publish, not a setting */ <input aria-label={tr("Publish note")} maxLength={120} value={note} onChange={(event) => setNote(event.target.value)} placeholder={tr("For example More drivers on the radar for Friday nights")} />)}</label>
             </div>
           ) : null}
-          {published.error && (changes.length || countryChanged.length) ? <p className="dx-publish-error" role="alert"><AlertTriangle size={13} aria-hidden="true" /> {trSentences(published.error)}</p> : null}
+          {stop && (changes.length || countryChanged.length) ? <p className="dx-publish-error" role="alert"><AlertTriangle size={13} aria-hidden="true" /> {trSentences(stop)}</p> : null}
         </section>
       ) : null}
 
@@ -467,6 +473,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
       {!slice.loading && view === "rules" ? (
         <>
         {liveSession && zoneId ? <StandardBar doc="dispatch" docs={["dispatch", "driver_app_config", "rider_app_config"]} zoneId={zoneId} zoneName={ruleZones.find((zone) => zone.id === zoneId)?.name ?? zoneId} country={country} countryName={market.name} canEdit={canEdit(zoneId) || (zoneId.startsWith("standard-") && canEditRole)} /> : null}
+        <FieldErrorScope key={editorKey} value={fieldErrors.report}>
         <RulesView
           book={book}
           market={market}
@@ -509,6 +516,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
           waitBasesOf={waitBasesOf}
           feeCategoriesOf={feeCategoriesOf}
         />
+        </FieldErrorScope>
         </>
       ) : null}
       {!slice.loading && view === "live" ? <LiveView book={book} market={market} zones={zones} drivers={live.filter((driver) => zones.some((zone) => zone.id === driver.zoneId))} requests={requests} candidatesOf={candidatesOf} rulesOf={liveOf} busyOf={busyOf} hhmm={hhmm} canControl={canControl} agentId={agent?.id ?? ""} withScope={(path) => path} onNotice={say} sharedAlerts={ownAlerts ? undefined : <DispatchAlerts zoneIds={zones.map((zone) => zone.id)} />} rideChecks={mapRideChecks} /> : null}
