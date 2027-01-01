@@ -132,3 +132,96 @@ test("a cancel fee with two decimals, and an empty lowest fee, are published as 
   await expect.poll(() => sent().filter((call) => call.startsWith("PUT")).length).toBeGreaterThan(0);
   expect(sent().join("\n")).toMatch(/3750|37\.5/);
 });
+
+/** Types at the end of what stands in the box, as somebody who comes back to it. */
+async function addLater(page: Page, label: string, text: string) {
+  const box = page.getByLabel(label, { exact: true });
+  await box.click();
+  await box.press("End");
+  await box.pressSequentially(text);
+  return box;
+}
+const feeTab = (page: Page, name: string) => card(page).getByRole("tab", { name }).click();
+
+test("a fee finished in a second visit of its box and refused goes back to the published fee", async ({ page }) => {
+  const sent = await open(page, "rides");
+  const label = "Live trips Comfort fee";
+  const before = await page.getByLabel(label, { exact: true }).inputValue();
+  await type(page, label, "1,50");
+  await feeTab(page, "Reservations");
+  await feeTab(page, "Live trips");
+  await expect(page.getByLabel(label, { exact: true })).toHaveValue("1.5");
+  await addLater(page, label, "00");
+  await feeTab(page, "Reservations");
+  await publish(page, sent);
+  expect(sent()).toEqual([]);
+  await feeTab(page, "Live trips");
+  await expect(page.getByLabel(label, { exact: true })).toHaveValue(before);
+});
+
+test("a highest fee finished in a second visit of its box and refused goes back to no limit", async ({ page }) => {
+  await open(page, "rides");
+  await card(page).getByRole("radiogroup", { name: "Live trips Movera fee type" }).getByRole("radio", { name: "% of price" }).click();
+  const label = "Live trips Movera highest fee";
+  const box = page.getByLabel(label, { exact: true });
+  const before = await box.inputValue();
+  await type(page, label, "1,50");
+  await feeTab(page, "Reservations");
+  await feeTab(page, "Live trips");
+  await addLater(page, label, "00");
+  await feeTab(page, "Reservations");
+  await feeTab(page, "Live trips");
+  await expect(box).toHaveValue(before);
+});
+
+test("a percent fee over its maximum leaves nothing behind", async ({ page }) => {
+  const sent = await open(page, "rides");
+  await card(page).getByRole("radiogroup", { name: "Live trips Movera fee type" }).getByRole("radio", { name: "% of price" }).click();
+  const label = "Live trips Movera fee";
+  const before = await page.getByLabel(label, { exact: true }).inputValue();
+  await type(page, label, "250");
+  await expect(card(page).locator("small.num-field-error")).toContainText("Max 100");
+  await feeTab(page, "Reservations");
+  await feeTab(page, "Live trips");
+  await expect(page.getByLabel(label, { exact: true })).toHaveValue(before);
+  expect(sent()).toEqual([]);
+});
+
+test("minutes and hours over their maximum leave nothing behind, also after another page of Dispatch and in another zone", async ({ page }) => {
+  const sent = await open(page, "rides");
+  const wait = "Live trips Comfort free cancel minutes";
+  const before = await page.getByLabel(wait, { exact: true }).inputValue();
+  await type(page, wait, "9");
+  const tabs = page.getByRole("tablist", { name: /rules|settings/i }).first();
+  await tabs.getByRole("tab").filter({ hasText: /Drivers|Rest/ }).first().click();
+  const hours = "Work hours before rest";
+  const box = page.getByLabel(hours, { exact: true });
+  const hoursBefore = await box.inputValue();
+  await type(page, hours, "2");
+  await page.getByRole("navigation", { name: "Zones" }).getByRole("button", { name: /Östermalm/ }).click();
+  await expect(box).toHaveValue("2");
+  await addLater(page, hours, "50");
+  await expect(page.locator("small.num-field-error")).toContainText("Max 24");
+  await page.getByRole("navigation", { name: "Zones" }).getByRole("button", { name: /Södermalm/ }).click();
+  await expect(box).toHaveValue(hoursBefore);
+  await tabs.getByRole("tab").filter({ hasText: /Rides/ }).first().click();
+  await expect(page.getByLabel(wait, { exact: true })).toHaveValue("9");
+  await addLater(page, wait, "999");
+  await expect(card(page).locator("small.num-field-error")).toContainText("Max ");
+  await feeTab(page, "Reservations");
+  await feeTab(page, "Live trips");
+  await expect(page.getByLabel(wait, { exact: true })).toHaveValue(before);
+  expect(sent()).toEqual([]);
+});
+
+test("Discard takes a refused text away too", async ({ page }) => {
+  await open(page, "rides");
+  const label = "Live trips Movera fee";
+  const box = page.getByLabel(label, { exact: true });
+  const before = await box.inputValue();
+  await type(page, "Live trips Comfort fee", "46");
+  await type(page, label, "1,500");
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(box).toHaveValue(before);
+  await expect(card(page).locator("small.num-field-error")).toHaveCount(0);
+});
