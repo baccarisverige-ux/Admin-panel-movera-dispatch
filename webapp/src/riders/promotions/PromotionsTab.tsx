@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tr } from "../../i18n";
 import type { Market } from "../../markets/markets.ts";
 import {
@@ -32,10 +32,14 @@ type Props = {
   rideTypes: readonly { id: string; name: string }[];
   riders: readonly { id: string; name: string }[];
   cardSrc: (card: PromotionCard) => string;
+  /** Open the form of a new promotion for these riders (from the Riders list); null = the list. */
+  newFor: readonly string[] | null;
 };
+/** What the Riders list hands over in the address entry when it opens this page for a new promotion. */
+export type NewPromotionState = { newPromotionFor?: string[] };
 type View = { kind: "list" } | { kind: "form"; promotion: Promotion | null } | { kind: "results"; promotion: Promotion };
 
-export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, riders, cardSrc }: Props) {
+export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, riders, cardSrc, newFor }: Props) {
   const [promotions, setPromotions] = useState<Promotion[] | null>(null);
   const [cards, setCards] = useState<PromotionCard[]>([]);
   const [view, setView] = useState<View>({ kind: "list" });
@@ -46,6 +50,9 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
   // One promotion per rider at a time: the server's held-riders answer for the saved promotion open in the form or the Start dialog.
   const [held, setHeld] = useState<{ promotionId: string; lines: PromotionOverlap[] } | null>(null);
   const country = market.id;
+  const canMake = promoCan(role, "saveDraft");
+  // Once, and only for the country it was opened in: after the form is closed or another country is chosen, the list.
+  const handed = useRef(newFor && canMake ? { country, riderIds: [...newFor] } : null);
 
   const reload = useCallback(async () => {
     const list = await listAllPromotions(http, country);
@@ -55,7 +62,8 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
   useEffect(() => {
     let alive = true;
     setPromotions(null);
-    setView({ kind: "list" });
+    if (handed.current?.country !== country) handed.current = null;
+    setView(handed.current ? { kind: "form", promotion: null } : { kind: "list" });
     setFailure("");
     listAllPromotions(http, country).then((list) => alive && setPromotions(list)).catch((error) => alive && setFailure(promotionRefusalText(error)));
     listCards(http, true).then((list) => alive && setCards(list)).catch(() => undefined);
@@ -92,7 +100,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
     const input = inputOfDraft(draft, market, { base, rideTypeIds, keepHome: hidden.includes("home") });
     return base ? editPromotion(http, base.promotionId, base.version, input) : createPromotion(http, input);
   };
-  const toList = () => { setView({ kind: "list" }); setDialog(null); };
+  const toList = () => { handed.current = null; setView({ kind: "list" }); setDialog(null); };
   // The saved promotion whose riders may be held elsewhere: the one open in the form, or the one in the Start dialog.
   const heldTarget = view.kind === "form" && view.promotion ? view.promotion : dialog?.action === "start" ? dialog.promotion : null;
   const heldKey = heldTarget ? `${heldTarget.promotionId}-${heldTarget.version}` : "";
@@ -141,7 +149,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
       <PromotionForm
         key={`${base?.promotionId ?? "new"}-${base?.version ?? 0}`}
         market={market}
-        initial={base ? draftOfPromotion(base, rideTypeIds) : { ...newPromotionDraft(country), who: { kind: "picked", riderIds: [] } }}
+        initial={base ? draftOfPromotion(base, rideTypeIds) : { ...newPromotionDraft(country), who: { kind: "picked", riderIds: handed.current?.riderIds ?? [] } }}
         role={role}
         countryOn={countryOn !== false}
         usedCodes={FIXTURE_USED_CODES}
@@ -171,7 +179,7 @@ export function PromotionsTab({ http, live, role, market, countryOn, rideTypes, 
     <section className="pf-card" data-testid="promotions-tab">
       <div className="pm-head">
         <h2>{tr("Promotions")} · {market.name}</h2>
-        {promoCan(role, "saveDraft") ? <button data-command="admin.riders.promoCreate" type="button" className="pf-button primary" onClick={() => { setFailure(""); setNotice(""); setView({ kind: "form", promotion: null }); }}>{tr("New promotion")}</button> : null}
+        {canMake ? <button data-command="admin.riders.promoCreate" type="button" className="pf-button primary" onClick={() => { setFailure(""); setNotice(""); setView({ kind: "form", promotion: null }); }}>{tr("New promotion")}</button> : null}
       </div>
       {countryOn === false ? <p className="pf-badge pm-off" data-testid="promotions-country-off">{tr("Promotions are off in {0}. No rider sees or gets any promotion. You can prepare drafts. Turn them on in Settings › Promotions in this country.", [market.name])}</p> : null}
       <p className="pf-note">{tr("Movera pays the discount. Riders pay in the car; the driver earns the full price.")}</p>
