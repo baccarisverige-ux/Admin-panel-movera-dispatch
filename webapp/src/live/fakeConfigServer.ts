@@ -18,7 +18,7 @@ type Seed = { liveVersion: number; document: Doc; draftVersion?: number; older?:
 const refuse = (status: number, reason: string) => Object.assign(new Error(reason), { status, reason });
 const standardOf = (id: string) => (/^standard-/.test(id) ? null : `standard-${marketOfZone(id)?.id ?? "SE"}`);
 
-export function fakeConfigServer(seed: Record<string, Seed>, options: { countryHistory?: boolean; by?: string; failHistory?: (path: string) => boolean } = {}) {
+export function fakeConfigServer(seed: Record<string, Seed>, options: { /** The server before contract v0.18.348: it does not say what is live beside a draft. */ liveDocument?: boolean; countryHistory?: boolean; by?: string; failHistory?: (path: string) => boolean } = {}) {
   const calls: FakeCall[] = [];
   const rows = new Map<string, Row>();
   let clock = Date.parse("2026-11-16T06:00:00Z");
@@ -49,6 +49,17 @@ export function fakeConfigServer(seed: Record<string, Seed>, options: { countryH
     row.history.unshift({ version, publishedAt: stamp(), publishedBy: options.by ?? "adm_1", ...(note ? { note } : {}), action: restoredFrom ? "restore" : "publish", ...(restoredFrom ? { restoredFrom } : {}), document });
     return { version };
   }
+  /** runIdempotent (movera-server src/http/idempotency.ts): the same key gives the first answer again; only answers are kept. */
+  const answers = new Map<string, { request: string; answer: unknown }>();
+  async function once<T>(key: string | undefined, path: string, body: unknown, work: () => Promise<T>): Promise<T> {
+    const request = JSON.stringify([path, body]);
+    const kept = key ? answers.get(key) : undefined;
+    if (kept && kept.request !== request) throw refuse(409, "idempotency_key_reused");
+    if (kept) return structuredClone(kept.answer) as T;
+    const answer = await work();
+    if (key) answers.set(key, { request, answer });
+    return answer;
+  }
   const http: ConfigHttp = {
     json: async <T,>(path: string) => {
       calls.push({ method: "GET", path });
@@ -72,11 +83,11 @@ export function fakeConfigServer(seed: Record<string, Seed>, options: { countryH
       const row = rows.get(key);
       const standard = standardLive(key);
       const zone = !parts(key).id.startsWith("standard-");
-      if (row && (row.live || row.draft)) return { version: row.draftVersion, liveVersion: row.live?.version ?? 0, ...(zone ? { usesStandard: !row.live && Boolean(standard) } : {}), document: structuredClone(row.draft ?? row.live!.document) } as T;
+      if (row && (row.live || row.draft)) return { version: row.draftVersion, liveVersion: row.live?.version ?? 0, ...(zone ? { usesStandard: !row.live && Boolean(standard) } : {}), document: structuredClone(row.draft ?? row.live!.document), ...(row.live && options.liveDocument !== false ? { liveDocument: structuredClone(row.live.document) } : {}) } as T;
       if (standard) return { version: 1, liveVersion: 0, usesStandard: true, document: structuredClone(standard.document) } as T;
       throw refuse(404, "config_not_found");
     },
-    put: async <T,>(path: string, body: unknown) => {
+    put: async <T,>(path: string, body: unknown, idempotencyKey?: string) => once(idempotencyKey, path, body, async () => {
       calls.push({ method: "PUT", path, body });
       const input = body as { expectedVersion: number; zoneId?: string; country?: string; document: Doc };
       const key = scope(path.split("/")[3]!, input);
@@ -84,8 +95,8 @@ export function fakeConfigServer(seed: Record<string, Seed>, options: { countryH
       if (row.draftVersion !== input.expectedVersion) throw refuse(409, "version_mismatch");
       rows.set(key, { ...row, draftVersion: row.draftVersion + 1, draft: input.document });
       return { version: row.draftVersion + 1 } as T;
-    },
-    post: async <T,>(path: string, body: unknown) => {
+    }),
+    post: async <T,>(path: string, body: unknown, idempotencyKey?: string) => once(idempotencyKey, path, body, async () => {
       calls.push({ method: "POST", path, body });
       const [, , , doc, action] = path.split("/");
       const input = body as { expectedVersion: number; zoneId?: string; country?: string; version?: number; note?: string };
@@ -115,7 +126,7 @@ export function fakeConfigServer(seed: Record<string, Seed>, options: { countryH
         return { version } as T;
       }
       throw refuse(404, "not_found");
-    },
+    }),
   };
   return {
     http,
