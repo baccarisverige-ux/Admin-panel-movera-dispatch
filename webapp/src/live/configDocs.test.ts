@@ -145,8 +145,12 @@ test("v0.18.8 (G6): the stop free wait and the Rider PIN switch are read from an
 test("save and publish: nothing when equal, at once when changed (no second admin), a 409 asks to reload", async () => {
   const doc = pricingDocumentOf(zoneBook(emptyPricingStore(), "Z001"), "Z001", null);
   const same = fakeServer({});
-  assert.equal(await savePublish(same.http, "pricing", "Z001", { version: 3, liveVersion: 2, document: doc }, doc), null);
+  assert.equal(await savePublish(same.http, "pricing", "Z001", { version: 3, liveVersion: 2, document: doc, liveDocument: doc }, doc), null);
   assert.equal(same.calls.length, 0);
+  // A draft that equals it is not live (DEEP-ADMIN-PUBLISHED-NOT-LIVE): it is published.
+  const drafted = fakeServer({});
+  assert.deepEqual(await savePublish(drafted.http, "pricing", "Z001", { version: 3, liveVersion: 2, document: doc, liveDocument: { ...doc, fleetCommissionPct: 9 } }, doc), { version: 7 });
+  assert.deepEqual(await savePublish(fakeServer({}).http, "pricing", "Z001", { version: 3, liveVersion: 2, document: doc }, doc), { version: 7 });
   // A zone that uses the Standard gets its own document when the admin publishes it, even with equal values.
   const own = fakeServer({});
   assert.deepEqual(await savePublish(own.http, "pricing", "Z001", { version: 1, liveVersion: 0, usesStandard: true, document: doc }, doc), { version: 7 });

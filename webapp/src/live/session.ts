@@ -282,9 +282,9 @@ export function createLiveClient(options: Options) {
       return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() });
     },
 
-    /** PUT with a JSON body and a fresh Idempotency-Key (the config drafts, contract §6). */
-    put<T>(path: string, body: unknown): Promise<T> {
-      return json<T>(path, { method: "PUT", body: JSON.stringify(body), idempotencyKey: newKey() });
+    /** PUT with a JSON body and a fresh Idempotency-Key, or the given one (the config drafts, contract §6). */
+    put<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
+      return json<T>(path, { method: "PUT", body: JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() });
     },
 
     /** DELETE with a fresh Idempotency-Key (v0.18.6: /admin/dispatch/* items, ?expectedVersion= in the path). */

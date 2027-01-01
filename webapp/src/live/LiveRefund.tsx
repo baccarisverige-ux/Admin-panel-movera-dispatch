@@ -12,6 +12,7 @@ import type { Refund, Trip } from "./types";
 import { pendingOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5
 import { moneyPost } from "./moneyKey.ts";
+import { shownRideNow, shownTrip, type ShownTrip } from "./tripShown.ts";
 
 const TERMINAL = ["completed", "cancelled_by_rider", "cancelled_by_driver", "cancelled_by_admin", "cancelled_by_system", "no_show", "expired", "failed"];
 
@@ -40,26 +41,37 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   const queryClient = useQueryClient();
   const trip = useQuery({ queryKey: ["live", "trip", tripId], queryFn: () => client.json<Trip>(`/admin/trips/${encodeURIComponent(tripId)}`), enabled: open });
   const [notice, setNotice] = useState<string | null>(null);
-  const [held, setHeld] = useState<{ amountMinor: number; reason: string; reasonCode: RefundReasonCode } | null>(null); // v0.18.226 P1 step 4: a held refund
+  // The refund is for the ride the dialog was opened on (live/tripShown.ts): a read behind it never changes that one.
+  const [opened, setOpened] = useState<ShownTrip | null>(null);
+  const fresh = open && trip.data && !trip.isFetching ? trip.data : null;
+  useEffect(() => {
+    if (!open) setOpened(null);
+    else if (fresh) setOpened((was) => was ?? shownTrip(fresh));
+  }, [open, fresh]);
+  const [held, setHeld] = useState<{ shown: ShownTrip; amountMinor: number; reason: string; reasonCode: RefundReasonCode } | null>(null); // v0.18.226 P1 step 4: a held refund
+  const rideFor = (shown: ShownTrip) => shownRideNow(client, trip.data!, `/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, {}, shown);
   return (
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
-      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={(secondFactor) => moneyPost(client, `refund:${trip.data!.tripId}`, `/admin/trips/${encodeURIComponent(trip.data!.tripId)}/refund`, { expectedVersion: trip.data!.version, amount: { amountMinor: held.amountMinor, currency: trip.data!.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor })} /> : null}
+      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={async (secondFactor) => { const now = await rideFor(held.shown); return moneyPost(client, `refund:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/refund`, { expectedVersion: now.version, amount: { amountMinor: held.amountMinor, currency: now.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor }); }} /> : null}
       {trip.data ? (
         <RefundForm
           open={open}
           trip={trip.data}
           onClose={onClose}
           onSend={async (amountMinor, reason, reasonCode) => {
-            const current = trip.data!;
+            const shown = opened ?? shownTrip(trip.data!);
             try {
+              const current = await rideFor(shown);
               const answer = await moneyPost<Partial<Refund>>(client, `refund:${current.tripId}`, `/admin/trips/${encodeURIComponent(current.tripId)}/refund`, { expectedVersion: current.version, amount: { amountMinor, currency: current.fare.currency }, reason, reasonCode, approvalAware: true });
               // v0.18.226 P1 step 4 (contract.json#adminApproval): over the maximum it waits for a second admin (202).
               // Fable security C1: an answer with destination card says Back to card.
-              setHeld(pendingOf(answer) ? { amountMinor, reason, reasonCode } : null);
+              setHeld(pendingOf(answer) ? { shown, amountMinor, reason, reasonCode } : null);
               if (pendingOf(answer)) setNotice(tr("Over the limit: waiting for a second admin.")); // v0.18.226 P1 step 4: held, nothing moved
               else setNotice(refundMadeNote(tr("Refund made: {0}.", [liveMoney({ amountMinor, currency: current.fare.currency })]), answer, null, { amount: { amountMinor, currency: current.fare.currency }, credit: current.walletApplied }));
             } catch (error) {
+              // The next press is for the newest ride, which the dialog reads now.
+              setOpened(null);
               if (isVersionMismatch(error)) setNotice(tr("Someone else changed this record. It was reloaded; check it and try again."));
               throw error;
             } finally {

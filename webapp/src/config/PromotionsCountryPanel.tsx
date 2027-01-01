@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
-import { readDraft, savePublish, standardKey, type Draft } from "../live/configDocs";
+import { readPublished, savePublish, standardKey, type Draft } from "../live/configDocs";
 import { useMarketScope } from "../markets/useMarketScope";
 import { promotionRefusalText } from "../api/promotions";
 import { promotionsDemo } from "../api/promotionsDemo";
@@ -36,7 +36,7 @@ export default function PromotionsCountryPanel({ editable }: { editable: boolean
     setAsking(null);
     if (!live) { setDemo(promotionsDemo().rulesOf(country)); return; }
     setDraft(undefined);
-    readDraft(live.client, "country_rules", standardKey(country)).then((found) => alive && setDraft(found)).catch((error) => alive && setFailure(promotionRefusalText(error)));
+    readPublished(live.client, "country_rules", standardKey(country)).then((found) => alive && setDraft(found)).catch((error) => alive && setFailure(promotionRefusalText(error)));
     return () => { alive = false; };
   }, [live, country]);
 
@@ -54,7 +54,7 @@ export default function PromotionsCountryPanel({ editable }: { editable: boolean
       if (live) {
         if (!draft) return;
         await savePublish(live.client, "country_rules", standardKey(country), draft, withPromotionsEnabled(draft.document, next));
-        setDraft(await readDraft(live.client, "country_rules", standardKey(country)));
+        setDraft(await readPublished(live.client, "country_rules", standardKey(country)));
       } else setDemo(promotionsDemo().setPromotionsEnabled(country, next));
       setAsking(null);
       setNotice(next ? tr("Promotions are on in {0}.", [market.name]) : tr("Promotions are off in {0}.", [market.name]));

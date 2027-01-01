@@ -4,7 +4,7 @@ import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { errorText, liveMoney } from "./format";
 import { DELETION_DEFAULT, deletionSettingOf, deletionSettingProblem, ERASE_DAYS_MAX, ERASE_DAYS_MIN, readDeletionRequests, saveDeletionSetting, statusText } from "./accountDeletion";
-import { readDraft } from "./configDocs";
+import { readPublished } from "./configDocs";
 import { DateText, ErrorLine } from "./ui";
 
 const COUNTRIES = ["SE", "FR", "TN"] as const;
@@ -21,12 +21,12 @@ export function LiveDeletionRequests() {
   const list = useQuery({ queryKey: key, queryFn: () => readDeletionRequests(client) });
   const editable = can("settings.edit") && can("settings.publish");
   const [country, setCountry] = useState<(typeof COUNTRIES)[number]>("SE");
-  const setting = useQuery({ queryKey: ["live", "deletion-setting", country], queryFn: async () => deletionSettingOf((await readDraft(client, "country_rules", `standard-${country}`))?.document ?? null) });
+  const setting = useQuery({ queryKey: ["live", "deletion-setting", country], queryFn: () => readPublished(client, "country_rules", `standard-${country}`) });
   const [days, setDays] = useState<string>("");
   const [on, setOn] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const current = setting.data ?? DELETION_DEFAULT;
+  const current = setting.data ? deletionSettingOf(setting.data.document) : DELETION_DEFAULT;
   const shownDays = days === "" ? String(current.eraseAfterDays) : days;
   const shownOn = on ?? current.eraseEnabled;
   const problem = deletionSettingProblem(Number(shownDays));
@@ -36,7 +36,7 @@ export function LiveDeletionRequests() {
     setBusy(true);
     setMessage("");
     try {
-      await saveDeletionSetting(client, country, { eraseEnabled: shownOn, eraseAfterDays: Number(shownDays) });
+      await saveDeletionSetting(client, country, { eraseEnabled: shownOn, eraseAfterDays: Number(shownDays) }, setting.data);
       setMessage(tr("Saved."));
       setDays("");
       setOn(null);

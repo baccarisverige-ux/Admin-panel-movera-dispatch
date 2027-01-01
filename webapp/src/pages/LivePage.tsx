@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { isLiveData } from "../live/realData";
+import { isLiveData, liveTripOf } from "../live/realData";
 import { useLiveZoneList } from "../live/LiveZones";
 import { shapeOfServerZone } from "../zones/live";
 import { useFreeDriverIds } from "../dispatch/RideProgress";
@@ -218,6 +218,7 @@ function LiveBoard() {
                     targetId={selectedTrip.id}
                     confirmTarget={false}
                     entityState={selectedTrip.status}
+                    shown={liveTripOf(selectedTrip)?.shown}
                     scope={selectedTrip.zoneId}
                     collection="trips"
                     before={selectedTrip.status}

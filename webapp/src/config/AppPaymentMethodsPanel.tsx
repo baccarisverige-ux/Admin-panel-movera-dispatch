@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { tr, trx } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
-import { readDraft, savePublish, standardKey, type Draft } from "../live/configDocs";
+import { readPublished, savePublish, standardKey, type Draft } from "../live/configDocs";
 import { useMarketScope } from "../markets/useMarketScope";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { Modal } from "../ui/Modal";
@@ -66,7 +66,7 @@ export default function AppPaymentMethodsPanel({ editable }: { editable: boolean
       return;
     }
     setRead(undefined);
-    readDraft(live.client, "country_rules", standardKey(country))
+    readPublished(live.client, "country_rules", standardKey(country))
       .then((found) => {
         if (!alive) return;
         setRead(found as Read | null);
@@ -91,7 +91,7 @@ export default function AppPaymentMethodsPanel({ editable }: { editable: boolean
       if (live) {
         if (!read) return;
         await savePublish(live.client, "country_rules", standardKey(country), read, withAppPaymentMethods(read.document as Doc, change));
-        const fresh = (await readDraft(live.client, "country_rules", standardKey(country))) as Read | null;
+        const fresh = (await readPublished(live.client, "country_rules", standardKey(country))) as Read | null;
         setRead(fresh);
         setWait(String(approveWaitOf(fresh?.document)));
       } else {

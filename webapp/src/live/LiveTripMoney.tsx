@@ -21,6 +21,8 @@ import { zonedLabel } from "../api/hooks";
 import { market, marketOfZone } from "../markets/markets";
 import { RefundReasonPicker } from "./RefundReasonPicker"; import type { RefundReasonCode } from "./refundReasons"; // v0.18.226 P1 step 5 (finish.refund.reasons)
 import { moneyPost } from "./moneyKey.ts";
+import { shownRideNow, shownTrip, type ShownTrip } from "./tripShown.ts";
+import type { Trip } from "./types";
 
 /**
  * v0.18.10 (driver group 8 "Finish & cash", contract.json#finish; Rules decisions/admin-fake-by-group.md G8): the trip
@@ -104,6 +106,8 @@ function Money({ tripId }: { tripId: string }) {
   const [pay, setPay] = useState("");
   const [payWhy, setPayWhy] = useState("");
   const [receiptWhy, setReceiptWhy] = useState("");
+  // The page is read again while the admin types: an amount is for the ride it was typed on (live/tripShown.ts).
+  const [typedOn, setTypedOn] = useState<ShownTrip | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -125,18 +129,25 @@ function Money({ tripId }: { tripId: string }) {
   const lostDriver = lostDriverRow(t);
   const positionOld = positionOldOf(t.finish); // v0.18.251: why the booked price stayed
 
+  const typing = <V,>(set: (value: V) => void) => (value: V) => {
+    setTypedOn((was) => was ?? shownTrip(t as unknown as Trip));
+    set(value);
+  };
+  const rideFor = async (kind: "refund" | "driver-pay") => (await shownRideNow(client, t as unknown as Trip, `${path}/${kind}`, {}, typedOn ?? shownTrip(t as unknown as Trip))) as unknown as MoneyTrip;
   const run = (work: () => Promise<string>) => once(async () => {
     setBusy(true);
     setError(null);
     setNotice("");
     try {
       setNotice(await work());
+      setTypedOn(null);
       void queryClient.invalidateQueries({ queryKey: ["live", "trip", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["live", "trip-receipt", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["live", "trip-refunds", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["records"] });
     } catch (caught) {
       setError(caught);
+      if (isVersionMismatch(caught)) setTypedOn(null); // the next press is for the newest ride
       // v0.18.82 (moneyBase.versionGuard): a stale version (someone changed the trip, or a second click) reloads the
       // trip; the line under the buttons says "Someone else changed this record. It was reloaded; …".
       if (isVersionMismatch(caught)) void queryClient.invalidateQueries({ queryKey: ["live", "trip", tripId] });
@@ -189,13 +200,14 @@ function Money({ tripId }: { tripId: string }) {
       <div className="op-action green" data-testid="refund-box">
         <h4><RotateCcw size={15} aria-hidden="true" /> {tr("Give money back")}</h4>
         <div className="op-inline wrap">
-          <label className="op-money"><input aria-label={tr("Refund amount")} inputMode="decimal" value={refund} placeholder="0" onChange={(e) => setRefund(e.target.value)} disabled={!paid} /><span>{currency}</span></label>
-          <input aria-label={tr("Why")} value={refundWhy} placeholder={tr("Why?")} onChange={(e) => setRefundWhy(e.target.value)} disabled={!paid} />
-          <RefundReasonPicker value={refundReason} onChange={setRefundReason} hasDriver={Boolean(t.driverId)} disabled={!paid} />
+          <label className="op-money"><input aria-label={tr("Refund amount")} inputMode="decimal" value={refund} placeholder="0" onChange={(e) => typing(setRefund)(e.target.value)} disabled={!paid} /><span>{currency}</span></label>
+          <input aria-label={tr("Why")} value={refundWhy} placeholder={tr("Why?")} onChange={(e) => typing(setRefundWhy)(e.target.value)} disabled={!paid} />
+          <RefundReasonPicker value={refundReason} onChange={typing(setRefundReason)} hasDriver={Boolean(t.driverId)} disabled={!paid} />
           {/* v0.18.91 job A7 (contract.json#finish.refund.driverNotice): the driver is told how much and why. */}
           {refundReason === "driver_fault" ? <p className="op-help" data-testid="refund-driver-notice">{tr("The driver gets a notice with the amount taken from their pay and this reason.")}</p> : null}
           <button type="button" className="dash-btn small" data-command="admin.trip.partRefund" disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} title={!paid ? tr("Only a paid, finished trip can be refunded.") : undefined}
             onClick={() => void run(async () => {
+              const t = await rideFor("refund");
               const answer = await moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true }); // v0.18.226 Part B
               if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin."); // v0.18.226 P1 step 4: held, nothing moved
               setRefund(""); setRefundWhy(""); setRefundReason(null);
@@ -204,7 +216,7 @@ function Money({ tripId }: { tripId: string }) {
               // Fable security C1: an answer with destination card says Back to card.
               return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null, { amount: { amountMinor: refundMinor!, currency }, credit: t.walletApplied });
             })}>{tr("Give money back")}</button>
-          <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={(secondFactor) => moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor })} />
+          <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={async (secondFactor) => { const t = await rideFor("refund"); return moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor }); }} />
         </div>
         {refundTooMuch ? <p className="live-error" role="alert" data-testid="refund-too-much">{tr("At most {0} can be refunded.", [liveMoney({ amountMinor: refundLeft!, currency })])}</p> : null}
         <TripRefunds tripId={tripId} paidWith={t.paymentMethod ?? null} />
@@ -216,16 +228,17 @@ function Money({ tripId }: { tripId: string }) {
         <h4><Wallet size={15} aria-hidden="true" /> {tr("Change the driver's pay")}</h4>
         <p className="op-help">{tr("Use + to add, − to take away.")}</p>
         <div className="op-inline wrap">
-          <label className="op-money"><input aria-label={tr("Driver pay change")} inputMode="decimal" value={pay} placeholder="+0" onChange={(e) => setPay(e.target.value)} disabled={!ended || !t.driverId} /><span>{currency}</span></label>
-          <input aria-label={tr("Reason for the pay change")} value={payWhy} placeholder={tr("Why?")} onChange={(e) => setPayWhy(e.target.value)} disabled={!ended || !t.driverId} />
+          <label className="op-money"><input aria-label={tr("Driver pay change")} inputMode="decimal" value={pay} placeholder="+0" onChange={(e) => typing(setPay)(e.target.value)} disabled={!ended || !t.driverId} /><span>{currency}</span></label>
+          <input aria-label={tr("Reason for the pay change")} value={payWhy} placeholder={tr("Why?")} onChange={(e) => typing(setPayWhy)(e.target.value)} disabled={!ended || !t.driverId} />
           <button type="button" className="dash-btn small" data-command="admin.trip.pay" disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} title={!ended ? tr("The trip is not finished.") : undefined}
             onClick={() => void run(async () => {
+              const t = await rideFor("driver-pay");
               const answer = await moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true }); // v0.18.226 Part B
               if (pendingOf(answer)) return tr("Over the limit: waiting for a second admin.");
               setPay(""); setPayWhy("");
               return tr("Driver pay changed.");
             })}>{tr("Change pay")}</button>
-          <SelfApproveCode disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={(secondFactor) => moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor })} />{/* v0.18.226 Part B: only after the server asked */}
+          <SelfApproveCode disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={async (secondFactor) => { const t = await rideFor("driver-pay"); return moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor }); }} />{/* v0.18.226 Part B: only after the server asked */}
         </div>
       </div> : null}
 

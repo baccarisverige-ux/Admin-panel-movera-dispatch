@@ -1,3 +1,4 @@
+import type { ShownTrip } from "../live/tripShown.ts";
 import { emptyGateA, recordGateA, type GateBook } from "../gates/gateA.ts";
 import { zoneAllowed } from "../markets/scope.ts";
 import { scopedSlice, type ReadContext } from "./scopes.ts";
@@ -60,6 +61,8 @@ export type CommandInput = {
   expectedRev?: number;
   expectedSliceRev?: number;
   entityState?: string;
+  /** Live: the ride the dialog showed (live/tripShown.ts). A step on a ride that is another one by now is not sent. */
+  shown?: ShownTrip;
   /** Ignored for money commands with an approval threshold: the server reads the amount from the stored record. */
   amountOre?: number;
   sliceKey?: string;

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
 import { ErrorLine } from "./ui";
-import { readDraft, standardKey, type ConfigHttp } from "./configDocs";
+import { readPublished, standardKey } from "./configDocs";
 import { CommandButton } from "../ui/CommandButton";
 import { DAYS, payoutSettingsOf, type PayoutScheduleValue } from "./payoutSettings";
 import { SettingInfo } from "../ui/SettingInfo";
@@ -18,9 +18,8 @@ const DAY_LABEL: Record<string, string> = { monday: "Monday", tuesday: "Tuesday"
 export function LivePayoutSettings({ country, countryName }: { country: string; countryName: string }) {
   const { client, can } = useLiveSession();
   const queryClient = useQueryClient();
-  const http: ConfigHttp = { json: (path) => client.json(path), put: (path, body) => client.put(path, body), post: (path, body) => client.post(path, body), del: (path) => client.del(path) } as ConfigHttp;
   const key = standardKey(country);
-  const draft = useQuery({ queryKey: ["live", "payout-settings", key], queryFn: () => readDraft(http, "country_rules", key) });
+  const draft = useQuery({ queryKey: ["live", "payout-settings", key], queryFn: () => readPublished(client, "country_rules", key) });
   const saved = payoutSettingsOf(draft.data?.document);
   const [value, setValue] = useState(saved);
   const [notice, setNotice] = useState("");
@@ -53,7 +52,7 @@ export function LivePayoutSettings({ country, countryName }: { country: string; 
             <label>{tr("Time")}<SettingInfo id="payouts.live.time" label={tr("Payout time")} /><input type="time" aria-label={tr("Payout time")} value={value.schedule.time} disabled={!editable} onChange={(event) => setValue({ ...value, schedule: { ...value.schedule, time: event.target.value } })} /></label>
           </div>
           <p className="op-help">{tr("Local time of the country. A change applies to the next run.")}</p>
-          <CommandButton command="admin.payout.settings" className="secondary-btn" targetId={key} confirmTarget={false} before={`${saved.mode} · ${saved.schedule.frequency} ${saved.schedule.day} ${saved.schedule.time}`} after={`${value.mode} · ${value.schedule.frequency} ${value.schedule.day} ${value.schedule.time}`} value={{ country, mode: value.mode, schedule: value.schedule }} disabled={!editable || !changed} onDone={() => { setNotice(tr("Payout settings published.")); void queryClient.invalidateQueries({ queryKey: ["live", "payout-settings", key] }); }}>{tr("Publish payout settings")}</CommandButton>
+          <CommandButton command="admin.payout.settings" className="secondary-btn" targetId={key} confirmTarget={false} before={`${saved.mode} · ${saved.schedule.frequency} ${saved.schedule.day} ${saved.schedule.time}`} after={`${value.mode} · ${value.schedule.frequency} ${value.schedule.day} ${value.schedule.time}`} value={{ country, mode: value.mode, schedule: value.schedule, seen: draft.data }} disabled={!editable || !changed} onDone={() => { setNotice(tr("Payout settings published.")); void queryClient.invalidateQueries({ queryKey: ["live", "payout-settings", key] }); }}>{tr("Publish payout settings")}</CommandButton>
         </>
       )}
       {notice ? <p className="state-line" role="status">{notice}</p> : null}

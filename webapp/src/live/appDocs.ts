@@ -15,13 +15,13 @@ export type Served = { current: Draft; live: Doc };
 export type AppChange = { doc: AppDoc; id: string; current: Draft; live: Doc; document: Doc };
 
 export const UNREAD = "Could not be read from the server. Nothing here is sent until it can be read. Reload the page." as const;
-const OTHER_DRAFT = "{0}: other app settings are saved but not published. Publish them first, then publish this again." as const;
+export const OTHER_DRAFT = "{0}: other app settings are saved but not published. Publish them first, then publish this again." as const;
 const NOT_SAVED = "Not saved: {0}." as const;
 
 export const scopeName = (id: string): string => zoneById(id)?.name ?? marketOfZone(id)?.name ?? id;
 
 /** Equal whatever the order of the keys; the server's stamps, marks and the document's own zone do not count. */
-function sameDoc(a: Doc, b: Doc): boolean {
+export function sameDoc(a: Doc, b: Doc): boolean {
   const sorted = (value: unknown): unknown => (Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)).map(([key, item]) => [key, sorted(item)])) : value);
   const strip = (doc: Doc) => JSON.stringify(sorted({ ...doc, version: 0, publishedAt: "", usesStandard: undefined, zoneId: "" }));
   return strip(a) === strip(b);
@@ -57,7 +57,7 @@ export function changeOf(doc: AppDoc, id: string, { current, live }: Served, pat
   throw new Error(tr(OTHER_DRAFT, [scopeName(id)]));
 }
 
-export const writeChange = (http: ConfigHttp, change: AppChange) => savePublishLive(http, change.doc, change.id, change.current, change.document, change.live);
+export const writeChange = (http: ConfigHttp, change: AppChange, note?: string) => savePublishLive(http, change.doc, change.id, change.current, change.document, change.live, note);
 
 /** `error` that also names what of the publish was not saved. Its own words and kind stay (a late refusal is read from them). */
 export function notSaved(error: unknown, parts: readonly string[]): Error {
