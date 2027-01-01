@@ -14,6 +14,7 @@ import type { CurrencyCode, Money } from "../domain/money.ts";
 import { fromMajor } from "../domain/money.ts";
 import { SMS_PROVIDER_ORDER_DEFAULT } from "../config/smsSignIn.ts";
 import { marketOfZone } from "../markets/markets.ts";
+import { newId } from "../api/httpClient.ts";
 import type { CategoryPrice, RoutePlace, ZoneBook } from "../pricing/zonePricing.ts";
 import type { CommissionStep } from "../pricing/commissionSteps.ts";
 import { MIN_TRIP_METERS } from "../pricing/zonePricing.ts";
@@ -610,12 +611,16 @@ export function countryRulesOf(country: string, currency: CurrencyCode, input: C
 
 /* ---------------------------------------------------------------- the calls */
 
-export type Draft = { version: number; liveVersion: number; usesStandard?: boolean; document: Doc };
+/** `liveDocument` (contract v0.18.348): the scope's own published document; absent when it has none, or from an older server. */
+export type Draft = { version: number; liveVersion: number; usesStandard?: boolean; document: Doc; liveDocument?: Doc };
+/** A document as its page shows it: `document` is what is published, the versions are the ones read with it, `leftover` the server's draft beside it (readPublished). */
+export type Published = Draft & { published: true; leftover?: Doc };
 
 export type ConfigHttp = {
   json: <T>(path: string) => Promise<T>;
-  put: <T>(path: string, body: unknown) => Promise<T>;
-  post: <T>(path: string, body: unknown) => Promise<T>;
+  /** `idempotencyKey`: the same key with the same body is the same command to the server; left out, each call is a new one. */
+  put: <T>(path: string, body: unknown, idempotencyKey?: string) => Promise<T>;
+  post: <T>(path: string, body: unknown, idempotencyKey?: string) => Promise<T>;
   /** DELETE with a fresh Idempotency-Key (v0.18.6 dispatch tools); optional so older test fakes still fit. */
   del?: (path: string) => Promise<unknown>;
   /** The contract version the server runs (GET /healthz), null when not known; optional for older test fakes (= not known). */
@@ -650,21 +655,146 @@ export async function readDraft(http: ConfigHttp, doc: ConfigDocName, id: string
   }
 }
 
+const KEPT = (contractJson as unknown as { configDocs: { keptKeys: Record<string, unknown> } }).configDocs.keptKeys;
+const hasPath = (doc: Doc | null | undefined, path: string): boolean => {
+  let at: unknown = doc;
+  for (const part of path.split(".")) {
+    if (typeof at !== "object" || at === null || !(part in at)) return false;
+    at = (at as Doc)[part];
+  }
+  return true;
+};
 /**
- * Saves `document` as the draft and publishes it at once (no second admin, v0.8.0). Nothing is sent when the server
- * already has the same live document. A 409 becomes SettingsChanged. `note` goes into the publish (History and the
- * audit keep it): a Tips & limits save names itself there, so its documents can be undone together (live/tipsUndo.ts).
+ * configDocs.keptKeys: the server keeps such a value when a save leaves it out. A value the source does not have must
+ * be named to go away, else the zone would keep its old one and not be the same.
+ */
+export function keysToRemove(doc: ConfigDocName, stored: Doc | null | undefined, sent: Doc, parts?: readonly string[]): string[] {
+  const kept = Array.isArray(KEPT[doc]) ? (KEPT[doc] as string[]) : [];
+  return kept.filter((path) => (!parts || parts.includes(path.split(".")[0]!)) && hasPath(stored, path) && !hasPath(sent, path));
+}
+
+/**
+ * What a page without a "Save draft" shows and starts from: the PUBLISHED document, never a draft that was saved but not
+ * published. null = nothing is published for the scope. A server older than contract v0.18.348 does not say what is live
+ * beside a draft: its draft is shown then, as before (and never taken for live, see savePublish).
+ */
+export async function readPublished(http: ConfigHttp, doc: ConfigDocName, id: string): Promise<Published | null> {
+  return publishedView(await readDraft(http, doc, id), id, (standard) => readDraft(http, doc, standard));
+}
+
+export async function publishedView(row: Draft | null, id: string, standardRow: (id: string) => Promise<Draft | null>): Promise<Published | null> {
+  if (!row) return null;
+  const untouched = row.version <= 1; // No draft on the server: the document is the live one (or the contract's defaults).
+  const live = row.liveDocument ?? (untouched ? row.document : undefined);
+  if (row.liveVersion > 0) return { ...row, published: true, document: live ?? row.document, ...(live ? { liveDocument: live } : {}), ...(live && !sameDocument(live, row.document) ? { leftover: row.document } : {}) };
+  if (untouched) return { ...row, published: true };
+  if (!row.usesStandard) return null;
+  const standard = await publishedView(await standardRow(standardKey(marketOfZone(id)?.id ?? "")), id, async () => null);
+  if (!standard) return null;
+  const document: Doc = { ...structuredClone(standard.document), ...("zoneId" in row.document ? { zoneId: id } : {}) };
+  delete document["usesStandard"];
+  return { ...row, published: true, document, leftover: row.document };
+}
+
+/** The version a page showed: the scope's own published one, or its Standard's. 0 = nothing is published. */
+export const servedVersion = (row: Draft | null | undefined): number => (!row ? 0 : row.usesStandard ? Number(row.document["version"] ?? 0) : row.liveVersion);
+
+/** A zone on its country's Standard has no version of its own: whether the Standard was published since `seen` was read. */
+export async function standardMoved(http: ConfigHttp, doc: ConfigDocName, id: string, seen: Draft | null): Promise<boolean> {
+  if (!seen?.usesStandard) return false;
+  const now = await readPublished(http, doc, id);
+  return now?.usesStandard !== true || servedVersion(now) !== servedVersion(seen);
+}
+
+/** A save and its publish as they were sent, kept until the server answers both: a second press sends the same again. */
+type Sent = { document: Doc; removeKeys: string; liveVersion: number; put: { body: Doc; key: string }; publish: { body: Doc; key: string } | null };
+const unanswered = new WeakMap<object, Map<string, Sent>>();
+const sentBy = (http: ConfigHttp) => unanswered.get(http) ?? unanswered.set(http, new Map()).get(http)!;
+/** Another admin is signed in: nothing the one before sent is sent again. */
+export const forgetUnanswered = (http: ConfigHttp): void => void unanswered.delete(http);
+
+/** The server decided (a 4xx). No answer, a 5xx, 401, 408 and 429 do not say whether the command ran or will run. */
+const decided = (error: unknown): boolean => {
+  const status = (error as { status?: number } | null)?.status ?? 0;
+  return status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429;
+};
+
+async function sendBoth(http: ConfigHttp, doc: ConfigDocName, id: string, sent: Sent, note?: string): Promise<{ version: number }> {
+  const open = sentBy(http);
+  const name = `${doc}:${id}`;
+  open.set(name, sent);
+  try {
+    if (!sent.publish) {
+      const saved = await http.put<Draft>(`/admin/config/${doc}`, sent.put.body, sent.put.key);
+      sent.publish = { body: { expectedVersion: saved.version, ...scopeOf(id), ...(note ? { note } : {}) }, key: newId() };
+    }
+    const done = await http.post<{ version: number }>(`/admin/config/${doc}/publish`, sent.publish.body, sent.publish.key);
+    open.delete(name);
+    return done;
+  } catch (error) {
+    if (decided(error)) open.delete(name);
+    throw error;
+  }
+}
+
+/** The press whose answer was lost, sent again as it was. null = the server no longer takes it (something changed since). */
+async function sendAgain(http: ConfigHttp, doc: ConfigDocName, id: string, sent: Sent, note?: string): Promise<{ version: number } | null> {
+  let done: { version: number };
+  try {
+    done = await sendBoth(http, doc, id, sent, note);
+  } catch (error) {
+    if (isStatus(error, 409)) return null;
+    throw error;
+  }
+  // The answer may be the first press's, kept by the server: said as published only while that version is the live one.
+  sentBy(http).set(`${doc}:${id}`, sent);
+  const now = await readDraft(http, doc, id);
+  sentBy(http).delete(`${doc}:${id}`);
+  if (now?.liveVersion !== done.version) throw new SettingsChanged();
+  return done;
+}
+
+/**
+ * Saves `document` as the draft and publishes it at once (no second admin, v0.8.0). `draft` is the copy the page showed:
+ * its version goes with the save. Nothing is sent only when the LIVE document already is `document` (null is answered);
+ * a draft that equals it is not live. A change published since the page read it becomes SettingsChanged and nothing is
+ * written. Over a copy of what is published (readPublished), a draft nobody published is replaced: it is not the page's.
+ * A press after a lost answer sends the same save and publish again. `note` goes into the publish (History and the audit
+ * keep it): a Tips & limits save names itself there, so its documents can be undone together (live/tipsUndo.ts).
  */
 export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, note?: string, removeKeys: readonly string[] = []): Promise<{ version: number } | null> {
-  if (draft && draft.liveVersion > 0 && !draft.usesStandard && !removeKeys.length && sameDocument(draft.document, document)) return null;
-  const scope = scopeOf(id);
+  const live = draft && draft.liveVersion > 0 && !draft.usesStandard ? draft.liveDocument ?? (draft.version <= 1 ? draft.document : undefined) : undefined;
+  // After a lost answer another change may be live by now: then the page's copy does not say what is live.
+  if (live && !removeKeys.length && !sentBy(http).has(`${doc}:${id}`) && sameDocument(live, document)) return null;
+  return publishOver(http, doc, id, draft, document, { note, removeKeys, overLeftover: draft === null || "published" in draft });
+}
+
+async function publishOver(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, { note, removeKeys = [], overLeftover }: { note?: string; removeKeys?: readonly string[]; overLeftover: boolean }): Promise<{ version: number }> {
+  const open = sentBy(http);
+  const name = `${doc}:${id}`;
+  const liveVersion = draft?.liveVersion ?? 0;
+  const removed = removeKeys.join(" ");
+  const earlier = open.get(name);
+  if (earlier && earlier.liveVersion === liveVersion && earlier.removeKeys === removed && sameDocument(earlier.document, document)) {
+    const done = await sendAgain(http, doc, id, earlier, note);
+    if (done) return done;
+  }
+  open.delete(name);
+  const send = (expectedVersion: number, leftover: Doc | undefined) => {
+    // v0.18.222 (configDocs.keptKeys.removeKeys): a kept key the admin really removes ("Use country standard"). And one that
+    // only the draft nobody published holds: the server would keep it and publish it with this.
+    const gone = [...new Set([...removeKeys, ...(leftover ? keysToRemove(doc, leftover, document) : [])])];
+    return sendBoth(http, doc, id, { document, removeKeys: removed, liveVersion, put: { body: { expectedVersion, ...scopeOf(id), document, ...(gone.length ? { removeKeys: gone } : {}) }, key: newId() }, publish: null }, note);
+  };
+  const seen = draft?.version ?? 1;
   try {
-    // v0.18.222 (configDocs.keptKeys.removeKeys): a kept key the admin really removes ("Use country standard").
-    const saved = await http.put<Draft>(`/admin/config/${doc}`, { expectedVersion: draft?.version ?? 1, ...scope, document, ...(removeKeys.length ? { removeKeys: [...removeKeys] } : {}) });
-    return await http.post<{ version: number }>(`/admin/config/${doc}/publish`, { expectedVersion: saved.version, ...scope, ...(note ? { note } : {}) });
+    return await send(seen, (draft as Published | null)?.leftover);
   } catch (error) {
-    if (isStatus(error, 409)) throw new SettingsChanged();
-    throw error;
+    if (!isStatus(error, 409)) throw error;
+    // Only a draft nobody published is newer than the page's copy: replaced. Anything published since is the 409 it is.
+    const now = overLeftover ? await readDraft(http, doc, id) : null;
+    if (!now || now.version === seen || now.liveVersion !== liveVersion || (now.usesStandard === true) !== (draft?.usesStandard === true)) throw new SettingsChanged();
+    return send(now.version, now.document).catch((again: unknown) => { throw isStatus(again, 409) ? new SettingsChanged() : again; });
   }
 }
 
@@ -677,13 +807,16 @@ export async function savePublish(http: ConfigHttp, doc: ConfigDocName, id: stri
  */
 export async function savePublishLive(http: ConfigHttp, doc: ConfigDocName, id: string, draft: Draft | null, document: Doc, live: Doc | null | undefined, note?: string): Promise<{ version: number } | null> {
   if (draft && draft.liveVersion > 0 && !draft.usesStandard) {
-    if (live && sameDocument(live, document)) return null;
+    if (live && sameDocument(live, document)) {
+      sentBy(http).delete(`${doc}:${id}`);
+      return null;
+    }
     // G7 live fix 2: a zone whose live document could not be read (a slow server) is published, never skipped: the
     // skip answered "Published." while the drivers did not get the change. Only a Standard has no history to read.
     if (live === undefined && countryOfStandard(id) && draft.version <= 1 && sameDocument(draft.document, document)) return null;
   }
-  // The skip is decided above; savePublish only takes the draft's version from here.
-  return savePublish(http, doc, id, draft ? { ...draft, liveVersion: 0 } : null, document, note);
+  // The draft here may be one an admin saved on purpose (Dispatch "Save draft"): a newer one is never replaced.
+  return publishOver(http, doc, id, draft, document, { note, overLeftover: false });
 }
 
 

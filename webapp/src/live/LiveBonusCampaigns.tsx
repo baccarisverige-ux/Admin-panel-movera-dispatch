@@ -15,7 +15,7 @@ import { market, type MarketId } from "../markets/markets";
 import { DateInput } from "../ui/DateInput";
 import { formatIsoDate } from "../ui/dateText";
 import { zoneName, type ServerZone } from "../zones/live";
-import { readDraft } from "./configDocs";
+import { readPublished } from "./configDocs";
 import { useLiveSession } from "./LiveSessionContext";
 import { useLiveZoneList } from "./LiveZones";
 import { DateText, ErrorLine, LoadMore, isVersionMismatch, useLivePage } from "./ui";
@@ -148,7 +148,7 @@ function CampaignCreate({ country, zones, onClose }: { country: MarketId; zones:
   const [error, setError] = useState<unknown>(null);
   const zone = zones.find((item) => item.zoneId === form.zoneId);
   // The limit the server checks with: the zone's CountryRules (own, else its country standard), else the contract default.
-  const rules = useQuery({ queryKey: ["live", "bonusCampaignMax", form.zoneId], queryFn: () => readDraft(client, "country_rules", form.zoneId).then((draft) => draft?.document ?? null).catch(() => null), enabled: Boolean(form.zoneId), staleTime: 60_000 });
+  const rules = useQuery({ queryKey: ["live", "bonusCampaignMax", form.zoneId], queryFn: () => readPublished(client, "country_rules", form.zoneId).then((draft) => draft?.document ?? null).catch(() => null), enabled: Boolean(form.zoneId), staleTime: 60_000 });
   const max = campaignMaxOf(rules.data ?? null, country);
   const target = campaignZoneOf(zone, max);
   const today = zone ? zoneToday(zone.timeZone, Date.now()) : "";

@@ -155,7 +155,7 @@ test("country switch: promotions.enabled in the country document, default OFF, o
   assert.equal(moveraCreditOnIn({ moveraCredit: { enabled: "yes" } }), false);
   assert.deepEqual(withPromotionsEnabled(doc, true), { tips: { on: true }, moveraCredit: { enabled: true }, promotions: { enabled: true } });
   const panel = read("../../config/PromotionsCountryPanel.tsx");
-  assert.match(panel, /readDraft\(live\.client, "country_rules", standardKey\(country\)\)/);
+  assert.match(panel, /readPublished\(live\.client, "country_rules", standardKey\(country\)\)/);
   assert.match(panel, /savePublish\(live\.client, "country_rules", standardKey\(country\), draft, withPromotionsEnabled\(draft\.document, next\)\)/);
   assert.match(panel, /canEdit = editable && ready && !busy && \(on \|\| creditOn\)/, "ON is not offered while Movera credit is off; OFF always is");
   assert.match(panel, /promotions-need-credit/);

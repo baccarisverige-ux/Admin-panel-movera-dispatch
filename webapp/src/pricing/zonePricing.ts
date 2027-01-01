@@ -179,6 +179,8 @@ export type PricingStore = {
   live: Record<string, ZoneLive>;
   /** Live only (launch fix 2026-11-20): zones the server has no published prices for (no own document, no published standard). */
   noPrices?: string[];
+  /** Live only: the published version of each zone's prices the page showed; a newer one on the server stops a publish. */
+  seen?: Record<string, number>;
   history: Revision[];
   surgeLog: SurgeEvent[];
 };
@@ -451,6 +453,7 @@ export function normalizeStore(value: unknown): PricingStore {
     history: Array.isArray(raw.history) ? raw.history : [],
     surgeLog: Array.isArray(raw.surgeLog) ? raw.surgeLog : [],
     ...(Array.isArray(raw.noPrices) ? { noPrices: raw.noPrices.filter((id): id is string => typeof id === "string") } : {}),
+    ...(raw.seen && typeof raw.seen === "object" ? { seen: raw.seen } : {}),
   };
 }
 

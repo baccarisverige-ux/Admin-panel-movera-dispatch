@@ -62,7 +62,7 @@ import { rideCheckRecords } from "./rideChecks.ts";
 import { readServerContract } from "../dispatch/rideCheckServer.ts";
 import { FALLBACK_POLL_MS, liveStreamState, tripChangedSince, tripChangeMark } from "./adminEvents.ts";
 import { SettingsChanged, createLiveSettings } from "./liveSettings.ts";
-import { readDraft, savePublish, standardKey } from "./configDocs.ts";
+import { readPublished, savePublish, standardKey, type Published } from "./configDocs.ts";
 import { driverPayAdjustBody } from "./moneyGuard.ts";
 import { offerTimers, pickupPayOn } from "./offerTimers.ts";
 
@@ -100,7 +100,7 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
   const vehicles = new Map<string, Vehicle>();
   const trips = new Map<string, Trip>();
   const incidents = new Map<string, ServerIncident>();
-  const settings = createLiveSettings({ json: (path) => client.json(path), put: (path, body) => client.put(path, body), post: (path, body) => client.post(path, body), del: (path) => client.del(path), serverContract: () => readServerContract(client.baseUrl), adminRole: () => client.admin()?.role ?? null });
+  const settings = createLiveSettings({ json: (path) => client.json(path), put: (path, body, key) => client.put(path, body, key), post: (path, body, key) => client.post(path, body, key), del: (path) => client.del(path), serverContract: () => readServerContract(client.baseUrl), adminRole: () => client.admin()?.role ?? null });
   // The api outlives a session (it is made once per client): what was read for one admin is forgotten when they
   // sign out or another admin signs in, so the next admin's first read is the server's, never the last one's lists.
   let settingsAdmin = client.admin()?.adminId ?? null;
@@ -527,12 +527,12 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
     }
     // v0.18.29 A2 (fix job 0) (owner Q4 + G10-2): the country's payout mode and schedule, in its Standard's CountryRules (kept otherwise).
     if (input.action === "admin.payout.settings") {
-      const { country, mode, schedule } = (input.value ?? {}) as { country?: string; mode?: string; schedule?: unknown };
+      const { country, mode, schedule, seen } = (input.value ?? {}) as { country?: string; mode?: string; schedule?: unknown; seen?: Published | null };
       if (!country || (mode !== "automatic" && mode !== "manual") || !schedule) throw new ApiError(400, NOT_CONNECTED, { code: "invalid_request", retryable: false });
-      const http = { json: <T,>(path: string) => client.json<T>(path), put: <T,>(path: string, body: unknown) => client.put<T>(path, body), post: <T,>(path: string, body: unknown) => client.post<T>(path, body), del: <T,>(path: string) => client.del<T>(path) };
       const key = standardKey(country);
-      const draft = await readDraft(http, "country_rules", key).catch(explained);
-      await savePublish(http, "country_rules", key, draft, { ...(draft?.document ?? {}), country, payoutMode: mode, payoutSchedule: schedule }).catch(explained);
+      // The copy the page showed: what a colleague published since is never put back.
+      const draft = seen ?? (await readPublished(client, "country_rules", key).catch(explained));
+      await savePublish(client, "country_rules", key, draft, { ...(draft?.document ?? {}), country, payoutMode: mode, payoutSchedule: schedule }).catch(explained);
       return done("Payout settings published.");
     }
     // Owner 2026-11-11 (AUDIT-A16 §7): lift a rider's / driver's wrong-code sign-in lock. The Driver record carries no

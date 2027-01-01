@@ -4,7 +4,7 @@ import { tr } from "../../i18n";
 import { can } from "../../auth/permissions";
 import { useSession } from "../../auth/SessionContext";
 import { useLiveSessionMaybe } from "../../live/LiveSessionContext";
-import { readDraft, standardKey } from "../../live/configDocs";
+import { readPublished, standardKey } from "../../live/configDocs";
 import { useMarketScope } from "../../markets/useMarketScope";
 import { useRecords } from "../../api/hooks";
 import type { BadgeHttp } from "../../api/categoryBadge";
@@ -87,7 +87,7 @@ export function RidersPromotionsPage() {
     let alive = true;
     setCountryOn(null);
     if (!live) setCountryOn(promotionsDemo().rulesOf(country).promotions.enabled);
-    else readDraft(live.client, "country_rules", standardKey(country)).then((draft) => alive && setCountryOn(promotionsEnabledIn(draft?.document))).catch(() => undefined);
+    else readPublished(live.client, "country_rules", standardKey(country)).then((draft) => alive && setCountryOn(promotionsEnabledIn(draft?.document))).catch(() => undefined);
     return () => { alive = false; };
   }, [live, country, tab]);
 

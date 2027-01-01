@@ -22,11 +22,12 @@ import { bankDetailsModeChangeWaits } from "./bankDetailsMode.ts";
 import { BANK_MODE_WORDS } from "./bankDetailsWords.ts";
 import { bankPayoutsChangeWaits } from "./bankPayouts.ts";
 import { BANK_PAYOUTS_WORDS } from "./bankPayoutsWords.ts";
-import { patchPickupPay, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
+import { patchPickupPay, pickupMoved, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
 import { cancelReasonLines } from "../dispatch/offers.ts";
 import { normalizeConfig, type ConfigBook } from "../config/book.ts";
 import { FEATURE_IDS, FEATURES_KEY, chosenSwitches, featuresOf, notSent, patchFeatures, sentBook, type FeatureReads } from "./featuresDoc.ts";
 import { sharedReads } from "./sharedReads.ts";
+import { pageCopies } from "./pageCopies.ts";
 import { COUNTRY_KEYS, notCarried, withDriverRules, withRiderRules } from "./countryRulesDoc.ts";
 import { patchReasonLists, patchReasonWords } from "./cancelReasonLists.ts";
 import { withSwitchedOn } from "../dispatch/standardReasons.ts";
@@ -50,13 +51,11 @@ import {
   dispatchDocumentOf,
   pricingDocumentOf,
   withoutRemovedPricingKeys,
-  readDraft,
+  publishedView, readDraft, readPublished, forgetUnanswered,
   rulesOfDispatch,
   restoreVersion,
   saveDraftOnly,
-  savePublish,
-  savePublishLive,
-  liveDocumentOf,
+  savePublish, savePublishLive, liveDocumentOf,
   unpublishedKeys,
   type HistoryEntry,
   countryOfStandard,
@@ -65,10 +64,7 @@ import {
   scopeOf,
   patchChanged,
   zoneFacts,
-  type ConfigDocName,
-  type ConfigHttp,
-  type Doc,
-  type Draft,
+  type ConfigDocName, type ConfigHttp, type Doc, type Draft,
 } from "./configDocs.ts";
 import { copiedNoteText, copyDrafts, copyToAllZones, publishedDocumentOf as publishedOf, waitingDrafts, type CopyDeps } from "./copyAllZones.ts";
 import { ONBOARDING_SETTINGS_KEY, OPEN, normalizeSettingsBook, wireDocument, type SettingsBook, type SettingsDoc } from "../drivers/onboardingSettings.ts";
@@ -231,6 +227,8 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     return found;
   }
 
+  const pricingCopies = pageCopies(http, "pricing", async (id) => publishedView(await draft("pricing", id, true), id, (standard) => draft("pricing", standard, true)));
+
   let historyIndex: HistoryIndex = new Map();
   let surgeVersions: Record<string, number> = {};
 
@@ -239,7 +237,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const zones = { ...store.zones };
     const early = appReader(shown);
     await Promise.all(readScopes().map(async (id) => {
-      const found = await draft("pricing", id, true);
+      const found = await pricingCopies.show(id);
       if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id), found.usesStandard === true);
       // Asked now, used by withPickupPay below: the page does not wait for one after the other.
       if (!unknownZones.has(id)) void early("driver_app_config", id).catch(() => null);
@@ -251,7 +249,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     surgeVersions = extras.surgeVersions;
     // Launch fix 2026-11-20: zones with no published prices, so Start surge is off with the reason (not a 503 after).
     const noPrices = unpublishedPriceZones(readMarkets(), (id) => drafts.get(key("pricing", id)), (country) => standardZoneId(country as MarketId));
-    const next: PricingStore = await withPickupPay({ ...extras.store, noPrices });
+    const next: PricingStore = await withPickupPay({ ...extras.store, noPrices, seen: pricingCopies.versions() });
     slices.set(PRICING_KEY, next);
     baseline.pricing = next;
     return next;
@@ -298,6 +296,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
         viaStandard.push(id);
         continue;
       }
+      if (pickupMoved(found.live, readOf(id)!, nowOf(id), zoneFacts(id))) throw new SettingsChanged();
       const change = changeOf("driver_app_config", id, found, (doc) => patchPickupPay(doc, readOf(id)!, nowOf(id), zoneFacts(id).currency));
       if (change) writes.push(change);
     }
@@ -779,10 +778,11 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const zoneIds = store.history[0]?.rev === store.draftRev ? store.history[0].zoneIds : [];
     // Live sweep 2026-11-02: only what the admin changed since the server read goes over the server's document.
     const prior = baseline.pricing ?? (await readPricing(null));
+    const copies = await pricingCopies.toPublish(zoneIds, store.seen);
     const pickup = await pickupChanges(store, zoneIds);
     const pickupParts = pickup.writes.map((change) => `${tr("Pickup pay")} · ${scopeName(change.id)}`);
     for (const [index, id] of zoneIds.entries()) {
-      const current = await draft("pricing", id, true);
+      const current = copies.get(id) ?? null;
       const built = pricingDocumentOf(zoneBook(store, id), id, current?.document ?? null);
       // v0.18.222 (contract.json#pickupLock): the served pickupLock (with its source) is never sent back as is; it is
       // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
@@ -798,13 +798,15 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
         .catch((error: unknown) => {
           const own = explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee);
           const left = [...zoneIds.slice(index).map((zone) => `${tr("Prices")} · ${scopeName(zone)}`), ...pickupParts];
-          throw left.length > 1 ? notSaved(own, left) : own;
-        });
+          throw zoneIds.length + pickupParts.length > 1 ? notSaved(own, left) : own;
+        })
+        .finally(() => drafts.delete(key("pricing", id)));
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
-      drafts.delete(key("pricing", id));
+      pricingCopies.forget(id);
     }
-    await writeAppChanges(pickup.writes, tr("Pickup pay"));
+    // Publishing prices rewrites the driver document on the server (waiting, pickup fee): the pickup pay goes over that one.
+    await writeAppChanges(pickup.writes.length ? (await pickupChanges(store, zoneIds).catch((error: unknown) => { throw notSaved(error, pickupParts); })).writes : [], tr("Pickup pay"));
     slices.set(PRICING_KEY, store);
     baseline.pricing = store;
     if (pickup.viaStandard.length) return tr("Published. These zones use the Standard and got it through the Standard, with no copy of their own: {0}.", [pickup.viaStandard.map(scopeName).join(", ")]);
@@ -832,6 +834,9 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     lastTools = { presets: [], groups: [], radarZones: [], radarZoneRules: [], events: [] };
     toolsAt = 0;
     forgetReads();
+    forgetUnanswered(http);
+    pricingCopies.forget();
+    onboardingCopies.forget();
     drafts.clear();
     readAt.clear();
     unknownZones.clear();
@@ -1224,13 +1229,14 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
    * Contract v0.17.0 §25: the onboarding settings of each country (GET /admin/config/onboarding?country). A country
    * with nothing published answers the contract defaults (liveVersion 0); one the server cannot answer keeps them.
    */
+  const onboardingCopies = pageCopies(http, "onboarding", (id) => readPublished(http, "onboarding", id));
   async function readOnboarding(fallback: unknown): Promise<SettingsBook> {
     const book = normalizeSettingsBook(fallback);
     const countries = { ...book.countries };
     // A closed country (TN) has nothing published and asks for no documents: it keeps its defaults, no call (owner G2 R10).
     await Promise.all(MARKETS.filter((market) => OPEN[market.id]).map(async (market) => {
       // Read directly: a country whose zone documents are missing still has onboarding settings (defaults at least).
-      const found = await readDraft(http, "onboarding", standardKey(market.id)).catch(() => null);
+      const found = await onboardingCopies.show(standardKey(market.id)).catch(() => null);
       if (!found) return;
       const document = found.document as unknown as SettingsDoc;
       countries[market.id] = { draftVersion: found.version, liveVersion: found.liveVersion, document };
@@ -1250,9 +1256,9 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const staged = (value as SettingsBook | null)?.countries?.[market.id]?.document;
     if (!staged) throw new Error("Nothing to publish.");
     const id = standardKey(market.id);
-    const current = await readDraft(http, "onboarding", id);
-    const built = { ...wireDocument(staged), version: current?.document?.["version"] ?? staged.version, country: market.id } as unknown as Doc;
     if (!baseline.onboarding.has(market.id)) await readOnboarding(null);
+    const current = (await onboardingCopies.toPublish([id])).get(id) ?? null;
+    const built = { ...wireDocument(staged), version: current?.document?.["version"] ?? staged.version, country: market.id } as unknown as Doc;
     const read = baseline.onboarding.get(market.id);
     // Live sweep 2026-11-02: only what the admin changed since the server read goes over the server's document.
     const document = current && read ? patchChanged(current.document, { ...wireDocument(read as unknown as typeof staged), version: built["version"], country: market.id } as unknown as Doc, built) : built;

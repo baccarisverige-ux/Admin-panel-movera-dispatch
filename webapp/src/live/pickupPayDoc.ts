@@ -52,6 +52,12 @@ export function samePickupPay(a: PickupPay, b: PickupPay): boolean {
   return KINDS.every((kind) => a.offers[kind] === b.offers[kind]) && Object.keys({ ...a.rates, ...b.rates }).every((id) => same(driverSide(a.rates[id]), driverSide(b.rates[id])));
 }
 
+/** What drivers are paid now is neither what the page showed nor what it publishes: another admin changed it since. */
+export function pickupMoved(live: Doc, read: PickupPay, now: PickupPay, { currency, factor }: { currency: CurrencyCode; factor: number }): boolean {
+  const pay = pickupPayOf(live, Object.keys(now.rates), currency, factor);
+  return !pay || (!samePickupPay(pay, read) && !samePickupPay(pay, now));
+}
+
 const wireRate = (rate: PickupRate, currency: CurrencyCode): Doc => ({
   enabled: rate.enabled,
   maxPerRide: rate.maxPerRide === null ? null : fromMajor(rate.maxPerRide, currency),

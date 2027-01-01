@@ -16,7 +16,7 @@ export function sharedReads(from: ConfigHttp): { http: ConfigHttp; shown: Config
     try { return await write(); } finally { forget(); }
   };
   // Everything else the connection can answer (the server's version, the admin's role) stays as it is.
-  const http: ConfigHttp = { ...from, json: (path) => from.json(path), put: (path, body) => writing(() => from.put(path, body)), post: (path, body) => writing(() => from.post(path, body)), ...(from.del ? { del: (path: string) => writing(() => from.del!(path)) } : {}) };
+  const http: ConfigHttp = { ...from, json: (path) => from.json(path), put: (path, body, key) => writing(() => from.put(path, body, key)), post: (path, body, key) => writing(() => from.post(path, body, key)), ...(from.del ? { del: (path: string) => writing(() => from.del!(path)) } : {}) };
   const shown: ConfigHttp = {
     ...http,
     json: async <T,>(path: string) => {
