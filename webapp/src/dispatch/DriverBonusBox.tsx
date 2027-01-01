@@ -17,7 +17,7 @@ import type { CommandResult } from "../api/create";
 import { BONUS_SCOPES, bonusBoxSplit, bonusInScope, bonusIssue, bonusOf, canAssign, scopeCovers, waitingMoney, type AdminOffer, type BonusIssue, type BonusScope } from "./assign";
 import { tr, trn, trSentences, trx } from "../i18n";
 import { moneyPost } from "../live/moneyKey.ts";
-import { tooManyDecimals } from "../pricing/numberInput.ts";
+import { numberInputError, parseNumberInput, tooManyDecimals } from "../pricing/numberInput.ts";
 
 
 /** The admin offers of a trip, read every second while the panel is open (countdowns, answers, the lock). */
@@ -60,7 +60,7 @@ export function draftMoney(draft: MoneyDraft, view: Bonused, zoneId: string): { 
   const country = countryOf(zoneId);
   const minor = market(country).minorUnits;
   if (draft.amount.trim() === "") return { addMinor: 0, issue: null };
-  const raw = Number(draft.amount) * minor;
+  const raw = numberInputError(draft.amount, 0, undefined) ? Number.NaN : parseNumberInput(draft.amount) * minor;
   const addMinor = Number.isFinite(raw) ? Math.round(raw) : 0;
   if (Number.isFinite(raw) && (Math.abs(raw - addMinor) > 1e-6 || tooManyDecimals(draft.amount, Math.round(Math.log10(minor))))) return { addMinor: 0, issue: { code: "invalid", message: "Too many decimals for this currency." } };
   const issue = bonusIssue(Number.isFinite(raw) ? addMinor : Number.NaN, bonusInScope(view, draft.scope), view.limits, (value) => formatMoney(value, country));
@@ -194,7 +194,7 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
         ) : null;
       })()}
       <div className="as-bonus-row">
-        <label>{trn("Amount ({0}){1}", place.currency, /* info-skip: input of one bonus action on one trip, not a setting */ <input aria-label={tr("Money for the driver")} type="number" min="0" step={1 / place.minorUnits} value={draft.amount} disabled={!canAct || !open} onChange={(event) => set({ amount: event.target.value })} placeholder={limitsKnown ? (left > 0 ? tr("Up to {0}", [money(left)]) : tr("Limit reached")) : undefined} />)}</label>
+        <label>{trn("Amount ({0}){1}", place.currency, /* info-skip: input of one bonus action on one trip, not a setting */ <input aria-label={tr("Money for the driver")} type="text" inputMode="decimal" value={draft.amount} disabled={!canAct || !open} onChange={(event) => set({ amount: event.target.value })} placeholder={limitsKnown ? (left > 0 ? tr("Up to {0}", [money(left)]) : tr("Limit reached")) : undefined} />)}</label>
         <div className="as-chips" role="group" aria-label={tr("Apply to")} data-testid="driver-bonus-scope">
           <span className="as-chips-label">{tr("Apply to")}</span>
           {BONUS_SCOPES.map((scope) => (

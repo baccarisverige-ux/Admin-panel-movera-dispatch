@@ -141,6 +141,8 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
   // Checker fix (PR #200): only the changed fields are kept, with the revision they were made against (see workingDraft.ts).
   const { patches, setPatches, countryPatches, setCountryPatches } = useWorkingDraft(agent?.id ?? "");
   const fieldErrors = useFieldErrors();
+  // Discard remounts the boxes, as on Pricing: a text still marked invalid goes back too.
+  const [editorKey, setEditorKey] = useState(0);
   const [notice, setNotice] = useState("");
   const [note, setNote] = useState("");
   const [showChanges, setShowChanges] = useState(false);
@@ -430,7 +432,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
           {changes.length || countryChanged.length ? (
             <div className="dx-publish-actions">
               <button data-command="admin.dispatch.view" type="button" className="dash-btn small ghost" aria-expanded={showChanges} onClick={() => setShowChanges((value) => !value)}>{showChanges ? tr("Hide changes") : tr("See changes")}</button>
-              {unsaved ? <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" onClick={() => { forgetPublished(); setNotice(tr("Unsaved changes were thrown away.")); }}>{trn("{0} Discard", <Undo2 size={13} aria-hidden="true" />)}</button> : null}
+              {unsaved ? <button data-command="admin.dispatch.edit" type="button" className="dash-btn small ghost" onClick={() => { forgetPublished(); setEditorKey((key) => key + 1); setNotice(tr("Unsaved changes were thrown away.")); }}>{trn("{0} Discard", <Undo2 size={13} aria-hidden="true" />)}</button> : null}
               {unsaved ? (
                 <CommandButton command="admin.dispatch.saveDraft" className="dash-btn small ghost" targetId="dispatch draft" confirmTarget={false} scope={scopeLabel([...changed])} before={`draft ${book.draftRev}`} after={`draft ${drafted.draftRev}`} expectedSliceRev={baseRev} sliceKey={DISPATCH_KEY} value={drafted} disabled={slice.loading || !canEditRole || conflicts.length > 0 || fieldErrors.count > 0} title={fieldErrors.first ?? undefined} largeChanges={largeDraftChanges} onDone={() => { forgetPublished(); setNotice(tr("Draft saved. Nothing is live yet. Test it in Test a ride, then publish.")); }}>{trn("{0} Save draft", <Save size={13} aria-hidden="true" />)}</CommandButton>
               ) : null}
@@ -471,7 +473,7 @@ export function DispatchPage({ section = "dispatch" }: { section?: "dispatch" | 
       {!slice.loading && view === "rules" ? (
         <>
         {liveSession && zoneId ? <StandardBar doc="dispatch" docs={["dispatch", "driver_app_config", "rider_app_config"]} zoneId={zoneId} zoneName={ruleZones.find((zone) => zone.id === zoneId)?.name ?? zoneId} country={country} countryName={market.name} canEdit={canEdit(zoneId) || (zoneId.startsWith("standard-") && canEditRole)} /> : null}
-        <FieldErrorScope value={fieldErrors.report}>
+        <FieldErrorScope key={editorKey} value={fieldErrors.report}>
         <RulesView
           book={book}
           market={market}

@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { market, type MarketId } from "../markets/markets";
 import type { CommissionRule } from "../pricing/commissionSteps";
+import { PutBackScope } from "../pricing/usePutBack";
+import { putBackScope } from "./workingDraft";
 import { BonusAreaMap } from "../drivers/BonusAreaMap";
 import { Card, Check, Choice, Num, Row, Switch } from "./fields";
 import { ReservationSettings } from "./ReservationSettings";
@@ -84,7 +86,12 @@ type Props = {
   onOpenCancelFees: (tab: CancelFeeKind) => void;
 };
 
+/** Every box takes a refused text back to the amount from before the changes that wait in this zone. */
 export function ZoneSettings(props: Props) {
+  return <PutBackScope value={putBackScope(props.zone.zoneId)}><ZoneTab {...props} /></PutBackScope>;
+}
+
+function ZoneTab(props: Props) {
   const { tab } = props;
   if (tab === "modes") return <Modes {...props} />;
   if (tab === "radar") return <div className="dx-cards"><RadarRules zone={props.zone} onChange={props.onChange} disabled={props.disabled} zoneId={props.zone.zoneId} /></div>;
@@ -343,7 +350,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
       {/* v0.18.163 (contract.json#liveTraffic.setting / recall; owner 2026-11-25 "Google trafic réel"): the one place of this setting. */}
       <Card title={tr("Live traffic (Google)")} info="dispatch.zone.liveTraffic" tone="green" icon={<Car size={18} />} help={tr("Trip times with today's traffic from Google, for prices, offers and the trip's ETA. Off: a straight-line estimate. Usual value: on in Sweden and France.")} off={!liveTrafficOf(zone, countryId).on} aside={<Switch label={tr("Live traffic (Google)")} on={liveTrafficOf(zone, countryId).on} disabled={disabled} onChange={(on) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), on } })} />}>
         <Row info="dispatch.zone.liveTrafficOffRoute" label={tr("Ask Google again when the driver leaves the route")}>
-          <Num label={tr("Off the route from")} value={liveTrafficOf(zone, countryId).offRouteMeters} unit="m" min={RECALL_RANGES.offRouteMeters[0]} max={RECALL_RANGES.offRouteMeters[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(offRouteMeters) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), offRouteMeters: Math.round(offRouteMeters) } })} />
+          <Num box="liveTraffic.offRouteMeters" label={tr("Off the route from")} value={liveTrafficOf(zone, countryId).offRouteMeters} unit="m" min={RECALL_RANGES.offRouteMeters[0]} max={RECALL_RANGES.offRouteMeters[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(offRouteMeters) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), offRouteMeters: Math.round(offRouteMeters) } })} />
           <Num label={tr("for more than")} value={liveTrafficOf(zone, countryId).offRouteSeconds} unit="s" min={RECALL_RANGES.offRouteSeconds[0]} max={RECALL_RANGES.offRouteSeconds[1]} disabled={disabled || !liveTrafficOf(zone, countryId).on} onChange={(offRouteSeconds) => set({ liveTraffic: { ...liveTrafficOf(zone, countryId), offRouteSeconds: Math.round(offRouteSeconds) } })} />
         </Row>
         <Row info="dispatch.zone.liveTrafficBehind" label={tr("Ask Google again when the driver is late")}>
@@ -482,7 +489,7 @@ function Rides({ zone, onChange, disabled, airport, symbol, countryId, zoneName,
   );
 }
 
-function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: Props) {
+function Drivers({ zone, onChange, disabled, country, onCountry, countryId, countryName }: Props) {
   const set = (patch: Partial<ZoneDispatch>) => onChange({ ...zone, ...patch });
   // v0.18.150 L20 stream backup: the two numbers under "One live connection per driver phone" (only used while it is on).
   const oneStreamOn = zone.oneStream?.on ?? CONFIG_DEFAULTS.driverOneStream;
@@ -527,12 +534,14 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
         </Row>
         <Row info="dispatch.zone.sayingNoToALongTrip" label={tr("Saying no to a long trip does not count")} on={zone.decline.longTripFree} disabled={disabled || !zone.decline.on} onToggle={(longTripFree) => set({ decline: { ...zone.decline, longTripFree } })} />
         <Row info="dispatch.zone.sayingNoToAFarPickup" label={tr("Saying no to a far pickup does not count")} on={zone.decline.farPickupFree} disabled={disabled || !zone.decline.on} onToggle={(farPickupFree) => set({ decline: { ...zone.decline, farPickupFree } })}>
-          <Num label={tr("Far pickup from")} before="from" value={zone.decline.farPickupKm} unit="km" step={0.5} min={1} max={30} disabled={disabled} onChange={(farPickupKm) => set({ decline: { ...zone.decline, farPickupKm } })} />
+          <Num box="decline.farPickupKm" label={tr("Far pickup from")} before="from" value={zone.decline.farPickupKm} unit="km" step={0.5} min={1} max={30} disabled={disabled} onChange={(farPickupKm) => set({ decline: { ...zone.decline, farPickupKm } })} />
         </Row>
       </Card>}
 
       <MovedCard what="Go offline automatically" testId="dx-moved-auto-offline" links={[{ label: "Radar rules", to: offersLink("radar", zone.zoneId, "Go offline automatically") }]} />
 
+      {/* The same boxes stand in every zone: one memory for the country. */}
+      <PutBackScope value={putBackScope(countryId)}>
       {country.unread?.driver ? (
         <Card title={tr("Rest after long work · all of {0}", [countryName])} tone="purple" icon={<Timer size={18} />}><p className="dx-note" role="alert" data-testid="country-unread-rest">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</p></Card>
       ) : <Card title={tr("Rest after long work · all of {0}", [countryName])} info="dispatch.zone.restAfterLongWorkAllOf" tone="purple" icon={<Timer size={18} />} help={tr("After this many hours of work, a driver cannot go online until the rest is done. This is a country rule.")} off={!country.rest.on} aside={<Switch label={tr("Rest after long work")} on={country.rest.on} disabled={disabled} onChange={(on) => onCountry({ ...country, rest: { ...country.rest, on } })} />}>
@@ -550,6 +559,7 @@ function Drivers({ zone, onChange, disabled, country, onCountry, countryName }: 
       </Card>}
 
       {isHidden("cancel-rate") ? null : <CancelRateCard country={country} onCountry={onCountry} countryName={countryName} disabled={disabled} />}
+      </PutBackScope>
     </div>
   );
 }

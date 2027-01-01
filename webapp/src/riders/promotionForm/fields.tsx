@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { tooManyDecimals } from "../../pricing/numberInput";
+import { numberInputError, parseNumberInput } from "../../pricing/numberInput";
 import { usePutBack } from "../../pricing/usePutBack";
 import { useFieldErrorReport } from "../../ui/fieldErrors";
 import { trx } from "../../i18n";
@@ -28,29 +28,31 @@ export function MoneyInput({ label, valueMinor, digits, onChange, problem, disab
   const putBack = usePutBack(valueMinor, label);
   useEffect(() => {
     if (putBack.isPutBack(valueMinor)) return;
-    setText((current) => (current !== "" && Math.round(Number(current) * scale) === valueMinor ? current : shown));
+    setText((current) => (current !== "" && Math.round(parseNumberInput(current) * scale) === valueMinor ? current : shown));
   }, [valueMinor, shown, scale, putBack]);
-  // An amount with more decimals than its currency is asked again, and the form is not saved while it stands there.
+  // A text that is no amount in this currency is asked again, and the form is not saved while it stands there. A text box
+  // and not the browser's number box: that one reads a comma by the language of the browser ("37,50" became 3750).
+  const problemOfText = (typed: string) => (typed.trim() === "" ? null : numberInputError(typed, 0, undefined, undefined, digits));
   const errorId = useId();
   const report = useFieldErrorReport();
-  const refused = !disabled && tooManyDecimals(text, digits) ? "Enter a number like 12.5, without spaces or thousands separators." : null;
+  const refused = disabled ? null : problemOfText(text);
   useEffect(() => {
     report?.(errorId, refused);
     return () => report?.(errorId, null);
   }, [report, errorId, refused]);
   return (
     <Field label={label} problem={refused ? { field: errorId, message: refused } : problem}>
-      <input type="number" min={0} step="any" disabled={disabled} value={text}
+      <input type="text" inputMode="decimal" disabled={disabled} value={text}
         onFocus={() => putBack.start(valueMinor)}
         onChange={(e) => {
           const next = e.target.value;
           setText(next);
-          if (tooManyDecimals(next, digits)) {
+          if (problemOfText(next)) {
             const back = putBack.refuse(valueMinor);
             if (back) onChange(back.value);
             return;
           }
-          const minor = next === "" ? null : Math.round(Number(next) * scale);
+          const minor = next.trim() === "" ? null : Math.round(parseNumberInput(next) * scale);
           putBack.take(valueMinor, minor);
           onChange(minor);
         }} />

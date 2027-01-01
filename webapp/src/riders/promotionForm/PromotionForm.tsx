@@ -1,3 +1,4 @@
+import { PutBackScope, usePutBackMemory } from "../../pricing/usePutBack";
 import { useMemo, useState } from "react";
 import { tr, trx } from "../../i18n";
 import type { Market } from "../../markets/markets.ts";
@@ -88,6 +89,8 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
   const done = (id: StepId) => !shown.some((p) => stepOfField(p.field) === id);
   // A money box that is asked again keeps Save waiting; its own line says why (Start stands on Review, where no box is open).
   const fieldErrors = useFieldErrors();
+  // The form is left when it is saved: a refused amount goes back to the one it was opened with.
+  const memory = usePutBackMemory("promotion", false);
   const canSave = !ended && !busy && (promoCan(role, "saveDraft") || promoCan(role, "editColours"));
   const canStart = status === "draft" && !busy && promoCan(role, "start") && start.length === 0;
   const title = draft.name.en || draft.name.sv || draft.name.fr;
@@ -105,7 +108,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
       </nav>
       <div className="pf-body">
         <div className="pf-main">
-          <FieldErrorScope value={fieldErrors.report}>
+          <FieldErrorScope value={fieldErrors.report}><PutBackScope value={memory}>
           {step === "name" ? <StepName {...props} /> : null}
           {step === "who" ? <StepWho {...props} /> : null}
           {step === "discount" ? <StepDiscount {...props} /> : null}
@@ -116,7 +119,7 @@ export function PromotionForm({ market, initial, role, countryOn, usedCodes, onS
           {step === "code" ? <StepCode {...props} usedCodes={usedCodes} /> : null}
           {step === "home" ? <HomeDesignsStep {...props} /> : null}
           {step === "review" ? <ReviewStep draft={draft} country={market.id} groups={groups ?? FIXTURE_GROUPS} rideTypes={rideTypes} hidden={hidden} /> : null}
-          </FieldErrorScope>
+          </PutBackScope></FieldErrorScope>
           {step === "who" || step === "review" ? heldPanel : null}
           {(tried || step === "review") && shown.length > 0 ? <ul className="pf-error">{shown.map((p) => <li key={p.field}>{trx(p.message)}</li>)}</ul> : null}
           {failure ? <p className="pf-error" role="alert" data-testid="promotion-failure">{failure}</p> : null}

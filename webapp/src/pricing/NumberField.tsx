@@ -10,6 +10,8 @@ type Props = {
   value: number;
   /** The published or saved amount: a refused text puts this one back in the draft. */
   was?: number | null;
+  /** The box's own name in the page's memory, where its label stands at two settings. */
+  box?: string;
   onChange: (value: number) => void;
   label: string;
   unit?: string;
@@ -34,11 +36,11 @@ type Props = {
  * Text that is not a number or is outside min/max is kept as typed and marked invalid with a message; it is
  * never changed silently, and the draft goes back to the published value (putBack.ts) until the text is fixed.
  */
-export function NumberField({ value, was, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
+export function NumberField({ value, was, box, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
   const [text, setText] = useState(String(value));
   const errorId = useId();
   const report = useFieldErrorReport();
-  const putBack = usePutBack(value, label);
+  const putBack = usePutBack(value, box ?? label);
   useEffect(() => {
     if (putBack.isPutBack(value)) return;
     setText((current) => (Number(current.replace(",", ".")) === value ? current : String(value)));
