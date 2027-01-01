@@ -40,3 +40,14 @@ test("every box with a currency behind it says whose money it is, and no other b
   assert.ok(boxes.filter((box) => isMoney(box.source)).length >= 20);
   for (const box of boxes) assert.equal(/ money=\{/.test(box.source) || /\n\s+money=\{/.test(box.source), isMoney(box.source), `${box.file}: ${box.source.slice(0, 120)}`);
 });
+
+test("Dispatch: every box with a currency behind it says whose money it is, and no other box does", () => {
+  const folder = new URL("../dispatch/", import.meta.url);
+  const found = readdirSync(folder).filter((file) => file.endsWith(".tsx") && file !== "fields.tsx").flatMap((file) => {
+    const source = readFileSync(new URL(file, folder), "utf8");
+    return [...source.matchAll(/<(Num|OptionalMoney)\b/g)].map((box) => ({ file, source: source.slice(box.index, source.indexOf("/>", box.index)) }));
+  });
+  const isMoney = (box: string) => /unit=\{(symbol|percent \? "%" : symbol)\}/.test(box) || box.includes("rule[field]") || box.includes('field === "noShowFee"');
+  assert.ok(found.filter((box) => isMoney(box.source)).length >= 8);
+  for (const box of found) assert.equal(/ money=\{/.test(box.source), isMoney(box.source), `${box.file}: ${box.source.slice(0, 120)}`);
+});

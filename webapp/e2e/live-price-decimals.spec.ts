@@ -40,6 +40,8 @@ for (const typed of ["1,500", "1.500"]) {
   test(`a price typed as "${typed}" is refused and never sent as 1.50`, async ({ page }) => {
     const sent = await open(page, "prices");
     const box = page.getByLabel("Södermalm Movera Extra stop fee", { exact: true });
+    // Another, good change waits too: also that one is not published while the box is red.
+    await page.getByLabel("Södermalm Comfort Extra stop fee", { exact: true }).fill("37,5");
     await box.fill("");
     await box.pressSequentially(typed);
     await press(page, "admin.pricing.publish");
@@ -61,6 +63,24 @@ test("the same price written without a separator goes to the server as typed", a
   await press(page, "admin.pricing.publish");
   await expect.poll(() => sent("pricing").length).toBe(1);
   expect(sent("pricing")[0]).toContain(JSON.stringify(SEK(3750)));
+});
+
+test("a refused price leaves nothing behind: with its box out of sight, Publish sends only the other change", async ({ page }) => {
+  const sent = await open(page, "prices");
+  const box = page.getByLabel("Södermalm Movera Extra stop fee", { exact: true });
+  const before = await box.inputValue();
+  await box.fill("");
+  await box.pressSequentially("1,500");
+  await page.getByLabel("Södermalm Comfort Extra stop fee", { exact: true }).fill("37,5");
+  await expect(box).toHaveValue("1,500");
+  await page.getByRole("tab", { name: "Fees" }).click();
+  await expect(box).toHaveCount(0);
+  await press(page, "admin.pricing.publish");
+  await expect.poll(() => sent("pricing").length).toBe(1);
+  expect(sent("pricing")[0]).toContain(JSON.stringify(SEK(3750)));
+  expect(sent("pricing")[0]).not.toContain(JSON.stringify(SEK(150)));
+  await page.getByRole("tab", { name: "Prices" }).click();
+  await expect(box).toHaveValue(before);
 });
 
 test("Tips & limits: a limit typed as \"1,500\" is refused and never sent as 1.50", async ({ page }) => {
