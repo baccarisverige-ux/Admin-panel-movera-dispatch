@@ -126,7 +126,7 @@ test("D1a through the page's own API: the second press carries the first press's
   const api = createLiveAdminApi(clientOf(to.http));
   const read = await api.readSlice<PricingStore>("zonePricing", emptyPricingStore());
   const press = () => api.command({ action: "admin.pricing.publish", targetId: "pricing", reason: "x", before: "", after: "", value: edit(read, { Z001: withBase(zoneBook(read, "Z001"), 60) }) } as never);
-  for (const lose of [() => to.loseSave("after"), () => to.losePublish("after")]) {
+  for (const lose of [() => to.loseSave("after"), () => to.losePublish("before")]) {
     lose();
     await assert.rejects(press());
   }
@@ -174,6 +174,18 @@ test("another admin changed the pickup pay since: nothing is written over it, no
   assert.deepEqual(liveBase(server, "Z001"), sek(45));
 });
 
+test("two admins changed the pickup pay of different car types: both are live", async () => {
+  const server = pickupServer();
+  const a = createLiveSettings(server.http);
+  const b = createLiveSettings(server.http);
+  const [aRead, bRead] = [await open(a), await open(b)];
+  const comfort = (book: ZoneBook): ZoneBook => ({ ...book, pickupPay: { ...book.pickupPay, rates: { ...book.pickupPay.rates, comfort: { ...book.pickupPay.rates["comfort"]!, maxPerRide: 99 } } } });
+  await publish(b, edit(bRead, { Z001: comfort(zoneBook(bRead, "Z001")) }));
+  assert.equal(await publish(a, edit(aRead, { Z001: withPickup(zoneBook(aRead, "Z001"), 7) })), "Published.");
+  assert.deepEqual(driverPerKm(server)[0]!["perKm"], sek(7));
+  assert.deepEqual(at(server.liveDocument(DRIVER)!, "pickupPay.byCategory.comfort.maxPerRide"), sek(99));
+});
+
 /* ---------------------------------------------------------------- Pricing: the neighbouring cases */
 
 test("b the save's answer is lost (done or not done): the second press is the same save, and it goes live once", async () => {
@@ -196,9 +208,15 @@ test("b the save's answer is lost (done or not done): the second press is the sa
 
 test("c the publish was done and its answer lost: no second revision; a colleague's later price is not said to be this one", async () => {
   const start = () => fakeConfigServer({ "pricing:Z001": { liveVersion: 2, document: prices("Z001", 45) } });
+  /** As the server serves it (contract.json#pickupLock.adminRead): the distance riders get, also when it is only the default. */
+  const serving = (http: ConfigHttp): ConfigHttp => ({ ...http, json: async <T,>(path: string): Promise<T> => {
+    const row = await http.json<Doc>(path);
+    const withLock = (doc: unknown) => (doc ? { ...(doc as Doc), pickupLock: { meters: 300, source: "default" } } : doc);
+    return (path.startsWith("/admin/config/pricing?") ? { ...row, document: withLock(row["document"]), ...(row["liveDocument"] ? { liveDocument: withLock(row["liveDocument"]) } : {}) } : row) as T;
+  } });
   const server = start();
   const to = line(server);
-  const settings = createLiveSettings(to.http, () => NOW);
+  const settings = createLiveSettings(serving(to.http), () => NOW);
   const read = await open(settings);
   const value = edit(read, { Z001: withBase(zoneBook(read, "Z001"), 60) });
   to.losePublish("after");
@@ -240,28 +258,70 @@ test("a lost answer, then another price typed: the earlier one is not sent again
   }
 });
 
-test("d a colleague published between the page's load and the press: refused with the existing text, nothing written, the newer price stays", async () => {
+test("d two admins changed different prices: both are live, and a draft nobody published is not", async () => {
   for (const id of ["Z001", "standard-SE"]) {
     const server = fakeConfigServer({ [`pricing:${id}`]: { liveVersion: 2, document: prices(id, 45) } });
     const to = line(server);
-    const a = createLiveSettings(to.http, () => NOW);
+    const a = createLiveSettings(server.http, () => NOW);
+    const b = createLiveSettings(to.http, () => NOW);
+    const aRead = await open(a);
+    const bRead = await open(b);
+    await publish(b, edit(bRead, { [id]: withBase(zoneBook(bRead, id), 50) }));
+    const again = await later(() => open(b));
+    to.losePublish("before");
+    await assert.rejects(publish(b, edit(again, { [id]: withBase(zoneBook(again, id), 450) })));
+    assert.equal(await later(() => publish(a, edit(aRead, { [id]: withFee(zoneBook(aRead, id), 7) }))), "Published.");
+    assert.deepEqual(liveBase(server, id), sek(50), id);
+    assert.equal(zoneBook(await open(createLiveSettings(server.http)), id).prices["economy"]!.appFeePct, 7);
+  }
+});
+
+test("d both changed the same price: refused with the existing text, nothing written, also after the page read again; the same new price is simply live", async () => {
+  for (const id of ["Z001", "standard-SE"]) {
+    const server = fakeConfigServer({ [`pricing:${id}`]: { liveVersion: 2, document: prices(id, 45) }, "pricing:Z002": { liveVersion: 2, document: prices("Z002", 45) } });
+    const a = createLiveSettings(server.http, () => NOW);
     const b = createLiveSettings(server.http, () => NOW);
     const aRead = await open(a);
     const bRead = await open(b);
     await publish(b, edit(bRead, { [id]: withBase(zoneBook(bRead, id), 50) }));
     const writes = server.writes().length;
-    const draftNow = JSON.stringify(await server.http.json(`/admin/config/pricing?${id === "Z001" ? "zoneId=Z001" : "country=SE"}`));
-    const value = edit(aRead, { [id]: withFee(zoneBook(aRead, id), 7) });
+    // Another zone in the same press, and another value of this one: nothing of the press is written.
+    const value = edit(aRead, { Z002: withBase(zoneBook(aRead, "Z002"), 46), [id]: withFee(withBase(zoneBook(aRead, id), 60), 7) });
     await assert.rejects(later(() => publish(a, value)), CHANGED);
     // The page reads again by itself after the refusal: the edit still began with the older copy.
     assert.equal(base(await later(() => open(a)), id), 50);
     await assert.rejects(later(() => publish(a, value)), CHANGED);
+    assert.equal(server.writes().length, writes);
     assert.deepEqual(liveBase(server, id), sek(50));
-    // At most the refused save reached the server; the draft there and the live price are the colleague's.
-    assert.ok(server.writes().slice(writes).every((call) => call.startsWith("PUT")));
-    assert.equal(JSON.stringify(await server.http.json(`/admin/config/pricing?${id === "Z001" ? "zoneId=Z001" : "country=SE"}`)), draftNow);
-    assert.equal(server.live(`pricing:${id}`), 3);
+    assert.equal(await later(() => publish(a, edit(aRead, { [id]: withBase(zoneBook(aRead, id), 50) }))), "Published.");
+    assert.equal(server.writes().length, writes, "already live: nothing sent");
   }
+});
+
+/** Values that are written as a whole or beside the patch: a stale page must not put the old one back. */
+const SPECIAL: Array<{ name: string; start: Doc; theirs: (book: ZoneBook) => ZoneBook; mine: (book: ZoneBook) => ZoneBook; path: string; live: unknown }> = [
+  { name: "the PIN distance", start: { pickupLock: { meters: 300 } }, path: "pickupLock.meters", live: 500,
+    theirs: (book) => ({ ...book, fees: { ...book.fees, pickupLock: { ...book.fees.pickupLock!, meters: 500 } } }), mine: (book) => ({ ...book, fees: { ...book.fees, pickupLock: { ...book.fees.pickupLock!, meters: 700 } } }) },
+  { name: "cleaning claims", start: {}, path: "fees.cleaningClaims.askWithinHours", live: 48,
+    theirs: (book) => ({ ...book, fees: { ...book.fees, cleaningClaims: { ...book.fees.cleaningClaims!, askWithinHours: 48 } } }), mine: (book) => ({ ...book, fees: { ...book.fees, cleaningClaims: { ...book.fees.cleaningClaims!, askWithinHours: 72 } } }) },
+  { name: "the commission steps, one list", start: {}, path: "categories.economy.base.amountMinor", live: 4500,
+    theirs: (book) => ({ ...book, commissionSteps: { ...book.commissionSteps, economy: [{ upToMinor: 10000, pct: 15 }, { upToMinor: null, pct: 10 }] } }), mine: (book) => ({ ...book, commissionSteps: { ...book.commissionSteps, economy: [{ upToMinor: 20000, pct: 12 }, { upToMinor: null, pct: 8 }] } }) },
+];
+for (const item of SPECIAL) test(`d ${item.name}: a colleague's newer value stays when this admin changed something else, and refuses when it is the same one`, async () => {
+  const doc = prices("Z001", 45);
+  const server = fakeConfigServer({ "pricing:Z001": { liveVersion: 2, document: { ...doc, ...item.start, fees: { ...(doc["fees"] as Doc), cleaningClaims: { on: false, chargeOn: false, askWithinHours: 24 } } } } });
+  const [a, b] = [createLiveSettings(server.http, () => NOW), createLiveSettings(server.http, () => NOW)];
+  const [aRead, bRead] = [await open(a), await open(b)];
+  await publish(b, edit(bRead, { Z001: item.theirs(zoneBook(bRead, "Z001")) }));
+  const theirs = server.liveDocument("pricing:Z001")!;
+  await assert.rejects(later(() => publish(a, edit(aRead, { Z001: item.mine(zoneBook(aRead, "Z001")) }))), CHANGED);
+  const claimsOn = (book: ZoneBook): ZoneBook => ({ ...book, fees: { ...book.fees, cleaningClaims: { ...book.fees.cleaningClaims!, on: true } } });
+  await later(() => publish(a, edit(aRead, { Z001: withFee(claimsOn(zoneBook(aRead, "Z001")), 7) })));
+  const live = server.liveDocument("pricing:Z001")!;
+  assert.equal(at(live, item.path), item.live);
+  assert.equal(at(live, "fees.cleaningClaims.on"), true);
+  const economy = (from: Doc) => without((from["categories"] as Record<string, Doc>)["economy"]!, "appFeePct");
+  assert.deepEqual(economy(live), economy(theirs));
 });
 
 test("g a zone on the Standard: a leftover draft is not shown, the Standard's price is, and a Standard changed since is not copied back", async () => {
@@ -279,9 +339,12 @@ test("g a zone on the Standard: a leftover draft is not shown, the Standard's pr
   const b = createLiveSettings(server.http, () => NOW);
   const bRead = await open(b);
   await publish(b, edit(bRead, { "standard-SE": withBase(zoneBook(bRead, "standard-SE"), 50) }));
+  // Its own document starts from the Standard as it is now; the value both changed is refused.
   const writes = server.writes().length;
-  await assert.rejects(later(() => publish(stale, edit(old, { Z003: withFee(zoneBook(old, "Z003"), 7) }))), CHANGED);
+  await assert.rejects(later(() => publish(stale, edit(old, { Z003: withBase(zoneBook(old, "Z003"), 60) }))), CHANGED);
   assert.equal(server.writes().length, writes);
+  assert.equal(await later(() => publish(stale, edit(old, { Z003: withFee(zoneBook(old, "Z003"), 7) }))), "Published.");
+  assert.deepEqual(liveBase(server, "Z003"), sek(50));
 });
 
 test("h two zones in one press and the second is lost: the message names what is not live; the next press sends only that", async () => {
