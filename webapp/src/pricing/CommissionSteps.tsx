@@ -86,7 +86,7 @@ export function CommissionSteps({ currency, categoryLabel, pct, steps, canEdit, 
                     ? <span>{tr("Above {amount}", { amount: show(previous) })}</span>
                     : withSlot(tr("Trip price up to {amount}", { amount: "{amount}" }), "amount", (
                       <span data-testid="step-up-to">
-                        <NumberField info="pricing.commissionSteps.upTo" label={`${name} · ${tr("Trip price up to {amount}", { amount: "" }).trim()} ${index + 1}`} value={step.upToMinor / unit} unit={symbol} step={1 / unit} disabled={!canEdit} invalid={bad} onChange={(value) => set(index, { ...step, upToMinor: Math.round(value * unit) })} />
+                        <NumberField info="pricing.commissionSteps.upTo" label={`${name} · ${tr("Trip price up to {amount}", { amount: "" }).trim()} ${index + 1}`} value={step.upToMinor / unit} unit={symbol} money={currency} step={1 / unit} disabled={!canEdit} invalid={bad} onChange={(value) => set(index, { ...step, upToMinor: Math.round(value * unit) })} />
                       </span>
                     ))}
                 </div>
@@ -98,7 +98,7 @@ export function CommissionSteps({ currency, categoryLabel, pct, steps, canEdit, 
                   <span data-testid="step-value">
                     {kind === "pct"
                       ? <NumberField info="pricing.commissionSteps.value" label={`${name} · ${tr("Percent (%)")} ${index + 1}`} value={step.pct ?? 0} unit="%" max={STEPS_CONTRACT.validation.pctMax} step={0.1} disabled={!canEdit} invalid={bad} onChange={(value) => set(index, { upToMinor: step.upToMinor, pct: value })} />
-                      : <NumberField info="pricing.commissionSteps.value" label={`${name} · ${tr("Fixed amount")} ${index + 1}`} value={(step.amountMinor ?? 0) / unit} unit={symbol} step={1 / unit} disabled={!canEdit} invalid={bad} onChange={(value) => set(index, { upToMinor: step.upToMinor, amountMinor: Math.round(value * unit) })} />}
+                      : <NumberField info="pricing.commissionSteps.value" label={`${name} · ${tr("Fixed amount")} ${index + 1}`} value={(step.amountMinor ?? 0) / unit} unit={symbol} money={currency} step={1 / unit} disabled={!canEdit} invalid={bad} onChange={(value) => set(index, { upToMinor: step.upToMinor, amountMinor: Math.round(value * unit) })} />}
                   </span>
                   {canEdit ? <button data-command="admin.pricing.edit" type="button" className="icon-ghost danger" aria-label={`${tr("Remove step")} ${index + 1}`} title={tr("Remove step")} onClick={() => onSteps(removeStep(steps, index))}><Trash2 size={14} aria-hidden="true" /></button> : null}
                 </div>
@@ -128,7 +128,7 @@ function CommissionCalculator({ currency, name, pct, steps, decimals, examplePri
       <label className="cs-calc-price" data-testid="calc-price">
         <span>{tr("Trip price (without waiting)")}</span>
         {/* info-skip: calculator input, not a setting */}
-        <NumberField label={`${name} · ${tr("Trip price (without waiting)")}`} value={price} unit={currencySymbol(currency)} step={10 ** -decimals} onChange={(value) => setPrice(Number(value.toFixed(decimals)))} />
+        <NumberField label={`${name} · ${tr("Trip price (without waiting)")}`} value={price} unit={currencySymbol(currency)} money={currency} step={10 ** -decimals} onChange={(value) => setPrice(Number(value.toFixed(decimals)))} />
       </label>
       {result.ok ? (
         <dl className="split-facts cs-calc-facts" data-testid="calc-result">

@@ -24,13 +24,13 @@ export function SmsOtherCountriesCard({ value, saved, canEdit, onChange }: Props
         {value.enabled ? tr("On") : tr("Off")}<SettingInfo id="tips.smsOther.enabled" label={tr("SMS sign-in for numbers from other countries")} />
       </label>
       <div data-testid="sms-other-cap">
-        <NumberField info="tips.smsOther.dailyCap" label={tr("Daily limit (SMS per 24 hours, all other countries together)")} value={value.dailyCap} step={1} min={SMS_DAILY_CAP.min} max={SMS_DAILY_CAP.max} disabled={!canEdit} changed={value.dailyCap !== saved.dailyCap} onChange={(dailyCap) => onChange({ ...value, dailyCap: Math.round(dailyCap) })} />
+        <NumberField info="tips.smsOther.dailyCap" label={tr("Daily limit (SMS per 24 hours, all other countries together)")} was={saved.dailyCap} value={value.dailyCap} step={1} min={SMS_DAILY_CAP.min} max={SMS_DAILY_CAP.max} disabled={!canEdit} changed={value.dailyCap !== saved.dailyCap} onChange={(dailyCap) => onChange({ ...value, dailyCap: Math.round(dailyCap) })} />
       </div>
       <div data-testid="sms-other-per-code">
-        <NumberField info="tips.smsOther.perCodeDailyCap" label={tr("Per calling code (SMS per 24 hours)")} value={value.perCodeDailyCap} step={1} min={SMS_PER_CODE_CAP.min} max={SMS_PER_CODE_CAP.max} disabled={!canEdit} changed={value.perCodeDailyCap !== saved.perCodeDailyCap} onChange={(perCodeDailyCap) => onChange({ ...value, perCodeDailyCap: Math.round(perCodeDailyCap) })} />
+        <NumberField info="tips.smsOther.perCodeDailyCap" label={tr("Per calling code (SMS per 24 hours)")} was={saved.perCodeDailyCap} value={value.perCodeDailyCap} step={1} min={SMS_PER_CODE_CAP.min} max={SMS_PER_CODE_CAP.max} disabled={!canEdit} changed={value.perCodeDailyCap !== saved.perCodeDailyCap} onChange={(perCodeDailyCap) => onChange({ ...value, perCodeDailyCap: Math.round(perCodeDailyCap) })} />
       </div>
       <div data-testid="sms-other-per-minute">
-        <NumberField info="tips.smsOther.perMinuteCap" label={tr("All sign-in SMS per minute, at most")} value={value.perMinuteCap} step={1} min={SMS_PER_MINUTE_CAP.min} max={SMS_PER_MINUTE_CAP.max} disabled={!canEdit} changed={value.perMinuteCap !== saved.perMinuteCap} onChange={(perMinuteCap) => onChange({ ...value, perMinuteCap: Math.round(perMinuteCap) })} />
+        <NumberField info="tips.smsOther.perMinuteCap" label={tr("All sign-in SMS per minute, at most")} was={saved.perMinuteCap} value={value.perMinuteCap} step={1} min={SMS_PER_MINUTE_CAP.min} max={SMS_PER_MINUTE_CAP.max} disabled={!canEdit} changed={value.perMinuteCap !== saved.perMinuteCap} onChange={(perMinuteCap) => onChange({ ...value, perMinuteCap: Math.round(perMinuteCap) })} />
       </div>
       <label className="check-row" data-testid="sms-other-blocked">{tr("Blocked calling codes (for example +882)")}<SettingInfo id="tips.smsOther.blockedCallingCodes" />{" "}
         <input type="text" aria-label={tr("Blocked calling codes (for example +882)")} defaultValue={value.blockedCallingCodes.join(", ")} disabled={!canEdit} onBlur={(event) => onChange({ ...value, blockedCallingCodes: parseCallingCodes(event.target.value) })} />

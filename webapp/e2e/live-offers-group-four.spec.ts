@@ -383,7 +383,7 @@ test("G6 live fix (French panel): after a radar send with money, no \"Veuillez p
   const panel = page.getByTestId("assign-panel");
   await expect(panel).toBeVisible();
   const box = panel.getByTestId("driver-bonus-box");
-  await box.locator("input[type=number]").first().fill("50");
+  await box.locator("input[inputmode=decimal]").fill("50");
   await panel.getByTestId("radar-target").getByRole("button", { name: "Groupes de chauffeurs" }).click();
   const send = panel.getByTestId("radar-sender").getByRole("button", { name: /Envoyer le radar/ });
   await expect(send).toContainText("+50,00");
@@ -392,7 +392,7 @@ test("G6 live fix (French panel): after a radar send with money, no \"Veuillez p
     await send.click();
     await expect(page.getByText("Envoyé au groupe radar.").first()).toBeVisible({ timeout: 5_000 });
     await expect(panel.getByTestId("command-wait")).toHaveCount(0, { timeout: 4_000 });
-    await expect(box.locator("input[type=number]").first()).toHaveValue("", { timeout: 4_000 });
+    await expect(box.locator("input[inputmode=decimal]")).toHaveValue("", { timeout: 4_000 });
     await expect(send).not.toContainText("+100");
     await expect(page.getByText("Sent to the radar group.")).toHaveCount(0);
   } finally {

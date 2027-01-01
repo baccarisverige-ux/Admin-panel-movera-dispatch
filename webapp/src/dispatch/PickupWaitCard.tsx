@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { PutBackScope } from "../pricing/usePutBack";
+import { putBackScope } from "./workingDraft";
 import { Link } from "react-router";
 import { Copy, Hourglass, Wallet } from "lucide-react";
 import { emptyReservationBook, normalizeReservationBook, useSlice, type ReservationBook } from "../api/hooks";
@@ -33,7 +35,7 @@ type Props = {
 };
 
 /** One value a rule can change. Unticked: the same as the zone's own terms. */
-function OverrideField({ rule, field, unit, label, disabled, onChange }: { rule: WaitOverride; field: keyof WaitOverride; unit: string; label: string; disabled: boolean; onChange: (next: WaitOverride) => void }) {
+function OverrideField({ rule, field, unit, country, label, disabled, onChange }: { rule: WaitOverride; field: keyof WaitOverride; unit: string; country: MarketId; label: string; disabled: boolean; onChange: (next: WaitOverride) => void }) {
   const value = rule[field];
   const name = WAIT_FIELDS.find((item) => item.id === field)!.label;
   return (
@@ -41,7 +43,7 @@ function OverrideField({ rule, field, unit, label, disabled, onChange }: { rule:
       {/* info-skip: one value of an extra waiting rule; the rule's i explains it */}
       <Check label={name} on={value !== null} disabled={disabled} onChange={(on) => onChange({ ...rule, [field]: on ? (field === "noShowAfterMin" ? 5 : field === "freeWaitMin" ? 2 : 0) : null })} />
       {value !== null
-        ? /* info-skip: one value of an extra waiting rule; the rule's i explains it */ <Num label={`${label} ${name.toLowerCase()}`} value={value} unit={unit} step={field === "perMin" ? 0.01 : field === "noShowFee" ? 0.5 : 1} min={field === "noShowAfterMin" ? 1 : 0} max={field === "perMin" || field === "noShowFee" ? 1000 : 60} disabled={disabled} onChange={(next) => onChange({ ...rule, [field]: next })} />
+        ? /* info-skip: one value of an extra waiting rule; the rule's i explains it */ <Num label={`${label} ${name.toLowerCase()}`} value={value} unit={unit} money={field === "perMin" || field === "noShowFee" ? country : undefined} step={field === "perMin" ? 0.01 : field === "noShowFee" ? 0.5 : 1} min={field === "noShowAfterMin" ? 1 : 0} max={field === "perMin" || field === "noShowFee" ? 1000 : 60} disabled={disabled} onChange={(next) => onChange({ ...rule, [field]: next })} />
         : <small>{tr("same")}</small>}
     </span>
   );
@@ -66,7 +68,7 @@ export function PickupWaitCard({ zone, onChange, disabled, symbol, money, countr
   const unitOf = (field: keyof WaitOverride) => (WAIT_FIELDS.find((item) => item.id === field)!.unit === "money" ? (field === "perMin" ? `${symbol}/min` : symbol) : "min");
   const fields = (rule: WaitOverride, label: string, onRule: (next: WaitOverride) => void, skip?: keyof WaitOverride) => (
     <span className="dx-overrides">
-      {WAIT_FIELDS.filter((item) => item.id !== skip).map((item) => <OverrideField key={item.id} rule={rule} field={item.id} unit={unitOf(item.id)} label={label} disabled={disabled} onChange={onRule} />)}
+      {WAIT_FIELDS.filter((item) => item.id !== skip).map((item) => <OverrideField key={item.id} rule={rule} field={item.id} unit={unitOf(item.id)} country={countryId} label={label} disabled={disabled} onChange={onRule} />)}
     </span>
   );
   return (
@@ -93,7 +95,7 @@ export function PickupWaitCard({ zone, onChange, disabled, symbol, money, countr
       </Row>
       <Row info="dispatch.wait.driverSShare" label={tr("Driver's share")} help={tr("The waiting money always goes {0}% to the driver. The no-show fee share is one rule for all of {1}. The no-show reason never counts in the cancel rate.", [WAITING_DRIVER_SHARE_PCT, countryName])}>
         <span className="dx-override on" data-testid="wait-share-fixed"><small>{trn("waiting money {0}% (fixed)", WAITING_DRIVER_SHARE_PCT)}</small></span>
-        {country.unread?.driver ? <span className="dx-note" role="alert" data-testid="country-unread-share">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</span> : <Num label={tr("Driver's share of the no-show fee")} before={tr("no-show, all of {0}", [countryName])} value={country.noShowDriverSharePct} unit="%" min={0} max={100} disabled={disabled} onChange={(noShowDriverSharePct) => onCountry({ ...country, noShowDriverSharePct: Math.round(noShowDriverSharePct) })} />}
+        {country.unread?.driver ? <span className="dx-note" role="alert" data-testid="country-unread-share">{tr("Could not be read from the server. Nothing here is sent until it can be read. Reload the page.")}</span> : <PutBackScope value={putBackScope(countryId)}><Num label={tr("Driver's share of the no-show fee")} before={tr("no-show, all of {0}", [countryName])} value={country.noShowDriverSharePct} unit="%" min={0} max={100} disabled={disabled} onChange={(noShowDriverSharePct) => onCountry({ ...country, noShowDriverSharePct: Math.round(noShowDriverSharePct) })} /></PutBackScope>}
       </Row>
 
       <div className="dx-sub" role="group" aria-label={tr("Far pickups")}>

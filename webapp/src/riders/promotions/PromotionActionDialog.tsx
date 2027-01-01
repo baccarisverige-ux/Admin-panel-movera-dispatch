@@ -2,6 +2,7 @@ import { useState } from "react";
 import { currentLanguage, tr, trx } from "../../i18n";
 import { ConfirmInfo } from "../../ui/ConfirmInfo";
 import { Modal } from "../../ui/Modal";
+import { numberInputError, parseNumberInput } from "../../pricing/numberInput.ts";
 import { formatCurrencyMoney, type Market } from "../../markets/markets.ts";
 import type { Promotion } from "../../api/promotions.ts";
 import { budgetProblem, nameOf } from "./promotionWire.ts";
@@ -27,8 +28,9 @@ export function PromotionActionDialog({ action, promotion, countryName, busy, fa
   const [budget, setBudget] = useState<string>(String(promotion.budget.amountMinor / scale));
   const name = nameOf(promotion.names, currentLanguage());
   const money = (minor: number) => formatCurrencyMoney(minor, promotion.currency as Market["currency"]);
-  const budgetMinor = budget.trim() === "" || Number.isNaN(Number(budget)) ? null : Math.round(Number(budget) * scale);
-  const problem = action === "budget" ? budgetProblem(budgetMinor, promotion.budgetUsed.amountMinor) : null;
+  const refused = budget.trim() === "" ? null : numberInputError(budget, 0, undefined, undefined, digits);
+  const budgetMinor = budget.trim() === "" || refused ? null : Math.round(parseNumberInput(budget) * scale);
+  const problem = action === "budget" ? refused ?? budgetProblem(budgetMinor, promotion.budgetUsed.amountMinor) : null;
   const title = { start: tr("Start {0}?", [name]), pause: tr("Pause {0}?", [name]), end: tr("End {0}?", [name]), budget: tr("Change the budget of {0}", [name]) }[action];
   const what = {
     start: tr("Riders chosen for this promotion in {0} get {1}% off from its start day. Movera pays the discount; the driver earns the full price.", [countryName, promotion.percentOff]),
@@ -53,7 +55,7 @@ export function PromotionActionDialog({ action, promotion, countryName, busy, fa
             <p className="pf-hint">{tr("Used so far: {0} of {1}.", [money(promotion.budgetUsed.amountMinor), money(promotion.budget.amountMinor)])}</p>
             <label className="pf-field">
               <span className="pf-label">{tr("New budget ({0})", [promotion.currency])}</span>
-              <input type="number" min={0} step="any" value={budget} aria-label={tr("New budget ({0})", [promotion.currency])} onChange={(e) => setBudget(e.target.value)} />
+              <input type="text" inputMode="decimal" value={budget} aria-label={tr("New budget ({0})", [promotion.currency])} onChange={(e) => setBudget(e.target.value)} />
             </label>
             {problem ? <p className="pf-error" role="alert">{trx(problem)}</p> : null}
           </>

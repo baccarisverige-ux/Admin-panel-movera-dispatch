@@ -663,7 +663,7 @@ body.dx-no-scroll { overflow: hidden; }
 .as-bonus-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
 .as-bonus-row label { display: grid; gap: 4px; font-size: 11px; font-weight: 600; color: #687386; }
 .as-bonus-row label.check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.as-bonus-row input[type="number"] { width: 150px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 13px; }
+.as-bonus-row input[inputmode="decimal"] { width: 150px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 13px; }
 .as-split { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
 .as-split div { padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #f0e5d3; }
 .as-split dt { font-size: 11px; color: var(--muted); }

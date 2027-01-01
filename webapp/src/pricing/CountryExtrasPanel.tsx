@@ -37,6 +37,7 @@ import { useCountrySettings } from "../config/useCountrySettings";
 import { useSlice } from "../api/hooks";
 import { CommandButton } from "../ui/CommandButton";
 import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
+import { PutBackScope, usePutBackMemory } from "./usePutBack";
 import { NumberField } from "./NumberField";
 import { SmsSignInCard } from "./SmsSignInCard";
 import { BiometricSignInCard } from "./BiometricSignInCard";
@@ -89,7 +90,7 @@ function AmountList({ title, help, item, prefix, plus, list, saved, max, country
             <li key={entry.id} className={entry.enabled ? undefined : "off"}>
               <span className="cx-index" aria-hidden="true">{index + 1}</span>
               {/* info-skip: one amount of the list; the list's i explains it */}
-              <NumberField label={`${trx(item)} ${index + 1}`} value={entry.amount} unit={symbol} step={moneyStep(country)} max={max} disabled={!canEdit} changed={!before || before.amount !== entry.amount} onChange={(amount) => set(entry.id, { amount })} />
+              <NumberField label={`${trx(item)} ${index + 1}`} was={before?.amount} value={entry.amount} unit={symbol} money={country} step={moneyStep(country)} max={max} disabled={!canEdit} changed={!before || before.amount !== entry.amount} onChange={(amount) => set(entry.id, { amount })} />
               <label className="mini-switch">
                 {/* info-skip: one amount of the list; the list's i explains it */}
                 <input type="checkbox" aria-label={tr("{0} {1} active", [trx(item), index + 1])} checked={entry.enabled} disabled={!canEdit} onChange={(event) => set(entry.id, { enabled: event.target.checked })} />
@@ -165,11 +166,14 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
   const mixedMinutes = targets && targets.length > 1 ? mixedCashInCarAcross(targets.map((id) => [zoneById(id)?.name ?? id, zoneSettingsOf(zoneBook, country, id).tipRules] as const)) : undefined;
   const saved: CountrySettings = { ...first, mixedTipRules: mixedTip, mixedCashInCar: mixedMinutes, tipRules: { ...first.tipRules, ...Object.fromEntries(TIP_FLAGS.filter((flag) => mixedTip?.[flag]).map((flag) => [flag, false])) } };
   const [draft, setDraft] = useState<CountrySettings | null>(null);
+  // Discard remounts the boxes, as on Pricing: a text still marked invalid goes back to the saved value too.
+  const [round, setRound] = useState(0);
   // The scope the draft was made on: its country-wide values (SMS sign-in, emergency numbers) never follow to another shown scope.
   const [draftScope, setDraftScope] = useState(zoneId);
   const shown = draft ? draftForShownScope(draft, draftScope, zoneId, saved) : saved;
   const dirty = draft !== null && JSON.stringify(sectionPart(shown, "pricing")) !== JSON.stringify(sectionPart(saved, "pricing"));
   const fieldErrors = useFieldErrors();
+  const putBack = usePutBackMemory(country, !dirty);
   const issues = dirty ? countrySettingsIssues(country, shown) : [];
   const lines = dirty ? countrySettingsLines(country, saved, shown) : [];
   const large = dirty ? largeCountryChanges(country, saved, shown) : [];
@@ -198,6 +202,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
 
   return (
     <FieldErrorScope value={fieldErrors.report}>
+    <PutBackScope key={round} value={putBack}>
       <section className="dash-card" aria-labelledby="extras-title" data-testid="pricing-extras">
         <div className="card-head">
           {targets ? (
@@ -223,10 +228,10 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 ? <p className="dx-note" data-testid="tip-cashInCar-zero">{tr("0 minutes: riders cannot give a cash tip in the app once the trip has ended.")}</p>
                 : <p className="dx-note">{tr("Off: a cash tip is only possible in the car, in the first {0} minutes after the trip.", [String(shown.tipRules.cashInCarMinutes)])}</p>}
               {/* v0.18.91 job C8 (owner "Anything admin can adjust becomes an admin setting"): RiderAppConfig.tipRules.cashInCarMinutes. */}
-              {!shown.tipRules.cashAfterTrip ? <div data-testid="tip-cashInCarMinutes"><NumberField info="tips.cashInCarMinutes" label={tr("Cash tip time in the car")} value={shown.tipRules.cashInCarMinutes} unit="min" step={1} min={TIP_CASH_IN_CAR_MINUTES.min} max={TIP_CASH_IN_CAR_MINUTES.max} disabled={!canEdit} changed={shown.tipRules.cashInCarMinutes !== saved.tipRules.cashInCarMinutes} onChange={(cashInCarMinutes) => edit({ tipRules: { ...shown.tipRules, cashInCarMinutes: Math.round(cashInCarMinutes) }, mixedCashInCar: undefined })} />{shown.mixedCashInCar ? <small className="dx-note" data-testid="tip-mixed-cashInCarMinutes">{tr("Differs by zone: {0}. Save keeps each zone's time unless you change it.", [Object.entries(shown.mixedCashInCar).map(([zone, minutes]) => `${zone} ${minutes} min`).join(", ")])}</small> : null}</div> : null}
+              {!shown.tipRules.cashAfterTrip ? <div data-testid="tip-cashInCarMinutes"><NumberField info="tips.cashInCarMinutes" label={tr("Cash tip time in the car")} was={saved.tipRules.cashInCarMinutes} value={shown.tipRules.cashInCarMinutes} unit="min" step={1} min={TIP_CASH_IN_CAR_MINUTES.min} max={TIP_CASH_IN_CAR_MINUTES.max} disabled={!canEdit} changed={shown.tipRules.cashInCarMinutes !== saved.tipRules.cashInCarMinutes} onChange={(cashInCarMinutes) => edit({ tipRules: { ...shown.tipRules, cashInCarMinutes: Math.round(cashInCarMinutes) }, mixedCashInCar: undefined })} />{shown.mixedCashInCar ? <small className="dx-note" data-testid="tip-mixed-cashInCarMinutes">{tr("Differs by zone: {0}. Save keeps each zone's time unless you change it.", [Object.entries(shown.mixedCashInCar).map(([zone, minutes]) => `${zone} ${minutes} min`).join(", ")])}</small> : null}</div> : null}
               <label className="check-row"><input type="checkbox" data-testid="tip-customAmount" checked={shown.tipRules.customAmount} ref={(node) => { if (node) node.indeterminate = Boolean(shown.mixedTipRules?.customAmount?.length); }} aria-checked={shown.mixedTipRules?.customAmount?.length ? "mixed" : undefined} aria-describedby={shown.mixedTipRules?.customAmount?.length ? "tip-mixed-customAmount" : undefined} disabled={!canEdit} onChange={(e) => edit({ tipRules: { ...shown.tipRules, customAmount: e.target.checked }, mixedTipRules: withoutTipFlag(shown.mixedTipRules, "customAmount") })} /><SettingInfo id="tips.customAmount" /> {tr("Rider may type an amount")}</label>
               {shown.mixedTipRules?.customAmount?.length ? <small className="dx-note" id="tip-mixed-customAmount" data-testid="tip-mixed-customAmount">{tr("Off in: {0} — Save makes it the same in the chosen zones", [shown.mixedTipRules.customAmount.join(", ")])}</small> : null}
-              {shown.tipRules.customAmount ? <NumberField info="tips.customMax" label={tr("Highest typed tip")} value={shown.tipRules.customMax} unit={symbol} step={moneyStep(country)} max={tipMax(country) * 10} disabled={!canEdit} changed={shown.tipRules.customMax !== saved.tipRules.customMax} onChange={(customMax) => edit({ tipRules: { ...shown.tipRules, customMax } })} /> : null}
+              {shown.tipRules.customAmount ? <NumberField info="tips.customMax" label={tr("Highest typed tip")} was={saved.tipRules.customMax} value={shown.tipRules.customMax} unit={symbol} money={country} step={moneyStep(country)} max={tipMax(country) * 10} disabled={!canEdit} changed={shown.tipRules.customMax !== saved.tipRules.customMax} onChange={(customMax) => edit({ tipRules: { ...shown.tipRules, customMax } })} /> : null}
             </div>
           </div>
           <div id="extras-raise-steps" className="cx-anchor">
@@ -244,7 +249,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 {shown.promoCap === null ? tr("No cap") : tr("Capped")}<SettingInfo id="tips.promoCap" label={tr("Cap promo discounts")} />
               </label>
               {/* info-skip: the cap amount; the Cap promo discounts i explains it */}
-              {shown.promoCap !== null ? <NumberField label={tr("Promo cap")} value={shown.promoCap} unit={symbol} step={moneyStep(country)} max={promoCapMax(country)} disabled={!canEdit} changed={shown.promoCap !== saved.promoCap} onChange={(promoCap) => edit({ promoCap })} /> : null}
+              {shown.promoCap !== null ? <NumberField label={tr("Promo cap")} was={saved.promoCap} value={shown.promoCap} unit={symbol} money={country} step={moneyStep(country)} max={promoCapMax(country)} disabled={!canEdit} changed={shown.promoCap !== saved.promoCap} onChange={(promoCap) => edit({ promoCap })} /> : null}
             </div>
           </div>
           <div id="extras-driver-bonus" className="cx-anchor">
@@ -253,16 +258,16 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 <strong>{trn("{0} Driver bonus limit", <BadgeDollarSign size={14} aria-hidden="true" />)}</strong>
                 <small>{tr("The most an admin can add to one trip for the driver. Movera pays it; the rider never does. Above it the admin sees “adjust the limit in Pricing”.")}</small>
               </div>
-              <NumberField info="tips.driverBonusLimit" id={DRIVER_BONUS_LIMIT_INPUT_ID} label={tr("Driver bonus limit")} value={shown.driverBonusLimit} unit={symbol} step={moneyStep(country)} max={hardMax} disabled={!canEdit} changed={shown.driverBonusLimit !== saved.driverBonusLimit} onChange={(driverBonusLimit) => edit({ driverBonusLimit })} />
-              <NumberField info="tips.driverPayChangeMax" label={tr("Largest change of a driver's pay on one trip")} value={shown.driverPayChangeMax} unit={symbol} step={moneyStep(country)} max={hardMax * 10} disabled={!canEdit} changed={shown.driverPayChangeMax !== saved.driverPayChangeMax} onChange={(driverPayChangeMax) => edit({ driverPayChangeMax })} />
+              <NumberField info="tips.driverBonusLimit" id={DRIVER_BONUS_LIMIT_INPUT_ID} label={tr("Driver bonus limit")} was={saved.driverBonusLimit} value={shown.driverBonusLimit} unit={symbol} money={country} step={moneyStep(country)} max={hardMax} disabled={!canEdit} changed={shown.driverBonusLimit !== saved.driverBonusLimit} onChange={(driverBonusLimit) => edit({ driverBonusLimit })} />
+              <NumberField info="tips.driverPayChangeMax" label={tr("Largest change of a driver's pay on one trip")} was={saved.driverPayChangeMax} value={shown.driverPayChangeMax} unit={symbol} money={country} step={moneyStep(country)} max={hardMax * 10} disabled={!canEdit} changed={shown.driverPayChangeMax !== saved.driverPayChangeMax} onChange={(driverPayChangeMax) => edit({ driverPayChangeMax })} />
               {/* Fix job 0 (owner A2-1 "Per country, in Pricing"): one limit per country, set on the country Standard; a zone shows it read-only. */}
-              <NumberField info="tips.walletCreditMax" label={tr("Largest Add money to wallet at one time")} value={shown.walletCreditMax} unit={symbol} step={moneyStep(country)} max={1000000} disabled={!canEdit || !onStandard} changed={shown.walletCreditMax !== saved.walletCreditMax} onChange={(walletCreditMax) => edit({ walletCreditMax })} />
+              <NumberField info="tips.walletCreditMax" label={tr("Largest Add money to wallet at one time")} was={saved.walletCreditMax} value={shown.walletCreditMax} unit={symbol} money={country} step={moneyStep(country)} max={1000000} disabled={!canEdit || !onStandard} changed={shown.walletCreditMax !== saved.walletCreditMax} onChange={(walletCreditMax) => edit({ walletCreditMax })} />
               {onStandard ? null : <small data-testid="wallet-credit-max-country">{tr("One limit per country: change it on the country Standard.")}</small>}
               {/* BQ-V44 (contract 0.18.110 CountryRules.bonusCampaignMax): the largest amount of one driver bonus campaign (Drivers › Bonuses). */}
-              <NumberField info="tips.bonusCampaignMax" label={tr("Largest campaign bonus")} value={shown.bonusCampaignMax} unit={symbol} step={moneyStep(country)} max={1000000} disabled={!canEdit} changed={shown.bonusCampaignMax !== saved.bonusCampaignMax} onChange={(bonusCampaignMax) => edit({ bonusCampaignMax })} />
+              <NumberField info="tips.bonusCampaignMax" label={tr("Largest campaign bonus")} was={saved.bonusCampaignMax} value={shown.bonusCampaignMax} unit={symbol} money={country} step={moneyStep(country)} max={1000000} disabled={!canEdit} changed={shown.bonusCampaignMax !== saved.bonusCampaignMax} onChange={(bonusCampaignMax) => edit({ bonusCampaignMax })} />
               <small data-testid="bonus-campaign-max-help">{tr("The most one driver can earn from one bonus campaign in Drivers › Bonuses. Movera pays it with the next payout.")}</small>
               {/* S5 J9 (v0.18.84 debtModel; owner "Any amount", 2026-11-13 14:22 / 14:32 / 14:54): country Standard only, like the wallet limit. */}
-              <NumberField info="tips.maxRiderDebt" label={tr("Max rider debt")} value={shown.maxRiderDebt} unit={symbol} step={moneyStep(country)} disabled={!canEdit || !onStandard} changed={shown.maxRiderDebt !== saved.maxRiderDebt} onChange={(maxRiderDebt) => edit({ maxRiderDebt })} />
+              <NumberField info="tips.maxRiderDebt" label={tr("Max rider debt")} was={saved.maxRiderDebt} value={shown.maxRiderDebt} unit={symbol} money={country} step={moneyStep(country)} disabled={!canEdit || !onStandard} changed={shown.maxRiderDebt !== saved.maxRiderDebt} onChange={(maxRiderDebt) => edit({ maxRiderDebt })} />
               <small>{tr("At or above it the rider cannot book a trip paid in the car. Any amount.")}</small>
               <div className="cx-owes-limit" data-testid="driver-owes-limit">
                 <label className="mini-switch">
@@ -270,7 +275,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                   <span aria-hidden="true"><i /></span>
                   {tr("Driver owes-limit")}<SettingInfo id="tips.driverOwesLimit" />
                 </label>
-                <NumberField info="tips.driverOwesLimit" label={tr("Driver owes-limit")} value={shown.driverOwesLimit.max ?? 0} unit={symbol} step={moneyStep(country)} disabled={!canEdit || !onStandard} invalid={shown.driverOwesLimit.enabled && !(shown.driverOwesLimit.max && shown.driverOwesLimit.max > 0)} changed={JSON.stringify(shown.driverOwesLimit) !== JSON.stringify(saved.driverOwesLimit)} onChange={(max) => edit({ driverOwesLimit: { ...shown.driverOwesLimit, max: max > 0 ? max : null } })} />
+                <NumberField info="tips.driverOwesLimit" label={tr("Driver owes-limit")} was={saved.driverOwesLimit.max} value={shown.driverOwesLimit.max ?? 0} unit={symbol} money={country} step={moneyStep(country)} disabled={!canEdit || !onStandard} invalid={shown.driverOwesLimit.enabled && !(shown.driverOwesLimit.max && shown.driverOwesLimit.max > 0)} changed={JSON.stringify(shown.driverOwesLimit) !== JSON.stringify(saved.driverOwesLimit)} onChange={(max) => edit({ driverOwesLimit: { ...shown.driverOwesLimit, max: max > 0 ? max : null } })} />
                 <small>{tr("Over the limit the driver gets no cash trips; they can still go online.")}</small>
               </div>
               {/* v0.18.136 stripeFees.setting (DRAFT, area c50; owner 2026-11-20 "So we use stripe"): country Standard only, default OFF. */}
@@ -291,9 +296,9 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                   <span aria-hidden="true"><i /></span>
                   {tr("Monthly pay request")}<SettingInfo id="tips.driverPayRequest" />
                 </label>
-                <NumberField info="tips.driverPayRequest" label={tr("Day of the month")} value={shown.driverPayRequest.dayOfMonth} unit="" step={1} min={1} max={28} disabled={!canEdit || !onStandard} invalid={!Number.isInteger(shown.driverPayRequest.dayOfMonth) || shown.driverPayRequest.dayOfMonth < 1 || shown.driverPayRequest.dayOfMonth > 28} changed={shown.driverPayRequest.dayOfMonth !== saved.driverPayRequest.dayOfMonth} onChange={(dayOfMonth) => edit({ driverPayRequest: { ...shown.driverPayRequest, dayOfMonth } })} />
+                <NumberField info="tips.driverPayRequest" label={tr("Day of the month")} was={saved.driverPayRequest.dayOfMonth} value={shown.driverPayRequest.dayOfMonth} unit="" step={1} min={1} max={28} disabled={!canEdit || !onStandard} invalid={!Number.isInteger(shown.driverPayRequest.dayOfMonth) || shown.driverPayRequest.dayOfMonth < 1 || shown.driverPayRequest.dayOfMonth > 28} changed={shown.driverPayRequest.dayOfMonth !== saved.driverPayRequest.dayOfMonth} onChange={(dayOfMonth) => edit({ driverPayRequest: { ...shown.driverPayRequest, dayOfMonth } })} />
                 {/* Owner 2026-11-20: Stripe replaces the payment link; the field is hidden (Rule D), its stored value is kept. */}
-                <NumberField info="tips.driverPayRequest" label={tr("Smallest amount to ask for")} value={shown.driverPayRequest.minAmount ?? 0} unit={symbol} step={moneyStep(country)} disabled={!canEdit || !onStandard} invalid={shown.driverPayRequest.enabled && shown.driverPayRequest.minAmount === null} changed={shown.driverPayRequest.minAmount !== saved.driverPayRequest.minAmount} onChange={(minAmount) => edit({ driverPayRequest: { ...shown.driverPayRequest, minAmount: minAmount >= 0 ? minAmount : null } })} />
+                <NumberField info="tips.driverPayRequest" label={tr("Smallest amount to ask for")} was={saved.driverPayRequest.minAmount} value={shown.driverPayRequest.minAmount ?? 0} unit={symbol} money={country} step={moneyStep(country)} disabled={!canEdit || !onStandard} invalid={shown.driverPayRequest.enabled && shown.driverPayRequest.minAmount === null} changed={shown.driverPayRequest.minAmount !== saved.driverPayRequest.minAmount} onChange={(minAmount) => edit({ driverPayRequest: { ...shown.driverPayRequest, minAmount: minAmount >= 0 ? minAmount : null } })} />
                 <small>{tr("Temporary: once a month a driver who owes Movera more than this is asked to pay by card in the app. The card payment is recorded by itself; a payment made another way is recorded in Drivers › Owe Movera (Driver paid Movera).")}</small>
               </div>
               <small data-testid="driver-bonus-hard-max">{trn("{0} Hard max {1}: the limit can never be higher.", <TrendingUp size={12} aria-hidden="true" />, money(hardMax, country))}</small>
@@ -305,8 +310,8 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 <strong>{tr("Offers on a trip")}</strong>
                 <small>{tr("A driver on a trip gets only Exclusive offers (a ride now or a booked ride), and only after they have driven this share of their route to the drop-off.")}</small>
               </div>
-              <NumberField info="tips.onTripMinDonePct" label={tr("Offers on a trip from (% of the route to the drop-off)")} value={shown.onTripMinDonePct} step={1} max={100} disabled={!canEdit} changed={shown.onTripMinDonePct !== saved.onTripMinDonePct} onChange={(value) => edit({ onTripMinDonePct: value })} />
-              <NumberField info="tips.chainLateFreeCancelMin" label={tr("Rider of a next trip may cancel free after (min)")} value={shown.chainLateFreeCancelMin} step={1} max={120} disabled={!canEdit} changed={shown.chainLateFreeCancelMin !== saved.chainLateFreeCancelMin} onChange={(value) => edit({ chainLateFreeCancelMin: value })} />
+              <NumberField info="tips.onTripMinDonePct" label={tr("Offers on a trip from (% of the route to the drop-off)")} was={saved.onTripMinDonePct} value={shown.onTripMinDonePct} step={1} max={100} disabled={!canEdit} changed={shown.onTripMinDonePct !== saved.onTripMinDonePct} onChange={(value) => edit({ onTripMinDonePct: value })} />
+              <NumberField info="tips.chainLateFreeCancelMin" label={tr("Rider of a next trip may cancel free after (min)")} was={saved.chainLateFreeCancelMin} value={shown.chainLateFreeCancelMin} step={1} max={120} disabled={!canEdit} changed={shown.chainLateFreeCancelMin !== saved.chainLateFreeCancelMin} onChange={(value) => edit({ chainLateFreeCancelMin: value })} />
             </div>
           </div>
           {/* v0.18.38 §62 (fix job 8, owner G15 "In-app calls only", "Both rider and driver"): CountryRules.calls. */}
@@ -329,7 +334,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
               </label>
               <small className="dx-note">{tr("In the app: free internet calls. Phone mode needs a phone company; until one is chosen calls stay in the app.")}</small>
               {CALL_FIELDS.map((field) => (
-                <label key={field.key} className="field"><span>{tr(field.label)}</span><NumberField info={`tips.calls.${field.key}`} label={tr(field.label)} value={shown.calls[field.key]} step={1} min={CALL_RANGES[field.key][0]} max={CALL_RANGES[field.key][1]} disabled={!canEdit || !shown.calls.on} changed={shown.calls[field.key] !== saved.calls[field.key]} onChange={(value) => edit({ calls: { ...shown.calls, [field.key]: value } })} /></label>
+                <label key={field.key} className="field"><span>{tr(field.label)}</span><NumberField info={`tips.calls.${field.key}`} label={tr(field.label)} was={saved.calls[field.key]} value={shown.calls[field.key]} step={1} min={CALL_RANGES[field.key][0]} max={CALL_RANGES[field.key][1]} disabled={!canEdit || !shown.calls.on} changed={shown.calls[field.key] !== saved.calls[field.key]} onChange={(value) => edit({ calls: { ...shown.calls, [field.key]: value } })} /></label>
               ))}
             </div>
           </div>
@@ -384,8 +389,8 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
                 <strong>{tr("Limits per person")}</strong>
                 <small>{tr("Per person, in this country: how many saved places one rider can keep, and how many emergency contacts one rider or one driver can keep. Keeps the server traffic small.")}</small>
               </div>
-              <NumberField info="tips.savedPlacesPerPerson" label={tr("Saved places per person")} value={shown.personLimits.savedPlacesPerPerson} step={1} max={500} disabled={!canEdit} changed={shown.personLimits.savedPlacesPerPerson !== saved.personLimits.savedPlacesPerPerson} onChange={(value) => edit({ personLimits: { ...shown.personLimits, savedPlacesPerPerson: value } })} />
-              <NumberField info="tips.emergencyContactsPerPerson" label={tr("Emergency contacts per person")} value={shown.personLimits.emergencyContactsPerPerson} step={1} max={50} disabled={!canEdit} changed={shown.personLimits.emergencyContactsPerPerson !== saved.personLimits.emergencyContactsPerPerson} onChange={(value) => edit({ personLimits: { ...shown.personLimits, emergencyContactsPerPerson: value } })} />
+              <NumberField info="tips.savedPlacesPerPerson" label={tr("Saved places per person")} was={saved.personLimits.savedPlacesPerPerson} value={shown.personLimits.savedPlacesPerPerson} step={1} max={500} disabled={!canEdit} changed={shown.personLimits.savedPlacesPerPerson !== saved.personLimits.savedPlacesPerPerson} onChange={(value) => edit({ personLimits: { ...shown.personLimits, savedPlacesPerPerson: value } })} />
+              <NumberField info="tips.emergencyContactsPerPerson" label={tr("Emergency contacts per person")} was={saved.personLimits.emergencyContactsPerPerson} value={shown.personLimits.emergencyContactsPerPerson} step={1} max={50} disabled={!canEdit} changed={shown.personLimits.emergencyContactsPerPerson !== saved.personLimits.emergencyContactsPerPerson} onChange={(value) => edit({ personLimits: { ...shown.personLimits, emergencyContactsPerPerson: value } })} />
             </div>
           </div>
         </div>
@@ -410,7 +415,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
             largeChanges={large}
             onDone={(result) => { setDraft(null); if (targets) { void zoneRules.refetch(); void lastSave.refetch(); } onNotice(targets ? result?.message || tr("Tips & limits saved for {0}. No other zone changed.", [zoneNames]) : tr("Tips & limits saved for {0}. The rider and driver apps get them with the next app config.", [name])); }}
           >{trn("{0} Save tips & limits", <Save size={15} aria-hidden="true" />)}</CommandButton>
-          <button data-command="admin.pricing.discard" type="button" className="dash-btn ghost" disabled={!draft} onClick={() => setDraft(null)}>{tr("Discard")}</button>
+          <button data-command="admin.pricing.discard" type="button" className="dash-btn ghost" disabled={!draft} onClick={() => { setDraft(null); setRound((current) => current + 1); }}>{tr("Discard")}</button>
           {targets ? (
             <CommandButton
               command="admin.tipsLimits.undo"
@@ -434,6 +439,7 @@ export function CountryExtrasPanel({ country, canEdit, section, focus = null, on
         </div>
         {targets && lastSave.value && goBack > 0 ? <p className="fine-print" data-testid="tips-last-save">{tr("Saved {0} by {1} · {2} document(s) go back", [savedAt, lastSave.value.by, goBack])}</p> : null}
       </section>
+    </PutBackScope>
     </FieldErrorScope>
   );
 }

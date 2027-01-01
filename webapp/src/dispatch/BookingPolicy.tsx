@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PutBackScope, usePutBackMemory } from "../pricing/usePutBack";
 import { AlertTriangle, ScrollText, Undo2 } from "lucide-react";
 import { emptyReservationBook, normalizeReservationBook, saveReservationPolicy, useSlice, type ReservationBook, type ReservationPolicy } from "../api/hooks";
 import { can } from "../auth/permissions";
@@ -19,6 +20,7 @@ export function BookingPolicyCard() {
   const book = useMemo(() => normalizeReservationBook(store.value), [store.value]);
   const [draft, setDraft] = useState<ReservationPolicy | null>(null);
   const [notice, setNotice] = useState("");
+  const memory = usePutBackMemory("policy", draft === null);
   const policy = draft ?? book.currentPolicy;
   const canEdit = Boolean(agent && can(agent.role, "trips.intervene"));
   const off = !canEdit || store.loading;
@@ -30,7 +32,7 @@ export function BookingPolicyCard() {
       <Card title={tr("Reservation policy · all zones · {0}", [book.currentPolicy.version])} tone="green" icon={<ScrollText size={18} />} help={tr("Saved on its own as a new version. Rides already booked keep the version they were booked with.")}>
         {/* Owner BL-Q3 (permission given): "Book up to", "Assignment lead" and "Give-up time" are gone; the booking policy is per zone above. */}
         <Row info="dispatch.booking.includedWaiting" label={tr("Included waiting")} help={tr("Free waiting at the pickup for a booked ride.")}>
-          <Num label={tr("Included waiting")} value={policy.includedWaitingMinutes} unit="min" min={0} max={60} disabled={off} onChange={(includedWaitingMinutes) => patch({ includedWaitingMinutes })} />
+          <PutBackScope value={memory}><Num label={tr("Included waiting")} value={policy.includedWaitingMinutes} unit="min" min={0} max={60} disabled={off} onChange={(includedWaitingMinutes) => patch({ includedWaitingMinutes })} /></PutBackScope>
         </Row>
         {draft && prepared.error ? <p className="dx-issues" role="alert"><AlertTriangle size={13} aria-hidden="true" /> {trSentences(prepared.error)}</p> : null}
         {notice ? <p className="dx-note" role="status">{trSentences(notice)}</p> : null}
