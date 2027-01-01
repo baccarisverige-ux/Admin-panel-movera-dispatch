@@ -5,7 +5,7 @@
  */
 import { fromMajor, type CurrencyCode } from "../domain/money.ts";
 import { noPickupPay, PICKUP_OFFERS, type PickupPay, type PickupRange, type PickupRate, type RiderFee } from "../pricing/pickupPay.ts";
-import { patchChanged, type Doc } from "./configDocs.ts";
+import { changedByBoth, patchChanged, type Doc } from "./configDocs.ts";
 
 const isPlain = (value: unknown): value is Doc => typeof value === "object" && value !== null && !Array.isArray(value);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -58,13 +58,22 @@ const wireRate = (rate: PickupRate, currency: CurrencyCode): Doc => ({
   ranges: rate.ranges.map((range) => ({ fromKm: range.fromKm, toKm: range.toKm, perKm: fromMajor(range.krPerKm, currency), perMin: fromMajor(range.krPerMinute, currency) })),
 });
 
+const partOf = (pay: PickupPay, ids: readonly string[], currency: CurrencyCode): Doc => ({ pickupPay: { offers: Object.fromEntries(KINDS.map((kind) => [kind, pay.offers[kind]])), byCategory: Object.fromEntries(ids.map((id) => [id, wireRate(pay.rates[id]!, currency)])) } });
+
+/** Another admin published, since the page read it, a pickup pay value this admin changed too. Unreadable = the same. */
+export function pickupMoved(live: Doc, read: PickupPay, now: PickupPay, { currency, factor }: { currency: CurrencyCode; factor: number }): boolean {
+  const ids = Object.keys(now.rates).filter((id) => read.rates[id]);
+  const pay = pickupPayOf(live, ids, currency, factor);
+  return !pay || changedByBoth(partOf(read, ids, currency), partOf(pay, ids, currency), partOf(read, ids, currency), partOf(now, ids, currency));
+}
+
 /**
  * `doc` with only what the admin changed between `read` and `now`. A category the document did not list is written
  * whole (the contract asks for every key), an untouched one is left out. The document's other keys stay as they are.
  */
 export function patchPickupPay(doc: Doc, read: PickupPay, now: PickupPay, currency: CurrencyCode): Doc {
   const ids = Object.keys(now.rates).filter((id) => read.rates[id] && !same(driverSide(read.rates[id]), driverSide(now.rates[id])));
-  const part = (pay: PickupPay) => ({ pickupPay: { offers: Object.fromEntries(KINDS.map((kind) => [kind, pay.offers[kind]])), byCategory: Object.fromEntries(ids.map((id) => [id, wireRate(pay.rates[id]!, currency)])) } });
+  const part = (pay: PickupPay) => partOf(pay, ids, currency) as { pickupPay: { offers: Doc; byCategory: Doc } };
   const next = patchChanged(doc, part(read), part(now), ["pickupPay"]);
   if (samePickupPay(read, now)) return next;
   const stored = isPlain(doc["pickupPay"]) ? doc["pickupPay"] : null;

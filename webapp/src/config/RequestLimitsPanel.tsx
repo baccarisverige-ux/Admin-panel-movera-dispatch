@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
-import { readDraft, savePublish, type Draft } from "../live/configDocs";
+import { readPublished, savePublish, type Draft } from "../live/configDocs";
 import { NumberField } from "../pricing/NumberField";
 import { OPEN } from "../drivers/onboardingSettings";
 import { COUNTRY_LABEL } from "../i18n/countries";
@@ -29,7 +29,7 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
     let alive = true;
     setShown(null);
     setMessage(null);
-    readDraft(live.client, "country_rules", `standard-${country}`)
+    readPublished(live.client, "country_rules", `standard-${country}`)
       .then((found) => {
         if (!alive) return;
         setDraft(found);
@@ -57,7 +57,7 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
     setBusy(true);
     try {
       await savePublish(live.client, "country_rules", `standard-${country}`, draft, withRequestLimits(draft.document, changedLimits(saved, shown)));
-      const fresh = await readDraft(live.client, "country_rules", `standard-${country}`);
+      const fresh = await readPublished(live.client, "country_rules", `standard-${country}`);
       setDraft(fresh);
       setShown(requestLimitsOf(fresh?.document ?? null));
       setMessage(tr("Saved. The server uses the new limits within a minute."));

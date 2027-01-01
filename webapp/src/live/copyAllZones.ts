@@ -1,8 +1,7 @@
-import contractJson from "../../../contracts/contract.json" with { type: "json" };
 import { tr, trx } from "../i18n/core.ts";
 import { longRideRefusalText } from "../dispatch/longRide.ts";
 import { marketOfZone, zoneById } from "../markets/markets.ts";
-import { countryOfStandard, liveDocumentOf, OWNED, RIDER_ALWAYS, savePublish, savePublishLive, standardKey, unpublishedKeys, withOwned, writePaths, zoneFacts, type ConfigDocName, type ConfigHttp, type Doc, type Draft, type HistoryEntry } from "./configDocs.ts";
+import { countryOfStandard, keysToRemove, liveDocumentOf, OWNED, RIDER_ALWAYS, savePublish, savePublishLive, standardKey, unpublishedKeys, withOwned, writePaths, zoneFacts, type ConfigDocName, type ConfigHttp, type Doc, type Draft, type HistoryEntry } from "./configDocs.ts";
 
 /**
  * G3-D8 (owner: "Keep each zone own setting and add copy all zone botton") and ledger L-COPY-ALL-ZONES (2026-12-22: ALL
@@ -45,24 +44,6 @@ export const HALF_DONE = "{0} is half done: new settings in {1}; not in {2}." as
 
 /** The source's driver settings hold changes that no driver has: nothing is copied. */
 export const DRIVER_DRAFT_FIRST = "Publish or discard the driver settings draft of {0} first.";
-
-const KEPT = (contractJson as unknown as { configDocs: { keptKeys: Record<string, unknown> } }).configDocs.keptKeys;
-const hasPath = (doc: Doc | null | undefined, path: string): boolean => {
-  let at: unknown = doc;
-  for (const part of path.split(".")) {
-    if (typeof at !== "object" || at === null || !(part in at)) return false;
-    at = (at as Doc)[part];
-  }
-  return true;
-};
-/**
- * configDocs.keptKeys: the server keeps such a value when a save leaves it out. A value the source does not have must
- * be named to go away, else the zone would keep its old one and not be the same.
- */
-function keysToRemove(doc: ConfigDocName, stored: Doc | null | undefined, sent: Doc, parts?: readonly string[]): string[] {
-  const kept = Array.isArray(KEPT[doc]) ? (KEPT[doc] as string[]) : [];
-  return kept.filter((path) => (!parts || parts.includes(path.split(".")[0]!)) && hasPath(stored, path) && !hasPath(sent, path));
-}
 
 /** `document` without Card & Apple Pay. */
 function withoutCard(document: Doc): Doc {

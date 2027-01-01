@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
-import { readDraft, savePublish, type Draft } from "../live/configDocs";
+import { readPublished, type Published } from "../live/configDocs";
+import { saveMinVersion } from "../live/saveMinVersion";
 import { OPEN } from "../drivers/onboardingSettings";
 import { COUNTRY_LABEL } from "../i18n/countries";
 import { marketZoneIds, standardZoneId, zoneById, type MarketId } from "../markets/markets";
@@ -14,7 +15,6 @@ import {
   minFieldsIssues,
   minVersionFieldsOf,
   sameMinFields,
-  withMinVersion,
   type MinApp,
   type MinFieldKind,
   type MinPlatform,
@@ -29,7 +29,7 @@ const FIELD_LABEL: Record<MinFieldKind, Record<MinPlatform, string>> = {
   storeUrls: { android: "Android store link", ios: "iOS store link" },
 };
 
-type Loaded = { draft: Draft | null; fields: MinVersionFields };
+type Loaded = { draft: Published | null; fields: MinVersionFields };
 
 /**
  * Settings › Minimum app version (contract v0.18.154 P16c, contract.json#appUpdate; owner 2026-11-21 20:30 "Yes, build it
@@ -49,7 +49,7 @@ export default function AppUpdatePanel({ editable }: { editable: boolean }) {
   async function read(id: string): Promise<Record<MinApp, Loaded>> {
     const out = {} as Record<MinApp, Loaded>;
     for (const app of MIN_APPS) {
-      const draft = await readDraft(live!.client, MIN_APP_DOC[app], id);
+      const draft = await readPublished(live!.client, MIN_APP_DOC[app], id);
       out[app] = { draft, fields: minVersionFieldsOf(draft?.document ?? null) };
     }
     return out;
@@ -84,9 +84,7 @@ export default function AppUpdatePanel({ editable }: { editable: boolean }) {
     try {
       for (const app of MIN_APPS) {
         if (sameMinFields(shown[app], loaded[app].fields)) continue;
-        const draft = loaded[app].draft;
-        const base = draft?.document ?? { zoneId: scope };
-        await savePublish(live.client, MIN_APP_DOC[app], scope, draft, withMinVersion(base, shown[app]));
+        await saveMinVersion(live.client, MIN_APP_DOC[app], scope, loaded[app].draft, shown[app]);
       }
       const fresh = await read(scope);
       setLoaded(fresh);
