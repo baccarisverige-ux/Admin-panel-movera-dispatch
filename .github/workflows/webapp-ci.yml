@@ -82,8 +82,28 @@ jobs:
         run: npm run lint:ci
       - name: Every test file is in npm test (step 51, owner Q45b)
         run: npm run test:list
-      - name: Unit tests
-        run: npm test
+      # TEN-COVERAGE-FLOORS (owner 2027-01-01): the same run, every test once, now also writes the coverage report.
+      - name: Unit tests, with coverage
+        run: >-
+          npm test -- --experimental-test-coverage
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/lcov.info"
+      - name: Coverage floors (scripts/coverage-floors.json), its own self-test first
+        run: |
+          node scripts/check_coverage.mjs --self-test
+          node scripts/check_coverage.mjs "$RUNNER_TEMP/lcov.info" --table
+      - name: No coverage floor is lower than on the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch -q --depth=1 origin "refs/heads/$BASE"
+          if git cat-file -e FETCH_HEAD:webapp/scripts/coverage-floors.json 2>/dev/null; then
+            git show FETCH_HEAD:webapp/scripts/coverage-floors.json > "$RUNNER_TEMP/floors-base.json"
+            node scripts/check_coverage.mjs --not-lowered "$RUNNER_TEMP/floors-base.json"
+          else
+            echo "The base branch has no floors yet."
+          fi
       - name: Build
         run: npx vite build
       - name: First-load size budget (audit Phase 7)
