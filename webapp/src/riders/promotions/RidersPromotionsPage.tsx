@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { tr } from "../../i18n";
 import { can } from "../../auth/permissions";
 import { useSession } from "../../auth/SessionContext";
@@ -17,7 +17,7 @@ import { badgeTabAccess } from "./badgeLook";
 import { isHidden } from "../../dispatch/hiddenSettings";
 import { BadgesLookTab } from "./BadgesLookTab";
 import { CardsLibraryTab } from "./CardsLibraryTab";
-import { PromotionsTab } from "./PromotionsTab";
+import { PromotionsTab, type NewPromotionState } from "./PromotionsTab";
 import { promoRoleOfPermissions } from "./promotionWire";
 import fixture from "./categoryBadge.fixture.json";
 import { GroupsTab } from "../groups/GroupsTab";
@@ -56,6 +56,14 @@ export function RidersPromotionsPage() {
   const live = useLiveSessionMaybe();
   const { market } = useMarketScope();
   const [params, setParams] = useSearchParams();
+  // "New promotion" and "Add promotion" on Riders open the form here with the ticked riders, once: the address is
+  // cleaned at once, so a page read again shows the list.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [newFor, setNewFor] = useState(() => (location.state as NewPromotionState | null)?.newPromotionFor ?? null);
+  useEffect(() => {
+    if ((location.state as NewPromotionState | null)?.newPromotionFor) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [location, navigate]);
   const asked = params.get("tab");
   const wanted: TabId = TABS.includes(asked as TabId) ? (asked as TabId) : "badges";
   // Badges & look is not shown on live (dispatch/hiddenSettings.ts): the page opens on Promotions there.
@@ -104,7 +112,7 @@ export function RidersPromotionsPage() {
   const ridersQuery = useRecords("riders", null, { enabled: tab === "promotions" && promoVisible });
   const riders = useMemo(() => (ridersQuery.data ?? []).map((r) => ({ id: r.id, name: r.name || r.id })), [ridersQuery.data]);
 
-  const open = (id: TabId) => setParams((now) => { const next = new URLSearchParams(now); next.set("tab", id); return next; });
+  const open = (id: TabId) => { setNewFor(null); setParams((now) => { const next = new URLSearchParams(now); next.set("tab", id); return next; }); };
   const noAccess = <p role="alert">{tr("You do not have access to this page.")}</p>;
   return (
     <div className="dx-page bl-page">
@@ -116,7 +124,7 @@ export function RidersPromotionsPage() {
         {noBadges ? null : <button data-command="admin.promo.badgeView" type="button" role="tab" aria-selected={tab === "badges"} className={tab === "badges" ? "active" : undefined} onClick={() => open("badges")}>{tr("Badges & look")}</button>}
       </div>
       {tab === "badges" ? (visible ? <BadgesLookTab http={http} canEdit={canEdit} /> : noAccess) : null}
-      {tab === "promotions" ? (promoVisible ? <PromotionsTab http={promoHttp} live={Boolean(live)} role={role} market={market} countryOn={countryOn} rideTypes={rideTypes} riders={riders} cardSrc={srcOf} /> : noAccess) : null}
+      {tab === "promotions" ? (promoVisible ? <PromotionsTab http={promoHttp} live={Boolean(live)} role={role} market={market} countryOn={countryOn} rideTypes={rideTypes} riders={riders} cardSrc={srcOf} newFor={newFor} /> : noAccess) : null}
       {tab === "cards" ? (promoVisible ? <CardsLibraryTab http={promoHttp} canEdit={promoCan(role, "saveDraft")} src={srcOf} /> : noAccess) : null}
       {tab === "groups" ? (groupsVisible ? <GroupsTab country={market.id} http={groupsHttp} can={groupsCan} {...(live ? {} : { demoZones: DEMO_ZONES[market.id] ?? [] })} /> : noAccess) : null}
     </div>
