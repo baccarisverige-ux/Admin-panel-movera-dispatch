@@ -10,6 +10,7 @@ import type { RideCheck } from "../safety/rideCheck.ts";
 import type { ContactsSms } from "../config/sosContactsSms.ts";
 import { marketRows } from "./marketSeed.ts";
 import { sosDriverId } from "./presence.ts";
+import type { ShownTrip } from "../live/tripShown.ts";
 import { seedRideChecks } from "./rideCheckSeed.ts";
 
 export const PLATE = "ABC 123";
@@ -155,6 +156,8 @@ export type LivePlace = { address?: string; lat: number; lng: number };
 export type LiveStopVisit = { arrivedAt: string; arrivedBy: "auto" | "tap" | null; leftAt: string | null; awaySince: string | null; pausedSeconds: number; pauseCount: number };
 /** Money in minor units of the trip's currency; null when the server did not send that line. */
 export type LiveTripFacts = {
+  /** What a step on this ride is compared with at the press (live/tripShown.ts). */
+  shown?: ShownTrip;
   kind: "live" | "scheduled";
   categoryId: string;
   paymentMethod: string;

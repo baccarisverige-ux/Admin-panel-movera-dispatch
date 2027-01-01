@@ -120,6 +120,7 @@ function ExclusiveOfferButton({ ride, target, className, label, title, onDone, v
       targetId={ride.tripId}
       confirmTarget={false}
       entityState={status}
+      shown={view?.shown}
       scope={ride.zoneId}
       collection="trips"
       patch={{ status: "offered" }}
@@ -130,7 +131,7 @@ function ExclusiveOfferButton({ ride, target, className, label, title, onDone, v
       title={why}
       summary={target ? <>{target.etaMin === null ? trn("Send an exclusive offer for {0} to {1}, {2} km away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.km) : trn("Send an exclusive offer for {0} to {1}, about {2} min away.", <b>{ride.rider}</b>, <b>{target.driver.name}</b>, target.etaMin)}{sees ? ` ${seesSentence(money, ride.zoneId)}` : ""}</> : undefined}
       onDone={(result) => { if (target) onDone(finish(target, result)); }}
-      onError={(error) => { if (target && value && money.used) refused?.note(error, { command: "admin.trip.assign", value, finish: (result) => finish(target, result) }); }}
+      onError={(error) => { if (target && value && money.used) refused?.note(error, { command: "admin.trip.assign", shown: view?.shown, value, finish: (result) => finish(target, result) }); }}
     >
       {label}{sees ? <small className="hq-sees"> · {sees}</small> : null}
     </CommandButton>
@@ -321,6 +322,7 @@ export function SendRadarButton({ ride, book, candidates, target, max, onNotice,
       confirmTarget={false}
       scope={ride.zoneId}
       entityState={status}
+      shown={view?.shown}
       collection="trips"
       patch={{ status: "offered" }}
       before={status}
@@ -330,7 +332,7 @@ export function SendRadarButton({ ride, book, candidates, target, max, onNotice,
       title={issue ? trx(issue) : drivers.length ? tr("{0} free driver(s) inside right now get the radar", [String(drivers.length)]) : !live ? tr("No free driver inside right now. The radar still goes out and reaches drivers who come in.") : rule?.repeat ? tr("Nobody free inside right now. It goes out again every {0} s and reaches drivers who come in.", [rule.seconds]) : byServer ? tr("Nobody seems free right now; the server checks again when you send.") : tr("No free driver inside right now.")}
       summary={<>{trn("Send {0}'s ride to the radar for {1}: up to {2} drivers see it, {3} right now.", <b>{ride.rider}</b>, <b>{name}</b>, max, drivers.length)}{sees ? ` ${seesSentence(money, ride.zoneId)}` : ""}</>}
       onDone={(result) => onNotice(finish(result))}
-      onError={(error) => { if (money.used) refused?.note(error, { command: "admin.trip.radarGroup", value, finish }); }}
+      onError={(error) => { if (money.used) refused?.note(error, { command: "admin.trip.radarGroup", shown: view?.shown, value, finish }); }}
     >{trn("{0} Send radar", <Send size={12} aria-hidden="true" />)}{sees ? <small className="hq-sees"> · {sees}</small> : null}</CommandButton>
   );
 }

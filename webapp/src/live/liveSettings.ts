@@ -22,11 +22,12 @@ import { bankDetailsModeChangeWaits } from "./bankDetailsMode.ts";
 import { BANK_MODE_WORDS } from "./bankDetailsWords.ts";
 import { bankPayoutsChangeWaits } from "./bankPayouts.ts";
 import { BANK_PAYOUTS_WORDS } from "./bankPayoutsWords.ts";
-import { patchPickupPay, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
+import { patchPickupPay, pickupMoved, pickupPayOf, samePickupPay } from "./pickupPayDoc.ts";
 import { cancelReasonLines } from "../dispatch/offers.ts";
 import { normalizeConfig, type ConfigBook } from "../config/book.ts";
 import { FEATURE_IDS, FEATURES_KEY, chosenSwitches, featuresOf, notSent, patchFeatures, sentBook, type FeatureReads } from "./featuresDoc.ts";
 import { sharedReads } from "./sharedReads.ts";
+import { pageCopies } from "./pageCopies.ts";
 import { COUNTRY_KEYS, notCarried, withDriverRules, withRiderRules } from "./countryRulesDoc.ts";
 import { patchReasonLists, patchReasonWords } from "./cancelReasonLists.ts";
 import { withSwitchedOn } from "../dispatch/standardReasons.ts";
@@ -35,7 +36,7 @@ import { noPickupPay, withDriverSide, type PickupPay } from "../pricing/pickupPa
 import { defaultZoneBook, normalizeStore, unpublishedPriceZones, zoneBook, SLICE_KEY as PRICING_KEY, type PricingStore } from "../pricing/zonePricing.ts";
 import { catalogChanges, explainCleaningFee, readPricingExtras, scheduleOf, sendCatalog, surgeChanges, type HistoryIndex } from "./livePricingOps.ts";
 import { DISPATCH_KEY, draftRules, rideCheckDefault, zoneDefault, normalizeDispatchBook, liveRules, liveCountry, countryLines, type CountryDispatch, type DispatchBook } from "../dispatch/rules.ts";
-import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, driverBonusHardMax, zoneSettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
+import { COUNTRY_SETTINGS_KEY, debtSettingsOfRules, payRequestOfRules, personLimitsOf, driverBonusHardMax, TIP_CASH_IN_CAR_MINUTES, TIP_FLAGS, ZONE_RULES_KEY, languagesChanged, methodsChanged, walletFirstChanged, mixedTipAcross, type MixedTipRules, normalizeCountrySettingsBook, countrySettingsOf, type CountrySettings, type CountrySettingsBook } from "../config/countrySettings.ts";
 import { appConfigState, driverAppConfig, riderAppConfig } from "../config/appConfigs.ts";
 import {
   OWNED,
@@ -46,29 +47,20 @@ import {
   type OwnedParts,
   SettingsChanged,
   bookOfPricing,
-  countryRulesOf,
   dispatchDocumentOf,
-  pricingDocumentOf,
   withoutRemovedPricingKeys,
-  readDraft,
+  publishedView, readDraft, readPublished, forgetUnanswered,
   rulesOfDispatch,
   restoreVersion,
-  saveDraftOnly,
-  savePublish,
-  savePublishLive,
-  liveDocumentOf,
+  savePublish, savePublishLive, liveDocumentOf,
   unpublishedKeys,
   type HistoryEntry,
   countryOfStandard,
   standardKey,
   goBackToStandard,
   scopeOf,
-  patchChanged,
-  zoneFacts,
-  type ConfigDocName,
-  type ConfigHttp,
-  type Doc,
-  type Draft,
+  patchChanged, sameDocument, zoneFacts, countryRulesOf,
+  type ConfigDocName, type ConfigHttp, type Doc, type Draft, type Published,
 } from "./configDocs.ts";
 import { copiedNoteText, copyDrafts, copyToAllZones, publishedDocumentOf as publishedOf, waitingDrafts, type CopyDeps } from "./copyAllZones.ts";
 import { ONBOARDING_SETTINGS_KEY, OPEN, normalizeSettingsBook, wireDocument, type SettingsBook, type SettingsDoc } from "../drivers/onboardingSettings.ts";
@@ -77,8 +69,11 @@ import { tr, trx } from "../i18n/core.ts";
 import { COUNTRY_LABEL } from "../i18n/countries.ts";
 import { APP_LANGUAGES, ZONE_PAYMENT_METHODS, type AppLanguage, type ZonePaymentMethod } from "../config/zoneDefaults.ts";
 import { ApiError } from "../api/httpClient.ts";
-import { TIPS_LAST_SAVE_KEY, lastTipsSave, newSaveId, saveNote, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
-import { withPickupLock } from "../pricing/pickupLock.ts";
+import { appToPublish, createDispatchReads, dispatchNow, dispatchView, draftsSeen, rulesToPublish, saveDrafts, type DispatchRead } from "./dispatchMerge.ts";
+import { createTipsReads, saveTips } from "./tipsMerge.ts";
+import { TIPS_DOCS, TIPS_LAST_SAVE_KEY, lastTipsSave, savedLine, shownDocuments, undoBlocked, undoTipsSave, type TipsSave, type UndoOutcome } from "./tipsUndo.ts";
+import { pricingToPublish } from "./pricingMerge.ts";
+export { wholeCleaningClaims } from "./pricingMerge.ts";
 import { LONG_RIDE_NO_CATEGORIES, LONG_RIDE_NO_VAT, LONG_RIDE_ON_QUESTION, LONG_RIDE_SERVER_OLD, LONG_RIDE_SINCE, LONG_RIDE_STANDARD_ON, LONG_RIDE_SUPER_ONLY, longRideOf, longRideRefusal, longRideRefusalText, needsNeverCategories, NEVER_CATEGORIES_SINCE, sameLongRide, sameNeverCategories, turnsLongRideOn } from "../dispatch/longRide.ts";
 import { readVatRuleReady } from "../dispatch/longRideLive.ts";
 import { contractAtLeast, needsRideCheckServer, RIDE_CHECK_SERVER_OLD, RIDE_CHECK_SINCE } from "../dispatch/rideCheckServer.ts";
@@ -231,6 +226,12 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     return found;
   }
 
+  /** What is live, for showing (never a draft nobody published). */
+  const published = async (doc: ConfigDocName, id: string) => publishedView(await draft(doc, id, true), id, (standard) => draft(doc, standard, true));
+  const pricingCopies = pageCopies(http, "pricing", (id) => published("pricing", id));
+  const tipsReads = createTipsReads();
+  const dispatchReads = createDispatchReads();
+
   let historyIndex: HistoryIndex = new Map();
   let surgeVersions: Record<string, number> = {};
 
@@ -239,7 +240,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const zones = { ...store.zones };
     const early = appReader(shown);
     await Promise.all(readScopes().map(async (id) => {
-      const found = await draft("pricing", id, true);
+      const found = await pricingCopies.show(id);
       if (found) zones[id] = bookOfPricing(found.document, zoneBook(store, id), found.usesStandard === true);
       // Asked now, used by withPickupPay below: the page does not wait for one after the other.
       if (!unknownZones.has(id)) void early("driver_app_config", id).catch(() => null);
@@ -251,7 +252,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     surgeVersions = extras.surgeVersions;
     // Launch fix 2026-11-20: zones with no published prices, so Start surge is off with the reason (not a 503 after).
     const noPrices = unpublishedPriceZones(readMarkets(), (id) => drafts.get(key("pricing", id)), (country) => standardZoneId(country as MarketId));
-    const next: PricingStore = await withPickupPay({ ...extras.store, noPrices });
+    const next: PricingStore = await withPickupPay({ ...extras.store, noPrices, seen: pricingCopies.versions() });
     slices.set(PRICING_KEY, next);
     baseline.pricing = next;
     return next;
@@ -298,6 +299,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
         viaStandard.push(id);
         continue;
       }
+      if (pickupMoved(found.live, readOf(id)!, nowOf(id), zoneFacts(id))) throw new SettingsChanged();
       const change = changeOf("driver_app_config", id, found, (doc) => patchPickupPay(doc, readOf(id)!, nowOf(id), zoneFacts(id).currency));
       if (change) writes.push(change);
     }
@@ -464,10 +466,17 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const riders = new Map<string, Doc | null>();
     const pinRead = new Set<string>();
     const countryRules = readCountryRules(book);
+    const read = dispatchReads.begin();
+    const view = async (doc: ConfigDocName, id: string, row: Draft | null, from: ConfigHttp) => {
+      const found = await dispatchView(from, doc, id, row, (standard) => (doc === "rider_app_config" ? readDraft(from, doc, standard) : draft(doc, standard, true, from)));
+      read.documents.set(key(doc, id), found);
+      return found;
+    };
     await Promise.all(readScopes().map(async (id) => {
       // One read first tells whether the server knows the zone at all.
-      const rules = await draft("dispatch", id, true);
-      const driver = unknownZones.has(id) ? null : await draft("driver_app_config", id, true, shown);
+      const rules = await view("dispatch", id, await draft("dispatch", id, true), http);
+      const driverRow = unknownZones.has(id) ? null : await draft("driver_app_config", id, true, shown);
+      const driver = await view("driver_app_config", id, driverRow, shown);
       drivers.set(id, driver?.document ?? null);
       if (typeof (driver?.document?.["pickupPin"] as { required?: unknown } | undefined)?.required === "boolean") pinRead.add(id);
       // One rider document read serves v0.18.115 BQ-V21 (the pickup entrance chips switch, Dispatch › Rides) and
@@ -476,10 +485,10 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       // S10 round 2 (supervisor SF-A1): a FAILED read is remembered, so the next Dispatch publish of the zone leaves
       // shareTrip and booking.pickupSpots out (the values shown are then only the browser's own).
       riderUnread.delete(id);
-      const rider = driver ? await readDraft(shown, "rider_app_config", id).catch(() => { riderUnread.add(id); return null; }) : null;
+      const rider = driver ? await readDraft(shown, "rider_app_config", id).then((row) => view("rider_app_config", id, row, shown)).catch(() => { riderUnread.add(id); return null; }) : null;
       riders.set(id, rider?.document ?? null);
       // G3: what of the zone's app documents is saved but not live (shown above the editor).
-      if (driver && !countryOfStandard(id)) await markUnpublished("driver_app_config", id, driver).catch(() => undefined);
+      if (driver && !countryOfStandard(id)) await markUnpublished("driver_app_config", id, driverRow).catch(() => undefined);
       if (rules || driver) live[id] = rulesOfDispatch(rules?.document ?? null, driver?.document ?? null, liveRules(book, id), rider?.document ?? null);
     }));
     // Owner 2026-10-28: History shows the server's published versions, so "Ångra" can put the one before back.
@@ -489,17 +498,13 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       for (const item of page?.items ?? []) rows.push({ ...item, zoneId: id });
     }));
     rows.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || b.version - a.version);
-    // Checker #204: a zone whose server draft is newer than what is live (Save draft) shows the LIVE document as live
-    // and the draft as its draft, so Publish now still has something to publish (it read the draft as live before).
+    // Checker #204: a saved draft is shown as the scope's draft, beside what is live: Publish still has it to publish.
     const draftsOf: Record<string, ReturnType<typeof liveRules>> = {};
     for (const id of Object.keys(live)) {
-      const rules = drafts.get(key("dispatch", id));
-      if (!rules || rules.usesStandard || rules.version <= rules.liveVersion || rules.liveVersion < 1) continue;
-      const newest = rows.filter((row) => row.zoneId === id).sort((a, b) => b.version - a.version)[0];
-      if (!newest) continue;
-      const shown = live[id]!;
-      live[id] = rulesOfDispatch(newest.document, drivers.get(id) ?? null, liveRules(book, id), riders.get(id) ?? null);
-      if (JSON.stringify(shown) !== JSON.stringify(live[id])) draftsOf[id] = shown;
+      const waiting = read.documents.get(key("dispatch", id))?.leftover;
+      if (!waiting) continue;
+      const rules = rulesOfDispatch(waiting, drivers.get(id) ?? null, liveRules(book, id), riders.get(id) ?? null);
+      if (JSON.stringify(rules) !== JSON.stringify(live[id])) draftsOf[id] = rules;
     }
     const liveCountries = await countryRules;
     dispatchVersions.clear();
@@ -524,9 +529,10 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     // server's (contract.json#dispatchTools), never the demo's samples. Dispatch changes never wait for a second admin
     // (G4-F1) and cancel checks are built with group 5 (G4-F5), so neither has anything on live.
     const tools = await readTools();
-    const next = { ...book, live, liveCountries, draft: { ...book.draft, ...draftsOf }, ...tools, approvals: [], cancelChecks: {}, ...(versions.length ? { versions } : {}) };
+    const next: DispatchBook = { ...book, readNo: read.no, live, liveCountries, draft: { ...book.draft, ...draftsOf }, ...tools, approvals: [], cancelChecks: {}, ...(versions.length ? { versions } : {}) };
     slices.set(DISPATCH_KEY, next);
     baseline.dispatch = next;
+    read.book = next;
     pinKnown = pinRead;
     return next;
   }
@@ -649,7 +655,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const book = normalizeCountrySettingsBook(fallback ?? null);
     const countries = { ...book.countries };
     await Promise.all(readMarkets().map(async (market) => {
-      const found = await draft("country_rules", standardKey(market.id), true);
+      const found = await published("country_rules", standardKey(market.id));
       if (found) countries[market.id] = settingsOfRules(countrySettingsOf(book, market.id), market, found.document);
       // v0.18.10 (G8): payment methods, tip rules and languages as the riders and drivers of the country get them.
       const rider = await draft("rider_app_config", standardKey(market.id), true).catch(() => null);
@@ -688,20 +694,23 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
   async function readZoneRules(): Promise<Record<string, CountrySettings>> {
     const book = (slices.get(COUNTRY_SETTINGS_KEY) as CountrySettingsBook | undefined) ?? { draftRev: 0, countries: {} as CountrySettingsBook["countries"] };
     const zones: Record<string, CountrySettings> = {};
+    const read = tipsReads.begin();
     await Promise.all(readScopes().map(async (id) => {
       const market = marketOfZone(id);
       if (!market) return;
       // A zone the server cannot answer for keeps its country's values (the tab still opens).
-      const found = await draft("country_rules", id, true).catch(() => null);
+      const found = await published("country_rules", id).catch(() => undefined);
       const base = countrySettingsOf(book, market.id);
-      const settings = found ? settingsOfRules(base, market, found.document) : base;
+      const settings = { ...(found ? settingsOfRules(base, market, found.document) : base), readNo: read.no };
       // Live G8 round 3 item 1: the tip rules this scope's riders get (its own rider document, else the Standard's).
       // The page read them only from the country's Standard, so after a zone save it showed the switch off.
-      const own = await draft("rider_app_config", id, true).catch(() => null);
-      const served = own && !own.usesStandard ? own : await draft("rider_app_config", standardKey(market.id), true).catch(() => null);
+      const served = await published("rider_app_config", id).then((own) => own ?? published("rider_app_config", standardKey(market.id))).catch(() => undefined);
+      read.documents.country_rules.set(id, found);
+      read.documents.rider_app_config.set(id, served);
       const rest = { ...settings, mixedTipRules: undefined };
       if (found || served) zones[id] = served ? { ...rest, tipRules: tipRulesOf(served.document, market, base.tipRules) } : rest;
     }));
+    for (const doc of TIPS_DOCS) read.settings[doc] = { ...zones };
     baseline.zoneRules = zones;
     return zones;
   }
@@ -718,14 +727,15 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
    * G3 (owner: every admin setting must work on live): compared with what is LIVE, not with the draft, so a draft
    * that already holds the change is published too; a scope with nothing on the server gets the admin's full
    * document (it was skipped before, so the change never reached the apps). `source` builds the parts from another
-   * scope (a zone that follows its country's Standard rules gets the Standard's parts). `save` (a Tips & limits
-   * save): its id goes into the publish note, and with `viaStandard` a zone whose document uses the Standard is left
-   * on it (the Standard is saved too, so the zone gets the change by using it).
+   * scope (a zone that follows its country's Standard rules gets the Standard's parts). `save`: with
+   * `viaStandard` a zone whose document uses the Standard is left
+   * on it (the Standard is saved too, so the zone gets the change by using it). `dispatch`: over what is live now, by the
+   * rules of live/dispatchMerge.ts; `check`: only whether it can be written.
    */
-  async function publishAppParts(id: string, owned: OwnedParts, state: ReturnType<typeof appConfigState>, source: string, before: ReturnType<typeof appConfigState>, save?: { saveId?: string; viaStandard: boolean }): Promise<void> {
+  async function publishAppParts(id: string, owned: OwnedParts, state: ReturnType<typeof appConfigState>, source: string, before: ReturnType<typeof appConfigState>, save?: { viaStandard?: boolean; note?: string; dispatch?: { read: DispatchRead | null; check?: boolean } }): Promise<void> {
     for (const [doc, keys, build] of [["rider_app_config", owned.rider, riderAppConfig], ["driver_app_config", owned.driver, driverAppConfig]] as const) {
       if (!keys.length) continue;
-      const current = await draft(doc, id, true);
+      const current = save?.dispatch ? await dispatchNow(http, doc, id) : await draft(doc, id, true);
       if (save?.viaStandard && current?.usesStandard === true) continue;
       const was = build(source, before) as unknown as Doc;
       // S10 admin rebase over V21 (SF-A1): paths that were never read from the server (booking.pickupSpots after a
@@ -737,7 +747,9 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       const patched = current ? patchChanged(current.document, was, built, keys) : { ...built, ...("zoneId" in built && !countryOfStandard(id) ? { zoneId: id } : {}) };
       // G2: features.pin (and any riderAlways path) is written on every publish, so a stale server value is corrected.
       const always = doc === "rider_app_config" ? owned.riderAlways ?? [] : [];
-      const written = current && always.length ? writePaths(patched, built, always) : patched;
+      // Over a draft that waits (Dispatch) a value this admin did not change is not corrected: that would need the draft published.
+      const waits = save?.dispatch && (current as Published | null)?.leftover && sameDocument(writePaths(patched, was, always), writePaths(patched, built, always));
+      const written = current && always.length && !waits ? writePaths(patched, built, always) : patched;
       // Job 21: a changed long ride goes out whole, as the server reads it (a stored raise above 50 is refused on a save).
       // MONEY: a document made new here never carries pickup pay: no admin set it (Pricing › Pickup pay does).
       // The same for the country's rules (Dispatch reads them first): only a country publish sets them.
@@ -746,8 +758,13 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       if (!current && !keys.includes("features")) delete written["features"];
       if (!current && doc === "driver_app_config") delete (written["waiting"] as Doc | undefined)?.["driverSharePct"];
       const document = current && keys.includes("longRide") && JSON.stringify(written["longRide"]) !== JSON.stringify(current.document["longRide"]) ? { ...written, longRide: { ...(written["longRide"] as Doc), ...(built["longRide"] as Doc) } } : written;
-      const live = current ? await liveDocumentOf(http, doc, id) : null;
-      await savePublishLive(http, doc, id, current, document, live, save?.saveId ? saveNote(save.saveId, current?.usesStandard === true) : undefined);
+      if (save?.dispatch && current) {
+        const { read, check } = save.dispatch;
+        const change = appToPublish(doc, id, { start: read?.documents.get(key(doc, id)), now: current as Published, was, built, keys, target: document, compare: check === true || !current.usesStandard });
+        if (!change || check) continue;
+        await savePublish(http, doc, id, change.current, change.document, undefined, [], false);
+      } else if (save?.dispatch?.check) continue;
+      else await savePublishLive(http, doc, id, current, document, current ? await liveDocumentOf(http, doc, id) : null, save?.note);
       drafts.delete(key(doc, id));
       unpublishedMarks.set(doc, id, countryOfStandard(id) ? undefined : []);
       if (current?.usesStandard) standardMarks.set(doc, id, false);
@@ -779,32 +796,32 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const zoneIds = store.history[0]?.rev === store.draftRev ? store.history[0].zoneIds : [];
     // Live sweep 2026-11-02: only what the admin changed since the server read goes over the server's document.
     const prior = baseline.pricing ?? (await readPricing(null));
+    // Everything is read and compared before the first write (live/pricingMerge.ts).
+    const ready = new Map<string, ReturnType<typeof pricingToPublish>>();
+    for (const id of zoneIds) {
+      const now = unknownZones.has(id) ? null : await readPublished(http, "pricing", id);
+      ready.set(id, pricingToPublish(id, pricingCopies.startedFrom(id, store.seen?.[id]), now, zoneBook(prior, id), zoneBook(store, id)));
+    }
     const pickup = await pickupChanges(store, zoneIds);
     const pickupParts = pickup.writes.map((change) => `${tr("Pickup pay")} · ${scopeName(change.id)}`);
     for (const [index, id] of zoneIds.entries()) {
-      const current = await draft("pricing", id, true);
-      const built = pricingDocumentOf(zoneBook(store, id), id, current?.document ?? null);
-      // v0.18.222 (contract.json#pickupLock): the served pickupLock (with its source) is never sent back as is; it is
-      // written only when edited or the document's own, and "Use country standard" names it in removeKeys.
-      const lock = zoneBook(store, id).fees.pickupLock;
-      const merged = current ? patchChanged(current.document, pricingDocumentOf(zoneBook(prior, id), id, current.document), built) : built;
-      // v0.18.259: once any part of fees.cleaningClaims is written, the whole object goes (on, chargeOn, askWithinHours),
-      // never a half object; untouched, nothing is added (an older server keeps its document as it is).
-      wholeCleaningClaims(merged, built);
+      const { current, document, removeKeys, unchanged } = ready.get(id)!;
       // Only the pickup pay changed: the zone's prices are not published again (a zone on the Standard gets no copy).
-      if (pickup.changed.has(id) && JSON.stringify(pricingDocumentOf(zoneBook(prior, id), id, current?.document ?? null)) === JSON.stringify(built)) continue;
+      if (pickup.changed.has(id) && unchanged) continue;
       // B10: a cleaning fee above the maximum is refused (400 invalid_document); the panel says so in its own words.
-      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(withPickupLock(merged, lock).document), undefined, withPickupLock(merged, lock).removeKeys)
+      await savePublish(http, "pricing", id, current, withoutRemovedPricingKeys(document), undefined, removeKeys)
         .catch((error: unknown) => {
           const own = explainCleaningFee(error, id, zoneBook(store, id).fees.cleaningFee, zoneBook(prior, id).fees.cleaningFee);
           const left = [...zoneIds.slice(index).map((zone) => `${tr("Prices")} · ${scopeName(zone)}`), ...pickupParts];
-          throw left.length > 1 ? notSaved(own, left) : own;
-        });
+          throw zoneIds.length + pickupParts.length > 1 ? notSaved(own, left) : own;
+        })
+        .finally(() => drafts.delete(key("pricing", id)));
       // fee-zero 2026-11-15: the page re-reads right after a publish; the draft read before it (10 s cache) would show
       // the old values again (app fee 0 → 10). Like Dispatch, the next read asks the server.
-      drafts.delete(key("pricing", id));
+      pricingCopies.forget(id);
     }
-    await writeAppChanges(pickup.writes, tr("Pickup pay"));
+    // Publishing prices rewrites the driver document on the server (waiting, pickup fee): the pickup pay goes over that one.
+    await writeAppChanges(pickup.writes.length ? (await pickupChanges(store, zoneIds).catch((error: unknown) => { throw notSaved(error, pickupParts); })).writes : [], tr("Pickup pay"));
     slices.set(PRICING_KEY, store);
     baseline.pricing = store;
     if (pickup.viaStandard.length) return tr("Published. These zones use the Standard and got it through the Standard, with no copy of their own: {0}.", [pickup.viaStandard.map(scopeName).join(", ")]);
@@ -832,6 +849,10 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     lastTools = { presets: [], groups: [], radarZones: [], radarZoneRules: [], events: [] };
     toolsAt = 0;
     forgetReads();
+    forgetUnanswered(http);
+    pricingCopies.forget();
+    tipsReads.forget();
+    onboardingCopies.forget();
     drafts.clear();
     readAt.clear();
     unknownZones.clear();
@@ -879,31 +900,22 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const chosen = (scope ?? "").split(",").filter((id) => settingsScopes().includes(id));
     const zoneIds = Object.keys(book.draft).filter((id) => settingsScopes().includes(id) && (!chosen.length || chosen.includes(id)));
     if (!zoneIds.length) throw new Error("Nothing to save. Change a rule first.");
-    // Every zone is read before the first is written: a refused change writes nothing (job 34).
-    const stored = new Map<string, Awaited<ReturnType<typeof draft>>>();
-    for (const id of zoneIds) stored.set(id, await draft("dispatch", id, true));
-    await requireReofferServer(zoneIds.map((id) => ({ before: reofferOf(stored.get(id)?.document["reoffer"]), after: draftRules(book, id).reoffer })));
-    for (const id of zoneIds) {
-      const current = stored.get(id) ?? null;
-      const built = dispatchDocumentOf(draftRules(book, id), id, current?.document ?? null);
-      // U1 (safe config saves): start from the stored document, like publishDispatch; only what the panel changed is written.
-      // The "before" falls back to the zone default (never the edited rules), so an edit of a key the stored document lacks is sent.
-      const document = current ? patchChanged(current.document, dispatchDocumentOf(rulesOfDispatch(current.document, null, zoneDefault(id)), id, current.document), built) : built;
-      // A block the stored document lacks is written whole (not only the edited leaf), as before U1.
-      if (current) for (const part of Object.keys(document)) if (!(part in current.document) && part in built) document[part] = built[part];
-      await saveDraftOnly(http, "dispatch", id, current, document);
-      drafts.delete(key("dispatch", id));
-    }
+    const read = dispatchReads.of(book.readNo);
+    // U1 (safe config saves): what the page showed is the "before" (the zone default without a read), so an edit of a
+    // key the stored document lacks is sent.
+    await saveDrafts(http, read, zoneIds, (id, from, base) => dispatchDocumentOf(from === "after" ? draftRules(book, id) : read?.book ? draftRules(read.book, id) : rulesOfDispatch(base, null, zoneDefault(id)), id, base), (stored) => requireReofferServer(zoneIds.map((id) => ({ before: reofferOf(stored(id)?.["reoffer"]), after: draftRules(book, id).reoffer }))));
+    for (const id of zoneIds) drafts.delete(key("dispatch", id));
     slices.set(DISPATCH_KEY, book);
     return "Draft saved on the server. It is not live until you publish.";
   }
 
   /** Owner 2026-10-28: "Ångra" puts back the zone's version before the chosen one (a new version, in the Audit). */
-  async function undoDispatch(targetId: string): Promise<string> {
+  async function undoDispatch(targetId: string, book?: Partial<DispatchBook>): Promise<string> {
     const rev = Number(/(\d+)$/.exec(targetId)?.[1]);
     const row = dispatchVersions.get(rev);
     if (!row) throw new Error("That version was not found. Open History again.");
     if (row.previous === null) throw new Error("There is no earlier version of this zone to go back to.");
+    await draftsSeen(http, dispatchReads.of(book?.readNo), row.zoneId, ["dispatch"]);
     await restoreVersion(http, "dispatch", row.zoneId, row.previous, row.liveVersion);
     drafts.delete(key("dispatch", row.zoneId));
     return "Undone. The version before is live again.";
@@ -914,7 +926,8 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const zoneIds = version && version.rev === book.draftRev ? version.zoneIds : [];
     // Live sweep 2026-11-02 H1: the book as read from the server is the "before"; only what differs is written.
     // Never the slice: draft and tool saves overwrite it with the edited book. Never read yet: read the server first.
-    const prior = baseline.dispatch ?? (await readDispatch(book));
+    const prior = dispatchReads.of(book.readNo)?.book ?? baseline.dispatch ?? (await readDispatch(book));
+    const read = dispatchReads.of(book.readNo);
     const before = stateWith({ dispatch: prior });
     // MONEY: the country's rules go on their own, to the Standard and to every zone with its own documents (below).
     const countries = (version && version.rev === book.draftRev ? version.countryIds ?? [] : []).filter((id): id is MarketId => MARKETS.some((market) => market.id === id));
@@ -950,26 +963,36 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
       if (JSON.stringify(cardPaymentsOf(next.cardPayments)) !== JSON.stringify(cardPaymentsOf(was.cardPayments))) throw new Error("Card & Apple Pay could not be read from the server for this zone. Reload the page and try again.");
     }
     const countryParts = (await countryChanges(priorBook, book, countries)).map((item) => item.part);
-    slices.set(DISPATCH_KEY, book);
     // A zone's publish leaves the country's rules of its documents as the server has them.
     const state = stateWith({ dispatch: { ...book, liveCountries: priorBook.liveCountries } });
-    // Owner 2026-11-16 "Stay on Standard (Rec.)": the Standard first; a zone that uses the Standard and is published
-    // with the SAME rules as its Standard is not given a copy (it gets them by using the Standard, and stays on it).
-    // A zone whose rules differ from the Standard's still gets its own: that is how a zone is made different.
+    // Owner 2026-11-16 "Stay on Standard (Rec.)": the Standard first; a zone on the Standard published with the SAME
+    // rules is not given a copy (it stays on it); one whose rules differ gets its own: how a zone is made different.
     const viaStandardNames: string[] = [];
     const ordered = standardsFirst(zoneIds);
-    for (const [index, id] of ordered.entries()) try {
-      const current = await draft("dispatch", id, true);
+    const appParts = async (id: string, check: boolean) => {
+      const owned = dispatchOwnedFor(!riderUnread.has(id));
+      await publishAppParts(id, owned, state, id, before, { dispatch: { read, check } });
+      if (!check) pinKnown.add(id); // G2 follow-up: this publish wrote the zone's PIN, so the page now knows it.
+      for (const zone of await followers(id, "dispatch")) await publishAppParts(zone, await longRideIsOn(zone) ? { ...owned, driver: owned.driver.filter((key) => key !== "longRide") } : owned, state, id, before, { dispatch: { read, check } });
+    };
+    // Everything is read and compared before the first write: a refused publish writes nothing.
+    const rules = new Map<string, { current: Published | null; document: Doc }>();
+    for (const id of ordered) {
+      const current = await dispatchNow(http, "dispatch", id);
       const standardId = countryOfStandard(id) ? null : standardKey(marketOfZone(id)?.id ?? "");
-      if (standardId && zoneIds.includes(standardId) && current?.usesStandard === true && JSON.stringify({ ...liveRules(book, id), zoneId: "" }) === JSON.stringify({ ...liveRules(book, standardId), zoneId: "" })) {
+      if (standardId && zoneIds.includes(standardId) && current?.usesStandard === true && JSON.stringify({ ...liveRules(book, id), zoneId: "" }) === JSON.stringify({ ...liveRules(book, standardId), zoneId: "" })) continue;
+      rules.set(id, { current, document: rulesToPublish(id, read?.documents.get(key("dispatch", id)), current, (from, base) => dispatchDocumentOf(liveRules(from === "after" ? book : priorBook, id), id, base)) });
+      await appParts(id, true);
+    }
+    slices.set(DISPATCH_KEY, book);
+    for (const [index, id] of ordered.entries()) try {
+      const own = rules.get(id);
+      if (!own) {
         viaStandardNames.push(zoneById(id)?.name ?? id);
         continue;
       }
-      const built = dispatchDocumentOf(liveRules(book, id), id, current?.document ?? null);
-      const document = current ? patchChanged(current.document, dispatchDocumentOf(liveRules(normalizeDispatchBook(prior), id), id, current.document), built) : built;
-      // Checker #204: compared with what is LIVE, so a saved draft that already holds the change is still published.
       try {
-        await savePublishLive(http, "dispatch", id, current, document, current ? await liveDocumentOf(http, "dispatch", id) : null);
+        await savePublish(http, "dispatch", id, own.current, own.document, undefined, [], false);
       } catch (error) {
         // v0.18.204 (Fable live ETA step 3): a 400 invalid_document about the live pickup time names its field.
         const field = error instanceof Error ? livePickupEtaServerError(error.message) : null;
@@ -977,16 +1000,14 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
         throw error;
       }
       drafts.delete(key("dispatch", id));
-      const owned = dispatchOwnedFor(!riderUnread.has(id));
-      await publishAppParts(id, owned, state, id, before);
-      pinKnown.add(id); // G2 follow-up: this publish wrote the zone's PIN, so the page now knows it.
-      for (const zone of await followers(id, "dispatch")) await publishAppParts(zone, await longRideIsOn(zone) ? { ...owned, driver: owned.driver.filter((key) => key !== "longRide") } : owned, state, id, before);
+      await appParts(id, false);
     } catch (error) {
       const left = [...ordered.slice(index).map(scopeName), ...countryParts];
       throw left.length > 1 ? notSaved(error, left) : error;
     }
     if (countries.length) for (const { part, writes } of await countryChanges(priorBook, book, countries).catch((error: unknown) => { throw notSaved(error, countryParts); })) await writeAppChanges(writes, part);
     baseline.dispatch = book;
+    if (read) Object.assign(read, { book, documents: new Map() });
     if (viaStandardNames.length) return tr("Published. These zones use the Standard and got it through the Standard, with no copy of their own: {0}.", [viaStandardNames.join(", ")]);
     return "Published.";
   }
@@ -1079,33 +1100,25 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
   async function saveCountries(book: CountrySettingsBook, targets: readonly string[]): Promise<string> {
     if (!targets.length) throw new Error("Choose the zones at the top first.");
     const priorBook = baseline.countries ?? (await readCountries(null));
-    const priorZones = baseline.zoneRules ?? (await readZoneRules());
-    const prior: CountrySettingsBook = { ...priorBook, zones: { ...(priorBook as { zones?: Record<string, CountrySettings> }).zones, ...priorZones } } as CountrySettingsBook;
-    const saveId = newSaveId(now());
+    if (!baseline.zoneRules) await readZoneRules();
     tipsSaves.clear();
-    const viaStandardNames: string[] = [];
-    for (const id of [...targets.filter((item) => countryOfStandard(item)), ...targets.filter((item) => !countryOfStandard(item))]) {
-      const market = marketOfZone(id);
-      if (!market) continue;
-      const next = zoneSettingsOf(book, market.id as MarketId, id);
-      const current = await draft("country_rules", id, true);
-      const viaStandard = !countryOfStandard(id) && targets.includes(standardKey(market.id));
-      const appState = [stateWith({ countrySettings: { ...book, countries: { ...book.countries, [market.id]: next } } }), stateWith({ countrySettings: { ...prior, countries: { ...prior.countries, [market.id]: zoneSettingsOf(prior, market.id as MarketId, id) } } })] as const;
-      if (viaStandard && current?.usesStandard === true) {
-        viaStandardNames.push(zoneById(id)?.name ?? id);
-        // Its rider document, when it has one of its own, still needs the tip rules (the Standard's do not reach it).
-        await publishAppParts(id, { rider: ["tipRules"], driver: [] }, appState[0], id, appState[1], { saveId, viaStandard });
-        continue;
-      }
-      const facts = zoneFacts(id);
-      const hardMax = driverBonusHardMax(market.id as MarketId);
-      const doc = countryRulesOf(market.id, facts.currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, driverSound: next.driverSound, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined && JSON.stringify(next.smsSignInOther) !== JSON.stringify(smsOtherOf((current?.document as { smsSignInOtherCountries?: unknown } | undefined)?.smsSignInOtherCountries)) ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, current?.document ?? null, { standard: id === standardKey(market.id) });
-      await savePublish(http, "country_rules", id, current, doc, saveNote(saveId, current?.usesStandard === true));
-      drafts.delete(key("country_rules", id));
-      standardMarks.set("country_rules", id, false);
-      // v0.18.10 (G8): the tip rules (cash after the trip, typed amount + max) live in the rider app document.
-      await publishAppParts(id, { rider: ["tipRules"], driver: [] }, appState[0], id, appState[1], { saveId, viaStandard });
-    }
+    const viaStandardNames = await saveTips(http, {
+      book, targets, saved: priorBook, reads: tipsReads, now,
+      fresh: (doc, id) => readPublished(http, doc, id).catch((error: unknown) => { if (notFound(error)) return null; throw error; }),
+      build: (id, next, base) => {
+        const market = marketOfZone(id)!;
+        const hardMax = driverBonusHardMax(market.id as MarketId);
+        return countryRulesOf(market.id, zoneFacts(id).currency, { tips: next.tips.filter((t) => t.enabled).map((t) => t.amount), raiseSteps: next.raiseSteps.filter((r) => r.enabled).map((r) => r.amount), driverBonus: { defaultLimit: next.driverBonusLimit, hardMax }, driverPayChangeMax: next.driverPayChangeMax, bonusCampaignMax: next.bonusCampaignMax, personLimits: next.personLimits, onTripMinDonePct: next.onTripMinDonePct, chainLateFreeCancelMin: next.chainLateFreeCancelMin, calls: next.calls, chat: next.chat, driverSound: next.driverSound, dontMatchAgain: next.dontMatchAgain, ...(id === standardKey(market.id) ? { walletCreditMax: next.walletCreditMax, maxRiderDebt: next.maxRiderDebt, driverOwesLimit: next.driverOwesLimit, riderFeeStripe: next.riderFeeStripe, driverPayRequest: next.driverPayRequest, emergencyNumbers: next.emergencyNumbers, sosContactsSms: next.sosContactsSms, staleFixMaxMinutes: next.staleFixMaxMinutes, smsSignIn: next.smsSignIn, ...(next.biometricSignIn !== undefined ? { biometricSignIn: next.biometricSignIn } : {}), ...(market.id === SMS_OTHER_HOME && next.smsSignInOther !== undefined ? { smsSignInOther: next.smsSignInOther } : {}) } : {}) }, base, { standard: id === standardKey(market.id) });
+      },
+      settings: (id, from, rules, rider) => {
+        const market = marketOfZone(id)!;
+        return { ...(rules ? settingsOfRules(from, market, rules) : from), ...(rider ? { tipRules: tipRulesOf(rider, market, from.tipRules) } : {}) };
+      },
+      // The parts of the rider document this tab owns, with these values.
+      rider: (from, id, market, own) => riderAppConfig(id, stateWith({ countrySettings: { ...from, countries: { ...from.countries, [market]: own } } })) as unknown as Doc,
+      written: (doc, id) => { drafts.delete(key(doc, id)); standardMarks.set(doc, id, false); if (doc === "rider_app_config") unpublishedMarks.set(doc, id, countryOfStandard(id) ? undefined : []); },
+      create: (id, state, note) => publishAppParts(id, { rider: ["tipRules"], driver: [] }, stateWith({ countrySettings: state }), id, stateWith({ countrySettings: state }), { note }),
+    });
     slices.set(COUNTRY_SETTINGS_KEY, book);
     // What the server took is the next baseline; the zones' rules are read again by the page.
     baseline.countries = normalizeCountrySettingsBook(book);
@@ -1224,13 +1237,14 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
    * Contract v0.17.0 §25: the onboarding settings of each country (GET /admin/config/onboarding?country). A country
    * with nothing published answers the contract defaults (liveVersion 0); one the server cannot answer keeps them.
    */
+  const onboardingCopies = pageCopies(http, "onboarding", (id) => readPublished(http, "onboarding", id));
   async function readOnboarding(fallback: unknown): Promise<SettingsBook> {
     const book = normalizeSettingsBook(fallback);
     const countries = { ...book.countries };
     // A closed country (TN) has nothing published and asks for no documents: it keeps its defaults, no call (owner G2 R10).
     await Promise.all(MARKETS.filter((market) => OPEN[market.id]).map(async (market) => {
       // Read directly: a country whose zone documents are missing still has onboarding settings (defaults at least).
-      const found = await readDraft(http, "onboarding", standardKey(market.id)).catch(() => null);
+      const found = await onboardingCopies.show(standardKey(market.id)).catch(() => null);
       if (!found) return;
       const document = found.document as unknown as SettingsDoc;
       countries[market.id] = { draftVersion: found.version, liveVersion: found.liveVersion, document };
@@ -1250,9 +1264,9 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     const staged = (value as SettingsBook | null)?.countries?.[market.id]?.document;
     if (!staged) throw new Error("Nothing to publish.");
     const id = standardKey(market.id);
-    const current = await readDraft(http, "onboarding", id);
-    const built = { ...wireDocument(staged), version: current?.document?.["version"] ?? staged.version, country: market.id } as unknown as Doc;
     if (!baseline.onboarding.has(market.id)) await readOnboarding(null);
+    const current = (await onboardingCopies.toPublish([id])).get(id) ?? null;
+    const built = { ...wireDocument(staged), version: current?.document?.["version"] ?? staged.version, country: market.id } as unknown as Doc;
     const read = baseline.onboarding.get(market.id);
     // Live sweep 2026-11-02: only what the admin changed since the server read goes over the server's document.
     const document = current && read ? patchChanged(current.document, { ...wireDocument(read as unknown as typeof staged), version: built["version"], country: market.id } as unknown as Doc, built) : built;
@@ -1385,8 +1399,9 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     }
     if (!confirmCardChanges(changes, country, tr(CARD_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
     if (longRideOn && !confirmCardOn(tr(LONG_RIDE_ON_QUESTION))) throw new Error("Not changed: the zone keeps its own settings.");
+    const seen = docs.includes("dispatch") ? await draftsSeen(http, dispatchReads.of(undefined), zoneId, docs) : null;
     for (const doc of docs) {
-      const current = await draft(doc, zoneId, true);
+      const current = seen?.get(doc) ?? (await draft(doc, zoneId, true));
       if (!current || current.usesStandard) continue;
       await goBackToStandard(http, doc, zoneId, current);
       standardMarks.set(doc, zoneId, true);
@@ -1451,7 +1466,7 @@ export function createLiveSettings(server: ConfigHttp, now: () => string = () =>
     if (action === "admin.pricing.undo") return undoLast();
     if (action === "admin.dispatch.publish") return writingLongRide(() => publishDispatch(normalizeDispatchBook(input.value)));
     if (action === "admin.dispatch.saveDraft") return saveDispatchDraft(normalizeDispatchBook(input.value), input.scope);
-    if (action === "admin.dispatch.undo") return undoDispatch(input.targetId);
+    if (action === "admin.dispatch.undo") return undoDispatch(input.targetId, input.value as Partial<DispatchBook> | undefined);
     // v0.18.6 (G4-F2..F4, F6): the dispatch tools are the server's.
     if (action === "admin.dispatch.preset") return saveTools(normalizeDispatchBook(input.value), "Preset saved.");
     if (action === "admin.dispatch.group") return saveTools(normalizeDispatchBook(input.value), "Group saved.");
@@ -1483,10 +1498,3 @@ function inOwnWords(error: unknown): never {
 }
 
 export { SettingsChanged };
-
-/** v0.18.259: fees.cleaningClaims is written as one object when written at all (see publishPricing). */
-export function wholeCleaningClaims(merged: Record<string, unknown>, built: Record<string, unknown>): void {
-  const fees = merged["fees"] as Record<string, unknown> | undefined;
-  const whole = (built["fees"] as Record<string, unknown> | undefined)?.["cleaningClaims"];
-  if (fees && fees["cleaningClaims"] !== undefined && whole !== undefined) fees["cleaningClaims"] = structuredClone(whole);
-}
