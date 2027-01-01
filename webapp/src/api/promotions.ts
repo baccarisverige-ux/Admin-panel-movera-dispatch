@@ -247,6 +247,7 @@ export function promotionRefusalText(error: unknown): string {
   if (e.reason === "promotion_locked_field") return tr("This promotion has started. Only the name, the text, the end date, the colours and the Home screen can change. The budget has its own button.");
   if (e.reason === "promotion_ended") return tr("This promotion has ended. It cannot be changed.");
   if (isStaleVersion(error)) return tr("Someone else changed this promotion. It was loaded again; check it and try again.");
+  if (e.status === 403 && e.reason === "zone_out_of_scope") return tr("This is outside your zones.");
   if (e.status === 403) return tr("Your role cannot do that.");
   if (e.status === 401) return tr("Sign in again.");
   if (e.status === 404) return tr("This promotion was not found.");
