@@ -19,6 +19,7 @@ for (const [language, landing, low, high] of [
   await box.fill("4");
   await expect(said).toHaveText(high);
   await expect(box).toHaveAttribute("aria-invalid", "true");
+  await said.scrollIntoViewIfNeeded();
   if (process.env.LIMIT_SHOTS) await page.screenshot({ path: `${process.env.LIMIT_SHOTS}/${language}.png` });
   await box.fill("2");
   await expect(said).toHaveCount(0);
