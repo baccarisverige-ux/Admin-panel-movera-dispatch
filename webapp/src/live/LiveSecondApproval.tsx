@@ -6,6 +6,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney, shortDateTime } from "./format";
 import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, decidedText, decisionNoteText, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
 import { loadTotpState } from "./twoFactor";
+import { saidOf, useSaid, type Said } from "./keptSentence";
 import { ErrorLine, isVersionMismatch } from "./ui";
 import { refundReasonLabel } from "./refundReasons";
 
@@ -86,7 +87,7 @@ function ApprovalAmount({ item }: { item: ApprovalItem }) {
   return <span data-testid="approval-run">{tr("{0} payouts", [item.run.count])}: {item.run.total.map(liveMoney).join(" + ")}</span>;
 }
 
-function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean; onDone: (text: string) => void }) {
+function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean; onDone: (text: Said) => void }) {
   const session = useLiveSessionMaybe();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -96,7 +97,7 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
     try {
       onDone(tr(decidedText(await decide(session.client, item.approvalId, decision, note))));
     } catch (error) {
-      onDone(errText(error));
+      onDone(saidOf(error, errText));
     } finally {
       setBusy(false);
     }
@@ -125,7 +126,8 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
 export function LiveApprovalsQueue() {
   const session = useLiveSessionMaybe();
   const queries = useQueryClient();
-  const [notice, setNotice] = useState("");
+  const [said, setNotice] = useState<Said>("");
+  const notice = useSaid(said);
   const can = session?.can("approval.decide") ?? false;
   const lists = useQuery({
     queryKey: ["live", "approvals-queue"],
@@ -134,7 +136,7 @@ export function LiveApprovalsQueue() {
   });
   if (!session || !can || !lists.data) return null;
   const me = session.admin?.adminId ?? "";
-  const done = (text: string) => {
+  const done = (text: Said) => {
     setNotice(text);
     void queries.invalidateQueries({ queryKey: ["live", "approvals-queue"] });
   };
@@ -170,7 +172,8 @@ export function SelfApproveCode({ send, doneText, onChanged, disabled = false, w
   const [code, setCode] = useState("");
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [said, setNotice] = useState<Said>("");
+  const notice = useSaid(said);
   // Fable condition (Part B): hidden until the server asked for the code (403 second_factor_required).
   const asked = useSyncExternalStore(onSecondFactorAsk, () => secondFactorAsked());
   if (!session || setting.data?.on !== true || mine.data?.enrolled !== true) return null;
@@ -193,7 +196,7 @@ export function SelfApproveCode({ send, doneText, onChanged, disabled = false, w
         await Promise.all([queries.invalidateQueries({ queryKey: ["live", "trip"] }), queries.invalidateQueries({ queryKey: ["records"] })]);
         await onChanged?.();
       }
-      setNotice(errText(error));
+      setNotice(saidOf(error, errText));
     } finally {
       setBusy(false);
     }

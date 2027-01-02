@@ -12,13 +12,15 @@ import { EXPIRY_MAX_YEARS_AHEAD as EXPIRY_YEARS, endDateFrom, endDateTooFar, max
 import type { Page } from "./types";
 import { DateInput } from "../ui/DateInput";
 import { dayIn } from "../ui/dateText";
+import { useKept } from "./keptSentence";
 
 /** A failed call, in words: the server's message, "Your role cannot do that." on 403, the request id when unexpected. */
 export function ErrorLine({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  if (!error) return null;
+  const said = useKept(error);
+  if (!said) return null;
   return (
     <p className="state-line live-error" role="alert">
-      {errorText(error)}
+      {errorText(said)}
       {onRetry ? (
         <>
           {" "}
