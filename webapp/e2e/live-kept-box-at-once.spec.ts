@@ -214,3 +214,68 @@ test("a kept entry changed by hand never stops the panel: it is passed over, the
   await box(page).getByRole("button", { name: "Drop it" }).click();
   await expect(box(page)).toHaveCount(0);
 });
+
+/** ORDER 28d. The refunds sent to the server; the first is answered "busy, nothing ran" when `answer` is called, a later one goes through. */
+async function busyFirst(page: Page) {
+  await open(page, fresh());
+  const sent: { key: string; amount: number }[] = [];
+  let answer = () => undefined as void;
+  const gate = new Promise<void>((done) => { answer = done; });
+  await page.route(`${API}/api/v1/admin/trips/T2008/refund`, async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    sent.push({ key: (await request.headerValue("idempotency-key")) ?? "", amount: (request.postDataJSON() as { amount: { amountMinor: number } }).amount.amountMinor });
+    if (sent.length > 1) return json(route, 201, { refundId: "RF1", tripId: "T2008", amount: SEK(sent[sent.length - 1]!.amount), status: "done" });
+    await gate;
+    return json(route, 503, { code: "unavailable", reason: "server_busy", message: "The server is busy. Try again in a moment.", requestId: "r-503", retryable: true });
+  });
+  return { sent, answer: () => answer() };
+}
+/** The stopped press says why, the box offers the request, and "Send the earlier one again" ends both. */
+async function saidAndSentAgain(page: Page, sent: { key: string; amount: number }[]) {
+  const money = page.getByTestId("live-trip-money");
+  await expect(money.getByText(STOPPED)).toBeVisible();
+  expect(sent).toHaveLength(1);
+  await shown(page, "Refund · Ride T2008");
+  await box(page).getByRole("button", { name: "Send the earlier one again" }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(page.getByText(STOPPED)).toHaveCount(0);
+}
+
+test("server busy, and the same form pressed again after more than 15 minutes: it is not sent, and the form says why", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T20:00:00Z"));
+  const { sent, answer } = await busyFirst(page);
+  // The sign-in lasts 15 minutes and is renewed, as on the real server.
+  await page.route(`${API}/api/v1/**/auth/refresh`, (route) => (route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, { accessToken: "access-1", refreshToken: "refresh-1", expiresIn: 900, actor: "admin", admin: { ...ADMIN, role: "super", permissions: PERMS } })));
+  await page.goto("/trips/T2008");
+  await refund(page, "100");
+  await expect.poll(() => sent.length).toBe(1);
+  answer();
+  const button = page.getByTestId("live-trip-money").getByRole("button", { name: "Give money back" });
+  await expect(button).toBeEnabled();
+  // The admin works on, so the page does not sign them out.
+  for (const minute of ["04", "08", "12", "16"]) {
+    await page.clock.setFixedTime(new Date(`2026-12-22T20:${minute}:00Z`));
+    await page.getByTestId("live-trip-money").getByLabel("Why", { exact: true }).press("End");
+  }
+  await button.click();
+  await saidAndSentAgain(page, sent);
+});
+
+test("another amount stopped while the first is on its way, the first gets server busy: the first pressed again is not sent, and the form says why", async ({ page }) => {
+  const { sent, answer } = await busyFirst(page);
+  await page.goto("/trips/T2008");
+  await refund(page, "100");
+  await expect.poll(() => sent.length).toBe(1);
+  await awayAndBack(page, "/trips");
+  await expect(page.getByTestId("live-trip-money")).toHaveCount(0);
+  await awayAndBack(page, "/trips/T2008");
+  await refund(page, "10");
+  await expect(page.getByTestId("live-trip-money").getByText(STOPPED)).toBeVisible();
+  answer();
+  // Nothing ran: the other amount would go now, so its sentence ends.
+  await expect(page.getByTestId("live-trip-money").getByText(STOPPED)).toHaveCount(0);
+  await refund(page, "100");
+  await saidAndSentAgain(page, sent);
+});

@@ -651,6 +651,19 @@ test("step 2: the age is a whole number of milliseconds; the last one asked abou
   }
 });
 
+test("step 2: after 'Send the earlier one again' without an answer the age still counts from the first send", async () => {
+  const s = await lostRefund([timeout]);
+  s.later(60_000);
+  await assert.rejects(s.one.resendHeld(s.one.heldMoneyRequests()[0]!.intent));
+  assert.deepEqual(s.sent.map((item) => item.key), [s.key, s.key]);
+  s.later(30_000);
+  for (const t of [s.two, s.one]) {
+    const ask = settler([() => { throw new ApiError(503, "Busy.", { code: "unavailable", reason: "server_busy", retryable: true }); }]);
+    await assert.rejects(t.settleHeld(ask.client, s.key));
+    assert.deepEqual(ask.asks.map((item) => item.body), [{ key: s.key, sentAgoMs: 90_000 }]);
+  }
+});
+
 test("step 2: while the server is asked nothing with that key is sent, and while it is being sent it is not asked about", async () => {
   const s = await lostRefund();
   const { intent } = s.one.heldMoneyRequests()[0]!;
@@ -829,6 +842,25 @@ test("28c: a stopped press knows its request while it is kept, and no longer whe
     await assert.rejects(one.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(7000)));
     assert.deepEqual([shownIn(one), one.stillKept(stopped[0]), two.stillKept(stopped[1])], [[[true, false]], false, false], where);
   }
+});
+
+test("28d: the same form, stopped after a refusal that ran nothing, keeps its reason until the request ends; another form's reason goes", async () => {
+  type StopTab = SettleTab & { stillKept: (stopped: unknown) => boolean };
+  const t = (await tab(browserStorage())) as StopTab;
+  let busy = (): void => undefined;
+  const wait = new Promise<void>((done) => { busy = done; });
+  const { client, sent } = fakeClient([async () => { await wait; throw new ApiError(503, "busy", { code: "unavailable", reason: "server_busy", retryable: true }); }, ok({})]);
+  const press = (amountMinor: number) => t.moneyPost(client, "", REFUND, refundBody(amountMinor)).then(() => null, (caught: unknown) => caught);
+  const first = press(10000);
+  const other = await press(1000);
+  assert.equal(t.stillKept(other), true);
+  busy();
+  await first;
+  assert.equal(t.stillKept(other), false, "the other amount would go now");
+  const same = await press(10000);
+  assert.deepEqual([sent.length, t.stillKept(same), shownIn(t)], [1, true, [[true, false]]]);
+  await t.resendHeld(t.heldMoneyRequests()[0]!.intent);
+  assert.deepEqual([sent.length, sent[1]!.key === sent[0]!.key, t.stillKept(same), shownIn(t)], [2, true, false, []]);
 });
 
 test("28c: an entry changed by hand (a path that cannot be read, a name that is not its key's) is passed over; the good one stays", async () => {
