@@ -13,33 +13,32 @@ import type { FleetView } from "./types";
  * (PATCH /admin/fleets/{fleetId}/licence-number, drivers.activate). The fleet's version is read when the dialog opens;
  * a 409 version_mismatch shows its line and the admin sends again. The number is never logged or toasted.
  */
-export function LicenceNumberDialog({ open, fleetId, current, onClose, onSaved }: { open: boolean; fleetId: string | undefined; current?: string | undefined; onClose: () => void; onSaved: () => void }) {
+export function LicenceNumberDialog({ open, fleetId, ...form }: { open: boolean; fleetId: string | undefined; current?: string | undefined; onClose: () => void; onSaved: () => void }) {
+  return open && fleetId ? <LicenceNumberForm key={fleetId} fleetId={fleetId} {...form} /> : null;
+}
+
+/** Drawn only while the dialog is open: it starts with the saved number, and a later read never replaces what is typed. */
+function LicenceNumberForm({ fleetId, current, onClose, onSaved }: { fleetId: string; current?: string | undefined; onClose: () => void; onSaved: () => void }) {
   const { client } = useLiveSession();
-  const [number, setNumber] = useState("");
-  const [reason, setReason] = useState("");
+  const [number, setNumber] = useState(current ?? "");
+  const [reason, setReason] = useState(() => tr("Typed from the approved document"));
   const [version, setVersion] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
-    if (!open || !fleetId) return;
-    setNumber(current ?? "");
-    setReason(tr("Typed from the approved document"));
-    setError(null);
-    setBusy(false);
-    setVersion(null);
     let gone = false;
     client.json<FleetView>(`/admin/fleets/${encodeURIComponent(fleetId)}`).then((view) => { if (!gone) setVersion(view.fleet.version); }, (failure) => { if (!gone) setError(failure); });
     return () => { gone = true; };
-  }, [open, fleetId, current, client]);
+  }, [fleetId, client]);
   const blocked = busy || version === null || number.trim() === "" || !reasonValid(reason);
   return (
-    <Modal open={open} title={current ? tr("Edit licence number") : tr("Add licence number")} onClose={onClose}>
+    <Modal open title={current ? tr("Edit licence number") : tr("Add licence number")} onClose={onClose}>
       <form
         className="live-dialog"
         data-testid="licence-number-dialog"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (blocked || !fleetId || version === null) return;
+          if (blocked || version === null) return;
           setBusy(true);
           setError(null);
           try {

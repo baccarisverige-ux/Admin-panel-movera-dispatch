@@ -104,8 +104,8 @@ export function DocumentsTable({ required, documents, onChanged, title, driverId
   // off; the plate, the VAT answer and the VAT number never prefilled.
   const decisionKey = decision ? `${decision.row.type}:${decision.kind}:${decision.renewal ? "r" : "d"}` : "";
   useEffect(() => {
-    if (decisionKey) setNumbers(decision ? startInput(checks, decision.row.type, decisionDocId, storedAddress) : EMPTY_NUMBERS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when another decision opens
+    setNumbers(decisionKey && decision ? startInput(checks, decision.row.type, decisionDocId, storedAddress) : EMPTY_NUMBERS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when a decision opens, and when it closes: the next one starts empty
   }, [decisionKey]);
   // The stored address arrives after the dialog opened: fill it in once, unless the admin already typed one.
   useEffect(() => {
