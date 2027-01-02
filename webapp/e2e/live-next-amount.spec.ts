@@ -329,3 +329,82 @@ test("the receipt's reason: words typed while the last one is sent stay whole", 
   await button.click();
   await expect.poll(() => reasons).toEqual(["Lost", "New address"]);
 });
+
+/** The own approval with the code, in the box that asked for it. */
+async function ownCode(page: Page) {
+  const modal = page.locator(".modal.open");
+  if (await modal.count()) await modal.last().getByRole("button", { name: "Cancel" }).click();
+  await expect(modal).toHaveCount(0);
+  const code = page.getByTestId("self-approve").filter({ has: page.getByLabel("Your two-step code (only admin)") });
+  await expect(code).toHaveCount(1);
+  const reason = code.getByLabel("Reason", { exact: true });
+  if (await reason.count()) await reason.fill("Checked");
+  await code.getByLabel("Your two-step code (only admin)").fill("123456");
+  await code.getByRole("button", { name: "Approve it myself" }).click();
+}
+const OWN_CODE = FORMS.filter((form) => form.name !== "money for the driver");
+
+for (const form of FORMS) for (const again of ["", "9", "pasted 50"]) test(`${form.name}, own approval with the code${again ? `, the same amount typed again before it (${again})` : ""}: the amount is taken away, and a next press sends nothing`, async ({ page }) => {
+  const { sent, release } = await start(page, form, "asks for the code", 2);
+  const box = form.box(page);
+  const amount = again === "9" ? "9" : "50";
+  await box.fill(amount);
+  await form.rest?.(page);
+  await form.press(page);
+  await expect.poll(() => sent.length).toBe(1);
+  const modal = page.locator(".modal.open");
+  if (await modal.count()) await modal.last().getByRole("button", { name: "Cancel" }).click();
+  if (again === "9") await typeOver(box, "9");
+  if (again === "pasted 50") { await box.click(); await box.press("Control+a"); await page.evaluate(() => document.execCommand("insertText", false, "50")); }
+  await expect(box).toHaveValue(amount);
+  await ownCode(page);
+  await expect.poll(() => sent.length).toBe(2);
+  release();
+  await expect(box).toHaveValue("");
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  // Without an amount: the money buttons are off; an offer can still go out, without money.
+  if (/offer|radar/.test(form.name)) {
+    await form.press(page);
+    await expect.poll(() => sent.length).toBe(3);
+    expect(amountOf(sent[2]!.body) ?? sent[2]!.body["driverBonusMinor"]).toBeUndefined();
+  } else {
+    await expect(page.locator({
+      refund: '[data-command="admin.trip.partRefund"]', "driver pay change": '[data-command="admin.trip.pay"]',
+      "money to a rider's wallet": '[data-testid="live-wallet-credit"] [data-command="admin.rider.walletCredit"]', "money for the driver": '[data-testid="driver-bonus-box"] [data-command="admin.trip.driverBonus"]',
+    }[form.name]!).first()).toBeDisabled();
+    expect(sent).toHaveLength(2);
+  }
+  expect(sent.slice(0, 2).map((one) => amountOf(one.body))).toEqual([Number(amount) * 100, Number(amount) * 100]);
+});
+
+for (const form of OWN_CODE) test(`${form.name}, own approval with the code: 75 typed while it is sent stays`, async ({ page }) => {
+  const { sent, release } = await start(page, form, "asks for the code", 2);
+  const box = form.box(page);
+  await box.fill("7");
+  await form.rest?.(page);
+  await form.press(page);
+  await expect.poll(() => sent.length).toBe(1);
+  await ownCode(page);
+  await expect.poll(() => sent.length).toBe(2);
+  await typeOver(box, "7");
+  release();
+  await expect(page.getByTestId("self-approve").first()).toBeVisible();
+  await page.waitForTimeout(600);
+  await typeOn(box, "5");
+  await expect(box).toHaveValue("75");
+});
+
+test("refund, own approval with the code that still waits for a second admin: the boxes stay, as after the ordinary press", async ({ page }) => {
+  const form = FORMS[0]!;
+  let posts = 0;
+  const { sent, release } = await start(page, { ...form, answer: (path, method) => (method === "POST" && path.endsWith("/refund") && ++posts ? { status: "pending_approval", approvalId: "apr_1" } : undefined) }, "asks for the code", 2);
+  const box = form.box(page);
+  await box.fill("50");
+  await form.rest?.(page);
+  await form.press(page);
+  await expect.poll(() => sent.length).toBe(1);
+  await ownCode(page);
+  release();
+  await expect(money(page).getByTestId("self-approve").first()).toContainText("Over the limit: waiting for a second admin.");
+  await expect(box).toHaveValue("50");
+});
