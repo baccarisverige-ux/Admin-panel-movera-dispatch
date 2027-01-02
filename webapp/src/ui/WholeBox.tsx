@@ -10,6 +10,8 @@ type Props = {
   disabled?: boolean;
   /** The digits the box is made for, where the page does not give its width. */
   size?: number;
+  /** What the page's own rule says about the number in the box, translated; it stands under the box. */
+  wrong?: string | null;
   "data-command"?: string;
   onChange: (value: number) => void;
   /** Leaving the box with a number that is not asked again. */
@@ -20,8 +22,9 @@ type Props = {
  * A plain box for a whole number, read by us and not by the browser's own number box, which reads a comma by the
  * language of the browser. Digits only; any other text stays to be read, and the page's button waits (ui/fieldErrors).
  */
-export function WholeBox({ value, label, disabled, size, "data-command": command, onChange, onDone }: Props) {
+export function WholeBox({ value, label, disabled, size, wrong, "data-command": command, onChange, onDone }: Props) {
   const typed = useNumberText({ value: Number.isFinite(value) ? value : null, label, decimals: 0, disabled, onChange: (next) => onChange(next ?? Number.NaN) });
+  const said = typed.refused ? trSentences(typed.refused) : wrong;
   return (
     <>
       <input
@@ -29,10 +32,11 @@ export function WholeBox({ value, label, disabled, size, "data-command": command
         size={size}
         aria-label={label}
         data-command={command}
-        aria-describedby={typed.refused ? typed.errorId : undefined}
+        aria-invalid={said ? true : undefined}
+        aria-describedby={said ? typed.errorId : undefined}
         onBlur={onDone ? () => { if (!typed.refused) onDone(value); } : undefined}
       />
-      {typed.refused ? <small id={typed.errorId} className="num-field-error" role="status">{trSentences(typed.refused)}</small> : null}
+      {said ? <small id={typed.errorId} className="num-field-error" role="status">{said}</small> : null}
     </>
   );
 }

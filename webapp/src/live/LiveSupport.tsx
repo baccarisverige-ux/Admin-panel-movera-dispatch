@@ -43,7 +43,9 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
+  // A number that is asked again keeps Save waiting; Undo takes its text away too (a new round of the boxes).
   const fieldErrors = useFieldErrors();
+  const [round, setRound] = useState(0);
   const current = draft ?? saved.data;
   if (saved.isLoading) return <p className="state-line">{tr("Loading.")}</p>;
   if (saved.error || !current) return <ErrorLine error={saved.error} onRetry={() => void saved.refetch()} />;
@@ -76,7 +78,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
       <h3>{tr("Support settings")} · {country}</h3>
       <p className="op-help">{tr("Topics both apps show, and the time limits per topic. Late tickets are marked in the list.")}</p>
       {!editable ? <p className="dx-readonly">{tr("Only admins who can edit settings can change these.")}</p> : null}
-      <FieldErrorScope value={fieldErrors.report}><fieldset className="sp-fieldset" disabled={!editable || busy}>
+      <FieldErrorScope key={round} value={fieldErrors.report}><fieldset className="sp-fieldset" disabled={!editable || busy}>
         <table className="op-table">
           <thead><tr><th>{tr("Topic")}</th><th>{tr("On")}</th><th>{tr("First answer (min)")}</th><th>{tr("Solve within (h)")}</th><th>{tr("New tickets go to")}</th></tr></thead>
           <tbody>
@@ -122,7 +124,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
       {notice ? <p className="dx-calm" role="status">{notice}</p> : null}
       {editable ? (
         <div className="op-inline">
-          <button type="button" className="secondary-btn" data-command="admin.ticket.view" disabled={!draft || busy} onClick={() => setDraft(null)}>{tr("Undo changes")}</button>
+          <button type="button" className="secondary-btn" data-command="admin.ticket.view" disabled={(!draft && !fieldErrors.count) || busy} onClick={() => { setDraft(null); setRound((current) => current + 1); }}>{tr("Undo changes")}</button>
           <button type="button" className="primary-btn" data-command="admin.ticket.settings" disabled={!draft || busy || Boolean(issue) || fieldErrors.first !== null} onClick={() => void save()}>{tr("Save settings")}</button>
         </div>
       ) : null}

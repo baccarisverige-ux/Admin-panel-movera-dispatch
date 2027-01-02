@@ -106,6 +106,10 @@ export function VehicleDetailPage() {
     );
   }
 
+  // An empty or too small number is never sent and never swapped for the saved one: the box says it and Save waits.
+  const lowest = (value: number, min: number) => (!Number.isFinite(value) ? tr("Enter a whole number.") : value < min ? tr("at least {0}", [min]) : null);
+  const yearWrong = lowest(year, 1950);
+  const seatsWrong = lowest(seats, 1);
   const draftPatch: Partial<Omit<VehicleOps, "vehicleId">> = {
     year: year || profile.year,
     seats: seats || profile.seats,
@@ -275,9 +279,9 @@ export function VehicleDetailPage() {
       <article className="panel vh-panel">
         <h3>{tr("Compliance and eligibility")}</h3>
         <FieldErrorScope value={fieldErrors.report}><div className="field-grid">
-          <label>{tr("Year")}<WholeBox label={tr("Year")} value={year} onChange={setYear} />
+          <label>{tr("Year")}<WholeBox label={tr("Year")} value={year} wrong={yearWrong} onChange={setYear} />
           </label>
-          <label>{tr("Seats")}<WholeBox label={tr("Seats")} value={seats} onChange={setSeats} />
+          <label>{tr("Seats")}<WholeBox label={tr("Seats")} value={seats} wrong={seatsWrong} onChange={setSeats} />
           </label>
           <label>{tr("Fuel")}<select value={fuel} onChange={(event) => setFuel(event.target.value as Vehicle["fuel"] | "")}>
               {fuel === "" ? <option value="">—</option> : null}
@@ -323,7 +327,7 @@ export function VehicleDetailPage() {
           : <p className="state-line">{trn("Rule check: {0}. Registration: {1}. Saving this form will set the simulated vehicle state to {2}.", ruleIssue ?? tr("passed"), profile.registrationStatus, savedStatus)}</p>}
         <CommandButton
           command="admin.vehicle.update"
-          disabled={fieldErrors.first !== null}
+          disabled={fieldErrors.first !== null || yearWrong !== null || seatsWrong !== null}
           className="primary-btn"
           type="button"
           targetId={record.id}

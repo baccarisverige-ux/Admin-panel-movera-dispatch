@@ -1,7 +1,7 @@
 import { ApiError } from "../../api/httpClient.ts";
-import { tr, trSentences, type MessageKey } from "../../i18n/index.ts";
+import { tr, type MessageKey } from "../../i18n/index.ts";
 import type { MarketId } from "../../markets/markets.ts";
-import { numberInputError, RATE_DECIMALS, readNumber } from "../../pricing/numberInput.ts";
+import { RATE_DECIMALS, readNumber } from "../../pricing/numberInput.ts";
 import { say } from "../autoMessages/texts.ts";
 
 /**
@@ -43,7 +43,6 @@ export function aiIssue(draft: AiDraft, saved?: AiLimits | null): string | null 
   for (const { key, label, max, whole } of AI_LIMITS) {
     if (!draft.limits[key].trim() || draft.limits[key] === String(saved?.[key])) continue;
     const value = numberOf(draft, key);
-    if (Number.isNaN(value) && !whole) return `${tr(label)}: ${trSentences(numberInputError(draft.limits[key], 0, undefined, undefined, RATE_DECIMALS) ?? "")}`;
     if (!(value > 0) || value > max || (whole && !Number.isInteger(value))) return whole ? `${tr(label)}: ${tr("A whole number from {0} to {1}.", [1, max])}` : value > max ? tr("{0} can be at most {1}.", [tr(label), max]) : `${tr(label)}: ${tr("The amount must be above 0.")}`;
   }
   const empty = AI_LIMITS.filter(({ key }) => !draft.limits[key].trim());
