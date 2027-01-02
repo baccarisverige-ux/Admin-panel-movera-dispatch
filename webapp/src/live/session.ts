@@ -7,7 +7,7 @@
 import { adminTrace } from "../errors/adminTrace.ts";
 import { ApiError, apiFetch, type ApiRequestInit, type FetchLike, type FetchResponse } from "../api/httpClient.ts";
 import type { AdminMe, AdminSession } from "./types.ts";
-import { isMoneyCall, isMoneyKey } from "./moneyKey.ts";
+import { isMoneyCall, isMoneyKey, setMoneyOwner } from "./moneyKey.ts";
 
 export const LIVE_SESSION_KEY = "movera-admin-live-session";
 const API_PREFIX = "/api/v1";
@@ -53,6 +53,7 @@ export function createLiveClient(options: Options) {
   const now = options.now ?? (() => Date.now());
   const base = resolveBase(options.baseUrl);
   let state: LiveSessionState | null = restore();
+  setMoneyOwner(state?.admin.adminId ?? null);
   let refreshing: Promise<boolean> | null = null;
   const listeners = new Set<(state: LiveSessionState | null) => void>();
 
@@ -70,6 +71,7 @@ export function createLiveClient(options: Options) {
 
   function setState(next: LiveSessionState | null): void {
     state = next;
+    setMoneyOwner(next?.admin.adminId ?? null);
     try {
       if (next) storage?.setItem(LIVE_SESSION_KEY, JSON.stringify(next));
       else storage?.removeItem(LIVE_SESSION_KEY);
@@ -149,9 +151,12 @@ export function createLiveClient(options: Options) {
     if (isMoneyCall(method, path, bodyOf(init.body)) && !isMoneyKey(idempotencyKey)) {
       throw new ApiError(0, "This money command was not sent: it has no kept key. Reload the page and try again.", { code: "internal", retryable: false });
     }
+    // A money command goes only in the name of the admin who pressed it: a refresh or a 401 can come after another sign-in.
+    const presser = isMoneyCall(method, path, bodyOf(init.body)) ? state.admin.adminId : null;
+    const otherAdmin = () => presser !== null && state?.admin.adminId !== presser;
     const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
     const sent = await freshToken();
-    if (!sent) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
+    if (!sent || otherAdmin()) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
     // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every call is traced (method, route template, status, ms).
     const started = Date.now();
     const traced = <T,>(p: Promise<T>): Promise<T> =>
@@ -172,7 +177,7 @@ export function createLiveClient(options: Options) {
       // A 401 that comes back after another call already refreshed is retried with the new token, without a
       // second refresh (each refresh rotates the token; a lost rotation would end the session).
       const refreshed = state && state.accessToken !== sent ? true : await refreshOnce();
-      if (!refreshed || !state) throw error;
+      if (!refreshed || !state || otherAdmin()) throw error;
       return apiFetch(base, url, withAuth(request, state.accessToken), fetchImpl);
     }
   }

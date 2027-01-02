@@ -340,3 +340,51 @@ test("supervisor's NO on 2e842038: a money POST without a kept key never leaves 
   await moneyPost(client, "driver-bonus:T1", "/admin/trips/T1/driver-bonus", { amount: { amountMinor: 1000, currency: "SEK" } }).catch(() => undefined);
   assert.ok(server.calls.some((c) => c.url.endsWith("/admin/trips/T1/driver-bonus")), "moneyPost's kept key passes");
 });
+
+test("ORDER 28 step 1b: a money command goes only in the name of the admin who pressed it (a 401 or a refresh may come after another sign-in)", async () => {
+  const other: AdminSession = { ...session("access-B", "refresh-B"), admin: { ...ADMIN, adminId: "A2" } };
+  const keyOf = async () => {
+    // The key the page's own money module makes (any other key is refused before the send).
+    const { forgetMoneyKeys, moneyPost } = await import("./moneyKey.ts");
+    forgetMoneyKeys();
+    let key = "";
+    await moneyPost({ post: async <T,>(_path: string, _body?: unknown, k?: string) => { key = k ?? ""; return {} as T; } }, "w", "/admin/riders/R1/wallet-credit", {});
+    return key;
+  };
+  const noMore = (error: unknown) => error instanceof ApiError && error.status === 401;
+  // 1. The 401 of the press comes back after the other admin signed in: it is not sent again with their token.
+  const first = fakeServer([
+    () => respond(200, session("access-1", "refresh-1")),
+    () => respond(401, { code: "unauthenticated", message: "Unauthenticated", requestId: "r", retryable: false }),
+    () => respond(200, {}),
+  ]);
+  const one = createLiveClient({ baseUrl: "http://api.test", fetchImpl: async (url, init) => { if (url.endsWith("/wallet-credit")) { const answer = await first.fetchImpl(url, init); one.adoptSession(other); return answer; } return first.fetchImpl(url, init); }, storage: memoryStorage() });
+  await one.signIn("a", "b");
+  await assert.rejects(one.post("/admin/riders/R1/wallet-credit", {}, await keyOf()), noMore);
+  assert.equal(first.calls.filter((call) => call.url.endsWith("/wallet-credit")).length, 1);
+  // 2. The token is renewed before the send, and the other admin signs in meanwhile: nothing is sent.
+  let clock = 0;
+  const second = fakeServer([
+    () => respond(200, session("access-1", "refresh-1")),
+    () => respond(200, other),
+    () => respond(200, {}),
+  ]);
+  const two = createLiveClient({ baseUrl: "http://api.test", fetchImpl: second.fetchImpl, storage: memoryStorage(), now: () => clock });
+  await two.signIn("a", "b");
+  clock = 900_000;
+  await assert.rejects(two.post("/admin/riders/R1/wallet-credit", {}, await keyOf()), noMore);
+  assert.equal(second.calls.filter((call) => call.url.endsWith("/wallet-credit")).length, 0);
+  // The same admin with a renewed token: sent again as before, the same key.
+  const third = fakeServer([
+    () => respond(200, session("access-1", "refresh-1")),
+    () => respond(401, { code: "unauthenticated", message: "Unauthenticated", requestId: "r", retryable: false }),
+    () => respond(200, session("access-2", "refresh-2")),
+    () => respond(200, {}),
+  ]);
+  const three = createLiveClient({ baseUrl: "http://api.test", fetchImpl: third.fetchImpl, storage: memoryStorage() });
+  await three.signIn("a", "b");
+  const key = await keyOf();
+  await three.post("/admin/riders/R1/wallet-credit", {}, key);
+  const posts = third.calls.filter((call) => call.url.endsWith("/wallet-credit"));
+  assert.deepEqual(posts.map((call) => [call.headers.get("Authorization"), call.headers.get("Idempotency-Key")]), [["Bearer access-1", key], ["Bearer access-2", key]]);
+});
