@@ -149,7 +149,7 @@ test("two tabs: the first admin's tab keeps its own sign-in when another admin s
   await signIn(page, "Dashboard");
   await signIn(other, "Dashboard");
   for (const tab of [page, other]) await tab.goto("/trips/T2008");
-  await expect(page.getByTestId("live-trip-money").getByLabel("Refund amount")).toBeVisible();
+  await page.getByTestId("live-trip-money").getByLabel("Refund amount").waitFor();
   await page.waitForLoadState("networkidle");
   mine.slow = read("/admin/trips/T2008");
   await PRESSES[0]!.press(page);

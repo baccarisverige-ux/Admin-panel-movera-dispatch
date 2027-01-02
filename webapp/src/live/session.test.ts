@@ -549,3 +549,29 @@ test("ORDER 29: a money press that reaches its send after the sign-in changed le
   assert.equal(of("/wallet-credit").length, 0);
   assert.equal(moneyOpen(path, {}), false);
 });
+
+test("ORDER 29b: the page's api stops listening with its client: signing in and out does not pile up listeners", async () => {
+  const { createLiveAdminApi } = await import("./liveAdminApi.ts");
+  const { client, of } = slowServer();
+  let listening = 0;
+  /** As LiveAdminApiProvider: a new api for the client of every sign-in. */
+  const open = () => {
+    const page = pressed(client);
+    createLiveAdminApi({ ...page, subscribe: (listener) => { listening += 1; const stop = page.subscribe(listener); return () => { listening -= 1; stop(); }; } } as typeof client);
+  };
+  open();
+  for (let round = 0; round < 5; round += 1) {
+    void client.signOut();
+    open();
+    assert.equal(listening, 1, `signed out, round ${round}`);
+    client.adoptSession(round % 2 ? B : session(`access-${round}`, `refresh-${round}`));
+    open();
+    assert.equal(listening, 1, `signed in, round ${round}`);
+  }
+  // A renewal of the same sign-in ends nothing.
+  const renewal = client.refresh();
+  await settle();
+  of("/auth/refresh")[0]!.answer(respond(200, { ...session("access-10", "refresh-10"), admin: client.admin()! }));
+  assert.equal(await renewal, true);
+  assert.equal(listening, 1);
+});
