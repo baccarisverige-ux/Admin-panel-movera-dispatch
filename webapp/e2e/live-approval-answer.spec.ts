@@ -99,6 +99,7 @@ const rowsOf = (language: keyof typeof ROW) => {
     ["by hand, euro first", { ...waiting, amount: EUR(200), run: { count: 2, total: [EUR(200), SEK(45_000)] } }, `${hand} \u00b7 ${of(2)}: ${EURO} + ${KRONA}`],
     ["by hand, kronor first", { ...waiting, amount: EUR(200), run: { count: 2, total: [SEK(45_000), EUR(200)] } }, `${hand} \u00b7 ${of(2)}: ${KRONA} + ${EURO}`],
     ["a weekly run", { ...waiting, action: "money.payout_run", amount: SEK(45_000), run: { count: 3, total: [SEK(45_000)] } }, `${week} \u00b7 ${of(3)}: ${KRONA}`],
+    ["a run without a total yet", { ...waiting, action: "money.payout_run", amount: SEK(45_000), run: { count: 3, total: [] } }, `${week} \u00b7 ${KRONA}`],
     ["by hand, one amount", { ...waiting, amount: SEK(45_000) }, `${hand} \u00b7 ${KRONA}`],
   ] as const;
 };

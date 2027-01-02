@@ -16,19 +16,19 @@ type Body = { expectedCount: number; expectedTotal: unknown; secondFactor?: unkn
 type Answer = [status: number, body: unknown];
 
 /** The only admin: without a code the server asks for it, with the code it gives the next of `answers`. */
-async function open(page: Page, answers: Answer[]) {
+async function open(page: Page, answers: (Answer | Promise<Answer>)[]) {
   const state = await fakeTripServer(page, { admin: { permissions: PERMS }, payouts: [WAITING] });
   await fakeSettings(page);
   const sent: { body: Body; key: string | undefined }[] = [];
   await page.route(`${API}/api/v1/admin/payments/second-approval`, (route) => json(route, 200, { on: true, maxMinor: { SEK: 200000 }, defaults: { on: true, maxMinor: { SEK: 200000 } } }));
   await page.route(`${API}/api/v1/admin/auth/totp`, (route) => json(route, 200, { enrolled: true, enrolledAt: "2026-12-16T09:00:00Z", recoveryCodesLeft: 10, required: false }));
-  await page.route(`${API}/api/v1/admin/payouts/runs/approve`, (route) => {
+  await page.route(`${API}/api/v1/admin/payouts/runs/approve`, async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     const body = request.postDataJSON() as Body;
     if (!body.secondFactor) return json(route, 403, { code: "forbidden", reason: "second_factor_required", message: "This amount is over the limit.", requestId: "r-403", retryable: false });
     sent.push({ body, key: request.headers()["idempotency-key"] });
-    const [status, answer] = answers[Math.min(sent.length, answers.length) - 1]!;
+    const [status, answer] = (await answers[Math.min(sent.length, answers.length) - 1])!;
     if (status === 0) return route.abort();
     if (status === 200) state.payouts[0] = { ...state.payouts[0]!, status: "pending" };
     return json(route, status, answer);
@@ -117,4 +117,21 @@ test("no answer at all, then a new code: the first request goes again as it was,
     await expect.poll(() => sent.length).toBe(at);
   }
   for (const again of sent.slice(1)) expect(again).toEqual(sent[0]);
+});
+
+for (const [name, late] of [["approved late", approved], ["lost", [0, null] as Answer]] as const) test(`leave the page and come back while the first request is on its way (${name}): a new code sends the first request again as it was`, async ({ page }) => {
+  let answerNow!: (answer: Answer) => void;
+  const onItsWay = new Promise<Answer>((resolve) => { answerNow = resolve; });
+  const { sent, approve } = await open(page, [onItsWay, [202, { status: "pending_approval", approvalId: "apr_9" }]]);
+  await approve("123456");
+  await expect.poll(() => sent.length).toBe(1);
+  // By the menu, not by a reload: a reload of the tab ends every kept request.
+  const menu = page.getByRole("navigation").first();
+  await menu.getByRole("link", { name: "Payments", exact: true }).click();
+  await expect(page.getByTestId("live-payout-runs")).toHaveCount(0);
+  await menu.getByRole("link", { name: "Payouts", exact: true }).click();
+  await approve("654321");
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual(sent[0]);
+  answerNow(late);
 });

@@ -87,6 +87,30 @@ test("a code typed after a refusal that ran nothing goes with the same request; 
   }
 });
 
+test("while a request is on its way, and after one of its sends was lost, only the same bytes go under its key; only a refusal that ran nothing lets another code go", async () => {
+  const body = (code?: string) => ({ amount: 1, ...(code ? { secondFactor: { totpCode: code } } : {}) });
+  const busy = new ApiError(503, "The server is busy.", { code: "unavailable", reason: "server_busy", retryable: true });
+  const lost = new ApiError(0, "no answer", { retryable: true });
+  for (const [name, first, late, third] of [
+    ["a code, then another code; the first is lost", "111111", lost, "111111"],
+    ["no code, then a code; the first is lost", undefined, lost, undefined],
+    ["a code, then another code; the first ran nothing", "111111", busy, "333333"],
+  ] as const) {
+    forgetMoneyKeys();
+    let end!: (error: unknown) => void;
+    const sent: { body: string; key: string }[] = [];
+    const answers = [() => new Promise((_resolve, reject) => { end = reject; }), () => Promise.reject(busy), () => Promise.resolve({})];
+    const client = { post: (_path: string, sentBody?: unknown, key?: string) => answers[sent.push({ body: JSON.stringify(sentBody), key: key! }) - 1]!() as Promise<never> };
+    const one = assert.rejects(moneyPost(client, "x:1", "/p", body(first)), name);
+    await assert.rejects(moneyPost(client, "x:1", "/p", body("222222")), name); // pressed while the first is on its way; refused busy
+    end(late);
+    await one;
+    await moneyPost(client, "x:1", "/p", body("333333"));
+    assert.equal(new Set(sent.map((each) => each.key)).size, 1, `${name}: one key`);
+    assert.deepEqual(sent.map((each) => each.body), [body(first), body(first), body(third)].map((each) => JSON.stringify(each)), name);
+  }
+});
+
 test("each money command and target has its own key", async () => {
   forgetMoneyKeys();
   const { client, sent } = fakeClient([timeout, timeout]);
