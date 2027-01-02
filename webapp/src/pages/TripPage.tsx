@@ -28,6 +28,7 @@ import { DISPATCH_KEY, emptyDispatchBook, liveCountry, liveRules, normalizeDispa
 import { formatMoney, market, zoneById } from "../markets/markets";
 import { emptyPricingStore, normalizeStore, zoneBook, SLICE_KEY as PRICING_KEY } from "../pricing/zonePricing";
 import { readNumber } from "../pricing/numberInput";
+import { useSentText } from "../ui/sentText";
 import { Cards } from "../reports/ui";
 import { INCIDENT_OPS_KEY, caseOf, emptyIncidentOps, normalizeIncidentOps, type IncidentOps } from "../safety/cases";
 import { answerLabel, asRideChecks, followText, isRed, reasonText, shiftOf, shifted, triggerLabel } from "../safety/rideCheck";
@@ -165,9 +166,11 @@ export function TripPage() {
   const dispatchOffers = useTripOffers(tripId, can(role, "trips.read"));
   const clock = useNow();
   const [driverId, setDriverId] = useState("");
-  const [driverPayInput, setDriverPayInput] = useState("");
+  const driverPaySent = useSentText("");
+  const driverPayInput = driverPaySent.text;
   // null = not touched: the trip's own minutes.
-  const [waitingInput, setWaitingInput] = useState<string | null>(null);
+  const waitingSent = useSentText<string | null>(null);
+  const waitingInput = waitingSent.text;
   const [revealed, setRevealed] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -740,15 +743,17 @@ export function TripPage() {
                     inputMode="decimal"
                     placeholder={payNow !== null ? liveMoney(payNow) : "0"}
                     value={driverPayInput}
-                    onChange={(event) => setDriverPayInput(event.target.value)}
+                    onInput={driverPaySent.touched}
+                    onChange={(event) => driverPaySent.type(event.target.value)}
                   />)}</label> : null}
                 <label>{trn("Waiting minutes{0}", <input
                     aria-label={tr("Waiting minutes")}
                     type="text"
                     inputMode="numeric"
                     value={waitingInput ?? (Number.isFinite(fare.waitingMin) ? String(fare.waitingMin) : "")}
-                    onChange={(event) => setWaitingInput(event.target.value)}
-                    onBlur={() => { if (waitingInput?.trim() === "") setWaitingInput(null); }}
+                    onInput={waitingSent.touched}
+                    onChange={(event) => waitingSent.type(event.target.value)}
+                    onBlur={() => { if (waitingInput?.trim() === "") waitingSent.type(null); }}
                   />)}</label>
               </div>
 
@@ -774,7 +779,7 @@ export function TripPage() {
                   after={liveMoney(driverPayMinor ?? 0)}
                   patch={{ driverPayMinor }}
                   // Only the text that was sent is taken away: what the admin types meanwhile stays whole.
-                  onDone={() => setDriverPayInput((now) => (now === driverPayInput ? "" : now))}
+                  onDone={driverPaySent.taken}
                 >{tr("Save driver pay")}</CommandButton>
               )}
               </> : null}
@@ -795,7 +800,7 @@ export function TripPage() {
                   before={`${fare.waitingMin} min`}
                   after={`${waitingAttempt.minutes} min`}
                   patch={{ waitingMin: waitingAttempt.minutes }}
-                  onDone={() => setWaitingInput((now) => (now === waitingInput ? null : now))}
+                  onDone={waitingSent.taken}
                 >{tr("Save waiting time")}</CommandButton>
               )}
 
