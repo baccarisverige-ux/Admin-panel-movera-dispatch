@@ -92,6 +92,11 @@ test("a request of 23 hours ago: no second sending, only 'Drop it', in the tab t
   await expect(box.getByRole("button")).toHaveText(["Send the earlier one again"]);
   await page.clock.setSystemTime(new Date(start.getTime() + 23 * 60 * 60_000 + 60_000));
   await page.clock.runFor(16_000); // the box looks again every 15 seconds
+  // The session ended long ago: the admin signs in again on the same tab, without a reload.
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.getByLabel("Email").fill("owner@movera.se");
+  await page.getByLabel("Password").fill("correct-horse");
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(box.getByRole("button")).toHaveText(["Drop it"]);
   await expect(box).toContainText("Check the record before you choose.");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/after-23-hours.png` });

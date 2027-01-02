@@ -6,12 +6,15 @@
  */
 export type Money = { amountMinor: number; currency: string };
 /** `lost`: its answer did not come. Without it the request is on its way in some tab. */
-export type Kept = { intent: string; key: string; path: string; at: number; amount: Money | null; lost: boolean };
+export type Kept = { intent: string; key: string; path: string; /** When it was sent; null = not readable, so it counts as too old. */ at: number | null; amount: Money | null; lost: boolean };
 export type MoneyStorage = { readonly length: number; key: (index: number) => string | null; getItem: (name: string) => string | null; setItem: (name: string, value: string) => void; removeItem: (name: string) => void };
 
 const PREFIX = "movera-admin-kept-money:";
-/** The server knows a key for 24 hours (movera-server src/jobs/housekeeping.ts IDEMPOTENCY_KEY_TTL_MS). */
-export const KEPT_MS = 24 * 60 * 60_000;
+/**
+ * From this age a request is never sent again: the server keeps a key for 24 hours (movera-server src/jobs/housekeeping.ts
+ * IDEMPOTENCY_KEY_TTL_MS) and itself calls a request too old after 23, so it could run as a new one.
+ */
+export const TOO_OLD_MS = 23 * 60 * 60_000;
 
 function browserStorage(): MoneyStorage | null {
   try {
@@ -33,9 +36,10 @@ export const keptKeyOf = (name: string | null): string | null => (name?.startsWi
 function parse(text: string | null): Kept | null {
   try {
     const raw = JSON.parse(text ?? "") as Partial<Kept> | null;
-    if (!raw || typeof raw.intent !== "string" || typeof raw.key !== "string" || typeof raw.path !== "string" || typeof raw.at !== "number") return null;
+    if (!raw || typeof raw.intent !== "string" || typeof raw.key !== "string" || typeof raw.path !== "string") return null;
+    const at = typeof raw.at === "number" && !Number.isNaN(new Date(raw.at).getTime()) ? raw.at : null;
     const amount = raw.amount && typeof raw.amount.amountMinor === "number" && typeof raw.amount.currency === "string" ? raw.amount : null;
-    return { intent: raw.intent, key: raw.key, path: raw.path, at: raw.at, amount, lost: raw.lost === true };
+    return { intent: raw.intent, key: raw.key, path: raw.path, at, amount, lost: raw.lost === true };
   } catch {
     return null;
   }
@@ -59,20 +63,18 @@ export function forget(owner: string, key: string): void {
   }
 }
 
-/** This admin's kept requests; those older than the server's key are removed. */
-export function keptOf(owner: string, now: number): Kept[] {
+/** This admin's kept requests, the oldest first. None ends by its age alone. */
+export function keptOf(owner: string): Kept[] {
   if (!owner || !storage) return [];
   const found: Kept[] = [];
   try {
     const names = Array.from({ length: storage.length }, (_, index) => storage!.key(index)).filter((name): name is string => name?.startsWith(`${PREFIX}${owner}:`) ?? false);
     for (const name of names) {
       const entry = parse(storage.getItem(name));
-      if (!entry) continue;
-      if (now - entry.at >= KEPT_MS) storage.removeItem(name);
-      else found.push(entry);
+      if (entry) found.push(entry);
     }
   } catch {
     return [];
   }
-  return found.sort((a, b) => a.at - b.at);
+  return found.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
 }

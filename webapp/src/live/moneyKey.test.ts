@@ -149,7 +149,7 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
 
 // ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
 // open request stops and asks the admin; never a silent send of another amount.
-import { MoneyHeldError, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, setMoneyOwner, subscribeHeld } from "./moneyKey.ts";
+import { MoneyHeldError, dropHeld, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, setMoneyOwner, subscribeHeld } from "./moneyKey.ts";
 
 test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
   forgetMoneyKeys();
@@ -178,8 +178,9 @@ test("L proof 1b (owner 2 Jan 2027): a kept request leaves only by an answer: no
   const held = heldMoneyRequests()[0]!.intent;
   await assert.rejects(resendHeld(held)); // no answer again: it stays kept
   assert.equal(heldMoneyRequests().length, 1);
-  const module = await import("./moneyKey.ts");
-  assert.ok(!("dropHeld" in module), "no way to forget a kept request without an answer");
+  dropHeld(held); // only a request of 23 hours ago can be dropped (1b ii): this one stays
+  assert.equal(heldMoneyRequests().length, 1);
+  assert.equal(heldMoneyRequests()[0]!.canDrop, false);
   await resendHeld(held);
   assert.equal(heldMoneyRequests().length, 0);
   await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
@@ -534,4 +535,20 @@ test("1b ii: another admin in the same browser neither sees nor is held by it; a
   await assert.rejects(t.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(10000)));
   broken.map.set([...broken.map.keys()][0]!, "{not json");
   assert.deepEqual((await tab(broken)).heldMoneyRequests(), []);
+});
+
+test("1b ii: a kept entry without a readable time counts as too old: it holds the form, is never sent, and only 'drop it' ends it", async () => {
+  for (const at of [undefined, null, "yesterday", 1e99]) {
+    const storage = browserStorage();
+    await assert.rejects((await tab(storage)).moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(10000)));
+    const [[name, text]] = [...storage.map.entries()] as [[string, string]];
+    storage.map.set(name, JSON.stringify({ ...(JSON.parse(text) as object), at }));
+    const t = await tab(storage);
+    assert.deepEqual(t.heldMoneyRequests().map((item) => [item.at, item.canSend, item.canDrop]), [[null, false, true]], String(at));
+    const { client, sent } = fakeClient([ok({})]);
+    await assert.rejects(t.moneyPost(client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof t.MoneyHeldError);
+    assert.equal(sent.length, 0);
+    t.dropHeld(t.heldMoneyRequests()[0]!.intent);
+    assert.deepEqual([t.heldMoneyRequests(), storage.map.size], [[], 0]);
+  }
 });

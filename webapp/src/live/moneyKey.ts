@@ -1,6 +1,6 @@
 import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
-import { KEPT_MS, forget, keep, keptKeyOf, keptOf, setStorage, type Kept, type Money, type MoneyStorage } from "./moneyStore.ts";
+import { TOO_OLD_MS, forget, keep, keptKeyOf, keptOf, setStorage, type Kept, type Money, type MoneyStorage } from "./moneyStore.ts";
 import { newKey } from "./session.ts";
 
 /**
@@ -16,8 +16,8 @@ import { newKey } from "./session.ts";
  *     first key; the done text says the amount sent). It leaves only when that gets its answer.
  * The whole request is kept in this browser tab (module memory): a re-read or a remount keeps it. After a reload, and in
  * the admin's other tabs, it is known by what the browser keeps (moneyStore.ts: never the body), so the same form sends
- * nothing there either; only the tab that pressed can send it again. It ends with its answer, in all tabs, or after the
- * 24 hours in which the server knows its key.
+ * nothing there either; only the tab that pressed can send it again. It ends with its answer, in all tabs. From
+ * 23 hours on the server may have forgotten its key: then it is never sent again, and only "drop it" ends it.
  */
 export const OPEN_MS = 15 * 60_000;
 
@@ -39,7 +39,7 @@ export const moneyOwner = (): string => owner;
 /** A request on its way in another tab counts as lost after this time (a press waits 30 s for its answer). */
 const ON_ITS_WAY_MS = 60_000;
 /** This admin's requests that only the browser knows: made before a reload or in another tab. */
-const elsewhere = (): Kept[] => keptOf(owner, clock()).filter((kept) => open.get(mine(kept.intent))?.key !== kept.key);
+const elsewhere = (): Kept[] => keptOf(owner).filter((kept) => open.get(mine(kept.intent))?.key !== kept.key);
 /** Every key this module made: the session sends a money POST only with one of these (isMoneyKey). */
 const issued = new Set<string>();
 export const isMoneyKey = (key: string | undefined): boolean => typeof key === "string" && issued.has(key);
@@ -102,7 +102,7 @@ if (typeof window !== "undefined") {
   // A tab that closes or reloads never gets its answer: what was on its way is lost now.
   window.addEventListener("pagehide", () => { for (const [name, o] of open) keepOpen(name, o, true); });
 }
-/** Time passes: a request on its way counts as lost, one of 24 hours ago ends. */
+/** Time passes: a request on its way counts as lost, one of 23 hours ago can only be dropped. */
 export const lookAgain = (): void => notify();
 
 /** Tests only: start from nothing. */
@@ -169,12 +169,11 @@ export class MoneyHeldError extends Error {
   }
 }
 
-/** `canSend`: the whole request is in this tab, so it can be sent again as it was. */
-export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number; canSend: boolean; action: string; target: string | null; targetKey?: string; targetId?: string };
+/** `canSend`: the whole request is in this tab and the server still knows its key. `canDrop`: the server may not. */
+export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number | null; canSend: boolean; canDrop: boolean; action: string; target: string | null; targetKey?: string; targetId?: string };
 export function heldMoneyRequests(): HeldRequest[] {
-  endOld();
-  const here = [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), path: o.path, amount: amountOf(o.body), at: o.at, canSend: true, ...whatOf(o.path) }));
-  const other = elsewhere().filter((kept) => kept.lost || clock() - kept.at > ON_ITS_WAY_MS).map(({ intent, path, amount, at }) => ({ intent, path, amount, at, canSend: false, ...whatOf(path) }));
+  const here = [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), path: o.path, amount: amountOf(o.body), at: o.at, canSend: !tooOld(o.at), canDrop: tooOld(o.at), ...whatOf(o.path) }));
+  const other = elsewhere().filter((kept) => kept.lost || kept.at === null || clock() - kept.at > ON_ITS_WAY_MS).map(({ intent, path, amount, at }) => ({ intent, path, amount, at, canSend: false, canDrop: tooOld(at), ...whatOf(path) }));
   return [...here, ...other];
 }
 
@@ -182,10 +181,7 @@ const intentOf = (name: string, o: Open): string => name.slice(o.owner.length + 
 function keepOpen(name: string, o: Open, lost: boolean): void {
   keep(o.owner, { intent: intentOf(name, o), key: o.key, path: o.path, at: o.at, amount: amountOf(o.body), lost });
 }
-/** After 24 hours the server knows the key no longer: sent again it would be a new request, so it ends here too. */
-function endOld(): void {
-  for (const [name, o] of open) if (clock() - o.at >= KEPT_MS) { open.delete(name); forget(o.owner, o.key); }
-}
+const tooOld = (at: number | null): boolean => at === null || clock() - at >= TOO_OLD_MS;
 function end(name: string, o: Open): void {
   if (open.get(name) === o) open.delete(name);
   forget(o.owner, o.key);
@@ -234,7 +230,6 @@ export function nameOf(path: string, body?: unknown): string {
 export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
   const intent = nameOf(path, body);
   const now = clock();
-  endOld();
   const name = mine(intent);
   const earlier = open.get(name);
   if (earlier) {
@@ -267,8 +262,21 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
   const name = mine(intent);
   const o = open.get(name);
   if (!o) return { answer: null, amount: null };
+  if (tooOld(o.at)) {
+    notify();
+    throw new MoneyHeldError(intent);
+  }
   const answer = await send<unknown>(name, o);
   return { answer, amount: amountOf(o.body) };
+}
+
+/** "Drop it", only for a request the server may have forgotten: it is forgotten here and in the other tabs. */
+export function dropHeld(intent: string): void {
+  const name = mine(intent);
+  const o = open.get(name);
+  if (o && tooOld(o.at)) end(name, o);
+  for (const kept of keptOf(owner)) if (kept.intent === intent && tooOld(kept.at)) forget(owner, kept.key);
+  notify();
 }
 
 /** True while an earlier request of this money command has no answer: the next press is decided by its kept key. */
