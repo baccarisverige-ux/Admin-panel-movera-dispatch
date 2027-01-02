@@ -2,9 +2,10 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCard } from "lucide-react";
 import { tr, trn } from "../i18n";
+import { ApiError } from "../api/httpClient";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney } from "./format";
-import { loadFeePayments, loadStripeServerStatus, paidTwiceOf, refundableOf, refundFeePayment, STRIPE_STATUS_LABEL, stripeServerStatusOf, stripeStatusIsProblem, stripeStatusText } from "./stripeFeePayments";
+import { loadFeePayments, loadStripeServerStatus, paidTwiceOf, refundableOf, refundFeePayment, STRIPE_STATUS_LABEL, type StripeFeePayment, stripeServerStatusOf, stripeStatusIsProblem, stripeStatusText } from "./stripeFeePayments";
 import { refundAnswerText } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 
 /**
@@ -17,7 +18,7 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
   const queries = useQueryClient();
   const canRead = session?.can("finance.read") ?? false;
   const canEdit = session?.can("finance.edit") ?? false;
-  const key = ["stripe-fee-payments", riderId];
+  const key = ["live", "stripe-fee-payments", riderId];
   const list = useQuery({ queryKey: key, enabled: Boolean(session) && canRead, queryFn: () => loadFeePayments(session!.client, riderId) });
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,6 +29,12 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
   if (!canRead || items.length === 0) return null;
   const twice = paidTwiceOf(items);
   const refundable = new Set(refundableOf(items).map((p) => p.paymentIntentId));
+  const readAgain = () => queries.invalidateQueries({ queryKey: key });
+  /** A refusal is said after the list was read again; without an answer the words do not wait for it. */
+  const afterRefusal = async (error: unknown) => {
+    const read = readAgain();
+    if (error instanceof ApiError && error.status >= 400 && error.status < 500) await read;
+  };
   const refund = async (tripId: string) => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -36,12 +43,31 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
       const answer = await refundFeePayment(session!.client, riderId, tripId, reason);
       setNotice(refundAnswerText(answer, tr("Refund sent. The money goes back to the card."))); // v0.18.226 P1 step 4
       setReason("");
-      await queries.invalidateQueries({ queryKey: key });
+      await readAgain();
     } catch (error) {
+      await afterRefusal(error);
       setNotice(errorText(error));
     } finally {
       inFlight.current = false;
       setBusy(false);
+    }
+  };
+  /** With the own code: as the ordinary Refund. A row that is gone after the read takes its words with it, so the list says them. */
+  const refundWithCode = async (p: StripeFeePayment, secondFactor: Parameters<typeof refundFeePayment>[4]) => {
+    const sayIfGone = (text: string) => {
+      const still = refundableOf(queries.getQueryData<StripeFeePayment[]>(key) ?? []).some((one) => one.paymentIntentId === p.paymentIntentId);
+      setNotice(still ? "" : text);
+    };
+    try {
+      const answer = await refundFeePayment(session!.client, riderId, p.tripId, reason, secondFactor);
+      setReason("");
+      await readAgain();
+      sayIfGone(refundAnswerText(answer, tr("Refund sent. The money goes back to the card.")));
+      return answer;
+    } catch (error) {
+      await afterRefusal(error);
+      sayIfGone(errorText(error));
+      throw error;
     }
   };
   return (
@@ -59,7 +85,7 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
             {p.paidTwice ? <> · {tr("Paid twice")}</> : null}
             {p.amountMismatch ? <> · {tr("Amount differs: check in Stripe.")}</> : null}
             {canEdit && refundable.has(p.paymentIntentId) ? <button type="button" className="dash-btn small ghost" disabled={busy || !reason.trim()} data-command="admin.server.feeStripeRefund" title={liveMoney(p.paidTwice && p.overpaid ? p.overpaid : p.amount)} onClick={() => void refund(p.tripId)}>{tr("Refund")}</button> : null}
-            {canEdit && refundable.has(p.paymentIntentId) ? <SelfApproveCode disabled={busy || !reason.trim()} doneText={tr("Refund sent. The money goes back to the card.")} send={(secondFactor) => refundFeePayment(session!.client, riderId, p.tripId, reason, secondFactor)} /> : null}
+            {canEdit && refundable.has(p.paymentIntentId) ? <SelfApproveCode disabled={busy || !reason.trim()} doneText={tr("Refund sent. The money goes back to the card.")} send={(secondFactor) => refundWithCode(p, secondFactor)} /> : null}
           </li>
         ))}
       </ul>
