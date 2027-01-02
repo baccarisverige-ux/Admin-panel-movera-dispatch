@@ -12,7 +12,7 @@ import { marketOfZone, zoneById } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
 import { canAssign, RADAR_GROUP_MAX } from "./assign";
 import { useAssignPanel } from "./assignContext";
-import { DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, sentWords, useRefusedSend, useTripOffers, type MoneyDraft, type RefusedSends } from "./DriverBonusBox";
+import { amountTaken, DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, sentWords, useRefusedSend, useTripOffers, type MoneyDraft, type RefusedSends } from "./DriverBonusBox";
 import { RideProgress } from "./RideProgress";
 import { actionKindFor, defaultTarget, driversInTarget, groupIssue, handledOf, nearestAble, radarTimerFor, radarZonesFor, recordLiveAction, targetName, zoneChoicesFor, type RadarScope, type RadarTarget } from "./handle";
 import { DISPATCH_KEY, emptyDispatchBook, normalizeDispatchBook, type DispatchBook, type LiveAction } from "./rules";
@@ -409,7 +409,7 @@ export function RiderQuickActions({ request, candidates, onNotice }: { request: 
   if (!canAct) return null;
   const status = view?.status ?? request.status;
   const finished = Boolean(view?.accepted) || done?.kind === "cancel" || !canAssign(status);
-  const sent = () => { refused.drop(); setDraft((value) => ({ ...value, amount: "" })); };
+  const sent = () => { refused.drop(); setDraft(amountTaken(draft)); };
   const toggle = (kind: QuickKind, icon: ReactNode, label: string) => (
     <button data-command="admin.dispatch.view" type="button" className={open === kind ? "dash-btn small active" : "dash-btn small ghost"} aria-pressed={open === kind} aria-expanded={open === kind} onClick={() => setOpen(open === kind ? null : kind)}>{icon} {label}</button>
   );

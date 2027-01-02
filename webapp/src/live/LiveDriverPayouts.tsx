@@ -8,6 +8,7 @@ import { DecisionDialog, ErrorLine } from "./ui";
 import { ApiError } from "../api/httpClient";
 import { pendingOf } from "./secondApproval"; // v0.18.226 Part B
 import { SelfApproveCode } from "./LiveSecondApproval";
+import { useSentText } from "../ui/sentText";
 import { moneyPost } from "./moneyKey";
 import {
   ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABEL, DEBT_STATE_LABEL, adjustmentBody, adjustmentPath, cashShown, debtShown, driverPayoutsKey, driverPayoutsPath,
@@ -20,12 +21,18 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
   const live = useLiveSessionMaybe();
   const queryClient = useQueryClient();
   const canEdit = live?.can("finance.edit") ?? false;
-  const [draft, setDraft] = useState<AdjustmentDraft>({ sign: "add", amount: "", currency, type: "correction", reason: "", tripId: "" });
+  const [kind, setKind] = useState<Pick<AdjustmentDraft, "sign" | "currency" | "type">>({ sign: "add", currency, type: "correction" });
+  const amount = useSentText("");
+  const reason = useSentText("");
+  const tripId = useSentText("");
+  const draft: AdjustmentDraft = { ...kind, amount: amount.text, reason: reason.text, tripId: tripId.text };
+  /** After an answer: only what was sent goes, never what is typed since. */
+  const taken = () => { amount.taken(); reason.taken(); tripId.taken(); };
   const [asking, setAsking] = useState<AdjustmentBody | null>(null);
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const set = (patch: Partial<AdjustmentDraft>) => { setDraft((d) => ({ ...d, ...patch })); setProblem(""); setNotice(""); };
+  const typed = (change: () => void) => { change(); setProblem(""); setNotice(""); };
   function ask() {
     const body = adjustmentBody(draft);
     if ("problem" in body) { setProblem(trx(body.problem)); return; }
@@ -50,7 +57,7 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
     const line = savedAdjustment(answer, asking!, `local-${key}`, new Date().toISOString());
     queryClient.setQueryData<PayoutAdjustment[]>(waitingAdjustmentsKey(driverId), (server) => withJustSaved(server, line));
     setKey(crypto.randomUUID());
-    setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
+    taken();
     setNotice(tr("Saved. It is in the driver's next payout."));
     await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
   }
@@ -60,16 +67,16 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
       <p className="fine">{tr("Goes into the driver's next payout and shows in his wallet under Other, with your reason.")}</p>
       <div className="fd-action-row" data-testid="payout-adjust-form">
         <label><span>{tr("Add or take")}</span>
-          <select aria-label={tr("Add or take")} value={draft.sign} disabled={!canEdit} onChange={(e) => set({ sign: e.target.value as AdjustmentDraft["sign"] })}>
+          <select aria-label={tr("Add or take")} value={draft.sign} disabled={!canEdit} onChange={(e) => typed(() => setKind((k) => ({ ...k, sign: e.target.value as AdjustmentDraft["sign"] })))}>
             <option value="add">{tr("Add money (+)")}</option><option value="take">{tr("Take money (−)")}</option>
           </select></label>
-        <label><span>{tr("Amount")} ({draft.currency})</span><input inputMode="decimal" aria-label={tr("Amount")} value={draft.amount} disabled={!canEdit} onChange={(e) => set({ amount: e.target.value })} /></label>
+        <label><span>{tr("Amount")} ({draft.currency})</span><input inputMode="decimal" aria-label={tr("Amount")} value={draft.amount} disabled={!canEdit} onInput={amount.touched} onChange={(e) => typed(() => amount.type(e.target.value))} /></label>
         <label><span>{tr("Type")}</span>
-          <select aria-label={tr("Type")} value={draft.type} disabled={!canEdit} onChange={(e) => set({ type: e.target.value as AdjustmentDraft["type"] })}>
+          <select aria-label={tr("Type")} value={draft.type} disabled={!canEdit} onChange={(e) => typed(() => setKind((k) => ({ ...k, type: e.target.value as AdjustmentDraft["type"] })))}>
             {ADJUSTMENT_TYPES.map((t) => <option key={t} value={t}>{trx(ADJUSTMENT_TYPE_LABEL[t])}</option>)}
           </select></label>
-        <label className="fd-reason"><span>{tr("Reason")}</span><input type="text" maxLength={300} aria-label={tr("Reason")} value={draft.reason} disabled={!canEdit} onChange={(e) => set({ reason: e.target.value })} /></label>
-        <label><span>{tr("Trip (optional)")}</span><input type="text" aria-label={tr("Trip (optional)")} value={draft.tripId} disabled={!canEdit} onChange={(e) => set({ tripId: e.target.value })} /></label>
+        <label className="fd-reason"><span>{tr("Reason")}</span><input type="text" maxLength={300} aria-label={tr("Reason")} value={draft.reason} disabled={!canEdit} onChange={(e) => typed(() => reason.type(e.target.value))} /></label>
+        <label><span>{tr("Trip (optional)")}</span><input type="text" aria-label={tr("Trip (optional)")} value={draft.tripId} disabled={!canEdit} onChange={(e) => typed(() => tripId.type(e.target.value))} /></label>
         <button type="button" className="dash-btn" data-command="admin.server.payoutAdjustment" disabled={!canEdit} title={canEdit ? undefined : tr("Your role cannot change this.")} onClick={ask}>{tr("Save")}</button>
       </div>
       {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves an adjustment over the maximum with their own code. */}
@@ -77,7 +84,7 @@ function AdjustmentForm({ driverId, currency, driverName }: { driverId: string; 
         const body = adjustmentBody(draft);
         if ("problem" in body) throw new Error(trx(body.problem));
         const answer = await moneyPost<unknown>(live!.client, `payout-adjustment:${driverId}`, adjustmentPath(driverId), { ...body, approvalAware: true, secondFactor });
-        setDraft((d) => ({ ...d, amount: "", reason: "", tripId: "" }));
+        taken();
         await Promise.all([queryClient.invalidateQueries({ queryKey: driverPayoutsKey(driverId) }), queryClient.invalidateQueries({ queryKey: waitingAdjustmentsKey(driverId) })]);
         return answer;
       }} />
