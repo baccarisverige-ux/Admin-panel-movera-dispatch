@@ -21,7 +21,7 @@ export function DriverSoundCard({ shown, saved, canEdit, onChange }: Props) {
   const off = !canEdit;
   /** One battery level box: whole %, inside its range, marked while the 3 levels are out of order. */
   const level = ({ key, label, min, max, testId }: BatteryLevel) => ({
-    id: testId, label: tr(label), was: saved[key], value: shown[key], unit: "%", step: 1, min, max, disabled: off, changed: shown[key] !== saved[key], invalid: !batteryInOrder(shown),
+    id: testId, label: tr(label), was: saved[key], value: shown[key], unit: "%", step: 1, min, max, whole: true, disabled: off, changed: shown[key] !== saved[key], invalid: !batteryInOrder(shown),
     onChange: (value: number) => set({ [key]: Math.min(max, Math.max(min, Math.round(value))) }),
   });
   return (
@@ -39,7 +39,7 @@ export function DriverSoundCard({ shown, saved, canEdit, onChange }: Props) {
           </select><SettingInfo id="tips.driverSound.offerSoundStart" label={tr("Start offer sound")} />
         </label>
         <small className="dx-note">{tr("The sound of a new ringing trip offer, also on a locked phone. A driver who picks their own sound keeps it. The names are the same in every language.")}</small>
-        <label className="field"><span>{tr("Volume of Movera sounds")}</span><NumberField info="tips.driverSound.volume" label={tr("Volume of Movera sounds")} was={Math.round(saved.volume * 100)} value={Math.round(shown.volume * 100)} unit="%" step={5} min={0} max={100} disabled={off} changed={shown.volume !== saved.volume} onChange={(value) => set({ volume: Math.min(100, Math.max(0, Math.round(value))) / 100 })} /></label>
+        <label className="field"><span>{tr("Volume of Movera sounds")}</span><NumberField whole info="tips.driverSound.volume" label={tr("Volume of Movera sounds")} was={Math.round(saved.volume * 100)} value={Math.round(shown.volume * 100)} unit="%" step={5} min={0} max={100} disabled={off} changed={shown.volume !== saved.volume} onChange={(value) => set({ volume: Math.min(100, Math.max(0, Math.round(value))) / 100 })} /></label>
         <small className="dx-note">{tr("Inside the phone's own volume. Recommended: 70 %.")}</small>
         <Toggle info="tips.driverSound.tripEvents" label={tr("Announce trip events")} testId="driver-sound-trip-events" on={shown.tripEvents} disabled={off} onChange={(tripEvents) => set({ tripEvents })} />
         <Toggle info="tips.driverSound.deviceIssues" label={tr("Announce device issues")} testId="driver-sound-device-issues" on={shown.deviceIssues} disabled={off} onChange={(deviceIssues) => set({ deviceIssues })} />

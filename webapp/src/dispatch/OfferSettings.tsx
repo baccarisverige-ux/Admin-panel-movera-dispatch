@@ -68,10 +68,10 @@ export function UpgradeOfferCard({ zone, onChange, disabled, categories }: Props
       <div data-testid="dx-upgrade-offer">
         <Row info="dispatch.upgrade.on" label={tr("Upgrade offer")} on={offer.on} disabled={disabled} onToggle={(on) => set({ on })} />
         <Row info="dispatch.upgrade.validitySeconds" label={tr("Offer valid (s)")} help={tr("How long the price holds. From {0} to {1} s.", [String(UPGRADE_VALIDITY_RANGE.min), String(UPGRADE_VALIDITY_RANGE.max)])}>
-          <Num label={tr("Offer valid (s)")} value={offer.validitySeconds} unit="s" min={UPGRADE_VALIDITY_RANGE.min} max={UPGRADE_VALIDITY_RANGE.max} step={5} disabled={disabled} onChange={(validitySeconds) => set({ validitySeconds: Math.round(validitySeconds) })} />
+          <Num whole label={tr("Offer valid (s)")} value={offer.validitySeconds} unit="s" min={UPGRADE_VALIDITY_RANGE.min} max={UPGRADE_VALIDITY_RANGE.max} step={5} disabled={disabled} onChange={(validitySeconds) => set({ validitySeconds: Math.round(validitySeconds) })} />
         </Row>
         <Row info="dispatch.upgrade.popupSeconds" label={tr("Popup shows for (s)")} help={tr("The floating card on the search screen counts down and closes by itself. From {0} to {1} s.", [String(UPGRADE_POPUP_RANGE.min), String(UPGRADE_POPUP_RANGE.max)])}>
-          <Num label={tr("Popup shows for (s)")} value={popup.seconds} unit="s" min={UPGRADE_POPUP_RANGE.min} max={UPGRADE_POPUP_RANGE.max} step={5} disabled={disabled} onChange={(seconds) => setPopup({ seconds: Math.round(seconds) })} />
+          <Num whole label={tr("Popup shows for (s)")} value={popup.seconds} unit="s" min={UPGRADE_POPUP_RANGE.min} max={UPGRADE_POPUP_RANGE.max} step={5} disabled={disabled} onChange={(seconds) => setPopup({ seconds: Math.round(seconds) })} />
         </Row>
         <Row info="dispatch.upgrade.popupSound" label={tr("Popup sound")} on={popup.sound} disabled={disabled} onToggle={(sound) => setPopup({ sound })} />
         {list.map((c) => (
@@ -121,7 +121,7 @@ export function CancelRateCard({ country, onCountry, countryName, disabled }: { 
   return (
     <Card title={tr("Cancel rate · all of {0}", [countryName])} tone="orange" icon={<Percent size={18} />} help={tr("The cancel rate a driver should stay under. A normal-trip cancel only counts in the cancel rate: no pause and no fee.")}>
       <Row info="dispatch.offerCard.cancelRateLimit" label={tr("Cancel rate limit")} help={tr("Drivers see their own rate, never this number.")}>
-        <Num label={tr("Cancel rate limit")} before="under" value={country.cancelRateLimitPct} unit="%" min={1} max={100} disabled={disabled} onChange={(cancelRateLimitPct) => onCountry({ ...country, cancelRateLimitPct: Math.round(cancelRateLimitPct) })} />
+        <Num whole label={tr("Cancel rate limit")} before="under" value={country.cancelRateLimitPct} unit="%" min={1} max={100} disabled={disabled} onChange={(cancelRateLimitPct) => onCountry({ ...country, cancelRateLimitPct: Math.round(cancelRateLimitPct) })} />
       </Row>
       <p className="dx-note dx-resv-tie"><EyeOff size={13} aria-hidden="true" /> <span>{trn("Never shown to drivers. Under their cancel rate they see: “{0}”.", CANCEL_RATE_DRIVER_TEXT)}</span></p>
     </Card>

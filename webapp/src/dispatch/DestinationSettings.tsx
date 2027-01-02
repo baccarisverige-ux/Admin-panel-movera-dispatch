@@ -28,7 +28,7 @@ export function DestinationSettings({ zone, onChange, disabled, zoneName }: { zo
           <Num label={tr("Destination active for")} before="up to" value={dest.timeLimitHours} unit="h" step={L.timeLimitHours.step} min={L.timeLimitHours.min} max={L.timeLimitHours.max} disabled={off} onChange={(timeLimitHours) => setDest({ timeLimitHours })} />
         </Row>
         <Row info="dispatch.dest.destinationsPerDay" label={tr("Destinations per day")} help={tr("How many times one driver can set a destination per day.")} on={dest.dailyLimitOn} disabled={off} onToggle={(dailyLimitOn) => setDest({ dailyLimitOn })}>
-          <Num label={tr("Destinations per day")} value={dest.perDay} unit="per day" step={L.perDay.step} min={L.perDay.min} max={L.perDay.max} disabled={off} onChange={(perDay) => setDest({ perDay: Math.round(perDay) })} />
+          <Num whole label={tr("Destinations per day")} value={dest.perDay} unit="per day" step={L.perDay.step} min={L.perDay.min} max={L.perDay.max} disabled={off} onChange={(perDay) => setDest({ perDay: Math.round(perDay) })} />
         </Row>
         <Row info="dispatch.dest.corridorAroundTheRoute" label={tr("Corridor around the route")} help={tr("A trip is marked “On your way” when its drop-off is this close to the driver's road route to the destination and the trip brings the driver closer.")} on={dest.corridorOn} disabled={off} onToggle={(corridorOn) => setDest({ corridorOn })}>
           <Num label={tr("Destination corridor")} before="within" value={dest.corridorKm} unit="km" step={L.corridorKm.step} min={L.corridorKm.min} max={L.corridorKm.max} disabled={off} onChange={(corridorKm) => setDest({ corridorKm })} />
@@ -47,7 +47,7 @@ export function DestinationSettings({ zone, onChange, disabled, zoneName }: { zo
           <Num label={tr("Next trips within km of drop-off")} before="within" value={next.withinKm} unit="km" step={L.withinKm.step} min={L.withinKm.min} max={L.withinKm.max} disabled={disabled} onChange={(withinKm) => setNext({ withinKm })} />
         </Row>
         <Row info="dispatch.dest.soonAtTheDropOff" label={tr("Soon at the drop-off")} help={tr("Offers start this many minutes before the final drop-off.")} on={next.withinMinOn} disabled={disabled} onToggle={(withinMinOn) => setNext({ withinMinOn })}>
-          <Num label={tr("Next trips within minutes of drop-off")} before="within" value={next.withinMin} unit="min" step={L.withinMin.step} min={L.withinMin.min} max={L.withinMin.max} disabled={disabled} onChange={(withinMin) => setNext({ withinMin: Math.round(withinMin) })} />
+          <Num whole label={tr("Next trips within minutes of drop-off")} before="within" value={next.withinMin} unit="min" step={L.withinMin.step} min={L.withinMin.min} max={L.withinMin.max} disabled={disabled} onChange={(withinMin) => setNext({ withinMin: Math.round(withinMin) })} />
         </Row>
         <p className="dx-note dx-trip-note" data-testid="next-trips-preview"><Navigation size={13} aria-hidden="true" /> <span>{nextTripsPreview(next)}</span></p>
       </Card>

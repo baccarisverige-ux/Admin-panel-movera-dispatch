@@ -1,6 +1,12 @@
 /** One decimal separator (comma or point), optional minus; "12," and "0." are fine while typing. No exponents, no thousands separators. */
 const NUMBER = /^\s*-?(\d+([.,]\d*)?|[.,]\d+)\s*$/;
 
+/** A whole number: digits only. "10,000" and "10.000" can mean two numbers, so they are asked again and never guessed. */
+const DIGITS = /^\s*-?\d+\s*$/;
+
+/** The most decimals a percent, a rating, a distance, a time or a factor can be typed with: "1,500" is asked again and not read as 1.5. */
+export const RATE_DECIMALS = 2;
+
 function withUnit(value: number, unit?: string): string {
   if (!unit) return String(value);
   return unit === "%" ? `${value}%` : `${value} ${unit}`;
@@ -12,11 +18,12 @@ export function tooManyDecimals(text: string, decimals: number): boolean {
 }
 
 /**
- * What is wrong with the typed text, or null when it is a number inside the bounds. `decimals`, for an amount of money:
- * the most its currency has (the rule of live/format.ts parseMinor), so "1,500" kr is asked again and not read as 1.5.
+ * What is wrong with the typed text, or null when it is a number inside the bounds. `decimals`: the most it may have, so
+ * "1,500" kr is asked again and not read as 1.5 (money: its currency's, as live/format.ts parseMinor). 0 = a whole number.
  */
 export function numberInputError(text: string, min: number, max: number | undefined, unit?: string, decimals?: number): string | null {
   if (text.trim() === "") return "Enter a number.";
+  if (decimals === 0 && !DIGITS.test(text)) return "Enter a whole number.";
   if (!NUMBER.test(text) || (decimals !== undefined && tooManyDecimals(text, decimals))) return "Enter a number like 12.5, without spaces or thousands separators.";
   const parsed = parseNumberInput(text);
   if (!Number.isFinite(parsed)) return "Enter a number.";

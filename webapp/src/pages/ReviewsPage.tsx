@@ -16,6 +16,8 @@ import { REVIEW_OPS_KEY, emptyReviewOps, liveReviewsOf, normalizeReviewOps, peop
 import { useMarketScope } from "../markets/useMarketScope";
 import { Cards } from "../reports/ui";
 import { CommandButton } from "../ui/CommandButton";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
+import { RATE_DECIMALS } from "../pricing/numberInput";
 import { PeopleView, Stars } from "../growth/PeopleView";
 
 type Tab = "reviews" | "people" | "rules";
@@ -142,21 +144,22 @@ function RulesView({ ops, country, editable, onNotice, live = false }: { ops: Re
   const [draft, setDraft] = useState<ReviewRules | null>(null);
   useDirtyWarning(Boolean(draft));
   const value = draft ?? ops.rules[country];
+  const fieldErrors = useFieldErrors();
   const error = rulesError(value);
   const patch = (next: Partial<ReviewRules>) => setDraft({ ...value, ...next });
   const line = (key: "warn" | "review" | "block", label: string, help: string) => (
     <Row label={trx(label)} help={trx(help)} on={value[key].on} onToggle={(on) => patch({ [key]: { ...value[key], on } })} disabled={!editable}>
-      <Num label={tr("{0} below", [trx(label)])} before="Below" value={value[key].below} step={0.1} min={1} max={5} disabled={!editable || !value[key].on} onChange={(below) => patch({ [key]: { ...value[key], below } })} />
+      <Num label={tr("{0} below", [trx(label)])} before="Below" value={value[key].below} decimals={RATE_DECIMALS} step={0.1} min={1} max={5} disabled={!editable || !value[key].on} onChange={(below) => patch({ [key]: { ...value[key], below } })} />
     </Row>
   );
   return (
-    <div className="gr-two">
+    <FieldErrorScope value={fieldErrors.report}><div className="gr-two">
       <Card title={tr("Low ratings")} icon={<ShieldAlert size={15} />} tone="orange" help={tr("What happens when a person's average falls under a line.")}>
         {line("warn", "Send a warning", "The person gets a message to improve.")}
         {line("review", "Admin review", "The person shows up for an admin to look at.")}
         {/* Owner 2026-11-02 "No automatic pause": on live the rules never pause an account (no Block line). */}
         {live ? null : line("block", "Block", "The person cannot use the app until an admin lets them back.")}
-        <Row label={tr("Count after")} help={tr("Only people with at least this many reviews.")}><Num label={tr("Minimum reviews")} value={value.minReviews} min={1} unit="reviews" disabled={!editable} onChange={(minReviews) => patch({ minReviews })} /></Row>
+        <Row label={tr("Count after")} help={tr("Only people with at least this many reviews.")}><Num whole label={tr("Minimum reviews")} value={value.minReviews} min={1} unit="reviews" disabled={!editable} onChange={(minReviews) => patch({ minReviews })} /></Row>
       </Card>
       {live ? (
         <Card title={tr("Warning message")} icon={<ShieldAlert size={15} />} tone="orange" help={tr("What the person reads when their average falls under the warning line. {average} is their average.")}>
@@ -175,10 +178,10 @@ function RulesView({ ops, country, editable, onNotice, live = false }: { ops: Re
       </Card>
       <div className="gr-save">
         {error ? <p role="alert" className="gr-warn">{error}</p> : null}
-        <CommandButton command="admin.review.rules" confirmTarget={false} className="dash-btn small" sliceKey={REVIEW_OPS_KEY} value={{ ...ops, draftRev: ops.draftRev + 1, rules: { ...ops.rules, [country]: { ...value, badWords: { ...value.badWords, words: value.badWords.words.map((word) => word.trim()).filter(Boolean) }, driverTags: value.driverTags.map((tag) => tag.trim()).filter(Boolean), riderTags: value.riderTags.map((tag) => tag.trim()).filter(Boolean) } } }} expectedSliceRev={ops.draftRev} targetId={country} disabled={!editable || !draft || Boolean(error)} onDone={() => { setDraft(null); onNotice(tr("Review rules saved.")); }}>{tr("Save review rules")}</CommandButton>
+        <CommandButton command="admin.review.rules" confirmTarget={false} className="dash-btn small" sliceKey={REVIEW_OPS_KEY} value={{ ...ops, draftRev: ops.draftRev + 1, rules: { ...ops.rules, [country]: { ...value, badWords: { ...value.badWords, words: value.badWords.words.map((word) => word.trim()).filter(Boolean) }, driverTags: value.driverTags.map((tag) => tag.trim()).filter(Boolean), riderTags: value.riderTags.map((tag) => tag.trim()).filter(Boolean) } } }} expectedSliceRev={ops.draftRev} targetId={country} disabled={!editable || !draft || Boolean(error) || fieldErrors.first !== null} onDone={() => { setDraft(null); onNotice(tr("Review rules saved.")); }}>{tr("Save review rules")}</CommandButton>
         {draft ? <button data-command="admin.review.view" type="button" className="dash-btn small ghost" onClick={() => setDraft(null)}>{tr("Undo changes")}</button> : null}
       </div>
-    </div>
+    </div></FieldErrorScope>
   );
 }
 

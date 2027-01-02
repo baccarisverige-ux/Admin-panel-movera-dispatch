@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { numberInputError, parseNumberInput } from "../../pricing/numberInput";
+import { useNumberText } from "../../pricing/useNumberText";
 import { usePutBack } from "../../pricing/usePutBack";
 import { useFieldErrorReport } from "../../ui/fieldErrors";
 import { trx } from "../../i18n";
@@ -60,10 +61,11 @@ export function MoneyInput({ label, valueMinor, digits, onChange, problem, disab
   );
 }
 
-export function NumberInput({ label, value, onChange, problem, disabled, suffix }: { label: string; value: number | null; onChange: (n: number | null) => void; problem?: Problem; disabled?: boolean; suffix?: string }) {
+export function NumberInput({ label, value, onChange, problem, disabled, suffix, whole }: { whole?: boolean; label: string; value: number | null; onChange: (n: number | null) => void; problem?: Problem; disabled?: boolean; suffix?: string }) {
+  const { box, refused, errorId } = useNumberText({ value, label, decimals: whole ? 0 : undefined, disabled, onChange });
   return (
-    <Field label={label} problem={problem} hint={suffix}>
-      <input type="number" min={0} disabled={disabled} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
+    <Field label={label} problem={refused ? { field: errorId, message: refused } : problem} hint={suffix}>
+      <input {...box} />
     </Field>
   );
 }

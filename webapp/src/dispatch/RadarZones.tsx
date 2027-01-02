@@ -168,8 +168,8 @@ export function RadarZoneRulesCard({ book, market, canEdit, onNotice }: RulesPro
             ) : null}
             <PutBackScope value={memory}>
             <div className="dx-modal-row">
-              <label className="field">{trn("Time on the radar{0}", <Num info="dispatch.radarZones.ruleSeconds" label={tr("Rule radar time")} value={editing.seconds} unit="s" min={RADAR_RULE_LIMITS.seconds.min} max={RADAR_RULE_LIMITS.seconds.max} onChange={(seconds) => setEditing({ ...editing, seconds })} />)}</label>
-              <label className="field">{trn("Most drivers who see it{0}", <Num info="dispatch.radarZones.ruleMaxDrivers" label={tr("Rule most drivers")} before="up to" value={editing.maxDrivers} unit="drivers" min={RADAR_RULE_LIMITS.maxDrivers.min} max={RADAR_RULE_LIMITS.maxDrivers.max} onChange={(maxDrivers) => setEditing({ ...editing, maxDrivers: Math.round(maxDrivers) })} />)}</label>
+              <label className="field">{trn("Time on the radar{0}", <Num whole info="dispatch.radarZones.ruleSeconds" label={tr("Rule radar time")} value={editing.seconds} unit="s" min={RADAR_RULE_LIMITS.seconds.min} max={RADAR_RULE_LIMITS.seconds.max} onChange={(seconds) => setEditing({ ...editing, seconds })} />)}</label>
+              <label className="field">{trn("Most drivers who see it{0}", <Num whole info="dispatch.radarZones.ruleMaxDrivers" label={tr("Rule most drivers")} before="up to" value={editing.maxDrivers} unit="drivers" min={RADAR_RULE_LIMITS.maxDrivers.min} max={RADAR_RULE_LIMITS.maxDrivers.max} onChange={(maxDrivers) => setEditing({ ...editing, maxDrivers: Math.round(maxDrivers) })} />)}</label>
             </div>
             </PutBackScope>
             <div className="dx-row"><span className="dx-row-text"><b>{tr("Send again by itself")}</b><small>{tr("When the time runs out and nobody accepted, it goes out again to whoever is free inside then, drivers who came in too, until a driver accepts, an admin stops it or the rider's search ends (8 min).")}</small></span><Switch info="dispatch.radarZones.ruleRepeat" label={tr("Send again by itself")} on={editing.repeat} onChange={(repeat) => setEditing({ ...editing, repeat })} /></div>
