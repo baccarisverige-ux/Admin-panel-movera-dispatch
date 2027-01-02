@@ -149,7 +149,7 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
 
 // ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
 // open request stops and asks the admin; never a silent send of another amount.
-import { MoneyHeldError, dropHeld, heldMoneyRequests, resendHeld, setMoneyClock } from "./moneyKey.ts";
+import { MoneyHeldError, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, setMoneyOwner, subscribeHeld } from "./moneyKey.ts";
 
 test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
   forgetMoneyKeys();
@@ -170,15 +170,22 @@ test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is se
   assert.equal(heldMoneyRequests().length, 0);
 });
 
-test("L proof 1b: the admin picks 'drop it': the 50,00 press then goes with a NEW key and its own body", async () => {
+test("L proof 1b (owner 2 Jan 2027): a kept request leaves only by an answer: nothing else here forgets it; then the 50,00 press goes with a NEW key and its own body", async () => {
   forgetMoneyKeys();
-  const { client, sent } = fakeClient([timeout, ok({})]);
+  const { client, sent } = fakeClient([timeout, timeout, ok({}), ok({})]);
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 10000, currency: "SEK" } }));
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } }));
-  dropHeld(heldMoneyRequests()[0]!.intent);
+  const held = heldMoneyRequests()[0]!.intent;
+  await assert.rejects(resendHeld(held)); // no answer again: it stays kept
+  assert.equal(heldMoneyRequests().length, 1);
+  const module = await import("./moneyKey.ts");
+  assert.ok(!("dropHeld" in module), "no way to forget a kept request without an answer");
+  await resendHeld(held);
+  assert.equal(heldMoneyRequests().length, 0);
   await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
-  assert.notEqual(sent[1]!.key, sent[0]!.key);
-  assert.match(sent[1]!.body, /"amountMinor":5000/);
+  assert.deepEqual([sent[1]!.key, sent[2]!.key], [sent[0]!.key, sent[0]!.key]);
+  assert.notEqual(sent[3]!.key, sent[0]!.key);
+  assert.match(sent[3]!.body, /"amountMinor":5000/);
 });
 
 test("L proof 2: wallet credit 100,00 at 10:00 no answer; 200,00 at 15:00: nothing is sent, the admin is asked (no false 'Added 200,00')", async () => {
@@ -316,4 +323,57 @@ test("cleaning claim approve/refuse: money calls; one name per claim, so Refuse 
 test("the box names a cleaning claim's action and target", () => {
   assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/approve")), { action: "Cleaning fee: approve the claim", target: "Cleaning claim C1" });
   assert.deepEqual((({ action, target }) => ({ action, target }))(whatOf("/admin/cleaning-claims/C1/refuse")), { action: "Cleaning fee: refuse", target: "Cleaning claim C1" });
+});
+
+// ---- ORDER 28 step 1b (owner 2 Jan 2027): a kept request belongs to the admin who pressed.
+test("a kept request is its admin's own: another admin neither sees it nor sends it, and it is there again for the first", async () => {
+  const own = (await import("./moneyKey.ts")) as unknown as { setMoneyOwner: (adminId: string | null) => void };
+  assert.equal(typeof own.setMoneyOwner, "function");
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([timeout, ok({ done: "second" }), ok({ done: "first" })]);
+  const body = (minor: number) => ({ expectedVersion: 1, amount: { amountMinor: minor, currency: "SEK" } });
+  own.setMoneyOwner("A1");
+  await assert.rejects(moneyPost(client, "w", "/admin/riders/R1/wallet-credit", body(10000)));
+  await assert.rejects(moneyPost(client, "w", "/admin/riders/R1/wallet-credit", body(5000)), (e: unknown) => e instanceof MoneyHeldError);
+  const held = heldMoneyRequests()[0]!.intent;
+  let told = 0;
+  const stop = subscribeHeld(() => { told += 1; });
+  own.setMoneyOwner(null);
+  assert.deepEqual(heldMoneyRequests(), [], "signed out: nothing is shown");
+  own.setMoneyOwner("A2");
+  assert.ok(told >= 2, "the box is told of each change");
+  stop();
+  assert.deepEqual(heldMoneyRequests(), []);
+  await resendHeld(held);
+  assert.equal(sent.length, 1, "another admin cannot send it");
+  assert.equal(moneyOpen("/admin/riders/R1/wallet-credit", body(10000)), false);
+  await moneyPost(client, "w", "/admin/riders/R1/wallet-credit", body(10000));
+  assert.notEqual(sent[1]!.key, sent[0]!.key, "the second admin's own press is a request of their own");
+  own.setMoneyOwner("A1");
+  assert.equal(heldMoneyRequests().length, 1, "the second admin's answer does not end the first one's request");
+  await resendHeld(held);
+  assert.deepEqual([sent[2]!.key, sent[2]!.body], [sent[0]!.key, sent[0]!.body]);
+  assert.equal(heldMoneyRequests().length, 0);
+  own.setMoneyOwner(null);
+});
+
+test("both rules together: a new code goes under the old key only after a refusal that ran nothing, and only for the admin who pressed", async () => {
+  forgetMoneyKeys();
+  const busy = () => { throw new ApiError(503, "Busy.", { code: "unavailable", reason: "server_busy", retryable: true }); };
+  const { client, sent } = fakeClient([busy, ok({}), timeout, timeout]);
+  const body = (code: string) => ({ expectedVersion: 1, amount: { amountMinor: 10000, currency: "SEK" }, secondFactor: { totpCode: code } });
+  const press = (code: string) => moneyPost(client, "w", "/admin/riders/R1/wallet-credit", body(code));
+  const code = (index: number) => (JSON.parse(sent[index]!.body) as { secondFactor: { totpCode: string } }).secondFactor.totpCode;
+  setMoneyOwner("A1");
+  await assert.rejects(press("111111"));
+  setMoneyOwner("A2");
+  await press("222222"); // the second admin's own request: another key, their own code
+  setMoneyOwner("A1");
+  await assert.rejects(press("333333")); // nothing ran before: the first admin's key with the new code
+  await assert.rejects(press("444444")); // that one was lost: now only the same bytes go again
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  assert.deepEqual([sent[2]!.key, sent[3]!.key], [sent[0]!.key, sent[0]!.key]);
+  assert.deepEqual([code(0), code(1), code(2), code(3)], ["111111", "222222", "333333", "333333"]);
+  setMoneyOwner(null);
+  forgetMoneyKeys();
 });
