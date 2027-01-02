@@ -80,7 +80,7 @@ export function FeesPanel({ zoneName, zoneId = "", airport, currency, book, publ
           <strong>{tr("Shortest trip")}</strong>
           <small>{tr("A drop-off closer than this to the pickup is refused: the rider sees \"Drop-off is too close to pickup\". 0 = off.")}</small>
         </div>
-        <NumberField info="pricing.fee.minTrip" label={tr("Shortest trip")} was={published.fees.minTripMeters} value={book.fees.minTripMeters} unit="m" step={10} min={MIN_TRIP_METERS.min} max={MIN_TRIP_METERS.max} disabled={!canEdit} changed={book.fees.minTripMeters !== published.fees.minTripMeters} invalid={bad.has("fees.minTripMeters")} onChange={(value) => onChange({ minTripMeters: Math.round(value) })} />
+        <NumberField whole info="pricing.fee.minTrip" label={tr("Shortest trip")} was={published.fees.minTripMeters} value={book.fees.minTripMeters} unit="m" step={10} min={MIN_TRIP_METERS.min} max={MIN_TRIP_METERS.max} disabled={!canEdit} changed={book.fees.minTripMeters !== published.fees.minTripMeters} invalid={bad.has("fees.minTripMeters")} onChange={(value) => onChange({ minTripMeters: Math.round(value) })} />
       </div>
       {/* v0.18.259 (contract.json#cleaningClaims.setting; owner decisions 185-188): off by default; a currency without a
           maximum (TND) cannot switch it on. */}
@@ -164,7 +164,7 @@ function CleaningClaimsCard({ value, published, currency, canEdit, invalid, onCh
       </label><SettingInfo id="pricing.cleaningClaims.chargeOn" label={tr("Customers may pay an approved claim in the app")} />
       <small className="fee-note" data-testid="cleaning-charge-locked">{tr("Locked off: paying in the app comes when the server's payout for it is ready.")}</small>
       <small>{tr("Driver asks within")}</small>
-      <NumberField info="pricing.cleaningClaims.askWithinHours" label={tr("Driver asks within")} was={published?.askWithinHours} value={value.askWithinHours} unit={tr("hours")} step={1} min={CLEANING_ASK_HOURS.min} max={CLEANING_ASK_HOURS.max} disabled={!canEdit}
+      <NumberField whole info="pricing.cleaningClaims.askWithinHours" label={tr("Driver asks within")} was={published?.askWithinHours} value={value.askWithinHours} unit={tr("hours")} step={1} min={CLEANING_ASK_HOURS.min} max={CLEANING_ASK_HOURS.max} disabled={!canEdit}
         onChange={(askWithinHours) => onChange({ ...value, askWithinHours })} />
       {noMax ? <small className="fee-note" data-testid="cleaning-claims-no-max" role="status">{tr("This currency has no maximum for a cleaning fee, so claims cannot be switched on.")}</small>
         : <small className="fee-note">{tr("At most {0} per claim.", [money(max / 100, currency)])}</small>}

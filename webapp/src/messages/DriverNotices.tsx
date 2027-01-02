@@ -99,7 +99,7 @@ export function DriverNoticesView({ country, editable, onNotice }: { country: Ma
 
           <Card title={tr("N4 Limits · {0}", [market.name])} tone="purple" icon={<MoonStar size={18} />} help={tr("Too many messages make drivers turn them off.")}>
             <Row label={tr("Promo messages per driver per day")} help={tr("Demand and event messages.")} on={limits.promoPerDay.on} disabled={!editable} onToggle={(on) => setLimits({ promoPerDay: { ...limits.promoPerDay, on } })}>
-              <Num label={tr("Promo messages per day")} value={limits.promoPerDay.max} unit="a day" min={1} max={10} disabled={!editable} onChange={(max) => setLimits({ promoPerDay: { ...limits.promoPerDay, max: Math.round(max) } })} />
+              <Num whole label={tr("Promo messages per day")} value={limits.promoPerDay.max} unit="a day" min={1} max={10} disabled={!editable} onChange={(max) => setLimits({ promoPerDay: { ...limits.promoPerDay, max: Math.round(max) } })} />
             </Row>
             <Row label={tr("Quiet hours")} help={tr("Demand, event and account messages wait until quiet hours end.")} on={limits.quiet.on} disabled={!editable} onToggle={(on) => setLimits({ quiet: { ...limits.quiet, on } })}>
               <input className="dx-select" aria-label={tr("Driver quiet hours from")} type="time" value={limits.quiet.from} disabled={!editable} onChange={(event) => setLimits({ quiet: { ...limits.quiet, from: event.target.value } })} />

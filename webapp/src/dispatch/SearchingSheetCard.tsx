@@ -37,7 +37,7 @@ export function SearchingSheetCard({ zone, onChange, disabled }: Props) {
   return (
     <Card title={tr("Searching sheet cards")} tone="blue" icon={<ImagePlus size={18} />} help={tr("The cards the rider swipes while the app searches for a driver, one card at a time. Order here = the order in the app.")}>
       <Row info="dispatch.searchingSheet.autoAdvanceSeconds" label={tr("Auto-advance (s)")} help={tr("0 = off, or 3 to 60 s. The cards change by themselves for one round, then stop on the first card.")}>
-        <Num label={tr("Auto-advance (s)")} value={sheet.autoAdvanceSeconds} unit="s" min={0} max={60} disabled={disabled} onChange={(s) => { const v = Math.min(60, Math.max(0, Math.round(s))); save({ ...sheet, autoAdvanceSeconds: v > 0 && v < 3 ? 3 : v }); }} />
+        <Num whole label={tr("Auto-advance (s)")} value={sheet.autoAdvanceSeconds} unit="s" min={0} max={60} disabled={disabled} onChange={(s) => { const v = Math.min(60, Math.max(0, Math.round(s))); save({ ...sheet, autoAdvanceSeconds: v > 0 && v < 3 ? 3 : v }); }} />
       </Row>
       <Row info="dispatch.searchingSheet.gameOn" label={tr("Movera Race game")} help={tr("Off: the game card is not shown.")} on={sheet.gameOn} disabled={disabled} onToggle={(gameOn) => save({ ...sheet, gameOn })} />
       <Row info="dispatch.searchingSheet.popupImage" label={tr("Popup image")} help={tr("The picture behind the faster pickup popup. Remove = the built-in clock picture.")}>

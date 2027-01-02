@@ -27,8 +27,8 @@ export function StepCode({ draft, set, problems, can, usedCodes }: StepProps & {
       ) : null}
       {code.type !== "none" ? (
         <div className="pf-grid">
-          <NumberInput label={tr("Uses per rider")} value={code.perRider} disabled={off} onChange={(n) => set({ code: { ...code, perRider: n ?? 0 } })} problem={problemOf(problems, "code.perRider")} />
-          <NumberInput label={tr("Uses in total")} value={code.total} disabled={off} onChange={(n) => set({ code: { ...code, total: n ?? 0 } })} problem={problemOf(problems, "code.total")} />
+          <NumberInput whole label={tr("Uses per rider")} value={code.perRider} disabled={off} onChange={(n) => set({ code: { ...code, perRider: n ?? 0 } })} problem={problemOf(problems, "code.perRider")} />
+          <NumberInput whole label={tr("Uses in total")} value={code.total} disabled={off} onChange={(n) => set({ code: { ...code, total: n ?? 0 } })} problem={problemOf(problems, "code.total")} />
         </div>
       ) : null}
       <p className="pf-note">{tr("A code the rider types always wins over other promotions; one discount per ride.")}</p>

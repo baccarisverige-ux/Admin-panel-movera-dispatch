@@ -129,3 +129,12 @@ test("step 5: the queue reads the reason; the errors read as what happened", asy
   assert.equal(errorText(new ApiError(400, "x", { code: "invalid_request", reason: "reason_conflict" })), "The reason and \"take from the driver\" do not match.");
   for (const [dict, key] of [[sv, "The bank is handling a dispute for this ride. Refund after it is decided."], [fr, "The bank is handling a dispute for this ride. Refund after it is decided."]] as const) assert.ok((dict as Record<string, string>)[key]);
 });
+
+test("a decision says what the server answered: a request it rejected at Approve is never said as approved", async () => {
+  const { createLiveAdminApi } = await import("./liveAdminApi.ts");
+  for (const [action, status, text] of [["approve", "rejected", "Not approved: it changed since it was asked. The requester must ask again."], ["approve", "approved", "Approved."], ["reject", "rejected", "Rejected."]] as const) {
+    const { client } = heldClient({ approvalId: "apr_1", action: "money.payout_create", status, ...(status === "rejected" ? { decisionNote: action === "approve" ? "payout_changed: The payout changed since it was asked. Ask again." : "no" } : {}) });
+    const said = await createLiveAdminApi(client).command({ before: "", after: "", action: `admin.approval.${action}`, targetId: "apr_1", reason: "checked" });
+    assert.equal(said.message, text, `${action} answered ${status}`);
+  }
+});
