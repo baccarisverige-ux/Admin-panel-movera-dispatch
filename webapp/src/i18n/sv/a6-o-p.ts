@@ -110,7 +110,7 @@ export const svA6OP: Record<keyof typeof enA6OP, string> = {
   "Only {0} can solve it": "Bara {0} kan lösa det",
   "Only {0} free drivers in {1}": "Bara {0} lediga förare i {1}",
   "Only 1 free driver in {0}": "Bara 1 ledig förare i {0}",
-  "Only a driver who is offline at Leave now: after these minutes the ride goes to another driver and you get an alert. An online driver keeps the ride.": "Bara en förare som är offline vid Åk nu: efter de här minuterna går resan till en annan förare och du får en avisering. En förare som är online behåller resan.",
+  "A driver who is offline at Leave now, or who goes offline after it before he starts the ride: after these minutes the ride goes to another driver and you get an alert. A driver who stays online keeps the ride. A driver whose account is blocked loses the ride at once.": "En förare som är offline vid Åk nu, eller som går offline efter det innan föraren startar resan: efter de här minuterna går resan till en annan förare och du får en avisering. En förare som fortsätter vara online behåller resan. En förare vars konto är spärrat förlorar resan direkt.",
   "Only admins who approve money can change the schedule.": "Bara admins som godkänner pengar kan ändra schemat.",
   "Only admins who approve money can change these rules.": "Bara admins som godkänner pengar kan ändra de här reglerna.",
   "Only admins who can activate drivers can change the steps.": "Bara admins som kan aktivera förare kan ändra stegen.",
