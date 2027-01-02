@@ -4,6 +4,7 @@ import { CreditCard } from "lucide-react";
 import { tr, trn } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney } from "./format";
+import { saidOf, useSaid, type Said } from "./keptSentence";
 import { loadFeePayments, loadStripeServerStatus, paidTwiceOf, refundableOf, refundFeePayment, STRIPE_STATUS_LABEL, stripeServerStatusOf, stripeStatusIsProblem, stripeStatusText } from "./stripeFeePayments";
 import { refundAnswerText } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4 (adminApproval)
 
@@ -23,7 +24,8 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
   const [busy, setBusy] = useState(false);
   // Money review MUST 1: one refund at a time, even on a fast double click (state updates are not instant).
   const inFlight = useRef(false);
-  const [notice, setNotice] = useState("");
+  const [said, setNotice] = useState<Said>("");
+  const notice = useSaid(said);
   const items = list.data ?? [];
   if (!canRead || items.length === 0) return null;
   const twice = paidTwiceOf(items);
@@ -38,7 +40,7 @@ export function LiveStripeFeePayments({ riderId }: { riderId: string }) {
       setReason("");
       await queries.invalidateQueries({ queryKey: key });
     } catch (error) {
-      setNotice(errorText(error));
+      setNotice(saidOf(error, errorText));
     } finally {
       inFlight.current = false;
       setBusy(false);

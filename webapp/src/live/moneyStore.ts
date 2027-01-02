@@ -37,6 +37,7 @@ function parse(text: string | null): Kept | null {
   try {
     const raw = JSON.parse(text ?? "") as Partial<Kept> | null;
     if (!raw || typeof raw.intent !== "string" || typeof raw.key !== "string" || typeof raw.path !== "string") return null;
+    decodeURIComponent(raw.path); // a path that cannot be read (changed by hand) stops here, not in the box
     const at = typeof raw.at === "number" && !Number.isNaN(new Date(raw.at).getTime()) ? raw.at : null;
     const amount = raw.amount && typeof raw.amount.amountMinor === "number" && typeof raw.amount.currency === "string" ? raw.amount : null;
     return { intent: raw.intent, key: raw.key, path: raw.path, at, amount, lost: raw.lost === true, old: raw.old === true };
@@ -71,7 +72,8 @@ export function keptOf(owner: string): Kept[] {
     const names = Array.from({ length: storage.length }, (_, index) => storage!.key(index)).filter((name): name is string => name?.startsWith(`${PREFIX}${owner}:`) ?? false);
     for (const name of names) {
       const entry = parse(storage.getItem(name));
-      if (entry) found.push(entry);
+      // An entry under another name than its own key's (changed by hand) could never be ended.
+      if (entry && name === nameOf(owner, entry.key)) found.push(entry);
     }
   } catch {
     return [];

@@ -192,16 +192,24 @@ function withCode(kept: unknown, now: unknown): unknown {
 /** A press that was stopped: an earlier request of this command got no answer, and this press is not the same one. */
 export class MoneyHeldError extends Error {
   readonly intent: string;
-  constructor(intent: string) {
+  /** The key of the request it waits for. */
+  readonly key: string;
+  constructor(intent: string, key: string) {
     super(tr("An earlier request got no answer. Choose what to do with it in the box at the top first."));
     this.intent = intent;
+    this.key = key;
   }
+}
+/** The request a stopped press waits for is still kept, here or in another tab. */
+export function stillKept(stopped: MoneyHeldError): boolean {
+  for (const o of open.values()) if (o.key === stopped.key) return o.owner === owner && !replaceable(o);
+  return elsewhere().some((kept) => kept.key === stopped.key);
 }
 
 /** `canSend`: the whole request is in this tab and the server still knows its key. `canDrop`: the server may not, so it is let go by hand. */
 export type HeldRequest = { intent: string; key: string; path: string; amount: Money | null; at: number | null; canSend: boolean; canDrop: boolean; action: string; target: string | null; targetKey?: string; targetId?: string };
 export function heldMoneyRequests(): HeldRequest[] {
-  const here = [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), key: o.key, path: o.path, amount: amountOf(o.body), at: o.at, canSend: !tooOld(o), canDrop: tooOld(o), ...whatOf(o.path) }));
+  const here = [...open.entries()].filter(([, o]) => (o.held || (o.noAnswer && o.maybeRan)) && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), key: o.key, path: o.path, amount: amountOf(o.body), at: o.at, canSend: !tooOld(o), canDrop: tooOld(o), ...whatOf(o.path) }));
   const other = elsewhere().filter((kept) => kept.lost || kept.at === null || clock() - kept.at > ON_ITS_WAY_MS).map((kept) => ({ intent: kept.intent, key: kept.key, path: kept.path, amount: kept.amount, at: kept.at, canSend: false, canDrop: tooOld(kept), ...whatOf(kept.path) }));
   return [...here, ...other];
 }
@@ -221,12 +229,12 @@ function end(name: string, o: Open): void {
 const asked = new Set<string>();
 
 async function send<T>(name: string, o: Open): Promise<T> {
-  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o));
+  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o), o.key);
   o.flying += 1;
   keepOpen(name, o, o.noAnswer);
   try {
     const answer = await withKey(o.key, "shared", () => o.client.post<T>(o.path, o.body, o.key));
-    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o));
+    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o), o.key);
     end(name, o);
     notify();
     if (o.noAnswer) recordChanged(null);
@@ -280,7 +288,7 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
     if (earlier.held || earlier.path !== path || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
       earlier.held = true;
       notify();
-      throw new MoneyHeldError(intent);
+      throw new MoneyHeldError(intent, earlier.key);
     }
     // From the moment it is sent the request may have gone through, and only the same bytes get the first answer. Another
     // code goes only when every send so far was refused before it ran anything.
@@ -288,9 +296,10 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
     return send<T>(name, earlier);
   }
   // Pressed before a reload or in another tab: its body is not known here, so nothing is sent.
-  if (elsewhere().some((kept) => kept.intent === intent)) {
+  const there = elsewhere().find((kept) => kept.intent === intent);
+  if (there) {
     notify();
-    throw new MoneyHeldError(intent);
+    throw new MoneyHeldError(intent, there.key);
   }
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
@@ -307,7 +316,7 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
   if (!o) return { answer: null, amount: null };
   if (tooOld(o)) {
     notify();
-    throw new MoneyHeldError(intent);
+    throw new MoneyHeldError(intent, o.key);
   }
   const answer = await send<unknown>(name, o);
   return { answer, amount: amountOf(o.body) };
@@ -330,7 +339,7 @@ export async function settleHeld(client: MoneyClient, key: string): Promise<Sett
     notify();
     return { outcome: "too_old" };
   }
-  const waits = new MoneyHeldError(here ? intentOf(here[0], here[1]) : key);
+  const waits = new MoneyHeldError(here ? intentOf(here[0], here[1]) : key, key);
   if (asked.has(key) || (here && here[1].flying > 0)) throw waits;
   const { at, amount } = entry;
   asked.add(key);

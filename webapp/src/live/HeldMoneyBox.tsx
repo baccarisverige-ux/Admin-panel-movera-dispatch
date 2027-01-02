@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { tr, uiLocale } from "../i18n";
 import { liveMoney, shortDateTime } from "./format";
 import { dropHeld, heldMoneyRequests, lookAgain, moneyOwner, resendHeld, settleHeld, subscribeHeld, subscribeRecord, type HeldRequest } from "./moneyKey";
+import { useKept } from "./keptSentence";
 import { ErrorLine } from "./ui";
 import { useLiveSession } from "./LiveSessionContext";
 import { pendingOf } from "./secondApproval";
@@ -34,7 +35,8 @@ function OwnHeldMoney() {
   const live = useLiveSession();
   const queries = useQueryClient();
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState<unknown>(null);
+  const [caught, setError] = useState<unknown>(null);
+  const error = useKept(caught);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(lookAgain, 15_000);
@@ -45,7 +47,7 @@ function OwnHeldMoney() {
   const sentText = (answer: unknown, amount: HeldRequest["amount"]) => (pendingOf(answer) ? tr("Sent: over the limit, it waits for a second admin.") : amount ? tr("Sent: {0}.", [liveMoney(amount)]) : tr("Sent."));
   const run = (work: Promise<string>) => {
     setBusy(true); setError(null); setNotice("");
-    void work.then(setNotice, (caught: unknown) => setError(caught)).finally(() => setBusy(false));
+    void work.then(setNotice, (failure: unknown) => setError(failure)).finally(() => setBusy(false));
   };
   if (held.length === 0 && !notice && !error) return null;
   return (

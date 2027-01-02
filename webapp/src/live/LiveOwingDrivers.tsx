@@ -8,6 +8,7 @@ import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { Modal } from "../ui/Modal";
 import { useLiveSession } from "./LiveSessionContext";
 import { errorText, liveMoney, parseMinor } from "./format";
+import { saidOf, useSaid, type Said } from "./keptSentence";
 import { listCountText } from "./listPages";
 import { afterPaidMoveraKeys, PAID_MOVERA_REASON_MAX, paidMoveraProblem, payMovera, readOwingDrivers, type OwingDriver } from "./owingDrivers";
 import { DateText, ErrorLine, LoadMore } from "./ui";
@@ -92,7 +93,8 @@ function PaidMoveraDialog({ row: start, onClose, onDone }: { row: OwingDriver; o
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [said, setMessage] = useState<Said>("");
+  const message = useSaid(said);
   const minor = parseMinor(amount, row.owed.currency);
   const problem = paidMoveraProblem(row.owed.amountMinor, minor, reason);
   const name = row.driverName ?? row.driverId;
@@ -112,7 +114,7 @@ function PaidMoveraDialog({ row: start, onClose, onDone }: { row: OwingDriver; o
       setRow(answer.row);
       setMessage(tr("What the driver owes changed to {0}. Check the amount and save again.", [liveMoney(answer.row.owed)]));
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(saidOf(error, errorText));
     } finally {
       setBusy(false);
     }
