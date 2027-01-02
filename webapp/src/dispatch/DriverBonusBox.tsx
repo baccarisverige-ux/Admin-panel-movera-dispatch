@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeDollarSign, Pencil } from "lucide-react";
@@ -47,11 +47,14 @@ export function useClock(): number {
 }
 
 /** The money an admin is about to add for the driver: typed once, used by the next Exclusive or Radar send. */
-export type MoneyDraft = { amount: string; scope: BonusScope; priority: boolean };
+export type MoneyDraft = { amount: string; scope: BonusScope; priority: boolean; /** New at every typing of the amount (ui/sentText.ts). */ typed?: object };
 
 // Q18: added money shows the Priority badge by default; the admin can untick it per send (the driver app shows the badge
 // only when the offer says priority, 2026-11-02).
 export const EMPTY_MONEY: MoneyDraft = { amount: "", scope: "both", priority: true };
+
+/** After an answer: the amount that was sent goes, one typed since stays; what is picked now stays picked. */
+export const amountTaken = (sent: MoneyDraft) => (now: MoneyDraft): MoneyDraft => (now.typed === sent.typed ? { ...now, amount: "" } : now);
 
 export const SCOPE_LABEL: Record<BonusScope, string> = { exclusive: "Exclusive", radar: "Radar", both: "Both" };
 
@@ -144,7 +147,7 @@ export function seesSentence(money: { seesMinor: number | null; bonusMinor: numb
  * Movera pays it from its commission, and may pay more than its commission; the rider never pays it. The total per
  * trip may not pass the country's limit from Pricing › Tips & limits.
  */
-export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, draft: controlled, onDraft, refused }: { trip: { id: string; zoneId: string; status: string }; view: TripOffersView; canAct: boolean; onDone?: (text: string) => void; compact?: boolean; draft?: MoneyDraft; onDraft?: (draft: MoneyDraft) => void; refused?: RefusedSends }) {
+export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, draft: controlled, onDraft, refused }: { trip: { id: string; zoneId: string; status: string }; view: TripOffersView; canAct: boolean; onDone?: (text: string) => void; compact?: boolean; draft?: MoneyDraft; onDraft?: Dispatch<SetStateAction<MoneyDraft>>; refused?: RefusedSends }) {
   // Checker round 2 (M2): a zone the panel does not know takes its country from the trip's currency.
   const country = marketOfZone(trip.zoneId)?.id ?? (MARKETS.some((item) => item.currency === view.currency) ? marketOfCurrency(view.currency as Market["currency"]) : countryOf(trip.zoneId));
   const place = market(country);
@@ -158,11 +161,12 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
   const [own, setOwn] = useState<MoneyDraft>(EMPTY_MONEY);
   const draft = controlled ?? own;
   const api = useAdminApi();
+  const change = onDraft ?? setOwn;
   const set = (patch: Partial<MoneyDraft>) => {
     refused?.drop();
-    if (onDraft) onDraft({ ...draft, ...patch });
-    else setOwn({ ...draft, ...patch });
+    change((now) => ({ ...now, ...patch, ...("amount" in patch ? { typed: {} } : {}) }));
   };
+  const taken = () => { refused?.drop(); change(amountTaken(draft)); };
   const { addMinor, issue } = draftMoney(draft, view, trip.zoneId);
   const open = canAssign(trip.status);
   const queryClient = useQueryClient();
@@ -196,7 +200,7 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
         ) : null;
       })()}
       <div className="as-bonus-row">
-        <label>{trn("Amount ({0}){1}", place.currency, /* info-skip: input of one bonus action on one trip, not a setting */ <input aria-label={tr("Money for the driver")} type="text" inputMode="decimal" value={draft.amount} disabled={!canAct || !open} onChange={(event) => set({ amount: event.target.value })} placeholder={limitsKnown ? (left > 0 ? tr("Up to {0}", [money(left)]) : tr("Limit reached")) : undefined} />)}</label>
+        <label>{trn("Amount ({0}){1}", place.currency, /* info-skip: input of one bonus action on one trip, not a setting */ <input aria-label={tr("Money for the driver")} type="text" inputMode="decimal" value={draft.amount} disabled={!canAct || !open} onInput={() => change((now) => ({ ...now, typed: {} }))} onChange={(event) => set({ amount: event.target.value })} placeholder={limitsKnown ? (left > 0 ? tr("Up to {0}", [money(left)]) : tr("Limit reached")) : undefined} />)}</label>
         <div className="as-chips" role="group" aria-label={tr("Apply to")} data-testid="driver-bonus-scope">
           <span className="as-chips-label">{tr("Apply to")}</span>
           {BONUS_SCOPES.map((scope) => (
@@ -218,7 +222,7 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
           disabled={!canAct || !open || addMinor <= 0 || Boolean(issue)}
           title={!open ? tr("Money can be added only while the trip is requested, searching or offered.") : issue?.message ?? tr("Adds it now to the offers already out, and keeps it for the next sends.")}
           summary={<>{trn("Add {0} for the driver on {1} ({2}). Movera pays it; the rider’s price does not change.", <b>{money(addMinor)}</b>, trip.id, trx(SCOPE_LABEL[draft.scope]))}</>}
-          onDone={(result) => { set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] }); if (result?.status === "pending_approval") { onDone?.(tr("Over the limit: waiting for a second admin.")); return; } onDone?.(result?.notice ? `${tr("{0} added for the driver.", [money(addMinor)])} ${result.notice}` : outNow ? tr("{0} added for the driver.", [money(addMinor)]) : `${tr("{0} added for the driver.", [money(addMinor)])} ${draft.scope === "exclusive" ? tr("No Exclusive offer is out now: it goes with the next Exclusive offer.") : draft.scope === "radar" ? tr("No Radar offer is out now: it goes with the next Radar offer.") : tr("No offer is out now: it goes with the next offer.")}`); }}
+          onDone={(result) => { taken(); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] }); if (result?.status === "pending_approval") { onDone?.(tr("Over the limit: waiting for a second admin.")); return; } onDone?.(result?.notice ? `${tr("{0} added for the driver.", [money(addMinor)])} ${result.notice}` : outNow ? tr("{0} added for the driver.", [money(addMinor)]) : `${tr("{0} added for the driver.", [money(addMinor)])} ${draft.scope === "exclusive" ? tr("No Exclusive offer is out now: it goes with the next Exclusive offer.") : draft.scope === "radar" ? tr("No Radar offer is out now: it goes with the next Radar offer.") : tr("No offer is out now: it goes with the next offer.")}`); }}
           onError={(error) => { if (needsOwnCode(error)) refused?.yield(); }}
         >{tr("Add money")}</CommandButton>
         {/* v0.18.226 Part B (contract.json#adminApproval.partB): the only admin approves a bonus over the maximum with their own code. */}
@@ -233,7 +237,7 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
           const now = await liveSession!.client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.id)}`);
           if (!moneyOpen(path, {}) && !sameRide(now, view.shown, trip.status)) throw rideChanged();
           const answer = await moneyPost(liveSession!.client, `driver-bonus:${now.tripId}`, path, { expectedVersion: now.version, amount: { amountMinor: addMinor, currency: now.fare.currency }, priority: draft.priority, applyTo: draft.scope, ...(reason ? { note: reason } : {}), approvalAware: true, secondFactor });
-          set({ amount: "" }); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
+          taken(); void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
           return answer;
         }} />
       </div>

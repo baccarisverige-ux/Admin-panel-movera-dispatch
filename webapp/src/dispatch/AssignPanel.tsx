@@ -27,7 +27,7 @@ import {
   type NearbyQuery,
 } from "./assign";
 import { useAssignPanel } from "./assignContext";
-import { DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, sentWords, useClock, useRefusedSend, useTripOffers, type MoneyDraft } from "./DriverBonusBox";
+import { amountTaken, DriverBonusBox, EMPTY_MONEY, moneyForSend, seesLabel, seesSentence, sentWords, useClock, useRefusedSend, useTripOffers, type MoneyDraft } from "./DriverBonusBox";
 import { AcceptedCard, OfferStatus, OffersSection } from "./RideProgress";
 import { handledOf } from "./handle";
 import { CancelRequestButton, HandledLine, RadarSender, useDispatchBook, type HandledRide } from "./HandlePanel";
@@ -136,7 +136,7 @@ export function AssignPanel({ tripId, candidates, onClose }: { tripId: string; c
     if (handledId && !root.current?.contains(document.activeElement)) root.current?.focus();
   }, [handledId, root]);
   const say = (text: string) => { setNotice(text); refresh(); };
-  const sent = () => { refused.drop(); setDraft((value) => ({ ...value, amount: "" })); };
+  const sent = () => { refused.drop(); setDraft(amountTaken(draft)); };
   const zoneId = trip?.zoneId ?? "";
   const exclusiveMoney = moneyForSend(draft, view, zoneId, "assigned");
   const radarMoney = moneyForSend(draft, view, zoneId, "radar");

@@ -7,6 +7,7 @@ import { liveMoney } from "./format";
 import { walletCreditMinor, walletCreditProblem } from "./walletCredit";
 import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 Part B
 import { moneyPost } from "./moneyKey.ts";
+import { useSentText } from "../ui/sentText";
 
 /**
  * v0.18.29 A2 (fix job 0) (owner G12 Q5 "Real credit + limit", Q-D "Max 250 euro and equivalent", build-spec Q2 "One button on
@@ -20,7 +21,7 @@ const SYMBOL: Record<string, string> = { SEK: "kr", EUR: "€", TND: "DT" };
 export function LiveWalletCredit({ riderId, version, walletMinor, currency }: { riderId: string; version?: number; walletMinor: number | null; currency: string | null }) {
   const session = useLiveSessionMaybe();
   const canEdit = session?.can("finance.edit") ?? false;
-  const [amount, setAmount] = useState("");
+  const { text: amount, type: setAmount, touched, taken: amountTaken } = useSentText("");
   const [notice, setNotice] = useState("");
   // BQ-A30b SF1: no known rider currency → nothing is sent (never "SEK"); the box says so and the button stays off.
   const minor = walletCreditMinor(amount, currency);
@@ -35,7 +36,7 @@ export function LiveWalletCredit({ riderId, version, walletMinor, currency }: { 
       <h3>{trn("{0} Movera wallet", <Wallet size={16} aria-hidden="true" />)}</h3>
       <strong className="rd-wallet-balance" data-testid="live-wallet-balance">{balance}</strong>
       <div className="rd-form-grid">
-        <label className="field"><span>{tr("Amount")}{symbol ? ` (${symbol})` : ""}</span><input aria-label={tr("Wallet amount")} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={!canEdit} /></label>
+        <label className="field"><span>{tr("Amount")}{symbol ? ` (${symbol})` : ""}</span><input aria-label={tr("Wallet amount")} inputMode="decimal" value={amount} onInput={touched} onChange={(event) => setAmount(event.target.value)} disabled={!canEdit} /></label>
       </div>
       {currency === null ? <p className="dx-warn" data-testid="live-wallet-no-currency">{tr("The rider's currency is not known.")}</p> : null}
       <small className="fine">{tr("The rider gets a notice and sees it in the wallet as Credit from Movera.")}</small>
@@ -52,7 +53,7 @@ export function LiveWalletCredit({ riderId, version, walletMinor, currency }: { 
         onDone={(result) => {
           // v0.18.226 Part B (contract.json#adminApproval.partB): over the maximum it waits for a second admin.
           if (result?.status === "pending_approval") { setNotice(tr("Over the limit: waiting for a second admin.")); return; }
-          setNotice(tr("Added {0} {1} to the wallet.", [amount, symbol])); setAmount("");
+          setNotice(tr("Added {0} {1} to the wallet.", [amount, symbol])); amountTaken();
         }}
       >
         {tr("Add money to wallet")}
