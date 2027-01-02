@@ -110,7 +110,7 @@ export const frA6OP: Record<keyof typeof enA6OP, string> = {
   "Only {0} can solve it": "Seul {0} peut la résoudre",
   "Only {0} free drivers in {1}": "Seulement {0} chauffeurs disponibles à {1}",
   "Only 1 free driver in {0}": "Un seul chauffeur disponible à {0}",
-  "Only a driver who is offline at Leave now: after these minutes the ride goes to another driver and you get an alert. An online driver keeps the ride.": "Seulement un chauffeur hors ligne à Partir maintenant : après ces minutes, la course passe à un autre chauffeur et vous recevez une alerte. Un chauffeur en ligne garde la course.",
+  "A driver who is offline at Leave now, or who goes offline after it before he starts the ride: after these minutes the ride goes to another driver and you get an alert. A driver who stays online keeps the ride. A driver whose account is blocked loses the ride at once.": "Un chauffeur hors ligne à Partir maintenant, ou qui passe hors ligne après, avant de démarrer la course : après ces minutes, la course passe à un autre chauffeur et vous recevez une alerte. Un chauffeur qui reste en ligne garde la course. Un chauffeur dont le compte est bloqué perd la course tout de suite.",
   "Only admins who approve money can change the schedule.": "Seuls les administrateurs qui approuvent l’argent peuvent modifier le calendrier.",
   "Only admins who approve money can change these rules.": "Seuls les administrateurs qui approuvent l’argent peuvent modifier ces règles.",
   "Only admins who can activate drivers can change the steps.": "Seuls les administrateurs qui peuvent activer des chauffeurs peuvent modifier les étapes.",
