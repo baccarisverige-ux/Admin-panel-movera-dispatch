@@ -199,9 +199,9 @@ test("the same when its tab was left between the two visits", async ({ page }) =
 });
 
 for (const [what, tab, label, text, max] of [
-  ["a commission over 100 %", "Commission", "Movera commission", "150", "Max 100%."],
-  ["an app fee over its maximum", "Commission", "Movera app fee", "150", "Max "],
-  ["free waiting over its maximum", "Prices", "Södermalm Movera Free waiting at pickup", "1500", "Max "],
+  ["a commission over 100 %", "Commission", "Movera commission", "150", "at most 100%"],
+  ["an app fee over its maximum", "Commission", "Movera app fee", "150", "at most "],
+  ["free waiting over its maximum", "Prices", "Södermalm Movera Free waiting at pickup", "1500", "at most "],
   ["a word instead of a number", "Prices", FEE, "12x", "Enter a number like"],
 ] as const) {
   test(`${what} leaves nothing behind when its tab is left`, async ({ page }) => {
@@ -232,7 +232,7 @@ test("Tips & limits: a refused percent is no change", async ({ page }) => {
   const sent = await open(page, "extras");
   const minutes = "Offers on a trip from (% of the route to the drop-off)";
   const first = await typed(page, minutes, "250");
-  await expect(page.locator("small.num-field-error")).toContainText("Max 100");
+  await expect(page.locator("small.num-field-error")).toContainText("at most 100");
   await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
   expect(sent("country_rules")).toEqual([]);
   await expect(first.box).toHaveValue("250");
@@ -281,7 +281,7 @@ test("a new commission step keeps the percent it started with when a later visit
   await expect(box()).toHaveValue("1");
   await box().press("End");
   await box().pressSequentially("50");
-  await expect(page.locator("small.num-field-error")).toContainText("Max ");
+  await expect(page.locator("small.num-field-error")).toContainText("at most ");
   await pricingTab(page, "Prices");
   await pricingTab(page, "Commission");
   await expect(box()).toHaveValue(before);

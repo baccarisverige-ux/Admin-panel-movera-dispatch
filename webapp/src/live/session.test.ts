@@ -406,3 +406,190 @@ test("ORDER 28 step 2: the question what became of a request carries no key of i
   assert.deepEqual(await two.post(path, { key: "k", sentAgoMs: 1 }), { outcome: "never_ran" });
   assert.deepEqual(second.calls.filter((call) => call.url.endsWith(path)).map((call) => call.headers.get("Idempotency-Key")), [null, null]);
 });
+
+// ---- ORDER 29: what was started under one sign-in ends with it.
+const B: AdminSession = { ...session("access-B", "refresh-B"), admin: { ...ADMIN, adminId: "A2" } };
+/** The client a page holds from the sign-in it was opened under. */
+const pressed = (client: ReturnType<typeof createLiveClient>): ReturnType<typeof createLiveClient> => (client as { bound?: () => typeof client }).bound?.() ?? client;
+/** A client whose calls wait until the test answers them. */
+function slowServer(now: () => number = () => 0) {
+  const calls: Array<{ url: string; method: string; token: string | null; answer: (response: ReturnType<typeof respond>) => void }> = [];
+  const client = createLiveClient({ baseUrl: "http://api.test", now, storage: memoryStorage(), fetchImpl: (url, init) => new Promise((done) => { calls.push({ url: String(url), method: init?.method ?? "GET", token: new Headers(init?.headers).get("Authorization"), answer: done as never }); }) });
+  client.adoptSession(session("access-1", "refresh-1"));
+  return { client, calls, of: (part: string) => calls.filter((call) => call.url.endsWith(part)) };
+}
+const settle = () => new Promise((done) => setTimeout(done, 0));
+const gone = (error: unknown) => error instanceof ApiError && error.status === 401;
+/** It is refused as signed out; still on its way after a moment = it went on. */
+const ends = (work: Promise<unknown>) => assert.rejects(Promise.race([work, new Promise((done) => setTimeout(done, 20))]), gone);
+const SESSION_CHANGES: Array<[string, (client: ReturnType<typeof createLiveClient>) => void]> = [
+  ["another admin signs in", (client) => { void client.signOut(); client.adoptSession(B); }],
+  ["the same admin signs in again", (client) => { void client.signOut(); client.adoptSession(session("access-9", "refresh-9")); }],
+  ["nobody signs in", (client) => { void client.signOut(); }],
+];
+
+for (const [name, change] of SESSION_CHANGES) test(`ORDER 29, ${name}: a command of the old sign-in that was not sent yet never goes, whatever it changes`, async () => {
+  const { client, calls } = slowServer();
+  const page = pressed(client);
+  change(client);
+  const before = calls.length;
+  for (const go of [() => page.post("/admin/drivers/D1/status", {}), () => page.put("/admin/config/pricing", {}), () => page.patch("/admin/vehicles/V1", {}), () => page.del("/admin/dispatch/rules/1"), () => page.fetch("/admin/files", { method: "POST", body: "x" }), () => page.updateMyLanguage("sv")]) await ends(go());
+  assert.equal(calls.length, before);
+});
+
+for (const [name, change] of SESSION_CHANGES) test(`ORDER 29, ${name}: a read on its way ends with its sign-in: its late answer is thrown away, so nothing goes on from it`, async () => {
+  const { client, calls, of } = slowServer();
+  const page = pressed(client);
+  const flow = page.json("/admin/trips/T1").then(() => page.post("/admin/trips/T1/assign", {}));
+  const blob = page.blob("/admin/documents/D1/file");
+  await settle();
+  change(client);
+  for (const call of calls.filter((item) => item.method === "GET")) call.answer(respond(200, { tripId: "T1" }));
+  await ends(flow);
+  await ends(blob);
+  assert.equal(of("/assign").length, 0);
+});
+
+for (const [name, change] of SESSION_CHANGES) test(`ORDER 29, ${name}: a late renewal of the old sign-in changes nothing, and the command that waited for it never goes`, async () => {
+  let clock = 0;
+  const { client, of } = slowServer(() => clock);
+  const page = pressed(client);
+  clock = 880_000;
+  const command = page.post("/admin/drivers/D1/status", {});
+  await settle();
+  assert.equal(of("/auth/refresh").length, 1);
+  change(client);
+  const now = JSON.stringify(client.state());
+  of("/auth/refresh")[0]!.answer(respond(200, session("access-2", "refresh-2")));
+  await ends(command);
+  assert.equal(JSON.stringify(client.state()), now);
+  assert.equal(of("/drivers/D1/status").length, 0);
+});
+
+for (const [name, change] of SESSION_CHANGES) test(`ORDER 29, ${name}: a late answer about the old admin's own record or language is not written into the sign-in of now`, async () => {
+  const { client, of } = slowServer();
+  const page = pressed(client);
+  const work = [page.me(), page.updateMyLanguage("sv")];
+  const ended = work.map((item) => ends(item));
+  await settle();
+  assert.equal(of("/auth/me").length, 2);
+  change(client);
+  const now = JSON.stringify(client.state());
+  for (const call of of("/auth/me")) call.answer(respond(200, { ...ADMIN, language: "sv" }));
+  await Promise.allSettled(ended);
+  assert.equal(JSON.stringify(client.state()), now);
+  await Promise.all(ended);
+});
+
+test("ORDER 29: the next admin's own renewal does not wait for the old one, and a refused old one does not sign them out", async () => {
+  let clock = 0;
+  const { client, of } = slowServer(() => clock);
+  const first = pressed(client);
+  clock = 880_000;
+  const late = first.post("/admin/drivers/D1/status", {});
+  await settle();
+  void client.signOut();
+  client.adoptSession(B);
+  clock = 1_760_000;
+  const own = pressed(client).post("/admin/drivers/D2/status", {});
+  await settle();
+  assert.equal(of("/auth/refresh").length, 2);
+  of("/auth/refresh")[0]!.answer(respond(401, { code: "unauthenticated", message: "Unauthenticated", requestId: "r", retryable: false }));
+  await ends(late);
+  assert.equal(client.admin()!.adminId, "A2");
+  of("/auth/refresh")[1]!.answer(respond(200, { ...B, accessToken: "access-B2", refreshToken: "refresh-B2" }));
+  await settle();
+  assert.deepEqual(of("/drivers/D2/status").map((call) => call.token), ["Bearer access-B2"]);
+  of("/drivers/D2/status")[0]!.answer(respond(200, { ok: true }));
+  assert.deepEqual(await own, { ok: true });
+});
+
+test("ORDER 29: a command that gets a 401 after another sign-in is not sent again with that one's token, and the same read is not shared", async () => {
+  const { client, of } = slowServer();
+  const first = pressed(client);
+  const command = first.post("/admin/drivers/D1/status", {});
+  const list = first.json("/admin/trips");
+  await settle();
+  void client.signOut();
+  client.adoptSession(B);
+  of("/drivers/D1/status")[0]!.answer(respond(401, { code: "unauthenticated", message: "Unauthenticated", requestId: "r", retryable: false }));
+  await ends(command);
+  assert.equal(of("/drivers/D1/status").length, 1);
+  const own = pressed(client).json("/admin/trips");
+  await settle();
+  assert.deepEqual(of("/admin/trips").map((call) => call.token), ["Bearer access-1", "Bearer access-B"]);
+  of("/admin/trips")[0]!.answer(respond(200, { items: ["first admin's"] }));
+  of("/admin/trips")[1]!.answer(respond(200, { items: ["own"] }));
+  await ends(list);
+  assert.deepEqual(await own, { items: ["own"] });
+});
+
+test("ORDER 29: a command that was answered after its sign-in ended says so once: the kept money request ends, nothing of the answer is handed on", async () => {
+  const { client, of } = slowServer();
+  const { forgetMoneyKeys, heldMoneyRequests, moneyOpen, moneyPost } = await import("./moneyKey.ts");
+  forgetMoneyKeys();
+  const path = "/admin/riders/R1/wallet-credit";
+  const press = moneyPost(pressed(client), "", path, { amount: { amountMinor: 1, currency: "SEK" } });
+  await settle();
+  void client.signOut();
+  client.adoptSession(B);
+  of("/wallet-credit")[0]!.answer(respond(200, { riderId: "R1" }));
+  await ends(press);
+  client.adoptSession(session("access-9", "refresh-9"));
+  assert.equal(moneyOpen(path, {}), false);
+  assert.deepEqual(heldMoneyRequests(), []);
+});
+
+test("ORDER 29: the same sign-in goes on over a renewal: one bound client, the same commands as before", async () => {
+  const { client, of } = slowServer();
+  const page = pressed(client);
+  const renewal = client.refresh();
+  await settle();
+  of("/auth/refresh")[0]!.answer(respond(200, session("access-2", "refresh-2")));
+  assert.equal(await renewal, true);
+  assert.equal(pressed(client), page);
+  const command = page.post("/admin/drivers/D1/status", {});
+  await settle();
+  assert.deepEqual(of("/drivers/D1/status").map((call) => call.token), ["Bearer access-2"]);
+  of("/drivers/D1/status")[0]!.answer(respond(200, { ok: true }));
+  assert.deepEqual(await command, { ok: true });
+});
+
+test("ORDER 29: a money press that reaches its send after the sign-in changed leaves nothing kept for the next admin", async () => {
+  const { client, of } = slowServer();
+  const { forgetMoneyKeys, moneyOpen, moneyPost } = await import("./moneyKey.ts");
+  forgetMoneyKeys();
+  const path = "/admin/riders/R1/wallet-credit";
+  const page = pressed(client);
+  void client.signOut();
+  client.adoptSession(B);
+  await ends(moneyPost(page, "", path, { amount: { amountMinor: 1, currency: "SEK" } }));
+  assert.equal(of("/wallet-credit").length, 0);
+  assert.equal(moneyOpen(path, {}), false);
+});
+
+test("ORDER 29b: the page's api stops listening with its client: signing in and out does not pile up listeners", async () => {
+  const { createLiveAdminApi } = await import("./liveAdminApi.ts");
+  const { client, of } = slowServer();
+  let listening = 0;
+  /** As LiveAdminApiProvider: a new api for the client of every sign-in. */
+  const open = () => {
+    const page = pressed(client);
+    createLiveAdminApi({ ...page, subscribe: (listener) => { listening += 1; const stop = page.subscribe(listener); return () => { listening -= 1; stop(); }; } } as typeof client);
+  };
+  open();
+  for (let round = 0; round < 5; round += 1) {
+    void client.signOut();
+    open();
+    assert.equal(listening, 1, `signed out, round ${round}`);
+    client.adoptSession(round % 2 ? B : session(`access-${round}`, `refresh-${round}`));
+    open();
+    assert.equal(listening, 1, `signed in, round ${round}`);
+  }
+  // A renewal of the same sign-in ends nothing.
+  const renewal = client.refresh();
+  await settle();
+  of("/auth/refresh")[0]!.answer(respond(200, { ...session("access-10", "refresh-10"), admin: client.admin()! }));
+  assert.equal(await renewal, true);
+  assert.equal(listening, 1);
+});

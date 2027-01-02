@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
+import { WholeBoxOnBlur } from "../ui/WholeBox";
 import { ApiError } from "../api/httpClient";
 import { personText, sendAdminSentryTest, SENTRY_SETTINGS_PATH, SENTRY_VIEWS_PATH, sentryIssuePath, sentryIssuesPath, sentryTestPath, testArrived, type SentryApp, type SentryIssueDetail, type SentryIssuePage, type SentrySettings, type SentryTest, type SentryViewPage } from "./sentry";
 
@@ -122,8 +123,8 @@ export function SentryIssues({ app }: { app: SentryApp }) {
       {settings.data ? (
         <label className="bt-setting">
           <span>{tr("Keep the view log (days)")}</span>
-          <input type="number" min={1} max={365} data-command="admin.sentry.settings" aria-label={tr("Keep the view log (days)")} disabled={!live || !canEdit} defaultValue={settings.data.keepDays} key={`keep-${settings.data.keepDays}`}
-            onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 365 && n !== settings.data?.keepDays) save.mutate({ keepDays: n }); }} />
+          <WholeBoxOnBlur data-command="admin.sentry.settings" label={tr("Keep the view log (days)")} disabled={!live || !canEdit} value={settings.data.keepDays} key={`keep-${settings.data.keepDays}`}
+            onSave={(n) => { if (Number.isInteger(n) && n >= 1 && n <= 365 && n !== settings.data?.keepDays) save.mutate({ keepDays: n }); }} />
         </label>
       ) : null}
       {failed ? <p role="alert" className="dx-warn">{tr("Could not save. Try again.")}</p> : null}

@@ -107,7 +107,9 @@ export function createLiveAdminApi(client: LiveClient): AdminApi {
   // The api outlives a session (it is made once per client): what was read for one admin is forgotten when they
   // sign out or another admin signs in, so the next admin's first read is the server's, never the last one's lists.
   let settingsAdmin = client.admin()?.adminId ?? null;
-  client.subscribe((state) => {
+  // A page's client ends with its sign-in and a new one comes with an api of its own: this one then stops listening.
+  const stop = client.subscribe((state) => {
+    if (client.ended()) stop();
     const adminId = state?.admin.adminId ?? null;
     if (adminId === settingsAdmin) return;
     settingsAdmin = adminId;

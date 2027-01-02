@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { readNumber } from "../pricing/numberInput.ts";
 import { errorText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
 import { switchCodeOf, twoFactorErrorText } from "./twoFactor.ts";
@@ -57,9 +58,12 @@ export function bankHoldSettingOf(body: unknown): BankHoldSetting | null {
   return { hours, updatedAt: b["updatedAt"], ...(typeof b["updatedBy"] === "string" ? { updatedBy: b["updatedBy"] } : {}) };
 }
 
+/** What the hours box means: digits only ("100.000" can mean two numbers and is asked again); NaN for any other text. */
+export const hoursOf = (raw: string): number => readNumber(raw, 0);
+
 export function hoursProblem(raw: string): string | null {
-  const n = Number(raw.trim());
-  return raw.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= BANK_HOLD_HOURS_MAX ? null : tr("A whole number from {0} to {1}.", ["0", String(BANK_HOLD_HOURS_MAX)]);
+  const n = hoursOf(raw);
+  return Number.isInteger(n) && n >= 0 && n <= BANK_HOLD_HOURS_MAX ? null : tr("A whole number from {0} to {1}.", ["0", String(BANK_HOLD_HOURS_MAX)]);
 }
 
 export async function loadBankHold(client: LiveClient, driverId: string): Promise<{ hold: BankHold | null; stripePayouts: StripePayoutsState | null }> {

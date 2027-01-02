@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { numberInputError } from "./numberInput.ts";
+import { COORDINATE_DECIMALS, numberInputError, RATE_DECIMALS, readNumber } from "./numberInput.ts";
 
 // A whole number (decimals 0) is digits only: "10,000" can mean 10 or 10000, so it is asked again and never guessed.
 const WHOLE = "Enter a whole number.";
@@ -15,8 +15,8 @@ for (const text of ["0", "10000", " 10000 ", "007"]) {
   test(`whole: "${text}" is a number`, () => assert.equal(numberInputError(text, 0, undefined, undefined, 0), null));
 }
 test("whole: the limits and the empty box keep their own words", () => {
-  assert.equal(numberInputError("5", 10, 1000, undefined, 0), "Min 10.");
-  assert.equal(numberInputError("5000", 10, 1000, "m", 0), "Max 1000 m.");
+  assert.equal(numberInputError("5", 10, 1000, undefined, 0), "at least 10");
+  assert.equal(numberInputError("5000", 10, 1000, "m", 0), "at most 1000 m");
   assert.equal(numberInputError("-5", 0, 1000, undefined, 0), "Must be 0 or more.");
   assert.equal(numberInputError("", 0, 1000, undefined, 0), "Enter a number.");
 });
@@ -78,4 +78,14 @@ test("a box that is no money and not whole has at most two decimals, whatever it
   assert.equal(boxDecimals({ unit: "km", whole: true }), 0);
   assert.equal(boxDecimals({ unit: "km", decimals: 3 }), 3);
   assert.deepEqual(["SE", "TN"].map((money) => boxDecimals({ unit: "kr", money })), [2, 3]);
+});
+
+test("readNumber: the number a text means by the rule of its box, or NaN", () => {
+  const read = (decimals: number, texts: string[]) => texts.map((text) => readNumber(text, decimals));
+  assert.deepEqual(read(0, ["15", " 20 ", "0", "-3"]), [15, 20, 0, -3]);
+  assert.deepEqual(read(0, ["", "1,5", "1.5", "1,500", "10,000", "10 000", "1e3"]), Array(7).fill(Number.NaN));
+  assert.deepEqual(read(RATE_DECIMALS, ["7,5", "7.25", "45"]), [7.5, 7.25, 45]);
+  assert.deepEqual(read(RATE_DECIMALS, ["1,500", "1 500", "1.500,5"]), Array(3).fill(Number.NaN));
+  assert.deepEqual(read(COORDINATE_DECIMALS, ["59,33", "59.331234", "-4,486076"]), [59.33, 59.331234, -4.486076]);
+  assert.deepEqual(read(COORDINATE_DECIMALS, ["59,3312345", "1.059,33", "59 33"]), Array(3).fill(Number.NaN));
 });

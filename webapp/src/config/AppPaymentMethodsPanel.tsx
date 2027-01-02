@@ -6,7 +6,7 @@ import { useMarketScope } from "../markets/useMarketScope";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { Modal } from "../ui/Modal";
 import { SettingInfo } from "../ui/SettingInfo";
-import { APP_METHODS, APP_METHOD_LABEL, APPROVE_WAIT, appMethodRefusalText, appStatusOf, appSwitchesOf, approveWaitOf, lockOf, waitAsMinutes, waitProblem, withAppPaymentMethods, type AppMethod, type Lock } from "./appPaymentMethods";
+import { APP_METHODS, APP_METHOD_LABEL, appMethodRefusalText, appStatusOf, appSwitchesOf, approveWaitOf, lockOf, waitAsMinutes, waitProblem, withAppPaymentMethods, type AppMethod, type Lock } from "./appPaymentMethods";
 import { errorText } from "../live/format";
 
 /**
@@ -152,11 +152,8 @@ export default function AppPaymentMethodsPanel({ editable }: { editable: boolean
             <input
               id="pay-in-app-wait-input"
               data-testid="pay-in-app-wait-input"
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={APPROVE_WAIT.min}
-              max={APPROVE_WAIT.max}
-              step={1}
               value={wait}
               aria-invalid={waitIssue !== null}
               disabled={!editable || !ready || busy}

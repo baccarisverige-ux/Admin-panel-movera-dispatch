@@ -4,6 +4,7 @@ import { can, ROLE_LABELS, type Role } from "../auth/permissions";
 import { useSession } from "../auth/SessionContext";
 import { CommandButton } from "../ui/CommandButton";
 import { Check, Choice, Num } from "../dispatch/fields";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { useAlertsData } from "./AlertsContext";
 import { agentName } from "./AlertActions";
 import { isLiveData } from "../live/realData";
@@ -19,6 +20,8 @@ export function RulesView() {
   const canManage = Boolean(agent && can(agent.role, "alerts.manage"));
   const [editing, setEditing] = useState<AlertRule | null>(null);
   const [notice, setNotice] = useState("");
+  // A number that is asked again keeps Save waiting, as on the settings beside it.
+  const fieldErrors = useFieldErrors();
   const rules = data.book.rules.filter((rule) => rule.country === data.market.id);
   const blank = (): AlertRule => ({ id: `AR-${Date.now().toString(36)}`, name: "", on: true, metric: "free_drivers", op: "below", value: 3, forMin: 10, zoneId: "all", level: "important", who: "all", country: data.market.id, by: agent?.id ?? "" });
   const zoneName = (id: string) => (id === "all" ? "every zone" : data.zones.find((zone) => zone.id === id)?.name ?? id);
@@ -59,7 +62,7 @@ export function RulesView() {
         <section className="dash-card al-builder" aria-label={tr("Rule builder")}>
           <h3>{data.book.rules.some((rule) => rule.id === editing.id) ? tr("Change {0}", [editing.name]) : tr("New rule")}</h3>
           <label className="field">{trn("Rule name{0}", <input aria-label={tr("Rule name")} maxLength={50} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} placeholder={tr("For example Arlanda short of drivers")} />)}</label>
-          <div className="al-sentence" role="group" aria-label={tr("When")}>
+          <FieldErrorScope value={fieldErrors.report}><div className="al-sentence" role="group" aria-label={tr("When")}>
             <b>{tr("When")}</b>
             <select aria-label={tr("Measure")} value={editing.metric} onChange={(event) => setEditing({ ...editing, metric: event.target.value as Metric })}>{METRICS.map((item) => <option key={item.id} value={item.id}>{trx(item.label)}</option>)}</select>
             <b>{tr("is")}</b>
@@ -72,7 +75,7 @@ export function RulesView() {
               <option value="all">{tr("Every zone")}</option>
               {data.zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
             </select>
-          </div>
+          </div></FieldErrorScope>
           <div className="al-sentence" role="group" aria-label={tr("Then")}>
             <b>{tr("Then")}</b>
             <Choice label={tr("Rule level")} value={editing.level} onChange={(level: Level) => setEditing({ ...editing, level })} options={LEVELS} />
@@ -91,7 +94,7 @@ export function RulesView() {
                 {issues.length ? <p className="dx-issues" role="alert">{issues[0]}</p> : null}
                 <div className="dx-modal-actions">
                   <button data-command="admin.alerts.view" type="button" className="dash-btn ghost" onClick={() => setEditing(null)}>{tr("Cancel")}</button>
-                  <CommandButton command="admin.alerts.rule" className="dash-btn" targetId={editing.name.trim() || "rule"} confirmTarget={false} scope="all" before={exists ? "rule" : "none"} after={editing.on ? "on" : "off"} expectedSliceRev={data.book.draftRev} sliceKey={ALERTS_KEY} value={next} disabled={!canManage || Boolean(issues.length)} onDone={() => { setNotice(tr("Rule {0} saved.", [editing.name.trim()])); setEditing(null); }}>{tr("Save rule")}</CommandButton>
+                  <CommandButton command="admin.alerts.rule" className="dash-btn" targetId={editing.name.trim() || "rule"} confirmTarget={false} scope="all" before={exists ? "rule" : "none"} after={editing.on ? "on" : "off"} expectedSliceRev={data.book.draftRev} sliceKey={ALERTS_KEY} value={next} disabled={!canManage || Boolean(issues.length) || fieldErrors.count > 0} onDone={() => { setNotice(tr("Rule {0} saved.", [editing.name.trim()])); setEditing(null); }}>{tr("Save rule")}</CommandButton>
                 </div>
               </>
             );

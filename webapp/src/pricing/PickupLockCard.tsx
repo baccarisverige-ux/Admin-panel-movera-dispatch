@@ -42,7 +42,8 @@ export function PickupLockCard({ lock, was, isStandard, canEdit, changed, invali
       <div>
         <NumberField whole info="pricing.fee.pickupLock" label={title} was={was} value={lock ? lock.meters : PICKUP_LOCK.default} unit="m" step={10} min={PICKUP_LOCK.min} max={PICKUP_LOCK.max}
           disabled={!canEdit || !lock || Boolean(lock.useStandard)} changed={changed} invalid={invalid}
-          onChange={(meters) => lock && onChange({ ...lock, meters, useStandard: false })} />
+          // The box is off while "Use country standard" waits; without that mark a number put back is the published one again.
+          onChange={(meters) => lock && onChange({ meters, source: lock.source, served: lock.served })} />
         {lock && !isStandard && lock.source === "own" && !lock.useStandard && canEdit ? (
           <button data-command="admin.pricing.edit" type="button" className="dash-btn small ghost" data-testid="pickup-lock-use-standard"
             onClick={() => onChange({ ...lock, useStandard: true })}>{tr("Use country standard")}</button>
