@@ -177,3 +177,20 @@ test("a line that is a payout is called Paid out, never a bonus", async ({ page 
   await expect(paid.getByRole("rowheader")).toHaveText(/^12:00 · Paid out/);
   await expect(paid.getByRole("cell").last()).toHaveText("387,65 kr");
 });
+
+test("the trips of a payee with two currencies are those of the opened currency", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read"]);
+  const inEuro = (row: object) => JSON.parse(JSON.stringify(row).replaceAll('"SEK"', '"EUR"').replaceAll("40000", "4321")) as object;
+  await serve(page, "/admin/finance/driver-income", (call) => {
+    const row = page1(new URLSearchParams(call.query).get("detail")!);
+    return { body: { year: 2026, detail: "trips", items: [row, inEuro(row)], nextCursor: null, generatedAt: "2027-06-15T10:00:00Z" } };
+  });
+  await page.goto("/driver-income");
+  await choose(page, "Details", "trips");
+  for (const [nth, earnings] of [[1, /^43,21\s€$/], [0, /^400,00\skr$/]] as const) {
+    await page.getByRole("button", { name: "Söder Taxi AB" }).nth(nth).click();
+    for (const name of ["2026-05", "2026-05-04"]) await page.getByRole("button", { name, exact: true }).click();
+    await expect(line(page, "driver-income-trips", "T2001").nth(2)).toHaveText(earnings);
+    for (const name of ["Back to the days", "Back to the months", "Back to all payees"]) await page.getByRole("button", { name }).click();
+  }
+});

@@ -129,7 +129,7 @@ test("without finance.edit the block is shown but nobody can lift it; a rider wi
   await expect(panel).toHaveCount(0);
 });
 
-test("two saves are two requests, each with its own key", async ({ page }) => {
+test("every save has a key of its own, also when the numbers go back to what was sent before", async ({ page }) => {
   await moneyAdmin(page, ["finance.read", "settings.publish"]);
   let now = { ...LIMITS };
   const calls = await serve(page, "/admin/payments/card-limits", (call) => {
@@ -138,15 +138,15 @@ test("two saves are two requests, each with its own key", async ({ page }) => {
   });
   await page.goto("/payments?tab=card");
   const puts = () => calls.filter((call) => call.method === "PUT");
-  for (const [nth, perDay] of ["12", "14"].entries()) {
+  for (const [nth, perDay] of ["12", "14", "12"].entries()) {
     await box(page, "perDay").fill(perDay);
     await card(page).getByLabel("Reason").fill("Card testing last night");
     await card(page).getByRole("button", { name: "Save" }).click();
     await expect(card(page).getByLabel("Reason")).toHaveCount(0);
     expect(puts()).toHaveLength(nth + 1);
   }
-  expect(puts().map((call) => (call.body as typeof LIMITS).perDay)).toEqual([12, 14]);
-  expect(puts()[1]!.key).not.toBe(puts()[0]!.key);
+  expect(puts().map((call) => (call.body as typeof LIMITS).perDay)).toEqual([12, 14, 12]);
+  expect(new Set(puts().map((call) => call.key)).size).toBe(3);
 });
 
 test("a refused Unblock says why and never Unblocked; the block and the reason stay", async ({ page }) => {
@@ -172,5 +172,18 @@ test("Unblock pressed twice in the same instant is sent once", async ({ page }) 
   await panel.getByLabel("Reason").fill("New card, called the rider");
   await pressTwice(panel.getByRole("button", { name: "Unblock" }));
   await expect(panel.getByRole("alert")).toHaveCount(0);
+  expect(cleared).toHaveLength(1);
+});
+
+test("an Unblock refused because the rider is not blocked any more says so, never Unblocked", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read", "finance.edit"]);
+  await serve(page, "/admin/riders/R501/card-block", () => ({ body: BLOCKED }));
+  const cleared = await serve(page, "/admin/riders/R501/card-block/clear", () => refusal(409, "conflict", "card_block_not_found"));
+  await page.goto("/riders/R501");
+  const panel = page.getByTestId("live-rider-card-block");
+  await panel.getByLabel("Reason").fill("New card, called the rider");
+  await panel.getByRole("button", { name: "Unblock" }).click();
+  await expect(panel.getByRole("status")).toHaveText("This rider is not blocked any more. The page was reloaded.");
+  await expect(panel.getByLabel("Reason")).toHaveValue("New card, called the rider");
   expect(cleared).toHaveLength(1);
 });

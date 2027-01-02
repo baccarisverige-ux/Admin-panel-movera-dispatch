@@ -241,3 +241,29 @@ test("a campaign the server refuses is never shown as made: the reason is said a
   await expect(form.getByLabel("Amount", { exact: true })).toHaveValue("375,50");
   await expect(page.getByText(/Campaign .* made\./)).toHaveCount(0);
 });
+
+test("a campaign refused with a conflict is never shown as made: the reason is said and the form stays", async ({ page }) => {
+  await emptyBonuses(page, () => refusal(409, "conflict", "bonus_dates_invalid"));
+  const form = await fillCampaign(page);
+  await form.getByRole("button", { name: "Start campaign" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Check the dates: the start is today or later, the end is not before the start, at most 92 days.");
+  await expect(form.getByLabel("Amount", { exact: true })).toHaveValue("375,50");
+  await expect(page.getByText(/Campaign .* made\./)).toHaveCount(0);
+});
+
+test("a campaign sent again after a failed send is the same request with the same key, so no second campaign", async ({ page }) => {
+  let works = false;
+  const posts = await emptyBonuses(page, (call) => (works ? made(call) : refusal(503, "unavailable")));
+  const form = await fillCampaign(page);
+  const start = form.getByRole("button", { name: "Start campaign" });
+  await start.click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  const failed = posts().length;
+  expect(failed).toBeGreaterThan(0);
+  works = true;
+  await start.click();
+  await expect(detail(page)).toBeVisible();
+  expect(posts()).toHaveLength(failed + 1);
+  expect(new Set(posts().map((call) => call.key)).size).toBe(1);
+  expect(new Set(posts().map((call) => JSON.stringify(call.body))).size).toBe(1);
+});
