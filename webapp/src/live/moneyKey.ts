@@ -9,7 +9,8 @@ import { newKey } from "./session.ts";
  * Idempotency-Key AND the same body (the server replays its first answer only for an identical body, movera-server
  * src/http/idempotency.ts). The open request is tied to its body:
  *   - a press with the same form (expectedVersion and secondFactor aside: a re-read and a code change them) within
- *     OPEN_MS sends the first request again, as it was: the money moves once;
+ *     OPEN_MS sends the first request again, as it was: the money moves once (only after a refusal that ran nothing it
+ *     carries the code typed now);
  *   - a press whose form differs, or any press after OPEN_MS, sends NOTHING: it throws MoneyHeldError and the request
  *     waits in heldMoneyRequests() until the admin picks "send the earlier one again" (resendHeld: the first body, the
  *     first key; the done text says the amount sent). It leaves only when that gets its answer.
@@ -21,7 +22,7 @@ import { newKey } from "./session.ts";
 export const OPEN_MS = 15 * 60_000;
 
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
-type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; lost: boolean };
+type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean; /** A send got no answer: the other tabs show it (`lost` is only about the code). */ noAnswer: boolean };
 const open = new Map<string, Open>();
 /**
  * A kept request belongs to the admin who pressed (owner 2 Jan 2027): only they see it and only they can send it, also
@@ -146,6 +147,19 @@ export function definiteAnswer(error: unknown): boolean {
   return error.reason !== "idempotency_key_reused";
 }
 
+/**
+ * The server refused the request before it ran anything: too busy, too many attempts, signed out. Nothing is kept under
+ * its key then (movera-server src/http/idempotency.ts), so the next press may carry another code under the same key.
+ */
+function ranNothing(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 429 || (error.status === 503 && error.reason === "server_busy"));
+}
+/** The kept body with the second factor typed now. */
+function withCode(kept: unknown, now: unknown): unknown {
+  const secondFactor = (now as { secondFactor?: unknown } | null | undefined)?.secondFactor;
+  return secondFactor && kept && typeof kept === "object" ? { ...kept, secondFactor: structuredClone(secondFactor) } : kept;
+}
+
 /** A press that was stopped: an earlier request of this command got no answer, and this press is not the same one. */
 export class MoneyHeldError extends Error {
   readonly intent: string;
@@ -178,7 +192,8 @@ function end(name: string, o: Open): void {
 }
 
 async function send<T>(name: string, o: Open): Promise<T> {
-  keepOpen(name, o, o.lost);
+  o.flying += 1;
+  keepOpen(name, o, o.noAnswer);
   try {
     const answer = await o.client.post<T>(o.path, o.body, o.key);
     end(name, o);
@@ -186,9 +201,12 @@ async function send<T>(name: string, o: Open): Promise<T> {
     return answer;
   } catch (error) {
     if (definiteAnswer(error)) end(name, o);
-    else if (open.get(name) === o) { o.lost = true; keepOpen(name, o, true); }
+    else if (open.get(name) === o) { o.noAnswer = true; keepOpen(name, o, true); }
+    if (!ranNothing(error)) o.lost = true;
     notify();
     throw error;
+  } finally {
+    o.flying -= 1;
   }
 }
 
@@ -226,6 +244,9 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
       notify();
       throw new MoneyHeldError(intent);
     }
+    // From the moment it is sent the request may have gone through, and only the same bytes get the first answer. Another
+    // code goes only when every send so far was refused before it ran anything.
+    if (earlier.flying === 0 && !earlier.lost) earlier.body = withCode(earlier.body, body);
     return send<T>(name, earlier);
   }
   // Pressed before a reload or in another tab: its body is not known here, so nothing is sent.
@@ -236,7 +257,7 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
   issued.add(key);
-  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, lost: false };
+  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, flying: 0, lost: false, noAnswer: false };
   open.set(name, fresh);
   return send<T>(name, fresh);
 }

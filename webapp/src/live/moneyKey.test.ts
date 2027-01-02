@@ -70,6 +70,47 @@ test("which answers are definite: 2xx and a plain 4xx are; no answer, 5xx, 429 a
   }
 });
 
+test("a code typed after a refusal that ran nothing goes with the same request; after an unknown answer the first body stays", async () => {
+  const busy = () => { throw new ApiError(503, "The server is busy.", { code: "unavailable", reason: "server_busy", retryable: true }); };
+  const slow = () => { throw new ApiError(429, "slow", { code: "rate_limited", retryable: true }); };
+  const signedOut = () => { throw new ApiError(401, "sign in", { code: "unauthenticated" }); };
+  const down = () => { throw new ApiError(503, "The service is down.", { code: "unavailable", retryable: true }); };
+  const body = (code: string) => ({ amount: 1, secondFactor: { totpCode: code } });
+  for (const [name, first, second, fresh] of [["busy", busy, null, true], ["429", slow, null, true], ["401", signedOut, null, true], ["503 without a reason", down, null, false], ["lost", timeout, null, false], ["lost, then busy", timeout, busy, false]] as const) {
+    forgetMoneyKeys();
+    const { client, sent } = fakeClient(second ? [first, second, ok({})] : [first, ok({})]);
+    await assert.rejects(moneyPost(client, "x:1", "/p", body("111111")), name);
+    if (second) await assert.rejects(moneyPost(client, "x:1", "/p", body("222222")), name);
+    await moneyPost(client, "x:1", "/p", body("333333"));
+    assert.equal(new Set(sent.map((one) => one.key)).size, 1, `${name}: one key`);
+    assert.equal(sent.at(-1)!.body, JSON.stringify(body(fresh ? "333333" : "111111")), name);
+  }
+});
+
+test("while a request is on its way, and after one of its sends was lost, only the same bytes go under its key; only a refusal that ran nothing lets another code go", async () => {
+  const body = (code?: string) => ({ amount: 1, ...(code ? { secondFactor: { totpCode: code } } : {}) });
+  const busy = new ApiError(503, "The server is busy.", { code: "unavailable", reason: "server_busy", retryable: true });
+  const lost = new ApiError(0, "no answer", { retryable: true });
+  for (const [name, first, late, third] of [
+    ["a code, then another code; the first is lost", "111111", lost, "111111"],
+    ["no code, then a code; the first is lost", undefined, lost, undefined],
+    ["a code, then another code; the first ran nothing", "111111", busy, "333333"],
+  ] as const) {
+    forgetMoneyKeys();
+    let end!: (error: unknown) => void;
+    const sent: { body: string; key: string }[] = [];
+    const answers = [() => new Promise((_resolve, reject) => { end = reject; }), () => Promise.reject(busy), () => Promise.resolve({})];
+    const client = { post: (_path: string, sentBody?: unknown, key?: string) => answers[sent.push({ body: JSON.stringify(sentBody), key: key! }) - 1]!() as Promise<never> };
+    const one = assert.rejects(moneyPost(client, "x:1", "/p", body(first)), name);
+    await assert.rejects(moneyPost(client, "x:1", "/p", body("222222")), name); // pressed while the first is on its way; refused busy
+    end(late);
+    await one;
+    await moneyPost(client, "x:1", "/p", body("333333"));
+    assert.equal(new Set(sent.map((each) => each.key)).size, 1, `${name}: one key`);
+    assert.deepEqual(sent.map((each) => each.body), [body(first), body(first), body(third)].map((each) => JSON.stringify(each)), name);
+  }
+});
+
 test("each money command and target has its own key", async () => {
   forgetMoneyKeys();
   const { client, sent } = fakeClient([timeout, timeout]);
@@ -108,7 +149,7 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
 
 // ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
 // open request stops and asks the admin; never a silent send of another amount.
-import { MoneyHeldError, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, subscribeHeld } from "./moneyKey.ts";
+import { MoneyHeldError, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, setMoneyOwner, subscribeHeld } from "./moneyKey.ts";
 
 test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
   forgetMoneyKeys();
@@ -314,6 +355,27 @@ test("a kept request is its admin's own: another admin neither sees it nor sends
   assert.deepEqual([sent[2]!.key, sent[2]!.body], [sent[0]!.key, sent[0]!.body]);
   assert.equal(heldMoneyRequests().length, 0);
   own.setMoneyOwner(null);
+});
+
+test("both rules together: a new code goes under the old key only after a refusal that ran nothing, and only for the admin who pressed", async () => {
+  forgetMoneyKeys();
+  const busy = () => { throw new ApiError(503, "Busy.", { code: "unavailable", reason: "server_busy", retryable: true }); };
+  const { client, sent } = fakeClient([busy, ok({}), timeout, timeout]);
+  const body = (code: string) => ({ expectedVersion: 1, amount: { amountMinor: 10000, currency: "SEK" }, secondFactor: { totpCode: code } });
+  const press = (code: string) => moneyPost(client, "w", "/admin/riders/R1/wallet-credit", body(code));
+  const code = (index: number) => (JSON.parse(sent[index]!.body) as { secondFactor: { totpCode: string } }).secondFactor.totpCode;
+  setMoneyOwner("A1");
+  await assert.rejects(press("111111"));
+  setMoneyOwner("A2");
+  await press("222222"); // the second admin's own request: another key, their own code
+  setMoneyOwner("A1");
+  await assert.rejects(press("333333")); // nothing ran before: the first admin's key with the new code
+  await assert.rejects(press("444444")); // that one was lost: now only the same bytes go again
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+  assert.deepEqual([sent[2]!.key, sent[3]!.key], [sent[0]!.key, sent[0]!.key]);
+  assert.deepEqual([code(0), code(1), code(2), code(3)], ["111111", "222222", "333333", "333333"]);
+  setMoneyOwner(null);
+  forgetMoneyKeys();
 });
 
 // ---- ORDER 28 step 1b (ii): a kept request survives a reload and is known in the admin's other tabs; what the browser
