@@ -216,7 +216,7 @@ function Money({ tripId }: { tripId: string }) {
               // Fable security C1: an answer with destination card says Back to card.
               return refundMadeNote(made, answer, card ? tr("The card gets it back when the server sends it: see Card payment.") : null, { amount: { amountMinor: refundMinor!, currency }, credit: t.walletApplied });
             })}>{tr("Give money back")}</button>
-          <SelfApproveCode disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={async (secondFactor) => { const t = await rideFor("refund"); return moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor }); }} />
+          <SelfApproveCode onChanged={() => setTypedOn(null)} disabled={busy || !paid || !refundMinor || refundTooMuch || !refundWhy.trim() || !refundReason} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: refundMinor ?? 0, currency })])} send={async (secondFactor) => { const t = await rideFor("refund"); return moneyPost<unknown>(client, `refund:${t.tripId}`, `${path}/refund`, { expectedVersion: t.version, amount: { amountMinor: refundMinor!, currency }, reason: refundWhy.trim(), reasonCode: refundReason, approvalAware: true, secondFactor }); }} />
         </div>
         {refundTooMuch ? <p className="live-error" role="alert" data-testid="refund-too-much">{tr("At most {0} can be refunded.", [liveMoney({ amountMinor: refundLeft!, currency })])}</p> : null}
         <TripRefunds tripId={tripId} paidWith={t.paymentMethod ?? null} />
@@ -238,7 +238,7 @@ function Money({ tripId }: { tripId: string }) {
               setPay(""); setPayWhy("");
               return tr("Driver pay changed.");
             })}>{tr("Change pay")}</button>
-          <SelfApproveCode disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={async (secondFactor) => { const t = await rideFor("driver-pay"); return moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor }); }} />{/* v0.18.226 Part B: only after the server asked */}
+          <SelfApproveCode onChanged={() => setTypedOn(null)} disabled={busy || !ended || !t.driverId || !payMinor || !payWhy.trim()} doneText={tr("Driver pay changed.")} send={async (secondFactor) => { const t = await rideFor("driver-pay"); return moneyPost<unknown>(client, `driver-pay:${t.tripId}`, `${path}/driver-pay`, { ...driverPayBody(t, payMinor!, currency, payWhy), approvalAware: true, secondFactor }); }} />{/* v0.18.226 Part B: only after the server asked */}
         </div>
       </div> : null}
 
