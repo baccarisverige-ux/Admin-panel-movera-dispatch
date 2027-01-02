@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../../api/httpClient.ts";
+import { registerDictionary } from "../../i18n/core.ts";
+import { fr } from "../../i18n/fr.ts";
 import { setLanguage } from "../../i18n/index.ts";
+import { sv } from "../../i18n/sv.ts";
 import { AI_LIMITS, aiIssue, aiRefusal, draftOf, missingText, saveBody, type SupportAiSettings } from "./aiSettings.ts";
 
 /** Contract v0.18.323 (contract.json#supportDesk.aiFirst.settings, .limits): the page's rules for the AI's settings. */
@@ -60,7 +63,17 @@ test("a refused save: what is missing in words, somebody else's save with the pa
 });
 
 test("a text that can mean two numbers is asked again with the sentence of its kind; a saved number never is", () => {
-  for (const { key, whole } of AI_LIMITS) for (const wrong of ["1,000", "1.000", "10 000", "1,500"]) assert.match(aiIssue(typed({ [key]: wrong })) ?? "", whole ? /: A whole number from 1 to \d+\.$/ : /: Enter a number like 12\.5, without spaces or thousands separators\.$/, `${key} ${wrong}`);
+  for (const { key, whole } of AI_LIMITS) for (const wrong of ["1,000", "1.000", "10 000", "1,500"]) assert.match(aiIssue(typed({ [key]: wrong })) ?? "", whole ? /: A whole number from 1 to \d+\.$/ : /: The amount must be above 0\.$/, `${key} ${wrong}`);
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  try {
+    for (const [language, sentence] of [["sv", "Beloppet måste vara över 0."], ["fr", "Le montant doit être supérieur à 0."]] as const) {
+      setLanguage(language);
+      for (const key of ["usdPerDay", "usdPerMonth"]) for (const wrong of ["1,500", "10 000", "abc"]) assert.ok(aiIssue(typed({ [key]: wrong }))?.endsWith(sentence), `${language} ${key} ${wrong}`);
+    }
+  } finally {
+    setLanguage("en");
+  }
   const limits = { ...LIMITS, usdPerDay: 1.125, answerSeconds: 7.5 };
   const draft = draftOf({ ...START, limits });
   assert.equal(aiIssue({ ...draft, limits: { ...draft.limits, usdPerMonth: "31" } }, limits), null);

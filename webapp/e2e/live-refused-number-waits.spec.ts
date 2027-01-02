@@ -1,12 +1,12 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
-import { ADMIN, API, SOS_INCIDENT, fakeSettings, fakeTripServer, signIn, type Incident } from "./live-fake";
+import { ADMIN, API, SOS_INCIDENT, VEHICLE, fakeSettings, fakeTripServer, signIn, type Incident } from "./live-fake";
 
 /**
  * A Save beside a number box that is asked again waits, as on Pricing and Dispatch: else the page sends the number from
  * before, while another one stands in the box.
  */
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-const PERMISSIONS = [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit", "alerts.manage", "incidents.read", "safety.edit", "zones.read"];
+const PERMISSIONS = [...ADMIN.permissions, "settings.read", "settings.edit", "settings.publish", "dispatch.edit", "alerts.manage", "incidents.read", "safety.edit", "zones.read", "support.read", "support.reply", "vehicles.edit", "vehicles.read"];
 type Sent = { method: string; path: string; body: any };
 
 async function open(page: Page, path: string): Promise<Sent[]> {
@@ -130,4 +130,62 @@ test("Pricing, the pickup circle: a refused text leaves nothing to publish on an
   await expect(page.getByLabel("Movera commission", { exact: true }).first()).toBeVisible();
   await expect(page.locator('[data-command="admin.pricing.publish"]:visible')).toHaveCount(0);
   expect(sent.filter((call) => call.path.includes("/config/"))).toEqual([]);
+});
+
+test("Support settings: Undo takes a refused text away, and Save works again", async ({ page }) => {
+  const settings = { country: "SE", rev: 1, replies: [], topics: [{ code: "payment", on: true, firstReplyMin: 60, solveHours: 24 }], deletionFollowUpDays: 30 };
+  const sent = await open(page, "/trips");
+  await page.route(`${API}/api/v1/admin/support/settings**`, (route) => {
+    const method = route.request().method();
+    return method === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill({ status: 200, headers: CORS, json: method === "PUT" ? { ...settings, ...route.request().postDataJSON(), rev: 2 } : settings });
+  });
+  await page.goto("/support?view=settings");
+  const form = page.getByTestId("live-support-settings");
+  await page.getByRole("tab", { name: "Settings" }).or(page.getByRole("button", { name: "Settings", exact: true })).or(form).first().waitFor();
+  if (!(await form.isVisible())) await page.getByRole("tab", { name: "Settings" }).or(page.getByRole("button", { name: "Settings", exact: true })).first().click();
+  const first = form.getByRole("textbox", { name: /first answer$/ });
+  const solve = form.getByRole("textbox", { name: /solve$/ });
+  const undo = form.getByRole("button", { name: "Undo changes" });
+  const save = form.getByRole("button", { name: "Save settings" });
+  await type(solve, "30");
+  await type(first, "1,5");
+  await expect(first).toHaveAttribute("aria-invalid", "true");
+  await expect(save).toBeDisabled();
+  await undo.click();
+  await expect(first).toHaveValue("60");
+  await expect(solve).toHaveValue("24");
+  // A refused text alone can be taken away too.
+  await type(first, "1,5");
+  await undo.click();
+  await expect(first).toHaveValue("60");
+  await expect(undo).toBeDisabled();
+  await type(solve, "36");
+  await save.click();
+  await expect.poll(() => sent.filter((call) => call.path.endsWith("/support/settings")).map((call) => [call.body.topics[0].firstReplyMin, call.body.topics[0].solveHours])).toEqual([[60, 36]]);
+});
+
+test("Car, year and seats: an empty or 0 box sends nothing, says why, and a good number goes", async ({ page }) => {
+  const sent = await open(page, "/trips");
+  await page.route(`${API}/api/v1/admin/vehicles**`, (route) => {
+    const method = route.request().method();
+    return method === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill({ status: 200, headers: CORS, json: method === "GET" ? { items: [VEHICLE], nextCursor: null } : { ...VEHICLE, ...route.request().postDataJSON(), version: 2 } });
+  });
+  await page.goto("/vehicles/V1");
+  const save = page.getByRole("button", { name: "Save vehicle compliance" });
+  for (const [label, was, low] of [["Year", "2022", "at least 1950"], ["Seats", "4", "at least 1"]] as const) {
+    const box = page.getByLabel(label, { exact: true });
+    await expect(box).toHaveValue(was);
+    for (const [text, said] of [["", "Enter a whole number."], ["0", low]] as const) {
+      await box.fill(text);
+      await expect(save).toBeDisabled();
+      await expect(page.locator("small.num-field-error")).toHaveText(said);
+      await expect(box).toHaveValue(text);
+    }
+    await box.fill(was);
+    await expect(save).toBeEnabled();
+  }
+  await page.getByLabel("Seats", { exact: true }).fill("6");
+  await save.click();
+  await confirm(page);
+  await expect.poll(() => sent.filter((call) => call.method === "PATCH").map((call) => [call.body.year, call.body.seats])).toEqual([[2022, 6]]);
 });

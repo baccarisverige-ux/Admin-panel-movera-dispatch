@@ -124,7 +124,7 @@ const BOXES: Box[] = [
   cardPage("Pause after a bank change: hours", "bank-hold-setting", "bank-hold-hours", "/admin/payments/bank-change-hold", { hours: 72, updatedAt: "2026-12-24T10:00:00Z" }, "hours", ["100.000", "1.000", "100,000"], [["100", 100], ["24", 24]]),
   { name: "Account deletion: erase after", path: "/riders", again: ["100.000", "100,000", "45.0"], good: [["100", 100]], box: (page) => page.getByTestId("deletion-setting").getByLabel("Erase after (days)"),
     send: async (page) => press(page.getByTestId("deletion-setting").getByRole("button", { name: "Save", exact: true })), value: (call) => (call.method === "PUT" && call.path.includes("country_rules") ? at("document", "accountDeletion", "eraseAfterDays")(call.body) : undefined) },
-  { name: "Trip: waiting minutes", good: [["15", 900], [" 20 ", 1200]], path: "/trips/T2007", init: { trips: [{ ...ACTIVE_TRIP, tripId: "T2007", driverId: "D1001", driver: COMPLETED_TRIP.driver }] },
+  { name: "Trip: waiting minutes", good: [["15", 900], [" 20 ", 1200], ["121", 7260], ["1500", 90000]], path: "/trips/T2007", init: { trips: [{ ...ACTIVE_TRIP, tripId: "T2007", driverId: "D1001", driver: COMPLETED_TRIP.driver }] },
     box: (page) => page.getByLabel("Waiting minutes"), send: async (page) => press(page.getByRole("button", { name: "Save waiting time" })),
     value: (call) => (call.method === "POST" && call.path.endsWith("/adjust") ? at("waitingSeconds")(call.body) : undefined) },
   { name: "Movera credit: trips that make a pair", good: [["15", 15]], path: "/payouts", box: (page) => page.getByTestId("movera-credit-pair-trips"), send: async (page) => press(page.getByTestId("movera-credit-cap-save")),
@@ -255,7 +255,10 @@ export function typedNumberCases(language: string) {
     expect(before, "minutes, or empty when the trip has none").toMatch(/^\d*$/);
     await box.fill("");
     await expect(page.getByRole("button", { name: "Save waiting time" })).toBeDisabled();
-    await expect(page.getByTestId("waiting-block")).toHaveText("Waiting time must be a whole number from 0 to 120 minutes.");
+    await expect(page.getByTestId("waiting-block")).toHaveText("Enter a whole number.");
+    await box.fill("-5");
+    await expect(page.getByTestId("waiting-block")).toHaveText("at least 0");
+    await box.fill("");
     await box.blur();
     await expect(box).toHaveValue(before);
   });
