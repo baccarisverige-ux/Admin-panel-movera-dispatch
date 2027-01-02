@@ -315,3 +315,149 @@ test("a kept request is its admin's own: another admin neither sees it nor sends
   assert.equal(heldMoneyRequests().length, 0);
   own.setMoneyOwner(null);
 });
+
+// ---- ORDER 28 step 1b (ii): a kept request survives a reload and is known in the admin's other tabs; what the browser
+// keeps is the key, the path, the time, the admin's id, the amount and the target's ids: never a text or a code.
+type Tab = typeof import("./moneyKey.ts") & { setMoneyOwner: (id: string | null) => void; setMoneyStorage: (s: unknown) => void; storedMoneyChanged: (key: string | null, value: string | null) => void };
+let tabs = 0;
+/** A tab of its own (or the same one after a reload): its own memory, the browser's one storage. */
+async function tab(storage: unknown, admin = "A1"): Promise<Tab> {
+  const file = `./moneyKey.ts?tab=${++tabs}`;
+  const made = (await import(file)) as Tab;
+  made.setMoneyStorage(storage);
+  made.setMoneyOwner(admin);
+  return made;
+}
+function browserStorage() {
+  const map = new Map<string, string>();
+  return { map, get length() { return map.size; }, key: (i: number) => [...map.keys()][i] ?? null, getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) };
+}
+const REFUND = "/admin/trips/T1/refund";
+const refundBody = (minor: number) => ({ expectedVersion: 4, amount: { amountMinor: minor, currency: "SEK" }, reason: "Sara Svensson called", secondFactor: { totpCode: "123456" } });
+
+test("1b ii: after a reload the same form sends nothing, the box shows it without a send button, everything else is free", async () => {
+  const storage = browserStorage();
+  const before = await tab(storage);
+  const lost = fakeClient([timeout]);
+  await assert.rejects(before.moneyPost(lost.client, "", REFUND, refundBody(10000)));
+  const after = await tab(storage);
+  const shown = after.heldMoneyRequests();
+  assert.equal(shown.length, 1);
+  assert.deepEqual([shown[0]!.action, shown[0]!.targetId, shown[0]!.amount, shown[0]!.canSend], ["Refund", "T1", { amountMinor: 10000, currency: "SEK" }, false]);
+  const next = fakeClient([ok({}), ok({}), ok({})]);
+  for (const minor of [10000, 5000]) await assert.rejects(after.moneyPost(next.client, "", REFUND, refundBody(minor)), (e: unknown) => e instanceof after.MoneyHeldError);
+  assert.equal(after.moneyOpen(REFUND, refundBody(10000)), true);
+  assert.deepEqual(await after.resendHeld(shown[0]!.intent), { answer: null, amount: null });
+  assert.equal(next.sent.length, 0, "nothing was sent");
+  await after.moneyPost(next.client, "", "/admin/trips/T2/refund", refundBody(10000));
+  await after.moneyPost(next.client, "", "/admin/trips/T1/driver-pay", { change: { amountMinor: 1, currency: "SEK" }, reason: "x" });
+  assert.equal(next.sent.length, 2);
+  assert.equal(storage.map.size, 1, "an answered request leaves nothing behind");
+});
+
+test("1b ii: what the browser keeps holds no text, no code and no whole body", async () => {
+  const storage = browserStorage();
+  const one = await tab(storage);
+  await assert.rejects(one.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(10000)));
+  assert.equal(storage.map.size, 1);
+  const [[name, text]] = [...storage.map.entries()] as [[string, string]];
+  assert.ok(name.includes("A1"));
+  for (const secret of ["Sara", "123456", "reason", "secondFactor", "expectedVersion"]) assert.ok(!`${name}${text}`.includes(secret), secret);
+  assert.deepEqual(Object.keys(JSON.parse(text) as object).sort(), ["amount", "at", "intent", "key", "lost", "path"]);
+});
+
+test("1b ii: a second tab knows it; the tab that pressed sends it again; the answer ends it in both", async () => {
+  const storage = browserStorage();
+  const one = await tab(storage);
+  const two = await tab(storage);
+  const lost = fakeClient([timeout, ok({})]);
+  await assert.rejects(one.moneyPost(lost.client, "", REFUND, refundBody(10000)));
+  const other = fakeClient([ok({})]);
+  await assert.rejects(two.moneyPost(other.client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof two.MoneyHeldError);
+  assert.equal(two.heldMoneyRequests()[0]!.canSend, false);
+  await one.moneyPost(lost.client, "", REFUND, refundBody(10000)); // the same form in its own tab: the same request, as before
+  assert.equal(lost.sent[1]!.key, lost.sent[0]!.key);
+  assert.equal(storage.map.size, 0);
+  assert.deepEqual(two.heldMoneyRequests(), []);
+  await two.moneyPost(other.client, "", REFUND, refundBody(10000));
+  assert.equal(other.sent.length, 1);
+});
+
+test("1b ii: ended in another tab, the tab that pressed forgets it too; a browser wiped as a whole does not end it there", async () => {
+  const storage = browserStorage();
+  const one = await tab(storage);
+  const { client, sent } = fakeClient([timeout, timeout, ok({})]);
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)));
+  const [name] = [...storage.map.keys()];
+  storage.map.clear();
+  one.storedMoneyChanged(null, null);
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)));
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  storage.map.clear();
+  one.storedMoneyChanged(name!, null);
+  await one.moneyPost(client, "", REFUND, refundBody(10000));
+  assert.notEqual(sent[2]!.key, sent[0]!.key);
+});
+
+test("1b ii: a request on its way is not shown in the other tab as lost, and the same form waits there", async () => {
+  const storage = browserStorage();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  const one = await tab(storage);
+  const two = await tab(storage);
+  for (const t of [one, two]) t.setMoneyClock(() => now);
+  let answer!: (value: unknown) => void;
+  const going = one.moneyPost({ post: <T,>() => new Promise<T>((done) => { answer = done as (value: unknown) => void; }) }, "", REFUND, refundBody(10000));
+  assert.deepEqual(two.heldMoneyRequests(), []);
+  const other = fakeClient([ok({})]);
+  await assert.rejects(two.moneyPost(other.client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof two.MoneyHeldError);
+  assert.equal(other.sent.length, 0);
+  answer({});
+  await going;
+  assert.deepEqual([storage.map.size, two.heldMoneyRequests()], [0, []]);
+  // A tab that was closed while it waited never says "lost": after a while the request counts as lost by itself.
+  void one.moneyPost({ post: <T,>() => new Promise<T>(() => undefined) }, "", REFUND, refundBody(10000));
+  now += 3 * 60_000;
+  assert.equal(two.heldMoneyRequests().length, 1);
+});
+
+test("1b ii: it ends after 24 hours (the server knows the key no longer), in the browser and in the tab that pressed", async () => {
+  const storage = browserStorage();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  const one = await tab(storage);
+  const two = await tab(storage);
+  for (const t of [one, two]) t.setMoneyClock(() => now);
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)));
+  now += 24 * 60 * 60_000 - 1000;
+  assert.equal(two.heldMoneyRequests().length, 1);
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof one.MoneyHeldError);
+  now += 2000;
+  assert.deepEqual([two.heldMoneyRequests(), one.heldMoneyRequests()], [[], []]);
+  assert.equal(storage.map.size, 0);
+  await one.moneyPost(client, "", REFUND, refundBody(10000));
+  assert.notEqual(sent[1]!.key, sent[0]!.key);
+});
+
+test("1b ii: another admin in the same browser neither sees nor is held by it; a browser that keeps nothing works as before", async () => {
+  const storage = browserStorage();
+  const one = await tab(storage, "A1");
+  await assert.rejects(one.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(10000)));
+  const other = await tab(storage, "A2");
+  assert.deepEqual(other.heldMoneyRequests(), []);
+  const free = fakeClient([ok({})]);
+  await other.moneyPost(free.client, "", REFUND, refundBody(10000));
+  assert.equal(free.sent.length, 1);
+  assert.equal((await tab(storage, "A1")).heldMoneyRequests().length, 1);
+  const blocked = { get length(): number { throw new Error("blocked"); }, key: () => { throw new Error("blocked"); }, getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); } };
+  const alone = await tab(blocked);
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(alone.moneyPost(client, "", REFUND, refundBody(10000)));
+  await alone.moneyPost(client, "", REFUND, refundBody(10000));
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  // A broken entry is not read and holds nothing.
+  const broken = browserStorage();
+  const t = await tab(broken);
+  await assert.rejects(t.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(10000)));
+  broken.map.set([...broken.map.keys()][0]!, "{not json");
+  assert.deepEqual((await tab(broken)).heldMoneyRequests(), []);
+});
