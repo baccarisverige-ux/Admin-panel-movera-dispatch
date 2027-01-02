@@ -10,6 +10,7 @@ import { Choice, Num, Switch } from "./fields";
 import { giveBonusPrefill } from "./prefill";
 import { MovedCard, offersLink } from "./MovedCard";
 import { DISPATCH_KEY, modeLabel, type DispatchBook, type DispatchEvent, type EventText } from "./rules";
+import { COORDINATE_DECIMALS, readNumber } from "../pricing/numberInput";
 import { PointMap } from "./PointMap";
 import { eventIssue } from "../live/dispatchTools";
 import { isLiveData } from "../live/realData";
@@ -72,9 +73,10 @@ export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props)
   const [editing, setEditingRaw] = useState<DispatchEvent | null>(null);
   const memory = usePutBackMemory("event", editing === null);
   // The latitude and longitude as typed, so one can be typed before the other (the pin needs both).
-  const [typed, setTyped] = useState<{ lat: string; lng: string }>({ lat: "", lng: "" });
+  // `given`: the saved pin or the one put on the map, which is never asked again, whatever its decimals.
+  const [typed, setTyped] = useState<{ lat: string; lng: string; given: readonly [number, number] | null }>({ lat: "", lng: "", given: null });
   const setEditing = (next: DispatchEvent | null) => {
-    if (next && next.id !== editing?.id) setTyped({ lat: next.location ? String(next.location[0]) : "", lng: next.location ? String(next.location[1]) : "" });
+    if (next && next.id !== editing?.id) setTyped({ lat: next.location ? String(next.location[0]) : "", lng: next.location ? String(next.location[1]) : "", given: next.location ?? null });
     setEditingRaw(next);
   };
   const [now] = useState(() => Date.now());
@@ -89,12 +91,15 @@ export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props)
     // v0.18.6 (G4-F6): on live an event needs its pin, its times and its texts in sv / fr / en; the area is optional.
     const error = live ? eventIssue(editing) : !editing.name.trim() ? "Give the event a name." : editing.ring.length < 3 ? "Draw the event area on the map." : !(Date.parse(editing.until) > Date.parse(editing.from)) ? "The end must be after the start." : null;
     const point = (lat: string, lng: string) => {
-      setTyped({ lat, lng });
-      const a = Number(lat);
-      const b = Number(lng);
-      setEditing({ ...editing, location: lat.trim() && lng.trim() && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null });
+      setTyped({ ...typed, lat, lng });
+      const a = lat === String(typed.given?.[0]) ? Number(lat) : readNumber(lat, COORDINATE_DECIMALS);
+      const b = lng === String(typed.given?.[1]) ? Number(lng) : readNumber(lng, COORDINATE_DECIMALS);
+      setEditing({ ...editing, location: Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null });
     };
-    const setPoint = (lat: number, lng: number) => point(String(lat), String(lng));
+    const setPoint = (lat: number, lng: number) => {
+      setTyped({ lat: String(lat), lng: String(lng), given: [lat, lng] });
+      setEditing({ ...editing, location: [lat, lng] });
+    };
     const next: DispatchBook = { ...book, draftRev: book.draftRev + 1, events: exists ? book.events.map((event) => (event.id === editing.id ? editing : event)) : [...book.events, editing] };
     return (
       <section className="dash-card dx-event-edit" aria-label={tr("Event")}>
@@ -111,8 +116,8 @@ export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props)
             </div>
             <p className="dx-note">{tr("Times are local time in {0} ({1}).", [trx(market.name), market.timeZone])}</p>
             <div className="dx-modal-row">
-              <label className="field">{trn("Latitude{0}", <input type="number" step="0.000001" aria-label={tr("Event latitude")} value={typed.lat} onChange={(event) => point(event.target.value, typed.lng)} />)}<SettingInfo id="dispatch.events.point" label={tr("Event latitude")} /></label>
-              <label className="field">{trn("Longitude{0}", <input type="number" step="0.000001" aria-label={tr("Event longitude")} value={typed.lng} onChange={(event) => point(typed.lat, event.target.value)} />)}<SettingInfo id="dispatch.events.point" label={tr("Event longitude")} /></label>
+              <label className="field">{trn("Latitude{0}", <input type="text" aria-label={tr("Event latitude")} value={typed.lat} onChange={(event) => point(event.target.value, typed.lng)} />)}<SettingInfo id="dispatch.events.point" label={tr("Event latitude")} /></label>
+              <label className="field">{trn("Longitude{0}", <input type="text" aria-label={tr("Event longitude")} value={typed.lng} onChange={(event) => point(typed.lat, event.target.value)} />)}<SettingInfo id="dispatch.events.point" label={tr("Event longitude")} /></label>
             </div>
             <TextTriple info="dispatch.events.title" label={tr("Title for drivers")} value={details.title} max={80} onChange={(title) => setDetails({ title })} />
             <TextTriple info="dispatch.events.description" label={tr("Description for drivers")} value={details.description} max={1000} multiline onChange={(description) => setDetails({ description })} />

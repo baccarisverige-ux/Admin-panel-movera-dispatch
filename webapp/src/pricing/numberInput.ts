@@ -7,6 +7,9 @@ const DIGITS = /^\s*-?\d+\s*$/;
 /** The most decimals a percent, a rating, a distance, a time or a factor can be typed with: "1,500" is asked again and not read as 1.5. */
 export const RATE_DECIMALS = 2;
 
+/** The most decimals of a latitude or a longitude: the sixth is about 0.1 m. */
+export const COORDINATE_DECIMALS = 6;
+
 function withUnit(value: number, unit?: string): string {
   if (!unit) return String(value);
   return unit === "%" ? `${value}%` : `${value} ${unit}`;
@@ -30,6 +33,11 @@ export function numberInputError(text: string, min: number, max: number | undefi
   if (parsed < min) return min === 0 ? "Must be 0 or more." : `Min ${withUnit(min, unit)}.`;
   if (max !== undefined && parsed > max) return `Max ${withUnit(max, unit)}.`;
   return null;
+}
+
+/** The number a text means, or NaN when it is not one with at most `decimals` decimals (0 = a whole number). */
+export function readNumber(text: string, decimals: number): number {
+  return numberInputError(text, Number.NEGATIVE_INFINITY, undefined, undefined, decimals) ? Number.NaN : parseNumberInput(text);
 }
 
 export function parseNumberInput(text: string): number {

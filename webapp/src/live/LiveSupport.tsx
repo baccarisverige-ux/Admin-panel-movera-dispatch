@@ -5,6 +5,8 @@ import { useLocation, useNavigationType, useParams } from "react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "../i18n";
 import { useLiveSession } from "./LiveSessionContext";
+import { WholeBox } from "../ui/WholeBox";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { readUncounted } from "./listTotalParam";
 import { ErrorLine, LoadMore } from "./ui";
 import type { ReadyReply, SupportSettings, SupportTicket } from "./types";
@@ -41,6 +43,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
+  const fieldErrors = useFieldErrors();
   const current = draft ?? saved.data;
   if (saved.isLoading) return <p className="state-line">{tr("Loading.")}</p>;
   if (saved.error || !current) return <ErrorLine error={saved.error} onRetry={() => void saved.refetch()} />;
@@ -50,7 +53,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
   const setTopic = (code: string, next: Partial<SupportSettings["topics"][number]>) => patch({ topics: current.topics.map((t) => (t.code === code ? { ...t, ...next } : t)) });
   const setReply = (index: number, next: Partial<ReadyReply>) => patch({ replies: (current.replies ?? []).map((r, at) => (at === index ? { ...r, ...next } : r)) });
   async function save() {
-    if (!current || issue) return;
+    if (!current || issue || fieldErrors.first) return;
     setBusy(true);
     setError(null);
     try {
@@ -73,7 +76,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
       <h3>{tr("Support settings")} · {country}</h3>
       <p className="op-help">{tr("Topics both apps show, and the time limits per topic. Late tickets are marked in the list.")}</p>
       {!editable ? <p className="dx-readonly">{tr("Only admins who can edit settings can change these.")}</p> : null}
-      <fieldset className="sp-fieldset" disabled={!editable || busy}>
+      <FieldErrorScope value={fieldErrors.report}><fieldset className="sp-fieldset" disabled={!editable || busy}>
         <table className="op-table">
           <thead><tr><th>{tr("Topic")}</th><th>{tr("On")}</th><th>{tr("First answer (min)")}</th><th>{tr("Solve within (h)")}</th><th>{tr("New tickets go to")}</th></tr></thead>
           <tbody>
@@ -81,8 +84,8 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
               <tr key={t.code}>
                 <td>{categoryLabel(t.code)}</td>
                 <td><input type="checkbox" aria-label={tr("{0} on", [categoryLabel(t.code)])} checked={t.on} onChange={(event) => setTopic(t.code, { on: event.target.checked })} /></td>
-                <td><input type="number" min={1} max={10080} aria-label={tr("{0} first answer", [categoryLabel(t.code)])} value={t.firstReplyMin} onChange={(event) => setTopic(t.code, { firstReplyMin: Number(event.target.value) })} /></td>
-                <td><input type="number" min={1} max={720} aria-label={tr("{0} solve", [categoryLabel(t.code)])} value={t.solveHours} onChange={(event) => setTopic(t.code, { solveHours: Number(event.target.value) })} /></td>
+                <td><WholeBox label={tr("{0} first answer", [categoryLabel(t.code)])} value={t.firstReplyMin} onChange={(firstReplyMin) => setTopic(t.code, { firstReplyMin })} /></td>
+                <td><WholeBox label={tr("{0} solve", [categoryLabel(t.code)])} value={t.solveHours} onChange={(solveHours) => setTopic(t.code, { solveHours })} /></td>
                 <td>
                   <select aria-label={tr("{0} goes to", [categoryLabel(t.code)])} value={t.assignTo ?? ""} onChange={(event) => setTopic(t.code, { assignTo: event.target.value || undefined })}>
                     <option value="">{tr("Nobody")}</option>
@@ -95,7 +98,7 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
         </table>
         {/* v0.18.188 (owner 2026-11-29 "Yes, 30 days alert"; contract.json#deletionFollowUp.deadline). */}
         <label className="field" data-testid="deletion-follow-up-days"><span>{tr("Deletion follow-up alert after (days)")}</span>
-          <input type="number" min={1} max={365} value={current.deletionFollowUpDays ?? FOLLOW_UP_DAYS_DEFAULT} onChange={(event) => patch({ deletionFollowUpDays: Number(event.target.value) })} />
+          <WholeBox label={tr("Deletion follow-up alert after (days)")} value={current.deletionFollowUpDays ?? FOLLOW_UP_DAYS_DEFAULT} onChange={(deletionFollowUpDays) => patch({ deletionFollowUpDays })} />
           <small className="op-help">{tr("An Account deleted ticket still open after this many days raises an alert in Alerts.")}</small>
         </label>
         <h4>{tr("Ready replies")}</h4>
@@ -113,14 +116,14 @@ function LiveSupportSettings({ country }: { country: "SE" | "FR" | "TN" }) {
           ))}
         </ul>
         <button type="button" className="dash-btn small ghost" data-command="admin.ticket.view" onClick={() => patch({ replies: [...(current.replies ?? []), { id: `r${Date.now().toString(36)}`, lang: country === "FR" ? "fr" : country === "SE" ? "sv" : "fr", title: "", text: "" }] })}>{tr("Add a reply")}</button>
-      </fieldset>
+      </fieldset></FieldErrorScope>
       {issue ? <p className="error-line" role="alert">{issue}</p> : null}
       {error ? <ErrorLine error={error} onRetry={() => setError(null)} /> : null}
       {notice ? <p className="dx-calm" role="status">{notice}</p> : null}
       {editable ? (
         <div className="op-inline">
           <button type="button" className="secondary-btn" data-command="admin.ticket.view" disabled={!draft || busy} onClick={() => setDraft(null)}>{tr("Undo changes")}</button>
-          <button type="button" className="primary-btn" data-command="admin.ticket.settings" disabled={!draft || busy || Boolean(issue)} onClick={() => void save()}>{tr("Save settings")}</button>
+          <button type="button" className="primary-btn" data-command="admin.ticket.settings" disabled={!draft || busy || Boolean(issue) || fieldErrors.first !== null} onClick={() => void save()}>{tr("Save settings")}</button>
         </div>
       ) : null}
     </section>

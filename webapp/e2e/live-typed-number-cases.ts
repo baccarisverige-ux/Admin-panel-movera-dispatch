@@ -172,4 +172,40 @@ export function typedNumberCases(language: string) {
       if (item.name.startsWith("Event")) { await item.ready?.(page); }
     }
   });
+
+  test(`${language} browser · an event saved with a longer latitude is never asked again for it`, async ({ page }) => {
+    const text = { sv: "T", fr: "T", en: "T" };
+    const saved = { eventId: "ev_1", version: 1, country: "SE", name: "Final", location: { lat: 59.37251234567, lng: 18.0002 }, startsAt: "2030-11-07T19:00:00.000Z", endsAt: "2030-11-07T22:30:00.000Z", on: true, details: { title: text, description: text } };
+    await fakeTripServer(page, { admin: { ...ALL } } as never);
+    await fakeSettings(page);
+    const sent: unknown[] = [];
+    await page.route(`${API}/api/v1/admin/dispatch/events**`, (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+      if (method !== "GET") sent.push((route.request().postDataJSON() as { location: unknown }).location);
+      return json(route, 200, method === "GET" ? { items: [saved] } : { ...saved, version: 2 });
+    });
+    await signIn(page, "Dashboard");
+    await page.goto("/dispatch?view=events");
+    await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+    await expect(page.getByLabel("Event latitude")).toHaveValue("59.37251234567");
+    await type(page.getByLabel("Event longitude"), "18,5");
+    await press(page.getByRole("button", { name: "Save event" }));
+    await confirm(page);
+    await expect.poll(() => sent).toEqual([{ lat: 59.37251234567, lng: 18.5 }]);
+  });
+
+  test(`${language} browser · waiting minutes: an emptied box sends nothing and shows the trip's own minutes again`, async ({ page }) => {
+    await fakeTripServer(page, { admin: { ...ALL }, trips: [{ ...ACTIVE_TRIP, tripId: "T2007", driverId: "D1001", driver: COMPLETED_TRIP.driver }] } as never);
+    await signIn(page, "Dashboard");
+    await page.goto("/trips/T2007");
+    const box = page.getByLabel("Waiting minutes");
+    const before = await box.inputValue();
+    expect(before, "minutes, or empty when the trip has none").toMatch(/^\d*$/);
+    await box.fill("");
+    await expect(page.getByRole("button", { name: "Save waiting time" })).toBeDisabled();
+    await expect(page.getByTestId("waiting-block")).toHaveText("Waiting time must be a whole number from 0 to 120 minutes.");
+    await box.blur();
+    await expect(box).toHaveValue(before);
+  });
 }

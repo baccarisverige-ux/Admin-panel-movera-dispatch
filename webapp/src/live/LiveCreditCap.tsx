@@ -70,7 +70,7 @@ export function LiveCreditCap({ http, docKey, country, countryName, draft, edita
           {tr("No weekly limit")}
         </label>
         <label>{tr("Trips together in one week that make a pair")}<SettingInfo id="money.moveraCredit.pairTripsPerWeek" label={tr("Trips together in one week that make a pair")} />
-          <input type="number" min={PAIR_TRIPS.min} max={PAIR_TRIPS.max} step={1} aria-label={tr("Trips together in one week that make a pair")} data-testid="movera-credit-pair-trips" value={form.pairText} disabled={!editable || busy} aria-invalid={check.pairProblem !== null} onChange={(event) => { setNotice(""); setForm({ ...form, pairText: event.target.value }); }} />
+          <input type="text" inputMode="numeric" aria-label={tr("Trips together in one week that make a pair")} data-testid="movera-credit-pair-trips" value={form.pairText} disabled={!editable || busy} aria-invalid={check.pairProblem !== null} onChange={(event) => { setNotice(""); setForm({ ...form, pairText: event.target.value }); }} />
         </label>
       </div>
       {check.capProblem ? <p className="state-line live-error" role="alert" data-testid="movera-credit-cap-problem">{problemText(check.capProblem)}</p> : null}

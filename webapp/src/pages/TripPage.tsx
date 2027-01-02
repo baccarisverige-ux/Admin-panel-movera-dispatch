@@ -27,6 +27,7 @@ import { reasonText as cancelReasonLabel } from "../dispatch/offers";
 import { DISPATCH_KEY, emptyDispatchBook, liveCountry, liveRules, normalizeDispatchBook, type DispatchBook } from "../dispatch/rules";
 import { formatMoney, market, zoneById } from "../markets/markets";
 import { emptyPricingStore, normalizeStore, zoneBook, SLICE_KEY as PRICING_KEY } from "../pricing/zonePricing";
+import { readNumber } from "../pricing/numberInput";
 import { Cards } from "../reports/ui";
 import { INCIDENT_OPS_KEY, caseOf, emptyIncidentOps, normalizeIncidentOps, type IncidentOps } from "../safety/cases";
 import { answerLabel, asRideChecks, followText, isRed, reasonText, shiftOf, shifted, triggerLabel } from "../safety/rideCheck";
@@ -165,7 +166,8 @@ export function TripPage() {
   const clock = useNow();
   const [driverId, setDriverId] = useState("");
   const [driverPayInput, setDriverPayInput] = useState("");
-  const [waitingInput, setWaitingInput] = useState("");
+  // null = not touched: the trip's own minutes.
+  const [waitingInput, setWaitingInput] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -230,7 +232,7 @@ export function TripPage() {
   const completeWhy = completeBlock(trip.status);
   // Admin cancel reasons: contract admin_* codes, texts from Dispatch › Cancel reasons (the one editor).
   const adminReasons = liveCountry(normalizeDispatchBook(dispatchSlice.value), country).cancelReasons.groups.admin;
-  const waitingValue = waitingInput === "" ? fare.waitingMin : Number(waitingInput);
+  const waitingValue = waitingInput === null ? fare.waitingMin : readNumber(waitingInput, 0);
   const waitingAttempt = waitingMinutes(trip.status, waitingValue);
   const waitingWhy = waitingBlock(trip.status) ?? waitingAttempt.error ?? null;
   const refundWhy = refundBlock(payment, trip.status);
@@ -742,12 +744,11 @@ export function TripPage() {
                   />)}</label> : null}
                 <label>{trn("Waiting minutes{0}", <input
                     aria-label={tr("Waiting minutes")}
-                    type="number"
-                    min="0"
-                    max="120"
-                    step="1"
-                    value={waitingInput === "" ? String(fare.waitingMin) : waitingInput}
+                    type="text"
+                    inputMode="numeric"
+                    value={waitingInput ?? (Number.isFinite(fare.waitingMin) ? String(fare.waitingMin) : "")}
                     onChange={(event) => setWaitingInput(event.target.value)}
+                    onBlur={() => { if (waitingInput?.trim() === "") setWaitingInput(null); }}
                   />)}</label>
               </div>
 
@@ -793,7 +794,7 @@ export function TripPage() {
                   before={`${fare.waitingMin} min`}
                   after={`${waitingAttempt.minutes} min`}
                   patch={{ waitingMin: waitingAttempt.minutes }}
-                  onDone={() => setWaitingInput("")}
+                  onDone={() => setWaitingInput(null)}
                 >{tr("Save waiting time")}</CommandButton>
               )}
 
