@@ -56,7 +56,9 @@ export function EarningsChart({ points, format, formatAxis, compareLabel }: Prop
       .join("");
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((share) => ({ value: max * share, y: y(max * share) }));
     const labelEvery = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(innerW / 64))));
-    return { x, y, line, area, previous, ticks, labelEvery, step, innerW, current, left };
+    // A label under the last point stays inside the chart (its width as on the left: 6.6 a letter).
+    const labelX = (index: number, label: string) => Math.min(x(index), width - Math.ceil(label.length * 3.3));
+    return { x, labelX, y, line, area, previous, ticks, labelEvery, step, innerW, current, left };
   }, [points, width, formatAxis]);
 
   function pick(clientX: number) {
@@ -100,7 +102,7 @@ export function EarningsChart({ points, format, formatAxis, compareLabel }: Prop
           </g>
         ))}
         {points.map((item, index) => (index % geometry.labelEvery === 0 ? (
-          <text key={item.at} x={geometry.x(index)} y={HEIGHT - 8} textAnchor="middle" className="viz-axis">{trx(item.label)}</text>
+          <text key={item.at} x={geometry.labelX(index, trx(item.label))} y={HEIGHT - 8} textAnchor="middle" className="viz-axis">{trx(item.label)}</text>
         ) : null))}
         {geometry.previous ? <path d={geometry.previous} className="viz-previous" /> : null}
         {geometry.area ? <path d={geometry.area} fill={`url(#${gradient})`} /> : null}

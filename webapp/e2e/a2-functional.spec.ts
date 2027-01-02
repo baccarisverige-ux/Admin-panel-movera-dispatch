@@ -123,7 +123,7 @@ test("UI-05 + UI-10: an out-of-range or malformed price stays visible as an erro
   await base.fill("1e5");
   await expect(page.locator(".num-field-error")).toContainText("Enter a number like 12.5");
   await base.fill("-50");
-  await expect(page.locator(".num-field-error")).toHaveText("Must be 0 or more.");
+  await expect(page.locator(".num-field-error")).toHaveText("at least 0 kr");
   await base.fill("35");
   await expect(base).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("button", { name: "Publish changes" })).toBeEnabled();
@@ -133,7 +133,7 @@ test("UI-05 + UI-10: an out-of-range or malformed price stays visible as an erro
   // BQ-V45 (owner driver-g10.md:7): instant cash-out and its fee field are removed; the schedule's "Approval over" field is checked instead.
   const approval = page.getByLabel("Approval over");
   await approval.fill("-50");
-  await expect(page.locator(".num-field-error")).toHaveText("Must be 0 or more.");
+  await expect(page.locator(".num-field-error")).toHaveText("at least 0 kr");
   await expect(approval).toHaveValue("-50");
   await expect(page.getByRole("button", { name: "Save schedule" })).toBeDisabled();
 });

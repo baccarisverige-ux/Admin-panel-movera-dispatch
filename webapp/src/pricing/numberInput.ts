@@ -33,7 +33,7 @@ export function numberInputError(text: string, min: number, max: number | undefi
   if (!NUMBER.test(text) || (decimals !== undefined && tooManyDecimals(text, decimals))) return "Enter a number like 12.5, without spaces or thousands separators.";
   const parsed = parseNumberInput(text);
   if (!Number.isFinite(parsed)) return "Enter a number.";
-  if (parsed < min) return min === 0 ? "Must be 0 or more." : tr("at least {0}", [withUnit(min, unit)]);
+  if (parsed < min) return tr("at least {0}", [withUnit(min, unit)]);
   if (max !== undefined && parsed > max) return tr("at most {0}", [withUnit(max, unit)]);
   return null;
 }

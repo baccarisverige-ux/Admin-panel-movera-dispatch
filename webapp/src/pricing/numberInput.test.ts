@@ -7,7 +7,7 @@ const assert = (ok: unknown, message: string) => {
 // UI-10: typed text is checked, never changed silently.
 assert(numberInputError("1e5", 0, undefined) !== null, "1e5 is not accepted (it used to become 15)");
 assert(numberInputError("1,000.50", 0, undefined) !== null, "two separators are not accepted (it used to keep the old value)");
-assert(numberInputError("-50", 0, undefined) === "Must be 0 or more.", "a negative amount is an error, not 0");
+assert(numberInputError("-50", 0, undefined) === "at least 0", "a negative amount is an error, not 0");
 assert(numberInputError("500", 0, 10, "%") === "at most 10%", "an amount over the maximum says the maximum");
 assert(numberInputError("150", 0, 50, "%") === "at most 50%", "fleet owner part over 50% says so");
 assert(numberInputError("100000", 0, 1000, "kr") === "at most 1000 kr", "a base fare over the cap says the cap with its unit");
