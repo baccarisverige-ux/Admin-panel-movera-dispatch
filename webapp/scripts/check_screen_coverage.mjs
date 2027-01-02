@@ -71,9 +71,12 @@ async function readReport(folder) {
       }
     }
     const built = (url) => jobs.map((job) => join(job, 'dist', url)).find((file) => existsSync(file));
-    await mapped.add(all.result.map((script) => {
+    // A test may serve a page it built itself (e2e/auto-messages.spec.ts): its scripts are not in this build and do not count.
+    const other = all.result.filter((script) => !built(script.url)).map((script) => script.url);
+    if (other.length) console.log(`${suite}: not from this build, not counted: ${other.join(', ')}`);
+    await mapped.add(all.result.filter((script) => built(script.url)).map((script) => {
       const file = built(script.url);
-      if (!file || !existsSync(`${file}.map`)) throw new Error(`${suite}: ${script.url} ran, but its build or source map is not there`);
+      if (!existsSync(`${file}.map`)) throw new Error(`${suite}: ${script.url} ran, but its source map is not there`);
       return { url: `http://${suite}${script.url}`, source: readFileSync(file, 'utf8'), sourceMap: JSON.parse(readFileSync(`${file}.map`, 'utf8')), functions: script.functions };
     }));
   }
