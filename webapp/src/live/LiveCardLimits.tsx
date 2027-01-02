@@ -5,7 +5,7 @@ import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
-import { CARD_LIMITS_RULE, SOURCE_LABEL, cardLimitsErrorText, limitProblem, limitsPairProblem, loadCardLimits, loadRiderCardBlock, saveCardLimits, unblockRiderCards, type CardLimits } from "./cardLimits";
+import { CARD_LIMITS_RULE, SOURCE_LABEL, cardLimitsErrorText, limitNumber, limitProblem, limitsPairProblem, loadCardLimits, loadRiderCardBlock, saveCardLimits, unblockRiderCards, type CardLimits } from "./cardLimits";
 
 /**
  * v0.18.226 (Fable security H2, owner Q1; contract.json#cardPayments.cardTestingLimits): Payments › Card › Card attempt
@@ -42,7 +42,7 @@ export function LiveCardLimits() {
     inFlight.current = true;
     setBusy(true);
     try {
-      await saveCardLimits(session.client, { perHour: Number(values.perHour), perDay: Number(values.perDay), blockHours: Number(values.blockHours) }, reason);
+      await saveCardLimits(session.client, { perHour: limitNumber(values.perHour), perDay: limitNumber(values.perDay), blockHours: limitNumber(values.blockHours) }, reason);
       setNotice(tr("Saved. The new limits count from the next card attempt."));
       setDraft(null);
       setReason("");

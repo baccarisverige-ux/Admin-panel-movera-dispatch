@@ -76,7 +76,7 @@ test("R9 a wrong value blocks publishing and points at the field", async ({ page
   await expect(page.getByLabel("Norrmalm Premium Minimum fare")).toHaveAttribute("aria-invalid", "true");
   // A value over the field's maximum stays in the box, marked, and also blocks publishing (UI-05).
   await page.getByLabel("Norrmalm Premium Minimum fare").fill("9000");
-  await expect(bar).toContainText("Max 2000 kr.");
+  await expect(bar).toContainText("at most 2000 kr");
   await expect(bar.getByRole("button", { name: "Publish changes" })).toBeDisabled();
   await bar.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByLabel("Norrmalm Premium Maximum fare")).toHaveValue("2700");

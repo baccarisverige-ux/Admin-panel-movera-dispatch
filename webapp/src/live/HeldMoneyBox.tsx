@@ -1,8 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { tr, uiLocale } from "../i18n";
 import { liveMoney, shortDateTime } from "./format";
-import { dropHeld, heldMoneyRequests, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
+import { dropHeld, heldMoneyRequests, moneyOwner, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
 import { ErrorLine } from "./ui";
+import { useLiveSession } from "./LiveSessionContext";
 import { pendingOf } from "./secondApproval";
 import { trx } from "../i18n";
 
@@ -20,8 +21,15 @@ function read(): HeldRequest[] {
   return snapshot;
 }
 
+/** One box per admin: what was sent or refused is not shown to the next admin of this tab. */
 export function HeldMoneyBox() {
+  const owner = useSyncExternalStore(subscribeHeld, moneyOwner, moneyOwner);
+  return <OwnHeldMoney key={owner} />;
+}
+
+function OwnHeldMoney() {
   const held = useSyncExternalStore(subscribeHeld, read, read);
+  const live = useLiveSession();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +45,7 @@ export function HeldMoneyBox() {
           <div className="op-inline">
             <button type="button" className="dash-btn small" data-command="admin.server.moneyResendHeld" disabled={busy} onClick={() => {
               setBusy(true); setError(null); setNotice("");
-              void resendHeld(item.intent).then(
+              void resendHeld(item.intent, live.client).then(
                 (done) => setNotice(pendingOf(done.answer) ? tr("Sent: over the limit, it waits for a second admin.") : done.amount ? tr("Sent: {0}.", [liveMoney(done.amount)]) : tr("Sent.")),
                 (caught: unknown) => setError(caught),
               ).finally(() => setBusy(false));

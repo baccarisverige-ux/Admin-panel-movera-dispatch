@@ -51,7 +51,7 @@ test("Q4: Driver.bankHold read as is; notices kept; anything unreadable is null"
   assert.equal(bh.bankHoldSettingOf({ hours: 169, updatedAt: "x" }), null);
   assert.equal(bh.hoursProblem("0"), null);
   assert.equal(bh.hoursProblem("168"), null);
-  for (const bad of ["169", "-1", "2.5", ""]) assert.ok(bh.hoursProblem(bad), bad);
+  for (const bad of ["169", "-1", "2.5", "", "100.000", "72.0", "1e2"]) assert.ok(bh.hoursProblem(bad), bad);
 });
 
 test("Q4: Release early and the hours setting send what the server expects; no reason = nothing sent", async () => {

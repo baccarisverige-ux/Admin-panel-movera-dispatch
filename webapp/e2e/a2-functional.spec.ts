@@ -112,13 +112,13 @@ test("UI-05 + UI-10: an out-of-range or malformed price stays visible as an erro
   const base = page.getByLabel("Norrmalm Movera Base fare");
   await base.fill("100000");
   await expect(base).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator(".num-field-error")).toHaveText("Max 1000 kr.");
+  await expect(page.locator(".num-field-error")).toHaveText("at most 1000 kr");
   await base.blur();
   await expect(base).toHaveValue("100000");
 
   await page.getByLabel("Norrmalm Movera Price per km").fill("13");
   await expect(page.getByRole("button", { name: "Publish changes" })).toBeDisabled();
-  await expect(page.getByRole("region", { name: "Unpublished changes" })).toContainText("Max 1000 kr.");
+  await expect(page.getByRole("region", { name: "Unpublished changes" })).toContainText("at most 1000 kr");
 
   await base.fill("1e5");
   await expect(page.locator(".num-field-error")).toContainText("Enter a number like 12.5");

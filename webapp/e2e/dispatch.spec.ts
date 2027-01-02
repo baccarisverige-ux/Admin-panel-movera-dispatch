@@ -228,6 +228,20 @@ test("events: open the driver bonus builder with the event's area and message", 
   await expect(page.getByRole("list", { name: "Bonus areas" }).getByLabel("Area 1 name")).toHaveValue("Concert at Friends Arena");
 });
 
+test("events: an event is not saved while its number of drivers is asked again", async ({ page }) => {
+  await session(page);
+  await page.goto("/dispatch?view=events");
+  await page.getByRole("list", { name: "Events" }).getByRole("listitem").filter({ hasText: "Concert at Friends Arena" }).getByRole("button", { name: "Edit" }).click();
+  const box = page.getByLabel("Event radar drivers");
+  const save = page.getByRole("button", { name: "Save event" });
+  await expect(save).toBeEnabled();
+  await box.fill("1,5");
+  await expect(box).toHaveAttribute("aria-invalid", "true");
+  await expect(save).toBeDisabled();
+  await box.fill("7");
+  await expect(save).toBeEnabled();
+});
+
 test("test a ride during an event uses the event's rules", async ({ page }) => {
   await session(page);
   await page.goto("/dispatch?view=test&zone=Z007");
@@ -423,7 +437,7 @@ test("reservations in one place: a driver group, the Home popup, smart gap, canc
   await late.getByLabel("Check every (seconds)").fill("10");
   await late.getByLabel("Check every (seconds)").blur();
   await expect(late.getByLabel("Check every (seconds)")).toHaveAttribute("aria-invalid", "true");
-  await expect(late.locator(".num-field-error")).toContainText("Min 15");
+  await expect(late.locator(".num-field-error")).toContainText("at least 15");
   await late.getByLabel("Check every (seconds)").fill("90");
   await late.getByLabel("Offline driver loses the ride after").fill("8");
 
@@ -458,7 +472,7 @@ test("reservations in one place: a driver group, the Home popup, smart gap, canc
   // Over the limit stays as typed and is marked, instead of silently becoming 500 (UI-10).
   await expect(none.getByLabel("Highest fare raise")).toHaveValue("900");
   await expect(none.getByLabel("Highest fare raise")).toHaveAttribute("aria-invalid", "true");
-  await expect(none.locator(".num-field-error")).toContainText("Max 500");
+  await expect(none.locator(".num-field-error")).toContainText("at most 500");
   await none.getByLabel("Highest fare raise").fill("300");
 
   await page.getByRole("region", { name: "Movera gives a ride to a driver" }).getByLabel("Time to accept a ride assigned by Movera").fill("90");
@@ -541,7 +555,7 @@ test("offer card details, no Exclusive reasons (G4-E7), rider raise limit (G4-E4
   await raise.getByLabel("Rider raise limit").fill("3.5");
   await raise.getByLabel("Rider raise limit").blur();
   await expect(raise.getByLabel("Rider raise limit")).toHaveAttribute("aria-invalid", "true");
-  await expect(raise.getByText(/^Max 3\b/)).toBeVisible();
+  await expect(raise.getByText(/^at most 3\b/)).toBeVisible();
   await raise.getByLabel("Rider raise limit").fill("1.5");
   await expect(raise.getByLabel("Rider raise limit")).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel("Norrmalm rules").getByRole("alert")).toHaveCount(0);
@@ -573,7 +587,7 @@ test("offer card details, no Exclusive reasons (G4-E7), rider raise limit (G4-E4
   await page.getByLabel("Offline after offers not accepted").fill("150");
   await page.getByLabel("Offline after offers not accepted").blur();
   await expect(page.getByLabel("Offline after offers not accepted")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByText(/^Max 99\b/)).toBeVisible();
+  await expect(page.getByText(/^at most 99\b/)).toBeVisible();
   await page.getByLabel("Offline after offers not accepted").fill("99");
   await expect(page.getByLabel("Offline after offers not accepted")).not.toHaveAttribute("aria-invalid", "true");
 
