@@ -518,3 +518,33 @@ test("a paper that was not opened yet: Approve says to open it first, and approv
   await expect.poll(reviews).toBe(2);
   await expect(page.getByText("Open the file before you approve it.")).toHaveCount(0);
 });
+
+test("Approve opened again after Cancel: the licence number typed the time before is not there from the first picture, and a press there sends nothing", async ({ page }) => {
+  const { sent } = await numbersServer(page);
+  await signIn(page);
+  await page.goto("/drivers/D1000?tab=documents");
+  const row = page.locator('tr[data-document-type="taxi_traffic_permit"]');
+  const approve = row.getByRole("button", { name: "Approve", exact: true });
+  await approve.click();
+  const dialog = page.getByRole("dialog", { name: "Approve document" });
+  await dialog.getByTestId("number-fields").locator("input").first().fill("TT 999-9999");
+  await dialog.getByTestId("expires-at").fill("2030-01-15");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(() => {
+    const w = window as unknown as { first: string[] | null };
+    w.first = null;
+    new MutationObserver((_, self) => {
+      const form = document.querySelector<HTMLFormElement>("[role=dialog] form.live-dialog");
+      if (!form) return;
+      self.disconnect();
+      w.first = [...form.querySelectorAll<HTMLInputElement>("[data-testid=number-fields] input")].map((box) => box.value);
+      form.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await approve.click();
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { first: string[] | null }).first)).toEqual([""]);
+  expect(sent).toEqual([]);
+});
