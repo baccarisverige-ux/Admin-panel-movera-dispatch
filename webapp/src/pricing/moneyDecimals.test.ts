@@ -27,7 +27,7 @@ test("TND has three decimals: \"1,500\" is 1.5, a fourth decimal is refused", ()
 test("a box that is not money keeps its decimals: \"1,500\" km is 1.5", () => assert.equal(numberInputError("1,500", 0, undefined, "km"), null));
 test("the limits keep their own words", () => {
   assert.equal(numberInputError("1000,01", 0, 1000, "kr", SEK), "at most 1000 kr");
-  assert.equal(numberInputError("-1", 0, 1000, "kr", SEK), "Must be 0 or more.");
+  assert.equal(numberInputError("-1", 0, 1000, "kr", SEK), "at least 0 kr");
 });
 
 /** Every number box of the Pricing folder, as its source text. */

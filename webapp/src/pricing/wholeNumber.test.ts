@@ -4,6 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { registerDictionary, setLanguage } from "../i18n/core.ts";
+import { fr } from "../i18n/fr.ts";
+import { sv } from "../i18n/sv.ts";
 import { COORDINATE_DECIMALS, numberInputError, RATE_DECIMALS, readNumber } from "./numberInput.ts";
 
 // A whole number (decimals 0) is digits only: "10,000" can mean 10 or 10000, so it is asked again and never guessed.
@@ -17,8 +20,17 @@ for (const text of ["0", "10000", " 10000 ", "007"]) {
 test("whole: the limits and the empty box keep their own words", () => {
   assert.equal(numberInputError("5", 10, 1000, undefined, 0), "at least 10");
   assert.equal(numberInputError("5000", 10, 1000, "m", 0), "at most 1000 m");
-  assert.equal(numberInputError("-5", 0, 1000, undefined, 0), "Must be 0 or more.");
+  assert.equal(numberInputError("-5", 0, 1000, undefined, 0), "at least 0");
   assert.equal(numberInputError("", 0, 1000, undefined, 0), "Enter a number.");
+});
+
+test("whole: a number below 0 is refused in the admin's language, with the words the panel has", () => {
+  registerDictionary("sv", sv);
+  registerDictionary("fr", fr);
+  for (const [language, said] of [["sv", "minst 0"], ["fr", "au moins 0"], ["en", "at least 0"]] as const) {
+    setLanguage(language);
+    try { assert.equal(numberInputError("-5", 0, undefined, undefined, 0), said); } finally { setLanguage("en"); }
+  }
 });
 
 test("a group's Max riders is digits only", async () => {
