@@ -140,3 +140,12 @@ test("card picture address: the server's path after the API origin; data and ful
   assert.equal(cardSrc(card("/api/v1/promotions/cards/pcd_x/ab12.png"), "https://api.example.test/"), "https://api.example.test/api/v1/promotions/cards/pcd_x/ab12.png");
   assert.equal(cardSrc(card("data:image/png;base64,AA"), "https://api.example.test"), "data:image/png;base64,AA");
 });
+
+test("a promotion of a country outside the admin's zones: the zones sentence; a missing right: the role sentence", () => {
+  for (const [language, zones, role] of [["en", en["This is outside your zones."], en["Your role cannot do that."]], ["sv", sv["This is outside your zones."], sv["Your role cannot do that."]], ["fr", fr["This is outside your zones."], fr["Your role cannot do that."]]] as const) {
+    setLanguage(language);
+    assert.equal(promotionRefusalText({ status: 403, code: "forbidden", reason: "zone_out_of_scope" }), zones, language);
+    assert.equal(promotionRefusalText({ status: 403, code: "forbidden", reason: "missing_permission" }), role, language);
+  }
+  setLanguage("en");
+});
