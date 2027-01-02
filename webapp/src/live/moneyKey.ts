@@ -194,15 +194,21 @@ export class MoneyHeldError extends Error {
   readonly intent: string;
   /** The key of the request it waits for. */
   readonly key: string;
-  constructor(intent: string, key: string) {
+  /** The stopped press was that very request again: nothing else frees the form, so its reason stands until it ends. */
+  readonly same: boolean;
+  constructor(intent: string, key: string, same = false) {
     super(tr("An earlier request got no answer. Choose what to do with it in the box at the top first."));
     this.intent = intent;
     this.key = key;
+    this.same = same;
   }
 }
-/** The request a stopped press waits for is still kept, here or in another tab. */
+/**
+ * The request a stopped press waits for is still kept, here or in another tab. Another form's press is free as soon as the
+ * request may be replaced; the same form's is not (ORDER 28d).
+ */
 export function stillKept(stopped: MoneyHeldError): boolean {
-  for (const o of open.values()) if (o.key === stopped.key) return o.owner === owner && !replaceable(o);
+  for (const o of open.values()) if (o.key === stopped.key) return o.owner === owner && (stopped.same || !replaceable(o));
   return elsewhere().some((kept) => kept.key === stopped.key);
 }
 
@@ -229,12 +235,12 @@ function end(name: string, o: Open): void {
 const asked = new Set<string>();
 
 async function send<T>(name: string, o: Open): Promise<T> {
-  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o), o.key);
+  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o), o.key, true);
   o.flying += 1;
   keepOpen(name, o, o.noAnswer);
   try {
     const answer = await withKey(o.key, "shared", () => o.client.post<T>(o.path, o.body, o.key));
-    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o), o.key);
+    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o), o.key, true);
     end(name, o);
     notify();
     if (o.noAnswer) recordChanged(null);
@@ -285,10 +291,11 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
   }
   if (earlier) {
     // Supervisor's NO: the method and path are part of the request (Approve and Reject share one name).
-    if (earlier.held || earlier.path !== path || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
+    const same = earlier.path === path && earlier.sig === signature(body);
+    if (earlier.held || !same || now - earlier.at > OPEN_MS) {
       earlier.held = true;
       notify();
-      throw new MoneyHeldError(intent, earlier.key);
+      throw new MoneyHeldError(intent, earlier.key, same);
     }
     // From the moment it is sent the request may have gone through, and only the same bytes get the first answer. Another
     // code goes only when every send so far was refused before it ran anything.
