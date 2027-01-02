@@ -773,7 +773,8 @@ export function TripPage() {
                   before={payNow !== null ? liveMoney(payNow) : "—"}
                   after={liveMoney(driverPayMinor ?? 0)}
                   patch={{ driverPayMinor }}
-                  onDone={() => setDriverPayInput("")}
+                  // Only the text that was sent is taken away: what the admin types meanwhile stays whole.
+                  onDone={() => setDriverPayInput((now) => (now === driverPayInput ? "" : now))}
                 >{tr("Save driver pay")}</CommandButton>
               )}
               </> : null}
@@ -794,7 +795,7 @@ export function TripPage() {
                   before={`${fare.waitingMin} min`}
                   after={`${waitingAttempt.minutes} min`}
                   patch={{ waitingMin: waitingAttempt.minutes }}
-                  onDone={() => setWaitingInput(null)}
+                  onDone={() => setWaitingInput((now) => (now === waitingInput ? null : now))}
                 >{tr("Save waiting time")}</CommandButton>
               )}
 
