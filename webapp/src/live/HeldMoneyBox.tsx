@@ -1,7 +1,7 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { tr, uiLocale } from "../i18n";
 import { liveMoney, shortDateTime } from "./format";
-import { heldMoneyRequests, moneyOwner, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
+import { heldMoneyRequests, lookAgain, moneyOwner, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
 import { ErrorLine } from "./ui";
 import { pendingOf } from "./secondApproval";
 import { trx } from "../i18n";
@@ -31,6 +31,10 @@ function OwnHeldMoney() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const timer = window.setInterval(lookAgain, 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   if (held.length === 0 && !notice && !error) return null;
   return (
     <section className="fd-banner held-money" data-testid="held-money" aria-live="polite">
@@ -40,7 +44,8 @@ function OwnHeldMoney() {
           {/* Supervisor's NO on 2e842038: WHAT it was (the action and its ride / rider / driver), then the amount and time. */}
           <p data-testid="held-money-what"><strong>{trx(item.action)}</strong>{item.targetKey ? <> · {trx(item.targetKey, [item.targetId ?? ""])}</> : null}</p>
           <p>{tr("Earlier request: {0}, at {1}. It may have gone through. Check the record before you choose.", [item.amount ? liveMoney(item.amount) : tr("no amount"), shortDateTime(new Date(item.at).toISOString(), uiLocale())])}</p>
-          <div className="op-inline">
+          {/* Only the tab that pressed has the whole request; after a reload and in another tab there is nothing to send. */}
+          {item.canSend ? <div className="op-inline">
             <button type="button" className="dash-btn small" data-command="admin.server.moneyResendHeld" disabled={busy} onClick={() => {
               setBusy(true); setError(null); setNotice("");
               void resendHeld(item.intent).then(
@@ -48,7 +53,7 @@ function OwnHeldMoney() {
                 (caught: unknown) => setError(caught),
               ).finally(() => setBusy(false));
             }}>{tr("Send the earlier one again")}</button>
-          </div>
+          </div> : null}
         </div>
       ))}
       {notice ? <p role="status">{notice}</p> : null}

@@ -1,5 +1,6 @@
 import { ApiError } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
+import { KEPT_MS, forget, keep, keptKeyOf, keptOf, setStorage, type Kept, type Money, type MoneyStorage } from "./moneyStore.ts";
 import { newKey } from "./session.ts";
 
 /**
@@ -12,13 +13,15 @@ import { newKey } from "./session.ts";
  *   - a press whose form differs, or any press after OPEN_MS, sends NOTHING: it throws MoneyHeldError and the request
  *     waits in heldMoneyRequests() until the admin picks "send the earlier one again" (resendHeld: the first body, the
  *     first key; the done text says the amount sent). It leaves only when that gets its answer.
- * Kept for this browser tab (module memory): a re-read or a remount keeps it; a reload of the tab ends it.
+ * The whole request is kept in this browser tab (module memory): a re-read or a remount keeps it. After a reload, and in
+ * the admin's other tabs, it is known by what the browser keeps (moneyStore.ts: never the body), so the same form sends
+ * nothing there either; only the tab that pressed can send it again. It ends with its answer, in all tabs, or after the
+ * 24 hours in which the server knows its key.
  */
 export const OPEN_MS = 15 * 60_000;
 
-type Money = { amountMinor: number; currency: string };
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
-type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean };
+type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; lost: boolean };
 const open = new Map<string, Open>();
 /**
  * A kept request belongs to the admin who pressed (owner 2 Jan 2027): only they see it and only they can send it, also
@@ -32,6 +35,10 @@ export function setMoneyOwner(adminId: string | null): void {
   notify();
 }
 export const moneyOwner = (): string => owner;
+/** A request on its way in another tab counts as lost after this time (a press waits 30 s for its answer). */
+const ON_ITS_WAY_MS = 60_000;
+/** This admin's requests that only the browser knows: made before a reload or in another tab. */
+const elsewhere = (): Kept[] => keptOf(owner, clock()).filter((kept) => open.get(mine(kept.intent))?.key !== kept.key);
 /** Every key this module made: the session sends a money POST only with one of these (isMoneyKey). */
 const issued = new Set<string>();
 export const isMoneyKey = (key: string | undefined): boolean => typeof key === "string" && issued.has(key);
@@ -78,6 +85,25 @@ let clock: () => number = Date.now;
 export function setMoneyClock(next: () => number): void {
   clock = next;
 }
+/** Tests only: the browser's storage. */
+export function setMoneyStorage(next: MoneyStorage | null): void {
+  setStorage(next);
+}
+/** Another tab wrote or removed a kept request: one that ended there (this name, no value) ends here too. */
+export function storedMoneyChanged(name: string | null, value: string | null): void {
+  const key = keptKeyOf(name);
+  if (key === null && name !== null) return;
+  if (key !== null && value === null) for (const [at, o] of open) if (o.key === key) open.delete(at);
+  notify();
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => storedMoneyChanged(event.key, event.newValue));
+  // A tab that closes or reloads never gets its answer: what was on its way is lost now.
+  window.addEventListener("pagehide", () => { for (const [name, o] of open) keepOpen(name, o, true); });
+}
+/** Time passes: a request on its way counts as lost, one of 24 hours ago ends. */
+export const lookAgain = (): void => notify();
+
 /** Tests only: start from nothing. */
 export function forgetMoneyKeys(): void {
   open.clear();
@@ -129,19 +155,38 @@ export class MoneyHeldError extends Error {
   }
 }
 
-export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number; action: string; target: string | null; targetKey?: string; targetId?: string };
+/** `canSend`: the whole request is in this tab, so it can be sent again as it was. */
+export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number; canSend: boolean; action: string; target: string | null; targetKey?: string; targetId?: string };
 export function heldMoneyRequests(): HeldRequest[] {
-  return [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: name.slice(o.owner.length + 1), path: o.path, amount: amountOf(o.body), at: o.at, ...whatOf(o.path) }));
+  endOld();
+  const here = [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), path: o.path, amount: amountOf(o.body), at: o.at, canSend: true, ...whatOf(o.path) }));
+  const other = elsewhere().filter((kept) => kept.lost || clock() - kept.at > ON_ITS_WAY_MS).map(({ intent, path, amount, at }) => ({ intent, path, amount, at, canSend: false, ...whatOf(path) }));
+  return [...here, ...other];
+}
+
+const intentOf = (name: string, o: Open): string => name.slice(o.owner.length + 1);
+function keepOpen(name: string, o: Open, lost: boolean): void {
+  keep(o.owner, { intent: intentOf(name, o), key: o.key, path: o.path, at: o.at, amount: amountOf(o.body), lost });
+}
+/** After 24 hours the server knows the key no longer: sent again it would be a new request, so it ends here too. */
+function endOld(): void {
+  for (const [name, o] of open) if (clock() - o.at >= KEPT_MS) { open.delete(name); forget(o.owner, o.key); }
+}
+function end(name: string, o: Open): void {
+  if (open.get(name) === o) open.delete(name);
+  forget(o.owner, o.key);
 }
 
 async function send<T>(name: string, o: Open): Promise<T> {
+  keepOpen(name, o, o.lost);
   try {
     const answer = await o.client.post<T>(o.path, o.body, o.key);
-    if (open.get(name) === o) open.delete(name);
+    end(name, o);
     notify();
     return answer;
   } catch (error) {
-    if (definiteAnswer(error) && open.get(name) === o) open.delete(name);
+    if (definiteAnswer(error)) end(name, o);
+    else if (open.get(name) === o) { o.lost = true; keepOpen(name, o, true); }
     notify();
     throw error;
   }
@@ -171,6 +216,7 @@ export function nameOf(path: string, body?: unknown): string {
 export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
   const intent = nameOf(path, body);
   const now = clock();
+  endOld();
   const name = mine(intent);
   const earlier = open.get(name);
   if (earlier) {
@@ -182,10 +228,15 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
     }
     return send<T>(name, earlier);
   }
+  // Pressed before a reload or in another tab: its body is not known here, so nothing is sent.
+  if (elsewhere().some((kept) => kept.intent === intent)) {
+    notify();
+    throw new MoneyHeldError(intent);
+  }
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
   issued.add(key);
-  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false };
+  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, lost: false };
   open.set(name, fresh);
   return send<T>(name, fresh);
 }
@@ -200,7 +251,7 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
 }
 
 /** True while an earlier request of this money command has no answer: the next press is decided by its kept key. */
-export const moneyOpen = (path: string, body: unknown): boolean => isMoneyCall("POST", path, body) && open.has(mine(nameOf(path, body)));
+export const moneyOpen = (path: string, body: unknown): boolean => isMoneyCall("POST", path, body) && (open.has(mine(nameOf(path, body))) || elsewhere().some((kept) => kept.intent === nameOf(path, body)));
 
 /** A POST that is a money command only sometimes (a reservation call, an offer with money added): moneyPost when it is. */
 export function postMaybeMoney<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {
