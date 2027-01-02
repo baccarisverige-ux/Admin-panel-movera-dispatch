@@ -534,7 +534,6 @@ const RAW_COMMANDS: CommandSpec[] = [
   // L's NO on 7aa14640: a money request without an answer waits for the admin's pick (moneyKey.ts, HeldMoneyBox.tsx).
   // Only the admin who pressed sees it (this tab); the server checks the command's own permission again.
   { id: "admin.server.moneyResendHeld", label: "Send the earlier one again", reason: false, permission: "overview.read" },
-  { id: "admin.server.moneyDropHeld", label: "Drop it", reason: false, permission: "overview.read" },
   { id: "admin.trip.note", label: "Add a trip note", reason: false, permission: "trips.annotate" },
   { id: "admin.trip.flag", label: "Flag or unflag a trip", reason: true, permission: "trips.annotate" },
   { id: "admin.trip.openCase", label: "Open a ticket or incident from a trip", reason: true, permission: "trips.annotate" },

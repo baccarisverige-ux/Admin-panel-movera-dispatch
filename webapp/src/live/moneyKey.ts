@@ -11,7 +11,7 @@ import { newKey } from "./session.ts";
  *     OPEN_MS sends the first request again, as it was: the money moves once;
  *   - a press whose form differs, or any press after OPEN_MS, sends NOTHING: it throws MoneyHeldError and the request
  *     waits in heldMoneyRequests() until the admin picks "send the earlier one again" (resendHeld: the first body, the
- *     first key; the done text says the amount sent) or "drop it" (dropHeld: the next press goes with a new key).
+ *     first key; the done text says the amount sent). It leaves only when that gets its answer.
  * Kept for this browser tab (module memory): a re-read or a remount keeps it; a reload of the tab ends it.
  */
 export const OPEN_MS = 15 * 60_000;
@@ -183,12 +183,6 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
   if (!o) return { answer: null, amount: null };
   const answer = await send<unknown>(intent, o);
   return { answer, amount: amountOf(o.body) };
-}
-
-/** "Drop it": the earlier request is forgotten here; the next press goes with a new key and its own body. */
-export function dropHeld(intent: string): void {
-  open.delete(intent);
-  notify();
 }
 
 /** True while an earlier request of this money command has no answer: the next press is decided by its kept key. */

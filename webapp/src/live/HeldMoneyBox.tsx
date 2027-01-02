@@ -1,15 +1,15 @@
 import { useState, useSyncExternalStore } from "react";
 import { tr, uiLocale } from "../i18n";
 import { liveMoney, shortDateTime } from "./format";
-import { dropHeld, heldMoneyRequests, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
+import { heldMoneyRequests, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
 import { ErrorLine } from "./ui";
 import { pendingOf } from "./secondApproval";
 import { trx } from "../i18n";
 
 /**
  * L's NO on 7aa14640 ("WRONG AMOUNT"): a money press stopped because an earlier request of the same command got no answer
- * waits here for the admin's pick. Never a silent send of another amount: "Send the earlier one again" sends the first
- * request as it was and says its amount; "Drop it" forgets it here, and the next press goes as a new request.
+ * waits here. Never a silent send of another amount: "Send the earlier one again" sends the first request as it was and
+ * says its amount. Nothing here forgets a request without an answer (owner 2 Jan 2027).
  */
 let snapshot: HeldRequest[] = [];
 let snapshotKey = "";
@@ -42,9 +42,6 @@ export function HeldMoneyBox() {
                 (caught: unknown) => setError(caught),
               ).finally(() => setBusy(false));
             }}>{tr("Send the earlier one again")}</button>
-            <button type="button" className="secondary-btn small" data-command="admin.server.moneyDropHeld" disabled={busy} onClick={() => {
-              dropHeld(item.intent); setError(null); setNotice(tr("Dropped here only: this does not take back money that may already have moved. Check the record before you press again."));
-            }}>{tr("Drop it")}</button>
           </div>
         </div>
       ))}
