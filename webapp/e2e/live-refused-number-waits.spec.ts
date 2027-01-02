@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
-import { ADMIN, API, SOS_INCIDENT, VEHICLE, fakeSettings, fakeTripServer, signIn, type Incident } from "./live-fake";
+import { ACTIVE_TRIP, ADMIN, API, COMPLETED_TRIP, SOS_INCIDENT, VEHICLE, fakeSettings, fakeTripServer, signIn, type Incident } from "./live-fake";
 
 /**
  * A Save beside a number box that is asked again waits, as on Pricing and Dispatch: else the page sends the number from
@@ -188,4 +188,39 @@ test("Car, year and seats: an empty or 0 box sends nothing, says why, and a good
   await save.click();
   await confirm(page);
   await expect.poll(() => sent.filter((call) => call.method === "PATCH").map((call) => [call.body.year, call.body.seats])).toEqual([[2022, 6]]);
+});
+
+for (const [label, button, first, next, key, sentAs] of [
+  ["Waiting minutes", "Save waiting time", "121", "1500", "waitingSeconds", [7260, 90000]],
+  ["Driver pay", "Save driver pay", "90", "150", "driverPay", [{ amountMinor: 9000, currency: "SEK" }, { amountMinor: 15000, currency: "SEK" }]],
+] as const) test(`Trip, ${label}: the next number typed while the last save is still on its way is sent whole`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await fakeTripServer(page, { admin: { role: "super", permissions: [...PERMISSIONS, "trips.intervene", "payments.refund", "finance.edit"] }, trips: [{ ...ACTIVE_TRIP, tripId: "T2007", driverId: "D1001", driver: COMPLETED_TRIP.driver }] } as never);
+  const sent: unknown[] = [];
+  let answer: (() => void) | null = null;
+  await page.route(`${API}/api/v1/admin/trips/T2007/adjust`, async (route) => {
+    if (route.request().method() === "POST") {
+      sent.push(route.request().postDataJSON()[key]);
+      if (sent.length === 1) await new Promise<void>((done) => { answer = done; });
+    }
+    return route.fallback();
+  });
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2007");
+  const box = page.getByLabel(label, { exact: true });
+  const save = page.getByRole("button", { name: button });
+  await box.fill(first);
+  await save.click();
+  await confirm(page);
+  await expect.poll(() => sent.length).toBe(1);
+  await box.fill(next.slice(0, -1));
+  answer!();
+  await expect(page.locator('[data-command-button][aria-busy="true"]')).toHaveCount(0);
+  await page.waitForTimeout(500); // the page has read the trip again
+  await box.press("End");
+  await box.press(next.slice(-1));
+  await expect(box).toHaveValue(next);
+  await save.click();
+  await confirm(page);
+  await expect.poll(() => sent).toEqual(sentAs);
 });
