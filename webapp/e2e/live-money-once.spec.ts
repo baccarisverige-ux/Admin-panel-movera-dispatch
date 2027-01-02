@@ -109,6 +109,7 @@ test("L proof 1: refund 10 kr gets no answer, the form now says 5 kr: nothing is
   await expect(box).toContainText("10,00 kr");
   if (process.env.HELD_SHOT) await page.screenshot({ path: process.env.HELD_SHOT });
   await expect(money.getByRole("alert").first()).toContainText("An earlier request got no answer");
+  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again", "Drop it"]);
   expect(presses).toHaveLength(1);
   await expect(money.getByText(/Refund made/)).toHaveCount(0);
   await box.getByRole("button", { name: "Send the earlier one again" }).click();
@@ -120,7 +121,7 @@ test("L proof 1: refund 10 kr gets no answer, the form now says 5 kr: nothing is
   await expect(box.getByTestId("held-money-item")).toHaveCount(0);
 });
 
-test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is NOT sent and never says 'Added 200'; 'drop it' then lets 200 kr go as a new request", async ({ page }) => {
+test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is NOT sent and never says 'Added 200'; the box offers 'send the earlier one again'; after its answer 200 kr goes as a new request", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "finance.edit"] } });
   const presses: { key: string; body: string }[] = [];
@@ -159,11 +160,93 @@ test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is 
   await expect(page.getByText("Added 200")).toHaveCount(0);
   await expect(page.getByText("An earlier request got no answer").first()).toBeVisible();
   if (await page.locator(".modal.open").count()) await page.keyboard.press("Escape");
-  await box.getByRole("button", { name: "Drop it" }).click();
-  await expect(box.getByRole("status")).toContainText("this does not take back money that may already have moved");
+  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again", "Drop it"]);
+  if (process.env.HELD_SHOT) await page.screenshot({ path: process.env.HELD_SHOT.replace(".png", "-wallet.png") });
+  await box.getByRole("button", { name: "Send the earlier one again" }).click();
+  await expect(box.getByRole("status")).toContainText("Sent: 100,00 kr.");
+  await expect(box.getByTestId("held-money-item")).toHaveCount(0);
+  expect(presses).toHaveLength(2);
+  expect(presses[1]).toEqual(presses[0]);
   await page.keyboard.press("Escape").catch(() => undefined);
   await give("200");
+  await expect.poll(() => presses.length).toBe(3);
+  expect(presses[2]!.key).not.toBe(presses[0]!.key);
+  expect(presses[2]!.body).toContain('"amountMinor":20000');
+});
+
+test("a kept request is its admin's own: another admin on the same tab neither sees it nor sends it; the first admin finds it again", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await fakeTripServer(page, { admin: { role: "super", permissions: [...PERMS, "riders.edit"] }, trips: [structuredClone(FINISHED)] as never, riders: [{ ...RIDERS[0] }] });
+  await fakeSettings(page);
+  const first = state.admin!;
+  const keys: string[] = [];
+  await page.route(`${API}/api/v1/admin/trips/T2008/refund`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    keys.push((await req.headerValue("idempotency-key")) ?? "");
+    if (keys.length === 1) return route.abort("connectionreset");
+    return json(route, 201, { refundId: "RF1", paymentId: "P1", tripId: "T2008", amount: SEK(1000), reason: "Wrong route", status: "done", createdAt: "2026-12-23T10:00:00Z" });
+  });
+  const box = page.getByTestId("held-money");
+  const signInAs = async (admin: typeof first) => {
+    state.admin = admin;
+    await page.getByLabel("Email").fill("owner@movera.se");
+    await page.getByLabel("Password").fill("correct-horse");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  };
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  const money = page.getByTestId("live-trip-money");
+  for (const amount of ["10", "5"]) {
+    await money.getByLabel("Refund amount").fill(amount);
+    await money.getByLabel("Why", { exact: true }).fill("Wrong route");
+    await money.getByLabel("Goodwill").check();
+    await money.getByRole("button", { name: "Give money back" }).click();
+    await expect(money.getByRole("alert").first()).toBeVisible();
+  }
+  await expect(box).toContainText("Ride T2008");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await signInAs({ ...first, adminId: "A2", name: "Second Admin" });
+  await expect(box).toHaveCount(0);
+  expect(keys).toHaveLength(1);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await signInAs(first);
+  await expect(box).toContainText("Ride T2008");
+  await box.getByRole("button", { name: "Send the earlier one again" }).click();
+  await expect(box.getByRole("status")).toContainText("Sent: 10,00 kr.");
+  expect(keys).toEqual([keys[0], keys[0]]);
+  // What was sent is the first admin's too: the next one does not read it.
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(box).toHaveCount(0);
+});
+
+test("28b: a refund refused for too many attempts is corrected: the new amount goes, the first one never", async ({ page }) => {
+  await fakeTripServer(page, { admin: { role: "super", permissions: PERMS }, trips: [structuredClone(FINISHED)] as never, riders: [{ ...RIDERS[0] }] });
+  await fakeSettings(page);
+  const presses: Array<{ key: string; body: string }> = [];
+  await page.route(`${API}/api/v1/admin/trips/T2008/refund`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    presses.push({ key: (await req.headerValue("idempotency-key")) ?? "", body: req.postData() ?? "" });
+    if (presses.length === 1) return json(route, 429, { code: "rate_limited", message: "Too many attempts.", requestId: "r-429", retryable: true });
+    return json(route, 201, { refundId: "RF1", paymentId: "P1", tripId: "T2008", amount: SEK(1000), reason: "Wrong route", status: "done", createdAt: "2026-12-23T10:00:00Z" });
+  });
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  const money = page.getByTestId("live-trip-money");
+  await money.getByLabel("Refund amount").fill("100");
+  await money.getByLabel("Why", { exact: true }).fill("Wrong route");
+  await money.getByLabel("Goodwill").check();
+  await money.getByRole("button", { name: "Give money back" }).click();
+  await expect(money.getByRole("alert").first()).toBeVisible();
+  await money.getByLabel("Refund amount").fill("10");
+  await money.getByRole("button", { name: "Give money back" }).click();
   await expect.poll(() => presses.length).toBe(2);
+  expect(presses[1]!.body).toContain('"amountMinor":1000,');
   expect(presses[1]!.key).not.toBe(presses[0]!.key);
-  expect(presses[1]!.body).toContain('"amountMinor":20000');
+  await expect(page.getByTestId("held-money")).toHaveCount(0);
 });

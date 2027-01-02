@@ -134,7 +134,9 @@ export function adjustFare(trip: Trip, percent: number, maxPercent = 15): { trip
 
 export function waitingMinutes(status: string, minutes: number): { minutes: number; error?: string } {
   if (!canSetWaiting(status)) return { minutes, error: `Waiting time cannot be changed while the trip is ${status}.` };
-  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 120) return { minutes, error: tr("Waiting time must be a whole number from 0 to 120 minutes.") };
+  if (!Number.isInteger(minutes)) return { minutes, error: tr("Enter a whole number.") };
+  // No highest number (owner, decisions/session-2027-01-01-ten-of-ten.md).
+  if (minutes < 0) return { minutes, error: tr("at least {0}", [0]) };
   return { minutes };
 }
 

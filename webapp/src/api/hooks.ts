@@ -11,6 +11,7 @@ import type { TripRecord } from "./seed.ts";
 import { useMarketScope } from "../markets/useMarketScope.ts";
 import { parseZoneList } from "../markets/markets.ts";
 import { ApiError } from "./httpClient.ts";
+import { useKept } from "../live/keptSentence.ts";
 import { liveRefetchMs, liveStreamState, watchLiveStream } from "../live/adminEvents.ts";
 import { BUSY_MESSAGE, CHECKING_MESSAGE, UNREACHABLE_MESSAGE, atMost, outcomeOf, queryTouched, REFRESH_WAIT_MS, readAt, readTracked, touchedBy } from "./commandFlow.ts";
 
@@ -165,6 +166,9 @@ export function useCommands() {
   const retrySameKey = useRef(false);
   const [phase, setPhase] = useState<CommandPhase>("idle");
   const [message, setMessage] = useState("");
+  /** The last refusal. Its text is not shown any more once a kept money request it waited for has ended. */
+  const [refusal, setRefusal] = useState<Error | null>(null);
+  const waits = useKept(refusal);
 
   /** Read again only what the command can have changed (C-18); the rest is moved to the new revision. */
   async function refresh(spec: ReturnType<typeof commandById>, extra: Partial<CommandInput>, expectedRev: number, rev: number | undefined) {
@@ -308,6 +312,7 @@ export function useCommands() {
       else {
         setPhase("rejected");
         setMessage(text);
+        setRefusal(error instanceof Error ? error : null);
       }
       await client.invalidateQueries();
       return undefined;
@@ -317,7 +322,7 @@ export function useCommands() {
     }
   }
 
-  return { run, phase, message, busy };
+  return { run, phase, message: refusal && !waits && message === refusal.message ? "" : message, busy };
 }
 
 export function useCommand(action: string) {

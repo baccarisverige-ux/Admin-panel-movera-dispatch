@@ -180,7 +180,7 @@ test("a percent fee over its maximum leaves nothing behind", async ({ page }) =>
   const label = "Live trips Movera fee";
   const before = await page.getByLabel(label, { exact: true }).inputValue();
   await type(page, label, "250");
-  await expect(card(page).locator("small.num-field-error")).toContainText("Max 100");
+  await expect(card(page).locator("small.num-field-error")).toContainText("at most 100");
   await feeTab(page, "Reservations");
   await feeTab(page, "Live trips");
   await expect(page.getByLabel(label, { exact: true })).toHaveValue(before);
@@ -201,13 +201,13 @@ test("minutes and hours over their maximum leave nothing behind, also after anot
   await page.getByRole("navigation", { name: "Zones" }).getByRole("button", { name: /Östermalm/ }).click();
   await expect(box).toHaveValue("2");
   await addLater(page, hours, "50");
-  await expect(page.locator("small.num-field-error")).toContainText("Max 24");
+  await expect(page.locator("small.num-field-error")).toContainText("at most 24");
   await page.getByRole("navigation", { name: "Zones" }).getByRole("button", { name: /Södermalm/ }).click();
   await expect(box).toHaveValue(hoursBefore);
   await tabs.getByRole("tab").filter({ hasText: /Rides/ }).first().click();
   await expect(page.getByLabel(wait, { exact: true })).toHaveValue("9");
   await addLater(page, wait, "999");
-  await expect(card(page).locator("small.num-field-error")).toContainText("Max ");
+  await expect(card(page).locator("small.num-field-error")).toContainText("at most ");
   await feeTab(page, "Reservations");
   await feeTab(page, "Live trips");
   await expect(page.getByLabel(wait, { exact: true })).toHaveValue(before);

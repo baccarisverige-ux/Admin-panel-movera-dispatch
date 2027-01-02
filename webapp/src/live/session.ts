@@ -7,12 +7,25 @@
 import { adminTrace } from "../errors/adminTrace.ts";
 import { ApiError, apiFetch, type ApiRequestInit, type FetchLike, type FetchResponse } from "../api/httpClient.ts";
 import type { AdminMe, AdminSession } from "./types.ts";
-import { isMoneyCall, isMoneyKey } from "./moneyKey.ts";
+import { SETTLE_PATH, isMoneyCall, isMoneyKey, setMoneyOwner } from "./moneyKey.ts";
 
 export const LIVE_SESSION_KEY = "movera-admin-live-session";
 const API_PREFIX = "/api/v1";
 
 export type LiveSessionState = { accessToken: string; refreshToken: string; expiresAt: number; admin: AdminMe };
+
+/**
+ * ORDER 29 (OWASP Session Management: nothing of an ended session is carried into the next one). A call of an ended sign-in
+ * is refused as signed out. `answered`: the server had answered a command; its money request is settled, its answer is not
+ * handed on.
+ */
+export class SignInEnded extends ApiError {
+  readonly answered: boolean;
+  constructor(answered = false) {
+    super(401, "Sign in again.", { code: "unauthenticated", retryable: false });
+    this.answered = answered;
+  }
+}
 
 type StorageLike = { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void; removeItem: (key: string) => void };
 
@@ -53,7 +66,10 @@ export function createLiveClient(options: Options) {
   const now = options.now ?? (() => Date.now());
   const base = resolveBase(options.baseUrl);
   let state: LiveSessionState | null = restore();
+  setMoneyOwner(state?.admin.adminId ?? null);
   let refreshing: Promise<boolean> | null = null;
+  /** Counts the sign-ins: each sign-in and each sign-out starts a new one, a renewal does not. */
+  let signInNo = 0;
   const listeners = new Set<(state: LiveSessionState | null) => void>();
 
   function restore(): LiveSessionState | null {
@@ -70,6 +86,7 @@ export function createLiveClient(options: Options) {
 
   function setState(next: LiveSessionState | null): void {
     state = next;
+    setMoneyOwner(next?.admin.adminId ?? null);
     try {
       if (next) storage?.setItem(LIVE_SESSION_KEY, JSON.stringify(next));
       else storage?.removeItem(LIVE_SESSION_KEY);
@@ -77,6 +94,14 @@ export function createLiveClient(options: Options) {
       // Blocked storage: the session then lives in memory for this page only.
     }
     for (const listener of listeners) listener(next);
+  }
+
+  /** Another sign-in, or none: what is still on its way belongs to the old one and ends with it. */
+  function startSignIn(next: LiveSessionState | null): void {
+    signInNo += 1;
+    refreshing = null;
+    inFlight.clear();
+    setState(next);
   }
 
   function fromSession(session: AdminSession): LiveSessionState {
@@ -105,23 +130,28 @@ export function createLiveClient(options: Options) {
     if (refreshing) return refreshing;
     const token = state?.refreshToken;
     if (!token) return false;
-    refreshing = (async () => {
+    const own = signInNo;
+    let renewal: Promise<boolean> | null = null;
+    renewal = (async () => {
       try {
         const session = await authCall("/admin/auth/refresh", { refreshToken: token });
-        setState(fromSession(session));
+        if (own !== signInNo) return false;
+        if (session.admin.adminId === state?.admin.adminId) setState(fromSession(session));
+        else startSignIn(fromSession(session)); // another admin's: a new sign-in, nothing of the old one goes on under it
         return true;
       } catch (error) {
-        if (!refreshRefused(error)) return false;
+        if (own !== signInNo || !refreshRefused(error)) return false;
         // Another client of this tab may have rotated the token meanwhile: keep its newer session.
         if (state && state.refreshToken !== token) return true;
-        setState(null);
+        startSignIn(null);
         options.onSignedOut?.("refresh_failed");
         return false;
       } finally {
-        refreshing = null;
+        if (refreshing === renewal) refreshing = null;
       }
     })();
-    return refreshing;
+    refreshing = renewal;
+    return renewal;
   }
 
   /** Refreshes a little before the access token runs out, so calls do not go out with a dead token (no 401 storm). */
@@ -138,20 +168,24 @@ export function createLiveClient(options: Options) {
     return { ...init, headers };
   }
 
-  async function fetchAuthed(path: string, init: ApiRequestInit = {}): Promise<FetchResponse> {
+  /** `own`: the sign-in the page was opened under. The call goes, goes again after a 401 and gives its answer only while that one lasts. */
+  async function fetchAuthed(path: string, init: ApiRequestInit = {}, own = signInNo): Promise<FetchResponse> {
+    const ended = () => own !== signInNo;
+    if (ended()) throw new SignInEnded();
     if (!state) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
     const url = `${API_PREFIX}${path}`;
     const method = (init.method ?? "GET").toUpperCase();
     // The key is fixed before the first attempt, so a retry after a refresh is the same command to the server.
-    const idempotencyKey = init.idempotencyKey ?? (method === "GET" || method === "HEAD" ? undefined : newKey());
+    const noKey = path === SETTLE_PATH; // contract.json#settleRequestKey: asking again is safe
+    const idempotencyKey = noKey ? undefined : (init.idempotencyKey ?? (method === "GET" || method === "HEAD" ? undefined : newKey()));
     // Supervisor's NO on 2e842038 (L-ADMIN-MONEY-SENT-TWICE): a money command goes only with a key kept by moneyKey.ts
     // (one per command until the server answers). Any other key here would move money again on a second press.
     if (isMoneyCall(method, path, bodyOf(init.body)) && !isMoneyKey(idempotencyKey)) {
       throw new ApiError(0, "This money command was not sent: it has no kept key. Reload the page and try again.", { code: "internal", retryable: false });
     }
-    const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
+    const request = { ...init, method, idempotencyKey, noKey };
     const sent = await freshToken();
-    if (!sent) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
+    if (!sent || ended()) throw new SignInEnded();
     // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every call is traced (method, route template, status, ms).
     const started = Date.now();
     const traced = <T,>(p: Promise<T>): Promise<T> =>
@@ -166,40 +200,114 @@ export function createLiveClient(options: Options) {
         },
       );
     try {
-      return await traced(apiFetch(base, url, withAuth(request, sent), fetchImpl));
+      const response = await traced(apiFetch(base, url, withAuth(request, sent), fetchImpl));
+      if (ended()) throw new SignInEnded(method !== "GET");
+      return response;
     } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      if (!(error instanceof ApiError) || error.status !== 401 || ended()) throw error;
       // A 401 that comes back after another call already refreshed is retried with the new token, without a
       // second refresh (each refresh rotates the token; a lost rotation would end the session).
       const refreshed = state && state.accessToken !== sent ? true : await refreshOnce();
-      if (!refreshed || !state) throw error;
-      return apiFetch(base, url, withAuth(request, state.accessToken), fetchImpl);
+      if (!refreshed || !state || ended()) throw error;
+      const response = await apiFetch(base, url, withAuth(request, state.accessToken), fetchImpl);
+      if (ended()) throw new SignInEnded(method !== "GET");
+      return response;
     }
   }
 
-  async function read<T>(path: string, init: ApiRequestInit): Promise<T> {
-    const response = await fetchAuthed(path, init);
+  async function read<T>(path: string, init: ApiRequestInit, own: number): Promise<T> {
+    const response = await fetchAuthed(path, init, own);
     if (response.status === 204) return undefined as T;
-    return (await response.json()) as T;
+    const body = (await response.json()) as T;
+    if (own !== signInNo) throw new SignInEnded((init.method ?? "GET").toUpperCase() !== "GET");
+    return body;
   }
 
   // 503 proof 2026-11-06 (Rules plan/FIX-503-ADMIN-BURST-2026-11-06.md): bursts of the same list read (1200+ GET /admin/payments
   // in 25 s) filled the server's database pool. A GET that is already running for the same path is joined, not sent again.
   // Only plain GETs without a body or an abort signal are joined (a caller that may abort keeps its own call).
   const inFlight = new Map<string, Promise<unknown>>();
-  function json<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
+  function json<T>(path: string, init: ApiRequestInit = {}, own = signInNo): Promise<T> {
     const shareable = (init.method ?? "GET").toUpperCase() === "GET" && init.body == null && !init.signal;
-    if (!shareable) return read<T>(path, init);
+    if (!shareable || own !== signInNo) return read<T>(path, init, own);
     const running = inFlight.get(path);
     if (running) return running as Promise<T>;
-    const call = read<T>(path, init).finally(() => {
+    const call = read<T>(path, init, own).finally(() => {
       if (inFlight.get(path) === call) inFlight.delete(path);
     });
     inFlight.set(path, call);
     return call;
   }
 
-  return {
+  /** Everything that goes with the sign-in; `own` = which one it belongs to. */
+  const calls = (own: () => number) => ({
+    /**
+     * One authenticated call: contract headers (apiFetch) plus Authorization: Bearer. A 401 refreshes the token once
+     * and retries; when the refresh fails the session is cleared and the 401 is thrown.
+     */
+    fetch: (path: string, init: ApiRequestInit = {}) => fetchAuthed(path, init, own()),
+    json: <T,>(path: string, init: ApiRequestInit = {}) => json<T>(path, init, own()),
+
+    /** Finder D4: the admin events stream signs with a fresh token and renews it once after a 401. */
+    accessToken: async (): Promise<string | null> => {
+      const mine = own();
+      const token = mine === signInNo ? await freshToken() : null;
+      return mine === signInNo ? token : null;
+    },
+    refresh: async (): Promise<boolean> => (own() === signInNo ? refreshOnce() : false),
+    /** True when the sign-in this page was opened under is over: nothing it still wants to send goes. */
+    ended: (): boolean => own() !== signInNo,
+
+    /** A mutation body as JSON with a fresh Idempotency-Key (uuid), or the given one (money commands: moneyKey.ts). */
+    post<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+      return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() }, own());
+    },
+
+    /** PUT with a JSON body and a fresh Idempotency-Key, or the given one (the config drafts, contract §6). */
+    put<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
+      return json<T>(path, { method: "PUT", body: JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() }, own());
+    },
+
+    /** DELETE with a fresh Idempotency-Key (v0.18.6: /admin/dispatch/* items, ?expectedVersion= in the path). */
+    del<T>(path: string): Promise<T> {
+      return json<T>(path, { method: "DELETE", idempotencyKey: newKey() }, own());
+    },
+
+    /** PATCH with a JSON body and a fresh Idempotency-Key (v0.18.0: PATCH /admin/vehicles/{vehicleId}). */
+    patch<T>(path: string, body: unknown): Promise<T> {
+      return json<T>(path, { method: "PATCH", body: JSON.stringify(body), idempotencyKey: newKey() }, own());
+    },
+
+    async me(): Promise<AdminMe> {
+      const me = await json<unknown>("/admin/auth/me", {}, own());
+      if (!isAdminMe(me)) throw new ApiError(0, "The server's /me payload is not an AdminMe.", { code: "internal", retryable: false });
+      if (state) setState({ ...state, admin: me });
+      return me;
+    },
+
+    /**
+     * contract v0.16.1 §9: saves the signed-in admin's own panel language (null = country default) and keeps the
+     * server's AdminMe, so the panel switches at once and the choice stays after reload, sign-in and on other devices.
+     */
+    async updateMyLanguage(language: "en" | "fr" | "sv" | null): Promise<AdminMe> {
+      const me = await json<unknown>("/admin/auth/me", { method: "PATCH", body: JSON.stringify({ language }), idempotencyKey: newKey() }, own());
+      if (!isAdminMe(me)) throw new ApiError(0, "The server's /me payload is not an AdminMe.", { code: "internal", retryable: false });
+      if (state) setState({ ...state, admin: me });
+      return me;
+    },
+
+    /** A document file as a Blob with its media type, fetched with the bearer token (never a token in a URL). */
+    async blob(path: string): Promise<{ blob: Blob; mediaType: string }> {
+      const mine = own();
+      const response = await fetchAuthed(path, { timeoutMs: 120_000 }, mine); // CSV exports, invoices, documents: 2-minute limit
+      if (!response.blob) throw new ApiError(0, "The response has no body.", { code: "internal", retryable: false });
+      const blob = await response.blob();
+      if (mine !== signInNo) throw new SignInEnded();
+      return { blob, mediaType: response.headers?.get("Content-Type") ?? blob.type ?? "" };
+    },
+  });
+
+  const client = {
     state: () => state,
     admin: () => state?.admin ?? null,
     baseUrl: base,
@@ -214,7 +322,7 @@ export function createLiveClient(options: Options) {
      */
     async signIn(email: string, password: string, second: { totpCode?: string; recoveryCode?: string } = {}): Promise<AdminMe & { recoveryCodesLeft?: number }> {
       const session = await authCall("/admin/auth/sign-in", { email: email.trim(), password, ...second });
-      setState(fromSession(session));
+      startSignIn(fromSession(session));
       const left = (session as { recoveryCodesLeft?: unknown }).recoveryCodesLeft;
       return typeof left === "number" ? { ...session.admin, recoveryCodesLeft: left } : session.admin;
     },
@@ -236,7 +344,7 @@ export function createLiveClient(options: Options) {
     },
     /** Signs in with a session the forced enrol answered (after the recovery codes were shown). */
     adoptSession(session: AdminSession): AdminMe {
-      setState(fromSession(session));
+      startSignIn(fromSession(session));
       return session.admin;
     },
 
@@ -249,14 +357,14 @@ export function createLiveClient(options: Options) {
     /** Chooses the first password with the setup link's token; the answer is a session, so the admin is signed in. */
     async setupPassword(setupToken: string, password: string): Promise<AdminMe> {
       const session = await authCall("/admin/auth/setup-password", { setupToken, password });
-      setState(fromSession(session));
+      startSignIn(fromSession(session));
       return session.admin;
     },
 
     /** Revokes the session on the server (204, idempotent) and forgets the tokens whatever the server answers. */
     async signOut(): Promise<void> {
       const token = state?.accessToken;
-      setState(null);
+      startSignIn(null);
       options.onSignedOut?.("sign_out");
       if (!token) return;
       try {
@@ -266,63 +374,17 @@ export function createLiveClient(options: Options) {
       }
     },
 
-    /**
-     * One authenticated call: contract headers (apiFetch) plus Authorization: Bearer. A 401 refreshes the token once
-     * and retries; when the refresh fails the session is cleared and the 401 is thrown.
-     */
-    fetch: fetchAuthed,
-    json,
-
-    /** Finder D4: the admin events stream signs with a fresh token and renews it once after a 401. */
-    accessToken: freshToken,
-    refresh: refreshOnce,
-
-    /** A mutation body as JSON with a fresh Idempotency-Key (uuid), or the given one (money commands: moneyKey.ts). */
-    post<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
-      return json<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() });
-    },
-
-    /** PUT with a JSON body and a fresh Idempotency-Key, or the given one (the config drafts, contract §6). */
-    put<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
-      return json<T>(path, { method: "PUT", body: JSON.stringify(body), idempotencyKey: idempotencyKey ?? newKey() });
-    },
-
-    /** DELETE with a fresh Idempotency-Key (v0.18.6: /admin/dispatch/* items, ?expectedVersion= in the path). */
-    del<T>(path: string): Promise<T> {
-      return json<T>(path, { method: "DELETE", idempotencyKey: newKey() });
-    },
-
-    /** PATCH with a JSON body and a fresh Idempotency-Key (v0.18.0: PATCH /admin/vehicles/{vehicleId}). */
-    patch<T>(path: string, body: unknown): Promise<T> {
-      return json<T>(path, { method: "PATCH", body: JSON.stringify(body), idempotencyKey: newKey() });
-    },
-
-    async me(): Promise<AdminMe> {
-      const me = await json<unknown>("/admin/auth/me");
-      if (!isAdminMe(me)) throw new ApiError(0, "The server's /me payload is not an AdminMe.", { code: "internal", retryable: false });
-      if (state) setState({ ...state, admin: me });
-      return me;
-    },
-
-    /**
-     * contract v0.16.1 §9: saves the signed-in admin's own panel language (null = country default) and keeps the
-     * server's AdminMe, so the panel switches at once and the choice stays after reload, sign-in and on other devices.
-     */
-    async updateMyLanguage(language: "en" | "fr" | "sv" | null): Promise<AdminMe> {
-      const me = await json<unknown>("/admin/auth/me", { method: "PATCH", body: JSON.stringify({ language }), idempotencyKey: newKey() });
-      if (!isAdminMe(me)) throw new ApiError(0, "The server's /me payload is not an AdminMe.", { code: "internal", retryable: false });
-      if (state) setState({ ...state, admin: me });
-      return me;
-    },
-
-    /** A document file as a Blob with its media type, fetched with the bearer token (never a token in a URL). */
-    async blob(path: string): Promise<{ blob: Blob; mediaType: string }> {
-      const response = await fetchAuthed(path, { timeoutMs: 120_000 }); // CSV exports, invoices, documents: 2-minute limit
-      if (!response.blob) throw new ApiError(0, "The response has no body.", { code: "internal", retryable: false });
-      const blob = await response.blob();
-      return { blob, mediaType: response.headers?.get("Content-Type") ?? blob.type ?? "" };
-    },
+    ...calls(() => signInNo),
   };
+  type PageClient = typeof client & { bound: () => PageClient };
+  let forPage: { no: number; page: PageClient } | null = null;
+  /** The client as a page holds it: bound to the sign-in of now, the same one until that ends (LiveSessionContext). */
+  const bound = (): PageClient => {
+    const no = signInNo;
+    if (forPage?.no !== no) forPage = { no, page: { ...client, ...calls(() => no), bound } };
+    return forPage.page;
+  };
+  return { ...client, bound };
 }
 
 /** "" (VITE_ADMIN_API=http, same origin) becomes the page's origin, so the dev proxy and a same-host deployment work. */

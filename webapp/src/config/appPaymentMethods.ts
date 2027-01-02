@@ -1,4 +1,5 @@
 import contract from "../../../contracts/contract.json" with { type: "json" };
+import { readNumber } from "../pricing/numberInput.ts";
 
 /**
  * v0.18.229 P2 step K3 (contract.json#appPaymentMethods; owner order 2026-12-16, Fable K0 ruling): Settings › Pay in the
@@ -73,7 +74,7 @@ export const APP_REFUSAL_TEXT: Readonly<Record<string, string>> = Object.fromEnt
 
 /** The field check, the same rule and text as the server's approve_wait_out_of_range; null when fine. */
 export function waitProblem(value: unknown): string | null {
-  const n = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value;
+  const n = typeof value === "string" ? readNumber(value, 0) : value;
   return wholeInRange(n) ? null : APP_REFUSAL_TEXT["approve_wait_out_of_range"]!;
 }
 

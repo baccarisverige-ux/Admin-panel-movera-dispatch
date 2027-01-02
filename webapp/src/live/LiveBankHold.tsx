@@ -6,7 +6,7 @@ import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { shortDateTime } from "./format";
 import { ErrorLine } from "./ui";
 import { switchCodeOf } from "./twoFactor";
-import { NOTICE_LABEL, NOTICE_STATE_LABEL, STRIPE_PAYOUTS_TEXT, bankHoldErrorText, hoursProblem, loadBankHold, loadBankHoldSetting, releaseBankHold, saveBankHoldSetting } from "./bankHold";
+import { NOTICE_LABEL, NOTICE_STATE_LABEL, STRIPE_PAYOUTS_TEXT, bankHoldErrorText, hoursOf, hoursProblem, loadBankHold, loadBankHoldSetting, releaseBankHold, saveBankHoldSetting } from "./bankHold";
 
 /**
  * v0.18.226 (contract.json#payoutHold.bankChange): the driver page's bank change pause (apart from the manual "Payouts"
@@ -98,13 +98,13 @@ export function LiveBankHoldSetting() {
   if (!shown) return <article className="panel" data-testid="bank-hold-setting"><p className="state-line">{tr("Loading.")}</p></article>;
   const value = draft ?? String(shown.hours);
   const problem = hoursProblem(value);
-  const shorter = !problem && Number(value) < shown.hours;
+  const shorter = !problem && hoursOf(value) < shown.hours;
   const save = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     try {
-      await saveBankHoldSetting(session.client, { hours: Number(value), now: shown.hours, reason, code });
+      await saveBankHoldSetting(session.client, { hours: hoursOf(value), now: shown.hours, reason, code });
       setNotice(tr("Saved. It applies to the next bank change; a running pause keeps its end."));
       setDraft(null);
       setReason("");
