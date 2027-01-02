@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import "./scripts/e2e_coverage.mjs"; // writes coverage only when E2E_COVERAGE is set (CI)
+
+// The same minified build; with coverage it also writes the source maps next to it (not named in the code).
+const maps = process.env.E2E_COVERAGE ? " --sourcemap hidden" : "";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,7 +22,7 @@ export default defineConfig({
     // an assertion waits while React Router kept the old page on screen). The build needs VITE_DATA=demo to
     // allow the simulation adapter. Locally the dev server stays, with hot reload.
     command: process.env.CI
-      ? "npx vite build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort"
+      ? `npx vite build${maps} && npx vite preview --host 127.0.0.1 --port 4173 --strictPort`
       : "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
