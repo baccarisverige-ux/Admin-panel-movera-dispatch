@@ -53,7 +53,7 @@ test("Settings › Invoices: unset says no invoice can be made; ON needs all thr
   await expect(panel.getByTestId("invoice-settings-issue")).toBeVisible();
   await expect(panel.locator("button[data-command='admin.server.invoiceSettings']")).toBeDisabled();
   await panel.getByTestId("invoice-on-behalf").uncheck();
-  await panel.locator("input[type=number]").first().fill("6");
+  await panel.getByLabel("The country's VAT rate (%)", { exact: true }).fill("6");
   for (const row of await panel.locator("tr[data-line-type] select").all()) await row.selectOption("country_rate");
   await panel.locator("tr[data-line-type='tip'] select").selectOption("no_vat");
   await panel.locator("button[data-command='admin.server.invoiceSettings']").click();

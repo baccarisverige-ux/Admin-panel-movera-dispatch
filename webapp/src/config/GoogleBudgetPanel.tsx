@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { NumberField } from "../pricing/NumberField";
 import { tr, trx } from "../i18n";
@@ -44,11 +45,13 @@ export default function GoogleBudgetPanel({ editable }: { editable: boolean }) {
     };
   }, [live]);
 
+  // A box that is asked again (red) keeps Save waiting: the half typed number is never saved.
+  const fieldErrors = useFieldErrors();
   const issue = shown ? budgetIssue(shown) : null;
   const dirty = Boolean(shown && saved && (shown.dailyLimit !== saved.dailyLimit || shown.quotesPerDay !== saved.quotesPerDay));
 
   async function save() {
-    if (!live || !shown || issue) return;
+    if (!live || !shown || issue || fieldErrors.first) return;
     setBusy(true);
     try {
       const fresh = await saveGoogleBudget(live.client, shown);
@@ -73,27 +76,27 @@ export default function GoogleBudgetPanel({ editable }: { editable: boolean }) {
         message ? <p role="alert" className="pl-warn">{message}</p> : <p className="dx-calm">{tr("Loading…")}</p>
       ) : (
         <>
-          <div className="field-grid">
+          <FieldErrorScope value={fieldErrors.report}><div className="field-grid">
             <label>
               {tr("Daily limit (Google calls)")}{" "}
-              <NumberField label={tr("Daily limit (Google calls)")} value={shown.dailyLimit} min={DAILY_LIMIT_RANGE[0]} max={DAILY_LIMIT_RANGE[1]} disabled={!canSave || busy} onChange={(dailyLimit: number) => setShown({ ...shown, dailyLimit })} />
+              <NumberField whole label={tr("Daily limit (Google calls)")} value={shown.dailyLimit} min={DAILY_LIMIT_RANGE[0]} max={DAILY_LIMIT_RANGE[1]} disabled={!canSave || busy} onChange={(dailyLimit: number) => setShown({ ...shown, dailyLimit })} />
             </label>
             <label>
               {tr("Quotes per day")}{" "}
-              <NumberField label={tr("Quotes per day")} value={shown.quotesPerDay} min={0} max={shown.dailyLimit} disabled={!canSave || busy} onChange={(quotesPerDay: number) => setShown({ ...shown, quotesPerDay })} />
+              <NumberField whole label={tr("Quotes per day")} value={shown.quotesPerDay} min={0} max={shown.dailyLimit} disabled={!canSave || busy} onChange={(quotesPerDay: number) => setShown({ ...shown, quotesPerDay })} />
             </label>
             <label>
               {tr("Road lines per day")}{" "}
               <input readOnly aria-label={tr("Road lines per day")} value={roadLinesPerDay(shown)} />
             </label>
-          </div>
+          </div></FieldErrorScope>
           <p className="state-line" data-testid="google-budget-today">
             {tr("Today {0}: {1} quotes, {2} road lines ({3} of {4} Google calls used).", [saved.today.day, saved.today.quotes, saved.today.roadLines, saved.today.quotes + saved.today.roadLines, saved.dailyLimit])}
           </p>
           {issue ? <p className="pl-warn" role="alert">{trx(issue)}</p> : null}
           {!allCountries ? <p className="dx-calm">{tr("Only an admin who covers every country can change the Google budget.")}</p> : null}
           {message ? <p role="status">{message}</p> : null}
-          <button type="button" data-command="admin.config.publish" className="dash-btn publish" disabled={!canSave || !dirty || busy || issue !== null} onClick={() => void save()}>
+          <button type="button" data-command="admin.config.publish" className="dash-btn publish" disabled={!canSave || !dirty || busy || issue !== null || fieldErrors.first !== null} onClick={() => void save()}>
             {tr("Save Google budget")}
           </button>
         </>

@@ -13,6 +13,7 @@ import {
 import { tr, trn, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
 import { isHidden } from "./hiddenSettings";
+import { RATE_DECIMALS } from "../pricing/numberInput";
 import { MAX_AHEAD_WARNING, maxAheadWarning } from "./maxAheadWarning";
 
 type Props = {
@@ -65,22 +66,22 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
       <Card title={tr("1 · Booking — booking policy of this zone")} tone="green" icon={<CalendarClock size={18} />} help={tr("When a rider can book a ride for later. Saved on the server when you publish.")} off={!resv.on}>
         <div data-testid="booking-window">
           <Row info="dispatch.res.howEarlyAndHowFarAhead" label={tr("How early and how far ahead")} help={tr("Example: pickup at 10:00 can be booked until 09:45 at the latest, and up to 6 days ahead.")}>
-            <Num label={tr("Book from, minutes ahead")} before="from" value={bw.minAheadMin} unit="min ahead" min={5} max={240} disabled={off} onChange={(minAheadMin) => setBooking({ minAheadMin })} />
-            <Num label={tr("Book up to, days ahead")} before="up to" value={bw.maxAheadDays} unit="days ahead" min={1} max={365} disabled={off} onChange={(maxAheadDays) => setBooking({ maxAheadDays })} />
+            <Num whole label={tr("Book from, minutes ahead")} before="from" value={bw.minAheadMin} unit="min ahead" min={5} max={240} disabled={off} onChange={(minAheadMin) => setBooking({ minAheadMin })} />
+            <Num whole label={tr("Book up to, days ahead")} before="up to" value={bw.maxAheadDays} unit="days ahead" min={1} max={365} disabled={off} onChange={(maxAheadDays) => setBooking({ maxAheadDays })} />
           </Row>
           {/* v0.18.227 BOOK-MAX-6-DAYS (contract.json#bookLater.maxAheadWarning, owner 2026-12-16): above 6 days the card hold does not last to pickup. */}
           {maxAheadWarning(bw.maxAheadDays) ? <p className="pl-warn" role="status" data-testid="max-ahead-warning">{tr(MAX_AHEAD_WARNING)}</p> : null}
           <Row info="dispatch.res.bookedSoonSendAtOnce" label={tr("Booked soon: send at once")} help={tr("Example: booked at 09:35 for 10:00 (under 30 min) → it goes out at once like a normal ride.")}>
-            <Num label={tr("Send at once when booked under")} before="under" value={bw.soonBeforeMin} unit="min ahead" min={0} max={240} disabled={off} onChange={(soonBeforeMin) => setBooking({ soonBeforeMin })} />
+            <Num whole label={tr("Send at once when booked under")} before="under" value={bw.soonBeforeMin} unit="min ahead" min={0} max={240} disabled={off} onChange={(soonBeforeMin) => setBooking({ soonBeforeMin })} />
           </Row>
           <Row info="dispatch.res.longestBookedRide" label={tr("Longest booked ride")} help={tr("Off = no limit. On: example 60 km → a booked ride of 70 km is refused.")} on={bw.maxTripKm !== null} disabled={off} onToggle={(on) => setBooking({ maxTripKm: on ? 60 : null })}>
             {bw.maxTripKm !== null ? <Num label={tr("Longest booked ride, km")} before="up to" value={bw.maxTripKm} unit="km" min={1} max={1000} disabled={off} onChange={(maxTripKm) => setBooking({ maxTripKm })} /> : null}
           </Row>
           <Row info="dispatch.res.openBookedRidesPerRider" label={tr("Open booked rides per rider")} help={tr("Example: at 3, a rider with 3 booked rides that have not ended must cancel one before booking another. Live rides do not count.")}>
-            <Num label={tr("Open booked rides per rider, at most")} before="at most" value={bw.maxOpenPerRider} unit="rides" min={1} max={50} disabled={off} onChange={(maxOpenPerRider) => setBooking({ maxOpenPerRider })} />
+            <Num whole label={tr("Open booked rides per rider, at most")} before="at most" value={bw.maxOpenPerRider} unit="rides" min={1} max={50} disabled={off} onChange={(maxOpenPerRider) => setBooking({ maxOpenPerRider })} />
           </Row>
           <Row info="dispatch.res.preferredAreasMax" label={tr("Favourite areas per driver")} help={tr("Drivers pick favourite areas in Booked rides; rides there are listed first. It never changes who sees a ride.")}>
-            <Num label={tr("Favourite areas per driver, at most")} before="at most" value={bw.preferredAreasMax} unit="areas" min={1} max={30} disabled={off} onChange={(preferredAreasMax) => setBooking({ preferredAreasMax })} />
+            <Num whole label={tr("Favourite areas per driver, at most")} before="at most" value={bw.preferredAreasMax} unit="areas" min={1} max={30} disabled={off} onChange={(preferredAreasMax) => setBooking({ preferredAreasMax })} />
           </Row>
           <p className="dx-note">{tr("Card payments are taken in full when the ride is booked (card payments are still coming soon).")}</p>
         </div>
@@ -90,13 +91,13 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
         {!resv.on ? <p className="dx-note warn" role="status">{trn("{0} Reservations are off for every driver in this zone: nobody gets new reservations. Rides drivers already accepted still run.", <AlertTriangle size={13} aria-hidden="true" />)}</p> : null}
         <Row info="dispatch.res.whoGetsItInScheduledRides" label={tr("Who gets it in Scheduled rides")} help={trx(RESERVATION_LIST_TO.find((item) => item.id === resv.listTo)?.help)}>
           <Choice label={tr("Scheduled rides go to")} value={resv.listTo} disabled={off} onChange={(listTo) => setResv({ listTo, listGroupId: listTo === "group" && !resv.listGroupId ? groups[0]?.id ?? "" : resv.listGroupId })} options={RESERVATION_LIST_TO.map((item) => ({ id: item.id, label: item.label, hint: item.help }))} />
-          {resv.listTo === "rating" ? <Num label={tr("Lowest rating for Scheduled rides")} before="at least" value={resv.listMinRating} unit="stars" step={0.1} min={1} max={5} disabled={off} onChange={(listMinRating) => setResv({ listMinRating })} /> : null}
-          {resv.listTo === "random" ? <Num label={tr("Random group size")} value={resv.listGroupSize} unit="drivers" min={1} max={500} disabled={off} onChange={(listGroupSize) => setResv({ listGroupSize })} /> : null}
+          {resv.listTo === "rating" ? <Num label={tr("Lowest rating for Scheduled rides")} before="at least" value={resv.listMinRating} decimals={RATE_DECIMALS} unit="stars" step={0.1} min={1} max={5} disabled={off} onChange={(listMinRating) => setResv({ listMinRating })} /> : null}
+          {resv.listTo === "random" ? <Num whole label={tr("Random group size")} value={resv.listGroupSize} unit="drivers" min={1} max={500} disabled={off} onChange={(listGroupSize) => setResv({ listGroupSize })} /> : null}
           {resv.listTo === "homeNear" ? <Num label={tr("Home distance from pickup")} before="within" value={resv.listHomeKm} unit="km of pickup" step={0.5} min={0.5} max={50} disabled={off} onChange={(listHomeKm) => setResv({ listHomeKm })} /> : null}
           {resv.listTo === "nearNow" ? <Num label={tr("Distance from pickup now")} before="within" value={resv.listNearKm} unit="km of pickup" step={0.5} min={0.5} max={50} disabled={off} onChange={(listNearKm) => setResv({ listNearKm })} /> : null}
           {resv.listTo === "nearAtTime" ? <Num label={tr("Last ride ends within, km")} before="within" value={bw.listAtTimeKm} unit="km of pickup" step={0.5} min={0.5} max={50} disabled={off} onChange={(listAtTimeKm) => setBooking({ listAtTimeKm })} /> : null}
-          {resv.listTo === "nearAtTime" ? <Num label={tr("Last ride ends at most, minutes before")} before="at most" value={bw.listAtTimeMin} unit="min before" min={5} max={240} disabled={off} onChange={(listAtTimeMin) => setBooking({ listAtTimeMin })} /> : null}
-          {resv.listTo === "areaRegulars" ? <Num label={tr("Trips from the area")} before="at least" value={resv.listAreaTrips} unit="trips in 30 days" min={1} max={200} disabled={off} onChange={(listAreaTrips) => setResv({ listAreaTrips })} /> : null}
+          {resv.listTo === "nearAtTime" ? <Num whole label={tr("Last ride ends at most, minutes before")} before="at most" value={bw.listAtTimeMin} unit="min before" min={5} max={240} disabled={off} onChange={(listAtTimeMin) => setBooking({ listAtTimeMin })} /> : null}
+          {resv.listTo === "areaRegulars" ? <Num whole label={tr("Trips from the area")} before="at least" value={resv.listAreaTrips} unit="trips in 30 days" min={1} max={200} disabled={off} onChange={(listAreaTrips) => setResv({ listAreaTrips })} /> : null}
           {resv.listTo === "group" ? (
             groups.length ? (
               <select className="dx-select" aria-label={tr("Driver group for Scheduled rides")} value={group ? group.id : ""} disabled={off} onChange={(event) => setResv({ listGroupId: event.target.value })}>
@@ -109,11 +110,11 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
         {resv.listTo === "group" && group && !group.driverIds.length ? <p className="dx-note warn">{trn("{0} The group {1} has no drivers yet, so nobody sees these rides in Scheduled rides. Add drivers in Events & groups.", <AlertTriangle size={13} aria-hidden="true" />, group.name)}</p> : null}
         {resv.listTo !== "all" ? (
           <Row info="dispatch.res.openToAllDrivers" label={tr("Open to all drivers")} help={tr("If nobody in the group took it, every driver in the zone sees it in Scheduled rides. Counted from when the rider booked.")} on={resv.listOpenAll} disabled={off} onToggle={(listOpenAll) => setResv({ listOpenAll })}>
-            <Num label={tr("Open to all drivers after")} value={resv.listOpenAllAfterMin} unit="min after booking" min={1} max={1440} disabled={disabled} onChange={(listOpenAllAfterMin) => setResv({ listOpenAllAfterMin })} />
+            <Num whole label={tr("Open to all drivers after")} value={resv.listOpenAllAfterMin} unit="min after booking" min={1} max={1440} disabled={disabled} onChange={(listOpenAllAfterMin) => setResv({ listOpenAllAfterMin })} />
           </Row>
         ) : null}
         <Row info="dispatch.res.reservationNotice" label={tr("Reservation notice")} help={tr("Example: booked at 07:00 for 10:00 → the 20 nearest drivers who see it get a notice at 07:00.")} on={bw.noticeOn} disabled={off} onToggle={(noticeOn) => setBooking({ noticeOn })}>
-          <Num label={tr("Drivers who get the notice")} before="up to" value={bw.noticeMaxDrivers} unit="drivers" min={1} max={500} disabled={off || !bw.noticeOn} onChange={(noticeMaxDrivers) => setBooking({ noticeMaxDrivers })} />
+          <Num whole label={tr("Drivers who get the notice")} before="up to" value={bw.noticeMaxDrivers} unit="drivers" min={1} max={500} disabled={off || !bw.noticeOn} onChange={(noticeMaxDrivers) => setBooking({ noticeMaxDrivers })} />
         </Row>
         {/* v0.18.202 (Fable 2026-12-05): drivers with no favourite areas: notice on (default, as before) or off (owner's answer). */}
         <Row info="dispatch.res.noticeWithoutPreferredAreas" label={tr("Notify drivers with no favourite areas")} help={tr("Booked-ride notices go to drivers whose favourite areas hold the pickup. On: drivers with no favourite areas get them too. Off: they get none, but still see the rides in Booked rides.")} on={bw.noticeWithoutPreferredAreas} disabled={off || !bw.noticeOn} onToggle={(noticeWithoutPreferredAreas) => setBooking({ noticeWithoutPreferredAreas })} />
@@ -121,7 +122,7 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("3 · Home popup")} tone="orange" icon={<Bell size={18} />} help={tr("If nobody took it from Booked rides, it can also pop up on Home.")} off={!resv.on}>
         <Row info="dispatch.res.alsoShowAsTheHomePopup" label={tr("Also show as the Home popup")} help={tr("Example: booked at 07:00, nobody took it by 07:10 → it also pops up on Home.")} on={resv.homePopup} disabled={off} onToggle={(homePopup) => setResv({ homePopup })}>
-          <Num label={tr("Home popup after booking")} value={resv.homePopupAfterMin} unit="min after booking" min={1} max={1440} disabled={disabled} onChange={(homePopupAfterMin) => setResv({ homePopupAfterMin })} />
+          <Num whole label={tr("Home popup after booking")} value={resv.homePopupAfterMin} unit="min after booking" min={1} max={1440} disabled={disabled} onChange={(homePopupAfterMin) => setResv({ homePopupAfterMin })} />
         </Row>
         {isHidden("home-popup-choices") ? null : <Row info="dispatch.res.whoSeesTheHomePopup" label={tr("Who sees the Home popup")} help={trx(HOME_POPUP_TO.find((item) => item.id === resv.homePopupTo)?.help)}>
           <Choice label={tr("Home popup goes to")} value={resv.homePopupTo} disabled={off || !resv.homePopup} onChange={(homePopupTo) => setResv({ homePopupTo })} options={HOME_POPUP_TO.map((item) => ({ id: item.id, label: item.label, hint: item.help }))} />
@@ -131,15 +132,15 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("4 · 30 min before — the search")} tone="orange" icon={<Timer size={18} />} help={tr("Nobody took it: the server sends it out like a normal ride, best-placed drivers first.")} off={!resv.on}>
         <Row info="dispatch.res.startLookingForADriver" label={tr("Start looking for a driver")} help={tr("Example: pickup 10:00 → at 09:30 the search starts: first drivers who can be there by 09:50, then by 10:00, then any near driver.")}>
-          <Num label={tr("Reservation search starts")} value={resv.searchBeforeMin} unit="min before" min={5} max={240} disabled={off} onChange={(searchBeforeMin) => setResv({ searchBeforeMin })} />
+          <Num whole label={tr("Reservation search starts")} value={resv.searchBeforeMin} unit="min before" min={5} max={240} disabled={off} onChange={(searchBeforeMin) => setResv({ searchBeforeMin })} />
         </Row>
         {isHidden("exclusive-switch") ? <Row info="dispatch.res.exclusiveMinutes" label={tr("Becomes an Exclusive trip")} help={tr("The driver's phone holds the card back until this many minutes before the ride.")}>
-          <Num label={tr("Exclusive before pickup")} value={resv.exclusiveBeforeMin} unit="min before" min={1} max={180} disabled={off} onChange={(exclusiveBeforeMin) => setResv({ exclusiveBeforeMin })} />
+          <Num whole label={tr("Exclusive before pickup")} value={resv.exclusiveBeforeMin} unit="min before" min={1} max={180} disabled={off} onChange={(exclusiveBeforeMin) => setResv({ exclusiveBeforeMin })} />
         </Row> : <Row info="dispatch.res.becomesAnExclusiveTrip" label={tr("Becomes an Exclusive trip")} help={tr("Example: still free at 09:40 → offered as Exclusive, one driver at a time.")} on={resv.toExclusive} disabled={off} onToggle={(toExclusive) => setResv({ toExclusive })}>
-          <Num label={tr("Exclusive before pickup")} value={resv.exclusiveBeforeMin} unit="min before" min={1} max={180} disabled={disabled} onChange={(exclusiveBeforeMin) => setResv({ exclusiveBeforeMin })} />
+          <Num whole label={tr("Exclusive before pickup")} value={resv.exclusiveBeforeMin} unit="min before" min={1} max={180} disabled={disabled} onChange={(exclusiveBeforeMin) => setResv({ exclusiveBeforeMin })} />
         </Row>}
         {isHidden("radar-step") ? null : <Row info="dispatch.res.alsoGoesToRadarTrips" label={tr("Also goes to Radar trips")} help={tr("Example: still free at 09:45 → also in Radar on Home and in the Live list, with the Booked ride badge.")} on={resv.toRadar} disabled={off} onToggle={(toRadar) => setResv({ toRadar })}>
-          <Num label={tr("Radar trips before pickup")} value={resv.radarBeforeMin} unit="min before" min={1} max={180} disabled={disabled} onChange={(radarBeforeMin) => setResv({ radarBeforeMin })} />
+          <Num whole label={tr("Radar trips before pickup")} value={resv.radarBeforeMin} unit="min before" min={1} max={180} disabled={disabled} onChange={(radarBeforeMin) => setResv({ radarBeforeMin })} />
         </Row>}
         {isHidden("after-driver-cancel") ? null : <Row info="dispatch.res.ifTheDriverWhoTookIt" label={tr("If the driver who took it cancels")} help={`${RESERVATION_CANCEL_TO.find((item) => item.id === resv.onDriverCancel)?.help ?? ""}${resv.onDriverCancel === "byTime" ? "" : " A step closer to pickup always wins."}`}>
           <Choice label={tr("After a driver cancels")} value={resv.onDriverCancel} disabled={off} onChange={(onDriverCancel) => setResv({ onDriverCancel })} options={RESERVATION_CANCEL_TO.map((item) => ({ id: item.id, label: item.label, hint: item.help }))} />
@@ -150,13 +151,13 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("5 · Driver start time — Smart gap")} tone="blue" icon={<Timer size={18} />} help={tr("Trip time + drive to the next pickup + spare minutes. It keeps a driver's scheduled rides apart and sends the driver off in time.")} off={!resv.on}>
         <Row info="dispatch.res.arriveBeforeThePickupTime" label={tr("Arrive before the pickup time")} help={tr("Example: 10 min → the driver must be there at 09:50; the server tells the driver when to start (\"Start now\") from where they are.")}>
-          <Num label={tr("Arrive before pickup, minutes")} before="arrive" value={bw.arriveEarlyMin} unit="min before" min={0} max={60} disabled={off} onChange={(arriveEarlyMin) => setBooking({ arriveEarlyMin })} />
+          <Num whole label={tr("Arrive before pickup, minutes")} before="arrive" value={bw.arriveEarlyMin} unit="min before" min={0} max={60} disabled={off} onChange={(arriveEarlyMin) => setBooking({ arriveEarlyMin })} />
         </Row>
         <Row info="dispatch.res.clashingRidesLeaveTheList" label={tr("Clashing rides leave the list")} help={tr("A driver can't hold two rides at the same or a close time. They see them all, but once they take one, the others that do not fit the smart gap leave their Scheduled rides.")} on={resv.hideClashing} disabled={off} onToggle={(hideClashing) => setResv({ hideClashing })} />
         <p className="dx-note">{trn("{0} Leave now: the server takes the driver's live position and the real road route to the pickup (the same ETA as a normal ride) + spare minutes, and checks it again every 2 minutes as the driver moves. Then the ride always lands on the driver's screen as the active trip with Head to pickup, even if they were driving away.", <Clock size={13} aria-hidden="true" />)}</p>
         {isHidden("running-late") ? null : <Row info="dispatch.res.lateWarning" label={tr("Late warning")} help={tr("Leave now cannot start the trip: the island says “Head to your 07:40 pickup”.")} on={resv.lateWarn} disabled={off} onToggle={(lateWarn) => setResv({ lateWarn })} />}
         <Row info="dispatch.res.tripsTowardThePickupBeforeThe" label={tr("Trips toward the pickup before the ride")} help={tr("Like destination mode, aimed at the scheduled pickup. Every trip is checked with the smart gap, so the driver is still in time.")} on={resv.towardPickup} disabled={off} onToggle={(towardPickup) => setResv({ towardPickup })}>
-          <Num label={tr("Trips toward the pickup from")} before="from" value={resv.towardPickupBeforeMin} unit="min before" min={15} max={240} disabled={disabled} onChange={(towardPickupBeforeMin) => setResv({ towardPickupBeforeMin })} />
+          <Num whole label={tr("Trips toward the pickup from")} before="from" value={resv.towardPickupBeforeMin} unit="min before" min={15} max={240} disabled={disabled} onChange={(towardPickupBeforeMin) => setResv({ towardPickupBeforeMin })} />
         </Row>
         <div className="dx-sub">
           <b>{trn("{0} Times per kind of ride", <CalendarClock size={13} aria-hidden="true" />)}<SettingInfo id="dispatch.res.typeTimes" label={tr("Times per kind of ride")} /></b>
@@ -173,13 +174,13 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
                   </span>
                   <span className="dx-type-values">
                     {/* info-at: dispatch.res.typeTimes */}
-                    <Num label={tr("{0} be online before", [trx(type.label)])} before="online" value={rule.onlineBeforeMin} unit="min before" min={5} max={240} disabled={off} onChange={(onlineBeforeMin) => setType(type.id, { onlineBeforeMin })} />
+                    <Num whole label={tr("{0} be online before", [trx(type.label)])} before="online" value={rule.onlineBeforeMin} unit="min before" min={5} max={240} disabled={off} onChange={(onlineBeforeMin) => setType(type.id, { onlineBeforeMin })} />
                     {/* info-at: dispatch.res.typeTimes */}
-                    <Num label={tr("{0} spare minutes", [trx(type.label)])} before="spare" value={rule.spareMin} unit="min" min={0} max={60} disabled={off} onChange={(spareMin) => setType(type.id, { spareMin })} />
+                    <Num whole label={tr("{0} spare minutes", [trx(type.label)])} before="spare" value={rule.spareMin} unit="min" min={0} max={60} disabled={off} onChange={(spareMin) => setType(type.id, { spareMin })} />
                     {/* info-at: dispatch.res.typeTimes */}
-                    <Num label={tr("{0} first reminder", [trx(type.label)])} before="reminders" value={rule.remindFirstMin} unit="min before" min={1} max={1440} disabled={off} onChange={(remindFirstMin) => setType(type.id, { remindFirstMin })} />
+                    <Num whole label={tr("{0} first reminder", [trx(type.label)])} before="reminders" value={rule.remindFirstMin} unit="min before" min={1} max={1440} disabled={off} onChange={(remindFirstMin) => setType(type.id, { remindFirstMin })} />
                     {/* info-at: dispatch.res.typeTimes */}
-                    <Num label={tr("{0} second reminder", [trx(type.label)])} before="and" value={rule.remindLastMin} unit="min before" min={0} max={1440} disabled={off} onChange={(remindLastMin) => setType(type.id, { remindLastMin })} />
+                    <Num whole label={tr("{0} second reminder", [trx(type.label)])} before="and" value={rule.remindLastMin} unit="min before" min={0} max={1440} disabled={off} onChange={(remindLastMin) => setType(type.id, { remindLastMin })} />
                   </span>
                 </li>
               );
@@ -191,8 +192,8 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("5 · Running late")} tone="red" icon={<Clock size={18} />} help={tr("From Leave now until the driver arrives, their arrival time is checked. If they would arrive more than the minutes allowed late, the ride goes to another driver early. Otherwise an online driver keeps the ride. Only an offline driver loses it, after the offline minutes.")} off={!resv.on}>
         <Row info="dispatch.res.watchArrivalTime" label={tr("Watch arrival time")} help={tr("Checks the driver's estimated arrival at the pickup, from Leave now until they are there.")} on={late.on} disabled={off} onToggle={(on) => setLate({ on })}>
-          <Num label={tr("Minutes late allowed")} before="up to" value={late.toleranceMin} unit="min late" min={0} max={30} disabled={disabled} onChange={(toleranceMin) => setLate({ toleranceMin })} />
-          <Num label={tr("Check every (seconds)")} before="every" value={late.checkEverySeconds} unit="s" min={15} max={600} disabled={disabled} onChange={(checkEverySeconds) => setLate({ checkEverySeconds })} />
+          <Num whole label={tr("Minutes late allowed")} before="up to" value={late.toleranceMin} unit="min late" min={0} max={30} disabled={disabled} onChange={(toleranceMin) => setLate({ toleranceMin })} />
+          <Num whole label={tr("Check every (seconds)")} before="every" value={late.checkEverySeconds} unit="s" min={15} max={600} disabled={disabled} onChange={(checkEverySeconds) => setLate({ checkEverySeconds })} />
         </Row>
         {late.on ? (
           <Row info="dispatch.res.giveTheRideTo" label={tr("Give the ride to")} help={lateTo.help}>
@@ -200,26 +201,26 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
           </Row>
         ) : null}
         <Row info="dispatch.res.offlineDriverLosesTheRide" label={tr("Offline driver loses the ride")} help={tr("Only a driver who is offline at Leave now: after these minutes the ride goes to another driver and you get an alert. An online driver keeps the ride.")}>
-          <Num label={tr("Offline driver loses the ride after")} before="after" value={resv.lateBackupAfterMin} unit="min" min={1} max={60} disabled={off} onChange={(lateBackupAfterMin) => setResv({ lateBackupAfterMin })} />
+          <Num whole label={tr("Offline driver loses the ride after")} before="after" value={resv.lateBackupAfterMin} unit="min" min={1} max={60} disabled={off} onChange={(lateBackupAfterMin) => setResv({ lateBackupAfterMin })} />
         </Row>
         {late.on ? <p className="dx-resv-foot" aria-label={tr("Running late example")}>{trn("Example: pickup {0}. At {1} the driver is {2} min away, so they would arrive at {3}: more than {4} min late. The ride goes to: {5}.", clock(SAMPLE_PICKUP, 0), clock(SAMPLE_PICKUP, -10), lateAway, <b>{clock(SAMPLE_PICKUP, late.toleranceMin + 1)}</b>, late.toleranceMin, trx(lateTo.label))}</p> : null}
       </Card>
 
       <Card title={tr("5 · Late driver — take the ride back")} tone="red" icon={<UserX size={18} />} help={tr("The only case the system takes a ride from a driver: a booked ride they would reach too late while there is still time to find another driver. It counts on their cancel record. Drivers never pay a fee.")} off={!resv.on}>
         <Row info="dispatch.res.takeBackWhenLateMoreThan" label={tr("Take back when late more than")} help={tr("Example: 5 min → a driver who would arrive at 10:06 for a 10:00 pickup loses the ride; at 10:05 they keep it.")}>
-          <Num label={tr("Take back when late more than, minutes")} before="over" value={bw.takeBackLateMin} unit="min late" min={1} max={60} disabled={off} onChange={(takeBackLateMin) => setBooking({ takeBackLateMin })} />
+          <Num whole label={tr("Take back when late more than, minutes")} before="over" value={bw.takeBackLateMin} unit="min late" min={1} max={60} disabled={off} onChange={(takeBackLateMin) => setBooking({ takeBackLateMin })} />
         </Row>
         <Row info="dispatch.res.keepIfTheDriverIsClose" label={tr("Keep if the driver is close")} help={tr("Example: 10 min → a driver 10 minutes' drive or less from the pickup always keeps the ride, even when late.")}>
-          <Num label={tr("Keep if the driver is within, minutes' drive")} before="within" value={bw.takeBackKeepIfDriveMin} unit="min drive" min={0} max={60} disabled={off} onChange={(takeBackKeepIfDriveMin) => setBooking({ takeBackKeepIfDriveMin })} />
+          <Num whole label={tr("Keep if the driver is within, minutes' drive")} before="within" value={bw.takeBackKeepIfDriveMin} unit="min drive" min={0} max={60} disabled={off} onChange={(takeBackKeepIfDriveMin) => setBooking({ takeBackKeepIfDriveMin })} />
         </Row>
         <Row info="dispatch.res.onlyWhileThereIsTime" label={tr("Only while there is time")} help={tr("Example: 15 min → from 09:45 on, for a 10:00 pickup, the driver keeps the ride: there is no time to find another one.")}>
-          <Num label={tr("Take back only until, minutes before pickup")} before="until" value={bw.takeBackUntilMinBeforePickup} unit="min before" min={0} max={180} disabled={off} onChange={(takeBackUntilMinBeforePickup) => setBooking({ takeBackUntilMinBeforePickup })} />
+          <Num whole label={tr("Take back only until, minutes before pickup")} before="until" value={bw.takeBackUntilMinBeforePickup} unit="min before" min={0} max={180} disabled={off} onChange={(takeBackUntilMinBeforePickup) => setBooking({ takeBackUntilMinBeforePickup })} />
         </Row>
         <Row info="dispatch.res.notDrivingToTheRiderNotice" label={tr("“Not driving to the rider” notice")} help={tr("The driver is not heading to the pickup: they get a notice, again every few minutes, until they head there. The rider can then cancel for free.")} on={bw.notHeadingNotice} disabled={off} onToggle={(notHeadingNotice) => setBooking({ notHeadingNotice })}>
           <Num label={tr("Notice again every, minutes")} before="every" value={bw.notHeadingNoticeEveryMin} unit="min" min={1} max={10} disabled={disabled || !bw.notHeadingNotice} onChange={(notHeadingNoticeEveryMin) => setBooking({ notHeadingNoticeEveryMin })} />
         </Row>
         <Row info="dispatch.res.stopABookedRideWithNo" label={tr("Stop a booked ride with no driver")} help={tr("No driver by the pickup time + these minutes: the ride ends, the rider pays nothing and is told, and admins get an alert.")}>
-          <Num label={tr("Stop a booked ride with no driver after pickup +, minutes")} before="+" value={bw.noDriverStopAfterMin} unit="min" min={1} max={240} disabled={off} onChange={(noDriverStopAfterMin) => setBooking({ noDriverStopAfterMin })} />
+          <Num whole label={tr("Stop a booked ride with no driver after pickup +, minutes")} before="+" value={bw.noDriverStopAfterMin} unit="min" min={1} max={240} disabled={off} onChange={(noDriverStopAfterMin) => setBooking({ noDriverStopAfterMin })} />
         </Row>
         <Row info="dispatch.res.takeBackALiveRide" label={tr("Take back a live ride")} help={tr("Always off: a live ride is never taken from the driver (owner rule). Read only.")} on={false} onToggle={() => undefined} disabled />
         <p className="dx-resv-foot" aria-label={tr("Late driver example")}>{trn("Example: pickup {0}, the driver is {1} min away at {2} → the driver would arrive at {3}, {4} min late, and the pickup is still {5} min away: {6}.", clock(SAMPLE_PICKUP, 0), 26, clock(SAMPLE_PICKUP, -20), clock(SAMPLE_PICKUP, 6), 6, 20, <b>{6 > bw.takeBackLateMin && 26 > bw.takeBackKeepIfDriveMin && 20 >= bw.takeBackUntilMinBeforePickup ? tr("taken back, sent to another driver") : tr("they keep it")}</b>)}</p>
@@ -227,13 +228,13 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("6 · Changes, cancel and reminders")} tone="blue" icon={<Clock size={18} />} help={tr("What the rider may change or cancel, and the reminders. Example pickup 10:00.")} off={!resv.on}>
         <Row info="dispatch.res.freeChange" label={tr("Free change")} help={tr("Example: 60 min → the rider can change the ride for free until 09:00; later no change. This is for changes only: the free cancel minutes are set per car type in Rider cancel fees › Reservations.")}>
-          <Num label={tr("Free change until, minutes before pickup")} before="until" value={bw.freeChangeBeforeMin} unit="min before" min={0} max={1440} disabled={off} onChange={(freeChangeBeforeMin) => setBooking({ freeChangeBeforeMin })} />
+          <Num whole label={tr("Free change until, minutes before pickup")} before="until" value={bw.freeChangeBeforeMin} unit="min before" min={0} max={1440} disabled={off} onChange={(freeChangeBeforeMin) => setBooking({ freeChangeBeforeMin })} />
         </Row>
         <Row info="dispatch.res.riderChangesARideADriver" label={tr("Rider changes a ride a driver took")} help={tr("Example: the rider moves 10:00 to 11:00 → the driver is asked \"Keep it at the new time?\"; no answer within 15 min → back to the list.")}>
-          <Num label={tr("Time for the driver to answer, minutes")} before="within" value={bw.changeAnswerMin} unit="min" min={1} max={120} disabled={off} onChange={(changeAnswerMin) => setBooking({ changeAnswerMin })} />
+          <Num whole label={tr("Time for the driver to answer, minutes")} before="within" value={bw.changeAnswerMin} unit="min" min={1} max={120} disabled={off} onChange={(changeAnswerMin) => setBooking({ changeAnswerMin })} />
         </Row>
         <Row info="dispatch.res.riderReminder" label={tr("Rider reminder")} help={tr("Example: 60 min → the rider gets a reminder at 09:00. 0 = no reminder.")}>
-          <Num label={tr("Rider reminder, minutes before pickup")} before="at" value={bw.riderReminderMin} unit="min before" min={0} max={1440} disabled={off} onChange={(riderReminderMin) => setBooking({ riderReminderMin })} />
+          <Num whole label={tr("Rider reminder, minutes before pickup")} before="at" value={bw.riderReminderMin} unit="min before" min={0} max={1440} disabled={off} onChange={(riderReminderMin) => setBooking({ riderReminderMin })} />
         </Row>
       </Card>
 
@@ -243,9 +244,9 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
           <Num label={tr("Driver late cancel, hours before pickup")} before="under" value={resv.driverLateCancelHours} unit="h before pickup" step={0.5} min={0.5} max={72} disabled={off} onChange={(driverLateCancelHours) => setResv({ driverLateCancelHours })} />
         </Row>
         <Row info="dispatch.res.pauseScheduledRidesAfterLateCancels" label={tr("Pause scheduled rides after late cancels")} help={tr("Too many late cancels in the period: the driver can't get scheduled rides for the days you set.")} on={resv.latePause} disabled={off} onToggle={(latePause) => setResv({ latePause })}>
-          <Num label={tr("Late cancels before a pause")} value={resv.latePauseAfter} unit="late cancels" min={1} max={20} disabled={disabled} onChange={(latePauseAfter) => setResv({ latePauseAfter })} />
-          <Num label={tr("Late cancels counted over days")} before="in" value={resv.latePeriodDays} unit="days" min={1} max={90} disabled={disabled} onChange={(latePeriodDays) => setResv({ latePeriodDays })} />
-          <Num label={tr("Scheduled rides paused for days")} before="pause" value={resv.latePauseDays} unit="days" min={1} max={365} disabled={disabled} onChange={(latePauseDays) => setResv({ latePauseDays })} />
+          <Num whole label={tr("Late cancels before a pause")} value={resv.latePauseAfter} unit="late cancels" min={1} max={20} disabled={disabled} onChange={(latePauseAfter) => setResv({ latePauseAfter })} />
+          <Num whole label={tr("Late cancels counted over days")} before="in" value={resv.latePeriodDays} unit="days" min={1} max={90} disabled={disabled} onChange={(latePeriodDays) => setResv({ latePeriodDays })} />
+          <Num whole label={tr("Scheduled rides paused for days")} before="pause" value={resv.latePauseDays} unit="days" min={1} max={365} disabled={disabled} onChange={(latePauseDays) => setResv({ latePauseDays })} />
         </Row>
         <p className="dx-note">{trn("{0} Drivers never pay. Every driver cancel counts in the cancel rate{1}.", <UserX size={13} aria-hidden="true" />, resv.latePause ? tr("; {0} late cancel{1} in {2} days pause scheduled rides for {3} days", [resv.latePauseAfter, resv.latePauseAfter === 1 ? "" : "s", resv.latePeriodDays, resv.latePauseDays]) : "")}</p>
       </Card>
@@ -257,7 +258,7 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("8 · No driver near pickup")} tone="orange" icon={<Bell size={18} />} help={tr("Nobody took it and pickup is close.")} off={!resv.on}>
         <Row info="dispatch.res.noDriverCloseToPickup" label={tr("No driver close to pickup")} help={tr("Example: 10 min → still no driver at 09:50: you get an alert and the rider is told; the search goes on, after 10:00 too.")}>
-          <Num label={tr("No-driver alert, minutes before pickup")} before="at" value={bw.noDriverAlertMin} unit="min before" min={1} max={120} disabled={off} onChange={(noDriverAlertMin) => setBooking({ noDriverAlertMin })} />
+          <Num whole label={tr("No-driver alert, minutes before pickup")} before="at" value={bw.noDriverAlertMin} unit="min before" min={1} max={120} disabled={off} onChange={(noDriverAlertMin) => setBooking({ noDriverAlertMin })} />
         </Row>
         <Row info="dispatch.res.adminAlert" label={tr("Admin alert")} help={tr("The ride shows in Live and in Alerts as “Booked ride soon with no driver”, so you can give it to a driver.")}>
           <Link className="dash-btn small ghost" to="/alerts">{tr("Alert times in Alerts")}</Link>
@@ -282,7 +283,7 @@ export function ReservationSettings({ zone, onChange, disabled, symbol, money, c
 
       <Card title={tr("8 · Movera gives a ride to a driver")} tone="blue" icon={<UserCheck size={18} />} help={tr("From a reservation's page you can give the ride to one driver. The driver must accept.")} off={!resv.on}>
         <Row info="dispatch.res.timeToAccept" label={tr("Time to accept")} help={tr("It comes like an Exclusive: “Assigned by Movera”, with Accept and a timer. Not accepted: you see it on the reservation and pick someone else.")}>
-          <Num label={tr("Time to accept a ride assigned by Movera")} value={resv.assignAcceptSec} unit="s" min={10} max={600} disabled={off} onChange={(assignAcceptSec) => setResv({ assignAcceptSec })} />
+          <Num whole label={tr("Time to accept a ride assigned by Movera")} value={resv.assignAcceptSec} unit="s" min={10} max={600} disabled={off} onChange={(assignAcceptSec) => setResv({ assignAcceptSec })} />
         </Row>
       </Card>
 
