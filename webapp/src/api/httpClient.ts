@@ -90,7 +90,7 @@ export function newId(): string {
 export type FetchResponse = { ok: boolean; status: number; json: () => Promise<unknown>; headers?: { get(name: string): string | null }; blob?: () => Promise<Blob> };
 export type FetchLike = (input: string, init?: RequestInit) => Promise<FetchResponse>;
 /** Milliseconds before an unanswered call ends; omitted = the default for its method. Not sent to fetch. */
-export type ApiRequestInit = RequestInit & { idempotencyKey?: string; requestId?: string; timeoutMs?: number };
+export type ApiRequestInit = RequestInit & { idempotencyKey?: string; /** A POST that takes no Idempotency-Key (contract.json#settleRequestKey). */ noKey?: boolean; requestId?: string; timeoutMs?: number };
 
 /** A mutation the server has not confirmed after 30 s ends with a retryable error (payout-mode hang, 2026-12-19). */
 export const DEFAULT_MUTATION_TIMEOUT_MS = 30_000;
@@ -143,14 +143,14 @@ const NO_ANSWER_STATUSES = new Set([502, 503, 504]);
 /** The same call as apiRequest, giving back the OK response itself (for a 204 or a file body). */
 export async function apiFetch(base: string, path: string, init: ApiRequestInit = {}, fetchImpl: FetchLike = fetch): Promise<FetchResponse> {
   if (!base.trim()) throw new ApiError(0, "Admin API is not connected.");
-  const { idempotencyKey, requestId: givenRequestId, timeoutMs, ...rest } = init;
+  const { idempotencyKey, noKey, requestId: givenRequestId, timeoutMs, ...rest } = init;
   const method = (rest.method ?? "GET").toUpperCase();
   const headers = new Headers(rest.headers);
   const requestId = givenRequestId ?? headers.get("X-Request-Id") ?? newId();
   headers.set("X-Api-Version", API_VERSION);
   headers.set("X-Contract-Version", CONTRACT_VERSION); // v0.18.226 documentNumbers.versionGate: ONLY admin #460 may add this (P1d)
   headers.set("X-Request-Id", requestId);
-  if (MUTATIONS.has(method) || idempotencyKey) {
+  if ((MUTATIONS.has(method) && !noKey) || idempotencyKey) {
     const key = idempotencyKey ?? headers.get("Idempotency-Key") ?? newId();
     if (key.length < 16 || key.length > 128) throw new ApiError(0, "Idempotency-Key must be 16 to 128 characters.", { code: "invalid_request", requestId, retryable: false });
     headers.set("Idempotency-Key", key);

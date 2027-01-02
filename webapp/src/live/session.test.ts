@@ -389,6 +389,24 @@ test("ORDER 28 step 1b: a money command goes only in the name of the admin who p
   assert.deepEqual(posts.map((call) => [call.headers.get("Authorization"), call.headers.get("Idempotency-Key")]), [["Bearer access-1", key], ["Bearer access-2", key]]);
 });
 
+test("ORDER 28 step 2: the question what became of a request carries no key of its own and goes only in the name of the admin who asked", async () => {
+  const path = "/admin/request-keys/settle";
+  const other: AdminSession = { ...session("access-B", "refresh-B"), admin: { ...ADMIN, adminId: "A2" } };
+  const expired = () => respond(401, { code: "unauthenticated", message: "Unauthenticated", requestId: "r", retryable: false });
+  // Another admin signs in while it is on its way: not asked again with their token (they would be told "never ran").
+  const first = fakeServer([() => respond(200, session("access-1", "refresh-1")), expired, () => respond(200, { outcome: "never_ran" })]);
+  const one = createLiveClient({ baseUrl: "http://api.test", fetchImpl: async (url, init) => { const answer = await first.fetchImpl(url, init); if (url.endsWith(path)) one.adoptSession(other); return answer; }, storage: memoryStorage() });
+  await one.signIn("a", "b");
+  await assert.rejects(one.post(path, { key: "k", sentAgoMs: 1 }), (error: unknown) => error instanceof ApiError && error.status === 401);
+  assert.equal(first.calls.filter((call) => call.url.endsWith(path)).length, 1);
+  // The same admin with a renewed token: asked again, still without a key.
+  const second = fakeServer([() => respond(200, session("access-1", "refresh-1")), expired, () => respond(200, session("access-2", "refresh-2")), () => respond(200, { outcome: "never_ran" })]);
+  const two = createLiveClient({ baseUrl: "http://api.test", fetchImpl: second.fetchImpl, storage: memoryStorage() });
+  await two.signIn("a", "b");
+  assert.deepEqual(await two.post(path, { key: "k", sentAgoMs: 1 }), { outcome: "never_ran" });
+  assert.deepEqual(second.calls.filter((call) => call.url.endsWith(path)).map((call) => call.headers.get("Idempotency-Key")), [null, null]);
+});
+
 // ---- ORDER 29: what was started under one sign-in ends with it.
 const B: AdminSession = { ...session("access-B", "refresh-B"), admin: { ...ADMIN, adminId: "A2" } };
 /** The client a page holds from the sign-in it was opened under. */
