@@ -7,7 +7,7 @@ import { errorText, liveMoney, shortDateTime } from "./format";
 import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, decidedText, decisionNoteText, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
 import { loadTotpState } from "./twoFactor";
 import { saidOf, useSaid, type Said } from "./keptSentence";
-import { ErrorLine } from "./ui";
+import { ErrorLine, isVersionMismatch } from "./ui";
 import { refundReasonLabel } from "./refundReasons";
 
 /**
@@ -164,7 +164,7 @@ export function LiveApprovalsQueue() {
  * his own fresh code; `send(secondFactor)` repeats the same refund once with it. Shown only while the switch is ON and
  * the admin has two-step sign-in (the server still decides: with another approver the request waits).
  */
-export function SelfApproveCode({ send, doneText, disabled = false, withReason = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }, reason: string) => Promise<unknown>; doneText: string | ((answer: unknown) => string); disabled?: boolean; /** Part B: screens whose reason is asked in a dialog get their own reason field here. */ withReason?: boolean }) {
+export function SelfApproveCode({ send, doneText, onChanged, disabled = false, withReason = false }: { send: (secondFactor: { totpCode: string } | { recoveryCode: string }, reason: string) => Promise<unknown>; doneText: string | ((answer: unknown) => string); /** The record was changed meanwhile: the screen takes the newest one for the next press. */ onChanged?: () => void | Promise<unknown>; disabled?: boolean; /** Part B: screens whose reason is asked in a dialog get their own reason field here. */ withReason?: boolean }) {
   const session = useLiveSessionMaybe();
   const queries = useQueryClient();
   const setting = useQuery({ queryKey: ["live", "second-approval"], enabled: Boolean(session), queryFn: () => loadApprovalSetting(session!.client) });
@@ -191,6 +191,11 @@ export function SelfApproveCode({ send, doneText, disabled = false, withReason =
       setCode("");
       clearSecondFactorAsk();
     } catch (error) {
+      // Refused because the record changed: read again before the words say so and before the next press.
+      if (isVersionMismatch(error)) {
+        await Promise.all([queries.invalidateQueries({ queryKey: ["live", "trip"] }), queries.invalidateQueries({ queryKey: ["records"] })]);
+        await onChanged?.();
+      }
       setNotice(saidOf(error, errText));
     } finally {
       setBusy(false);
