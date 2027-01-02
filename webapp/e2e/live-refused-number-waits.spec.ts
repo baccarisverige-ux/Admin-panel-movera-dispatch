@@ -193,7 +193,10 @@ test("Car, year and seats: an empty or 0 box sends nothing, says why, and a good
 for (const [label, button, first, next, key, sentAs] of [
   ["Waiting minutes", "Save waiting time", "121", "1500", "waitingSeconds", [7260, 90000]],
   ["Driver pay", "Save driver pay", "90", "150", "driverPay", [{ amountMinor: 9000, currency: "SEK" }, { amountMinor: 15000, currency: "SEK" }]],
-] as const) test(`Trip, ${label}: the next number typed while the last save is still on its way is sent whole`, async ({ page }) => {
+  // The same digit typed over the sent one.
+  ["Waiting minutes", "Save waiting time", "7", "75", "waitingSeconds", [420, 4500]],
+  ["Driver pay", "Save driver pay", "9", "95", "driverPay", [{ amountMinor: 900, currency: "SEK" }, { amountMinor: 9500, currency: "SEK" }]],
+] as const) test(`Trip, ${label}: the next number typed while the last save is still on its way is sent whole${next.startsWith(first) ? " (it begins with the sent one)" : ""}`, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await fakeTripServer(page, { admin: { role: "super", permissions: [...PERMISSIONS, "trips.intervene", "payments.refund", "finance.edit"] }, trips: [{ ...ACTIVE_TRIP, tripId: "T2007", driverId: "D1001", driver: COMPLETED_TRIP.driver }] } as never);
   const sent: unknown[] = [];
@@ -213,7 +216,8 @@ for (const [label, button, first, next, key, sentAs] of [
   await save.click();
   await confirm(page);
   await expect.poll(() => sent.length).toBe(1);
-  await box.fill(next.slice(0, -1));
+  await box.press("Control+a");
+  await box.pressSequentially(next.slice(0, -1));
   answer!();
   await expect(page.locator('[data-command-button][aria-busy="true"]')).toHaveCount(0);
   await page.waitForTimeout(500); // the page has read the trip again
