@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { contractJson } from "../contract/load.ts";
-import { LEGAL_COUNTRIES, LEGAL_PLACEHOLDERS, draftChanged, missesWaitingRules, latestReacceptVersion, draftFrom, legalPath, legalProblems, publishBody, unknownPlaceholders, type LegalVersion } from "./legal.ts";
+import { LEGAL_COUNTRIES, LEGAL_PLACEHOLDERS, draftChanged, missesWaitingRules, latestReacceptVersion, draftFrom, legalPath, legalProblems, publishBody, publishStep, unknownPlaceholders, type LegalVersion } from "./legal.ts";
 import { withWaitingParagraphs } from "./legalWaiting.ts";
 
 /**
@@ -90,4 +90,16 @@ test("G6: {waitingRules} is a zone placeholder; paragraphs 3.1–3.5 are added t
     assert.equal(fixed.terms.text.en, drafts(country).terms.text.en, `${country}: same as Movera's text`);
     assert.equal(withWaitingParagraphs(fixed, country).terms.text.sv, fixed.terms.text.sv, "added once");
   }
+});
+
+test("a publish is made from the newest version: another one is not written over, his own one is already published", () => {
+  const four: LegalVersion = { ...drafts("SE"), version: 4, source: "admin" };
+  const draft = draftFrom(four);
+  draft.terms.text.en = "My new terms";
+  const mine: LegalVersion = { ...four, version: 5, ...publishBody(draft) };
+  const theirs: LegalVersion = { ...four, version: 5, privacy: { ...four.privacy, text: { ...four.privacy.text, en: "Another privacy text" } } };
+  assert.equal(publishStep(draft, four, four), "publish");
+  assert.equal(publishStep(draft, four, theirs), "changed");
+  assert.equal(publishStep(draft, four, { ...four, version: 5 }), "changed", "the same texts published again are still another version");
+  assert.equal(publishStep(draft, four, mine), "published", "the answer of his own publish was lost");
 });
