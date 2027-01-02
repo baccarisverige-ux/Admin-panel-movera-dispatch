@@ -54,9 +54,8 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
       {held && trip.data ? <SelfApproveCode onChanged={async () => { const { data } = await trip.refetch(); if (data) setHeld((was) => was && { ...was, shown: shownTrip(data) }); }} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={async (secondFactor) => { const now = await rideFor(held.shown); return moneyPost(client, `refund:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/refund`, { expectedVersion: now.version, amount: { amountMinor: held.amountMinor, currency: now.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor }); }} /> : null}
-      {trip.data ? (
+      {open && trip.data ? (
         <RefundForm
-          open={open}
           trip={trip.data}
           onClose={onClose}
           onSend={async (amountMinor, reason, reasonCode) => {
@@ -89,23 +88,14 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   );
 }
 
-function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip; onClose: () => void; onSend: (amountMinor: number, reason: string, reasonCode: RefundReasonCode) => Promise<void> }) {
+/** Drawn only while the dialog is open, so every opening starts empty from its first picture. */
+function RefundForm({ trip, onClose, onSend }: { trip: Trip; onClose: () => void; onSend: (amountMinor: number, reason: string, reasonCode: RefundReasonCode) => Promise<void> }) {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [reasonCode, setReasonCode] = useState<RefundReasonCode | null>(null); // v0.18.226 P1 step 5: never preselected
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
-  useEffect(() => {
-    if (open) {
-      setAmount("");
-      setReason("");
-      setReasonCode(null);
-      setError(null);
-      setBusy(false);
-      sending.current = false;
-    }
-  }, [open]);
   const currency = trip.fare.currency;
   const symbol = currency in CURRENCIES ? CURRENCIES[currency as CurrencyCode].symbol : currency;
   const minor = amount.trim() ? parseMinor(amount, currency) : null;
@@ -114,7 +104,7 @@ function RefundForm({ open, trip, onClose, onSend }: { open: boolean; trip: Trip
   const reasonText = reason.trim();
   const invalid = minor === null || Boolean(amountError) || reasonText.length === 0 || reasonText.length > 1000 || reasonCode === null;
   return (
-    <Modal open={open} title={tr("Refund trip")} onClose={onClose}>
+    <Modal open title={tr("Refund trip")} onClose={onClose}>
       <form
         className="live-dialog"
         onSubmit={async (event) => {

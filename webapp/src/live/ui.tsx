@@ -162,8 +162,15 @@ export type DecisionDialogProps = {
   onConfirm: (input: { note: string; expiresAt?: string; issuedAt?: string }) => Promise<void>;
 };
 
-/** One dialog for every live decision: a summary, a note when the contract needs one, Confirm and Cancel. */
-export function DecisionDialog({ open, title, summary, confirmLabel, note, noteLabel, expiry = false, expiryRequired = false, validMonths, timeZone = "Europe/Stockholm", danger = false, where, who, undo, command, money, when, extra, confirmBlocked = false, onClose, onConfirm }: DecisionDialogProps) {
+/**
+ * One dialog for every live decision: a summary, a note when the contract needs one, Confirm and Cancel. Its form is
+ * drawn only while it is open, so every opening starts empty from its first picture.
+ */
+export function DecisionDialog(props: DecisionDialogProps) {
+  return props.open ? <DecisionForm {...props} /> : null;
+}
+
+function DecisionForm({ title, summary, confirmLabel, note, noteLabel, expiry = false, expiryRequired = false, validMonths, timeZone = "Europe/Stockholm", danger = false, where, who, undo, command, money, when, extra, confirmBlocked = false, onClose, onConfirm }: DecisionDialogProps) {
   const [text, setText] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [issuedAt, setIssuedAt] = useState("");
@@ -173,18 +180,6 @@ export function DecisionDialog({ open, title, summary, confirmLabel, note, noteL
   const [expiresBad, setExpiresBad] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  useEffect(() => {
-    if (open) {
-      setText("");
-      setExpiresAt("");
-      setIssuedAt("");
-      setTypedEnd(false);
-      setIssuedBad(false);
-      setExpiresBad(false);
-      setError(null);
-      setBusy(false);
-    }
-  }, [open]);
   const trimmed = text.trim();
   const noteMissing = note === "required" && trimmed.length === 0;
   const tooLong = trimmed.length > 1000;
@@ -199,7 +194,7 @@ export function DecisionDialog({ open, title, summary, confirmLabel, note, noteL
   const datesBad = expiry && (issuedBad || expiresBad);
   const blocked = noteMissing || tooLong || expiryMissing || expiryTooFar || issuedInFuture || datesBad || busy || confirmBlocked;
   return (
-    <Modal open={open} title={title} onClose={onClose}>
+    <Modal open title={title} onClose={onClose}>
       <form
         className="live-dialog"
         onSubmit={async (event) => {
