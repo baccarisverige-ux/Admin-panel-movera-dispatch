@@ -1,6 +1,7 @@
 import { ApiError } from "../../api/httpClient.ts";
-import { tr, type MessageKey } from "../../i18n/index.ts";
+import { tr, trSentences, type MessageKey } from "../../i18n/index.ts";
 import type { MarketId } from "../../markets/markets.ts";
+import { numberInputError, RATE_DECIMALS, readNumber } from "../../pricing/numberInput.ts";
 import { say } from "../autoMessages/texts.ts";
 
 /**
@@ -31,25 +32,28 @@ export const draftOf = (saved: SupportAiSettings): AiDraft => ({
   limits: Object.fromEntries(AI_LIMITS.map(({ key }) => [key, saved.limits ? String(saved.limits[key]) : ""])) as AiDraft["limits"],
 });
 
-const numberOf = (typed: string): number => (/^\d+([.,]\d+)?$/.test(typed.trim()) ? Number(typed.trim().replace(",", ".")) : NaN);
+const decimalsOf = (key: keyof AiLimits): number => (AI_LIMITS.find((one) => one.key === key)!.whole ? 0 : RATE_DECIMALS);
+/** The number a box means, or NaN. `saved`: the number that is there already is never asked again, also when it has more decimals than can be typed today. */
+const numberOf = (draft: AiDraft, key: keyof AiLimits, saved?: AiLimits | null): number => (saved && draft.limits[key] === String(saved[key]) ? saved[key] : readNumber(draft.limits[key], decimalsOf(key)));
 const isEmpty = (draft: AiDraft): boolean => AI_LIMITS.every(({ key }) => !draft.limits[key].trim());
 
 /** The first thing the server would refuse, or null. The limits go together: all eight or none. */
-export function aiIssue(draft: AiDraft): string | null {
+export function aiIssue(draft: AiDraft, saved?: AiLimits | null): string | null {
   if (isEmpty(draft)) return null;
   for (const { key, label, max, whole } of AI_LIMITS) {
-    if (!draft.limits[key].trim()) continue;
-    const value = numberOf(draft.limits[key]);
+    if (!draft.limits[key].trim() || draft.limits[key] === String(saved?.[key])) continue;
+    const value = numberOf(draft, key);
+    if (Number.isNaN(value) && !whole) return `${tr(label)}: ${trSentences(numberInputError(draft.limits[key], 0, undefined, undefined, RATE_DECIMALS) ?? "")}`;
     if (!(value > 0) || value > max || (whole && !Number.isInteger(value))) return whole ? `${tr(label)}: ${tr("A whole number from {0} to {1}.", [1, max])}` : value > max ? tr("{0} can be at most {1}.", [tr(label), max]) : `${tr(label)}: ${tr("The amount must be above 0.")}`;
   }
   const empty = AI_LIMITS.filter(({ key }) => !draft.limits[key].trim());
   if (empty.length) return tr("Missing: {0}.", [empty.map(({ label }) => tr(label)).join(", ")]);
-  return numberOf(draft.limits.usdPerDay) > numberOf(draft.limits.usdPerMonth) ? tr("{0} can be at most {1}.", [tr("Most for one day (US dollars)"), draft.limits.usdPerMonth.trim()]) : null;
+  return numberOf(draft, "usdPerDay", saved) > numberOf(draft, "usdPerMonth", saved) ? tr("{0} can be at most {1}.", [tr("Most for one day (US dollars)"), draft.limits.usdPerMonth.trim()]) : null;
 }
 
-export const saveBody = (draft: AiDraft) => ({
+export const saveBody = (draft: AiDraft, saved?: AiLimits | null) => ({
   expectedRev: draft.rev, countries: draft.countries, model: draft.model || null,
-  limits: isEmpty(draft) ? null : (Object.fromEntries(AI_LIMITS.map(({ key }) => [key, numberOf(draft.limits[key])])) as AiLimits),
+  limits: isEmpty(draft) ? null : (Object.fromEntries(AI_LIMITS.map(({ key }) => [key, numberOf(draft, key, saved)])) as AiLimits),
 });
 
 const MISSING: Partial<Record<string, MessageKey>> = { key: "the key on the server", danger_words: "the list of danger words", model: "AI model", limits: "Limits" };

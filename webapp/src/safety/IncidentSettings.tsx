@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { tr, trx } from "../i18n/core";
+import { tr, trSentences, trx } from "../i18n/core";
 import { Clock3, PhoneCall, Plus, ToggleRight, Trash2 } from "lucide-react";
 import { Card, Num, Row } from "../dispatch/fields";
 import { MARKETS, type MarketId } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { INCIDENT_OPS_KEY, LEVELS, settingsError, type IncidentOps, type IncidentSettings } from "./cases";
 
 const SWITCHES: { id: "lateAlerts" | "callButtons" | "liveMap" | "pastCases" | "caseReport"; label: string; help: string }[] = [
@@ -18,13 +19,16 @@ export function IncidentSettingsView({ ops, editable, loading }: { ops: Incident
   const [draft, setDraft] = useState<IncidentSettings | null>(null);
   const settings = draft ?? ops.settings;
   const dirty = Boolean(draft) && JSON.stringify(draft) !== JSON.stringify(ops.settings);
-  const error = settingsError(settings);
+  // A number that is asked again keeps Save waiting; Undo takes its text away too (a new round of the boxes).
+  const fieldErrors = useFieldErrors();
+  const [round, setRound] = useState(0);
+  const error = settingsError(settings) ?? (fieldErrors.first ? trSentences(fieldErrors.first) : null);
   const patch = (next: Partial<IncidentSettings>) => setDraft({ ...settings, ...next });
   const setEmergency = (country: MarketId, rows: IncidentSettings["emergency"][MarketId]) => patch({ emergency: { ...settings.emergency, [country]: rows } });
   return (
     <div className="op-settings">
       {!editable ? <p className="dx-readonly">{tr("Only the safety team can change these settings.")}</p> : null}
-      <fieldset className="op-fieldset" disabled={!editable || loading}>
+      <FieldErrorScope key={round} value={fieldErrors.report}><fieldset className="op-fieldset" disabled={!editable || loading}>
         <Card title={tr("Time limits per level")} icon={<Clock3 size={18} />} tone="red" help={tr("How fast a case must be taken and solved. Late cases are marked red.")}>
           {LEVELS.map((level) => (
             <Row key={level.id} label={trx(level.label)} help={trx(level.help)}>
@@ -51,11 +55,11 @@ export function IncidentSettingsView({ ops, editable, loading }: { ops: Incident
             </div>
           ))}
         </Card>
-      </fieldset>
+      </fieldset></FieldErrorScope>
       {editable ? (
         <div className="dx-publish">
           <span className="dx-publish-text"><b>{dirty ? tr("Changes not saved") : tr("Everything is saved")}</b><small>{error ?? tr("Changes apply to every case right away.")}</small></span>
-          <button data-command="admin.incident.view" type="button" className="dash-btn small ghost" disabled={!dirty} onClick={() => setDraft(null)}>{tr("Undo changes")}</button>
+          <button data-command="admin.incident.view" type="button" className="dash-btn small ghost" disabled={!dirty && !fieldErrors.count} onClick={() => { setDraft(null); setRound((current) => current + 1); }}>{tr("Undo changes")}</button>
           <CommandButton command="admin.incident.settings" className="dash-btn small" targetId="incident settings" summary={tr("Saves the incident settings for every admin.")} confirmTarget={false} before="saved" after="changed" sliceKey={INCIDENT_OPS_KEY} value={{ ...ops, draftRev: ops.draftRev + 1, settings }} expectedSliceRev={ops.draftRev} disabled={!dirty || Boolean(error)} onDone={() => setDraft(null)}>{tr("Save settings")}</CommandButton>
         </div>
       ) : null}

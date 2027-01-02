@@ -7,6 +7,7 @@ import type { Market } from "../markets/markets";
 import { addLocalDays, localDay } from "../dashboard/time";
 import { CommandButton } from "../ui/CommandButton";
 import { Choice, Num, Switch } from "./fields";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { giveBonusPrefill } from "./prefill";
 import { MovedCard, offersLink } from "./MovedCard";
 import { DISPATCH_KEY, modeLabel, type DispatchBook, type DispatchEvent, type EventText } from "./rules";
@@ -72,6 +73,7 @@ export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props)
   const navigate = useNavigate();
   const [editing, setEditingRaw] = useState<DispatchEvent | null>(null);
   const memory = usePutBackMemory("event", editing === null);
+  const fieldErrors = useFieldErrors();
   // The latitude and longitude as typed, so one can be typed before the other (the pin needs both).
   // `given`: the saved pin or the one put on the map, which is never asked again, whatever its decimals.
   const [typed, setTyped] = useState<{ lat: string; lng: string; given: readonly [number, number] | null }>({ lat: "", lng: "", given: null });
@@ -125,14 +127,14 @@ export function EventsView({ book, market, canEdit, canBonus, onNotice }: Props)
             <p className="dx-note">{tr("Drivers see a small event icon at the pin on their map; a tap shows the title, the time, the place, the description and the pickup note. Events change no dispatch rules.")}</p>
             {live ? null : <>
               <div className="field">{trn("Dispatch in the area{0}", <Choice info="dispatch.events.mode" label={tr("Event mode")} value={editing.mode} onChange={(mode) => setEditing({ ...editing, mode })} options={[{ id: "radar", label: tr("Radar") }, { id: "exclusive", label: tr("Exclusive") }]} />)}</div>
-              {editing.mode === "radar" ? <label className="field">{trn("Drivers who see each request{0}", <PutBackScope value={memory}><Num whole info="dispatch.events.radarDrivers" label={tr("Event radar drivers")} value={editing.radarDrivers} unit="drivers" min={1} max={30} onChange={(radarDrivers) => setEditing({ ...editing, radarDrivers })} /></PutBackScope>)}</label> : null}
+              {editing.mode === "radar" ? <label className="field">{trn("Drivers who see each request{0}", <FieldErrorScope value={fieldErrors.report}><PutBackScope value={memory}><Num whole info="dispatch.events.radarDrivers" label={tr("Event radar drivers")} value={editing.radarDrivers} unit="drivers" min={1} max={30} onChange={(radarDrivers) => setEditing({ ...editing, radarDrivers })} /></PutBackScope></FieldErrorScope>)}</label> : null}
               <label className="field">{trn("Pickup point for riders{0}", <input aria-label={tr("Event pickup note")} maxLength={100} value={editing.pickupNote} onChange={(event) => setEditing({ ...editing, pickupNote: event.target.value })} placeholder={tr("For example North gate, lane P2")} />)}<SettingInfo id="dispatch.events.pickupPoint" label={tr("Event pickup note")} /></label>
               <label className="field">{trn("Message to drivers before the event{0}", <textarea aria-label={tr("Event driver message")} rows={2} maxLength={140} value={editing.driverMessage} onChange={(event) => setEditing({ ...editing, driverMessage: event.target.value })} placeholder={tr("For example Concert ends at 22:30. Wait at the north gate.")} />)}<SettingInfo id="dispatch.events.driverMessage" label={tr("Event driver message")} /></label>
             </>}
             <div className="dx-row"><span className="dx-row-text"><b>{tr("Event is on")}</b></span><Switch info="dispatch.events.on" label={tr("Event")} on={editing.on} onChange={(on) => setEditing({ ...editing, on })} /></div>
             {error ? <p className="dx-issues" role="alert">{trSentences(error)}</p> : null}
             <div className="dx-modal-actions">
-              <CommandButton command="admin.dispatch.event" className="dash-btn" targetId={editing.name.trim() || "event"} confirmTarget={false} scope="all" before={exists ? "event" : "none"} after={editing.on ? "on" : "off"} expectedSliceRev={book.draftRev} sliceKey={DISPATCH_KEY} value={next} disabled={!canEdit || Boolean(error)} onDone={() => { onNotice(tr("Event {0} saved.", [editing.name])); setEditing(null); }}>{tr("Save event")}</CommandButton>
+              <CommandButton command="admin.dispatch.event" className="dash-btn" targetId={editing.name.trim() || "event"} confirmTarget={false} scope="all" before={exists ? "event" : "none"} after={editing.on ? "on" : "off"} expectedSliceRev={book.draftRev} sliceKey={DISPATCH_KEY} value={next} disabled={!canEdit || Boolean(error) || fieldErrors.count > 0} onDone={() => { onNotice(tr("Event {0} saved.", [editing.name])); setEditing(null); }}>{tr("Save event")}</CommandButton>
               {/* G10 builds driver bonuses on live; the shortcut is demo-only until then. */}
               {live ? null : <button data-command="admin.dispatch.view" type="button" className="dash-btn ghost" disabled={!canBonus || editing.ring.length < 3} title={tr("Opens the driver bonus builder with the same area and time")} onClick={() => {
                 giveBonusPrefill({ name: editing.name || "Event bonus", ring: editing.ring, from: editing.from, until: editing.until, note: editing.driverMessage });
