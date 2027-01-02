@@ -23,7 +23,7 @@ import { newKey } from "./session.ts";
 export const OPEN_MS = 15 * 60_000;
 
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
-type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean; /** A send got no answer: the other tabs show it (`lost` is only about the code). */ noAnswer: boolean; /** The server said it can no longer tell what became of it. */ old: boolean };
+type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean; /** One send may have done something (neverRan). */ maybeRan: boolean; /** A send got no answer: the other tabs show it (`lost` is only about the code). */ noAnswer: boolean; /** The server said it can no longer tell what became of it. */ old: boolean };
 const open = new Map<string, Open>();
 /**
  * A kept request belongs to the admin who pressed (owner 2 Jan 2027): only they see it and only they can send it, also
@@ -101,7 +101,7 @@ export function storedMoneyChanged(name: string | null, value: string | null, be
   }
   notify();
   // A request that got its answer at once is shown by its own form; the record is read again only for a lost one.
-  if ((value ?? before)?.includes('"lost":false') !== true) recordChanged();
+  if ((value ?? before)?.includes('"lost":false') !== true) recordChanged(value === null ? null : keptOf(owner).find((kept) => kept.key === key)?.path ?? null);
 }
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => storedMoneyChanged(event.key, event.newValue, event.oldValue));
@@ -111,13 +111,21 @@ if (typeof window !== "undefined") {
 /** Time passes: a request on its way counts as lost, one of 23 hours ago can only be dropped. */
 export const lookAgain = (): void => notify();
 
-const recordListeners = new Set<() => void>();
-/** Told when a page may show old numbers: an answer was lost, or what became of a request is known (here or in another tab). */
-export function subscribeRecord(listener: () => void): () => void {
+/** `id`: an answer was lost, only the pages of that ride, rider or driver read again; null = what became of it is known, all do. */
+type RecordListener = (id: string | null) => void;
+const recordListeners = new Set<RecordListener>();
+/**
+ * Told when a page may show old numbers (here or in another tab). After a lost answer the lists stay as they are: the form
+ * of the press can be open in a row, and a row that leaves would take the form and its message away.
+ */
+export function subscribeRecord(listener: RecordListener): () => void {
   recordListeners.add(listener);
   return () => recordListeners.delete(listener);
 }
-const recordChanged = (): void => { for (const listener of recordListeners) listener(); };
+function recordChanged(lostPath: string | null): void {
+  const id = lostPath === null ? null : whatOf(lostPath).targetId;
+  if (id !== undefined) for (const listener of recordListeners) listener(id);
+}
 
 /** Tests only: start from nothing. */
 export function forgetMoneyKeys(): void {
@@ -168,6 +176,13 @@ export function definiteAnswer(error: unknown): boolean {
 function ranNothing(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 429 || (error.status === 503 && error.reason === "server_busy"));
 }
+/**
+ * ORDER 28b: the server did nothing, for sure: signed out, too many attempts, or too busy (then the whole command is taken
+ * back; proven per money command on the server). Not the fee refund to the card: that one calls the card company on its way.
+ */
+const neverRan = (error: unknown, path: string): boolean => ranNothing(error) && !((error as ApiError).status === 503 && /\/stripe-refund$/.test(path));
+/** Every send so far did nothing and none is on its way: a changed form may take its place. */
+const replaceable = (o: Open): boolean => o.flying === 0 && !o.maybeRan && !asked.has(o.key);
 /** The kept body with the second factor typed now. */
 function withCode(kept: unknown, now: unknown): unknown {
   const secondFactor = (now as { secondFactor?: unknown } | null | undefined)?.secondFactor;
@@ -214,14 +229,15 @@ async function send<T>(name: string, o: Open): Promise<T> {
     if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o));
     end(name, o);
     notify();
-    if (o.noAnswer) recordChanged();
+    if (o.noAnswer) recordChanged(null);
     return answer;
   } catch (error) {
     if (definiteAnswer(error)) end(name, o);
     else if (open.get(name) === o) { o.noAnswer = true; keepOpen(name, o, true); }
     if (!ranNothing(error)) o.lost = true;
+    if (!neverRan(error, o.path)) o.maybeRan = true;
     notify();
-    if (o.noAnswer) recordChanged();
+    if (o.noAnswer) recordChanged(definiteAnswer(error) ? null : o.path);
     throw error;
   } finally {
     o.flying -= 1;
@@ -253,7 +269,12 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
   const intent = nameOf(path, body);
   const now = clock();
   const name = mine(intent);
-  const earlier = open.get(name);
+  let earlier = open.get(name);
+  if (earlier && replaceable(earlier) && (earlier.path !== path || earlier.sig !== signature(body))) {
+    end(name, earlier);
+    notify();
+    earlier = undefined;
+  }
   if (earlier) {
     // Supervisor's NO: the method and path are part of the request (Approve and Reject share one name).
     if (earlier.held || earlier.path !== path || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
@@ -274,7 +295,7 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
   issued.add(key);
-  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, flying: 0, lost: false, noAnswer: false, old: false };
+  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, flying: 0, lost: false, maybeRan: false, noAnswer: false, old: false };
   open.set(name, fresh);
   return send<T>(name, fresh);
 }
@@ -330,7 +351,7 @@ export async function settleHeld(client: MoneyClient, key: string): Promise<Sett
     if (outcome !== "ran" && outcome !== "never_ran" && outcome !== "let_go") throw new ApiError(0, TIMEOUT_MESSAGE, { retryable: true });
     if (here) end(here[0], here[1]);
     forget(asker, key);
-    recordChanged();
+    recordChanged(null);
     return outcome === "ran" ? { outcome, answer: answer?.answer ?? null, amount } : { outcome };
   } finally {
     asked.delete(key);
@@ -348,7 +369,12 @@ export function dropHeld(intent: string): void {
 }
 
 /** True while an earlier request of this money command has no answer: the next press is decided by its kept key. */
-export const moneyOpen = (path: string, body: unknown): boolean => isMoneyCall("POST", path, body) && (open.has(mine(nameOf(path, body))) || elsewhere().some((kept) => kept.intent === nameOf(path, body)));
+export function moneyOpen(path: string, body: unknown): boolean {
+  if (!isMoneyCall("POST", path, body)) return false;
+  const intent = nameOf(path, body);
+  const here = open.get(mine(intent));
+  return here ? !replaceable(here) : elsewhere().some((kept) => kept.intent === intent);
+}
 
 /** A POST that is a money command only sometimes (a reservation call, an offer with money added): moneyPost when it is. */
 export function postMaybeMoney<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {

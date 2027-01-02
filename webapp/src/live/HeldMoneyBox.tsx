@@ -40,8 +40,8 @@ function OwnHeldMoney() {
     const timer = window.setInterval(lookAgain, 15_000);
     return () => window.clearInterval(timer);
   }, []);
-  // The money may have moved without this page knowing: every open page reads again.
-  useEffect(() => { const off = subscribeRecord(() => void queries.invalidateQueries()); return () => { off(); }; }, [queries]);
+  // The money may have moved without this page knowing: the record reads again, and every open page once it is known.
+  useEffect(() => { const off = subscribeRecord((id) => void queries.invalidateQueries(id === null ? undefined : { predicate: (query) => query.queryKey.includes(id) })); return () => { off(); }; }, [queries]);
   const sentText = (answer: unknown, amount: HeldRequest["amount"]) => (pendingOf(answer) ? tr("Sent: over the limit, it waits for a second admin.") : amount ? tr("Sent: {0}.", [liveMoney(amount)]) : tr("Sent."));
   const run = (work: Promise<string>) => {
     setBusy(true); setError(null); setNotice("");
