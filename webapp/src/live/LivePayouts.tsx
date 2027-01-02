@@ -31,6 +31,7 @@ import { bankHoldWarning } from "./bankHold";
 import { leftFleetOf } from "./payoutHoldReason";
 import { PAID_REASON_HELP, PAID_REASON_LABEL, PAID_REASON_MAX, belowZero, markPaidErrorText, settledAgainstDebt, markPaidOutcome, needsReasonFor, paidReasonIssue, postPayoutPaid, refusedPayoutIds } from "./transferRefused";
 import { heldMark, heldNoticeOf } from "./secondApproval"; import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 P1 step 4
+import { useKept } from "./keptSentence";
 import { moneyPost } from "./moneyKey.ts";
 import { readPayoutById } from "./payoutById";
 import { NotFoundRecord } from "../ui/NotFoundRecord";
@@ -138,7 +139,8 @@ export function LivePayouts() {
   // Fable security H1: payouts the server answered 400 reason_required for, and the reason typed (how it was paid).
   const [reasonAsked, setReasonAsked] = useState<ReadonlySet<string>>(() => new Set());
   const [paidReason, setPaidReason] = useState("");
-  const [paidError, setPaidError] = useState<unknown>(null);
+  const [paidFailure, setPaidError] = useState<unknown>(null);
+  const paidError = useKept(paidFailure);
   // v0.18.226 (payoutHold.bankChange.markPaidByHand): the bank change warning the admin must confirm first.
   const [bankAsk, setBankAsk] = useState<{ payoutId: string; text: string } | null>(null);
   const [form, setForm] = useState({ driverId: "", from: "", to: "", note: "" });
