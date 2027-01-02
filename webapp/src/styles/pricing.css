@@ -596,6 +596,7 @@
 .pp-range .num-field input { width: 100%; }
 .pp-range-to .num-field input { width: 80px; }
 .num-field-error { display: block; flex-basis: 100%; margin-top: 3px; font-size: 11px; line-height: 1.3; color: var(--status-critical); white-space: normal; }
+#invoice-settings input[aria-invalid="true"], .pf-field input[aria-invalid="true"] { border-color: #e0a1a1; background: #fff8f8; }
 
 /* Round 2: Pricing › Tips & limits and Settings › Payment methods and languages per country */
 .cx-anchor { display: grid; scroll-margin-top: 80px; border-radius: 14px; }

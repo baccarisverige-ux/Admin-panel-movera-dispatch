@@ -23,7 +23,7 @@ import { CommandButton } from "../ui/CommandButton";
 import { DateInput } from "../ui/DateInput";
 import { payoutSummaryLines, runSummaryRows, type PayoutSummary, type SummaryLine } from "./moneyRows";
 import { payoutShown, heldLine, type PayoutAdjustment, type PayoutBreakdown } from "./payoutAdjustments";
-import { approveRunValue, freshCardLine, freshRunCard, type PayoutRunCard } from "./payoutRunGuard";
+import { approveRunValue, freshCardLine, freshRunCard, runChangedError, type PayoutRunCard } from "./payoutRunGuard";
 import { RefundToSendItem, type RefundToSend } from "./RefundToSendItem";
 import { CARD_MONEY_KEY } from "./LiveCardMoney";
 import { loadCardMoney } from "./cardMoney";
@@ -144,6 +144,8 @@ export function LivePayouts() {
   const [form, setForm] = useState({ driverId: "", from: "", to: "", note: "" });
   // BQ-V38 (owner 105 "Refresh, approve again"): the server's fresh card of a run whose Approve was refused (run_changed).
   const [freshCards, setFreshCards] = useState<Record<string, PayoutRunCard>>({});
+  const keepFresh = (failure: unknown) => { const card = freshRunCard(failure); if (card) setFreshCards((cards) => ({ ...cards, [`${card.country}|${card.periodEnd}`]: card })); };
+  const dropFresh = (key: string) => setFreshCards((cards) => { const next = { ...cards }; delete next[key]; return next; });
   const items = payouts.data?.items ?? [];
   // v0.18.29 A2 (fix job 0) (owner Q4): a manual country's runs wait for one admin's approval, one run per period end.
   const waitingRuns = [...new Set(items.filter((item) => item.status === "pending_approval").map((item) => item.periodEnd))].sort().map((periodEnd) => {
@@ -246,10 +248,11 @@ export function LivePayouts() {
                   {runRow.summaries ? runRow.summaries.map((row) => <span key={row.payoutId} className="po-run-driver" data-payout={row.payoutId}><small>{row.who}</small><SummaryLines lines={row.lines} testId="live-payout-run-summary" /></span>) : null}</span>
                 {freshCards[`${scope.market.id}|${runRow.periodEnd}`] ? <small className="po-run-fresh" data-testid="live-payout-run-fresh">{freshCardLine(freshCards[`${scope.market.id}|${runRow.periodEnd}`]!)}</small> : null}
                 <CommandButton command="admin.payout.approveRun" className="dash-btn small" targetId={`${scope.market.id} ${day(runRow.periodEnd)}`} confirmTarget={false} before={tr("Waiting for approval")} after={tr("To pay")} value={approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null)} disabled={!can("finance.edit")}
-                  onError={(failure) => { const card = freshRunCard(failure); if (card) setFreshCards((cards) => ({ ...cards, [`${card.country}|${card.periodEnd}`]: card })); refresh(); }}
-                  onDone={(result) => { setFreshCards((cards) => { const next = { ...cards }; delete next[`${scope.market.id}|${runRow.periodEnd}`]; return next; }); setNotice(result?.status === "pending_approval" ? tr("Over the limit: waiting for a second admin.") : tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
+                  onError={(failure) => { keepFresh(failure); refresh(); }}
+                  onDone={(result) => { dropFresh(`${scope.market.id}|${runRow.periodEnd}`); setNotice(result?.status === "pending_approval" ? tr("Over the limit: waiting for a second admin.") : tr("Run approved: the payouts can be paid.")); refresh(); }}>{tr("Approve run")}</CommandButton>
                 {/* v0.18.226 Part B (contract.json#adminApproval.partB): one approval for the whole run; the only admin uses their own code. */}
-                <SelfApproveCode withReason doneText={tr("Run approved: the payouts can be paid.")} send={(secondFactor, reason) => moneyPost(client, `payout-run:${scope.market.id}:${runRow.periodEnd}`, "/admin/payouts/runs/approve", { ...approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null), reason: reason.trim().slice(0, 300), approvalAware: true, secondFactor }).finally(refresh)} />
+                <SelfApproveCode withReason doneText={tr("Run approved: the payouts can be paid.")} send={(secondFactor, reason) => moneyPost(client, `payout-run:${scope.market.id}:${runRow.periodEnd}`, "/admin/payouts/runs/approve", { ...approveRunValue({ country: scope.market.id, periodEnd: runRow.periodEnd }, runRow.rows, freshCards[`${scope.market.id}|${runRow.periodEnd}`] ?? null), reason: reason.trim().slice(0, 300), approvalAware: true, secondFactor })
+                  .then((answer) => { dropFresh(`${scope.market.id}|${runRow.periodEnd}`); return answer; }, (failure: unknown) => { keepFresh(failure); throw runChangedError(failure) ?? failure; }).finally(refresh)} />
               </li>
             ))}
           </ul>

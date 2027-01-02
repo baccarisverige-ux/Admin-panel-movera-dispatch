@@ -66,7 +66,7 @@ export function ChatSettingsCard({ shown, saved, canEdit, onChange }: Props) {
           <small>{tr("The trip chat between rider and driver in this country. Nobody sees a phone number. Messages of a trip with a safety case stay with the case.")}</small>
         </div>
         {CHAT_FIELDS.map((field) => (
-          <label key={field.key} className="field"><span>{tr(field.label)}</span><NumberField info={`tips.chat.${field.key}`} label={tr(field.label)} was={saved[field.key]} value={shown[field.key]} step={1} min={CHAT_RANGES[field.key][0]} max={CHAT_RANGES[field.key][1]} disabled={!canEdit} changed={shown[field.key] !== saved[field.key]} onChange={(value) => set({ [field.key]: value })} /></label>
+          <label key={field.key} className="field"><span>{tr(field.label)}</span><NumberField whole info={`tips.chat.${field.key}`} label={tr(field.label)} was={saved[field.key]} value={shown[field.key]} step={1} min={CHAT_RANGES[field.key][0]} max={CHAT_RANGES[field.key][1]} disabled={!canEdit} changed={shown[field.key] !== saved[field.key]} onChange={(value) => set({ [field.key]: value })} /></label>
         ))}
         <Toggle info="tips.chat.sound" label={tr("Sound on a new message")} testId="chat-sound" on={shown.sound} disabled={!canEdit} onChange={(sound) => set({ sound })} />
         <label className="check-row">{tr("Folded trip sheet opens by itself")}{" "}

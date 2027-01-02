@@ -58,7 +58,7 @@ export function StepDiscount({ draft, set, problems, digits, can, locked, rideTy
   const toggle = (id: string) => set({ discount: { ...d, rideTypes: d.rideTypes.includes(id) ? d.rideTypes.filter((x) => x !== id) : [...d.rideTypes, id] } });
   return (
     <div className="pf-grid">
-      <NumberInput label={tr("Percent")} suffix="%" value={d.percent || null} disabled={off} onChange={(n) => set({ discount: { ...d, percent: n ?? 0 } })} problem={problemOf(problems, "discount.percent")} />
+      <NumberInput whole label={tr("Percent")} suffix="%" value={d.percent || null} disabled={off} onChange={(n) => set({ discount: { ...d, percent: n ?? 0 } })} problem={problemOf(problems, "discount.percent")} />
       <MoneyInput label={tr("Max discount per ride (required)")} digits={digits} valueMinor={d.maxPerRideMinor} disabled={off} onChange={(m) => set({ discount: { ...d, maxPerRideMinor: m } })} problem={problemOf(problems, "discount.maxPerRideMinor")} />
       <MoneyInput label={tr("Min fare")} digits={digits} valueMinor={d.minFareMinor} disabled={off} onChange={(m) => set({ discount: { ...d, minFareMinor: m ?? 0 } })} />
       <Field label={tr("Ride types")} problem={problemOf(problems, "discount.rideTypes")}>
@@ -84,9 +84,9 @@ export function StepLimits({ draft, set, problems, digits, can, locked }: StepPr
   const off = !can("saveDraft") || Boolean(locked);
   return (
     <div className="pf-grid">
-      <NumberInput label={tr("Rides per rider")} value={l.ridesPerRider} disabled={off} onChange={(n) => set({ limits: { ...l, ridesPerRider: n } })} problem={problemOf(problems, "limits.ridesPerRider")} />
+      <NumberInput whole label={tr("Rides per rider")} value={l.ridesPerRider} disabled={off} onChange={(n) => set({ limits: { ...l, ridesPerRider: n } })} problem={problemOf(problems, "limits.ridesPerRider")} />
       <MoneyInput label={tr("Total budget")} digits={digits} valueMinor={l.totalBudgetMinor} disabled={off || !can("changeBudget")} onChange={(m) => set({ limits: { ...l, totalBudgetMinor: m } })} problem={problemOf(problems, "limits.totalBudgetMinor")} />
-      <NumberInput label={tr("Max riders")} value={l.maxRiders} disabled={off} onChange={(n) => set({ limits: { ...l, maxRiders: n } })} problem={problemOf(problems, "limits.maxRiders")} />
+      <NumberInput whole label={tr("Max riders")} value={l.maxRiders} disabled={off} onChange={(n) => set({ limits: { ...l, maxRiders: n } })} problem={problemOf(problems, "limits.maxRiders")} />
       <NumberInput label={tr("Min ride distance")} suffix="km" value={l.minDistanceKm} disabled={off} onChange={(n) => set({ limits: { ...l, minDistanceKm: n ?? 0 } })} />
       <p className="pf-note pf-wide">{tr("Required against fraud. No discount when rider and driver share an account, phone or device. Pauses by itself when the budget is used.")}</p>
     </div>

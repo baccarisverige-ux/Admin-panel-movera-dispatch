@@ -5,6 +5,7 @@ import { useSession } from "../auth/SessionContext";
 import { can } from "../auth/permissions";
 import { useSlice } from "../api/hooks";
 import { Card, Check, Num, Row } from "../dispatch/fields";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { currentLanguage, tr, trx, type MessageKey } from "../i18n";
 import type { MarketId } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
@@ -79,6 +80,7 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
   const current = draft && draft.country === country ? draft.doc : saved;
   const dirty = Boolean(draft && draft.country === country) && JSON.stringify(current) !== JSON.stringify(saved);
   const problem = settingsProblem(current);
+  const fieldErrors = useFieldErrors();
   const editable = Boolean(agent && can(agent.role, "settings.publish"));
   const patch = (next: Partial<SettingsDoc>) => setDraft({ country, doc: { ...current, ...next } });
   const set = (doc: SettingsDoc) => setDraft({ country, doc });
@@ -97,7 +99,7 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
       {!editable ? <p className="dx-readonly">{tr("Only admins who can publish settings can change these.")}</p> : null}
       {closed ? <p className="fd-banner amber" data-testid="country-closed">{tr("This country is closed for sign-ups. No documents are asked for until it opens.")}</p> : null}
       {slice.error ? <p className="state-line">{tr("The settings could not be loaded from the server. The standard values are shown.")}</p> : null}
-      <fieldset className="vh-fieldset" disabled={!editable}>
+      <FieldErrorScope value={fieldErrors.report}><fieldset className="vh-fieldset" disabled={!editable}>
         {part === "onboarding" ? (
           <>
             {SCOPES.map((scope) => {
@@ -157,23 +159,23 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
                 const steps = (next: Partial<typeof step>) => patch({ steps: STEP_IDS.map((sid) => { const row = current.steps.find((item) => item.id === sid) ?? { id: sid, on: true, days: 1 }; return sid === id ? { ...row, ...next } : row; }) });
                 return (
                   <Row key={id} label={tr(STEP_LABEL[id].label)} help={tr(STEP_LABEL[id].help)} on={step.on} onToggle={(on) => steps({ on })}>
-                    <Num label={tr("{0} days", [tr(STEP_LABEL[id].label)])} value={step.days} unit="days" min={LIMITS.stepDays[0]} max={LIMITS.stepDays[1]} onChange={(value) => steps({ days: value })} />
+                    <Num whole label={tr("{0} days", [tr(STEP_LABEL[id].label)])} value={step.days} unit="days" min={LIMITS.stepDays[0]} max={LIMITS.stepDays[1]} onChange={(value) => steps({ days: value })} />
                   </Row>
                 );
               })}
             </Card>
             <Card title={tr("Reminders and stuck applicants")} icon={<BellRing size={18} />} tone="orange">
               <Row label={tr("Send reminders")} help={tr("A driver who has not finished the sign-up gets the push “Finish your sign-up”.")} on={current.signUpReminders.on} onToggle={(on) => patch({ signUpReminders: { ...current.signUpReminders, on } })}>
-                <Num label={tr("Remind every")} before="Every" value={current.signUpReminders.everyDays} unit="days" min={LIMITS.remindEveryDays[0]} max={LIMITS.remindEveryDays[1]} onChange={(value) => patch({ signUpReminders: { ...current.signUpReminders, everyDays: value } })} />
+                <Num whole label={tr("Remind every")} before="Every" value={current.signUpReminders.everyDays} unit="days" min={LIMITS.remindEveryDays[0]} max={LIMITS.remindEveryDays[1]} onChange={(value) => patch({ signUpReminders: { ...current.signUpReminders, everyDays: value } })} />
               </Row>
               <Row label={tr("Stuck after")} help={tr("An applicant in the same step this long shows as Stuck on the board.")}>
-                <Num label={tr("Stuck after days")} value={current.signUpReminders.stuckAfterDays} unit="days" min={LIMITS.stuckAfterDays[0]} max={LIMITS.stuckAfterDays[1]} onChange={(value) => patch({ signUpReminders: { ...current.signUpReminders, stuckAfterDays: value } })} />
+                <Num whole label={tr("Stuck after days")} value={current.signUpReminders.stuckAfterDays} unit="days" min={LIMITS.stuckAfterDays[0]} max={LIMITS.stuckAfterDays[1]} onChange={(value) => patch({ signUpReminders: { ...current.signUpReminders, stuckAfterDays: value } })} />
               </Row>
             </Card>
             <Card title={tr("Documents that expire")} icon={<CalendarX2 size={18} />} tone="red" help={tr("For drivers who are already driving: warn, then block.")}>
               <Row label={tr("Warn before expiry")} help={tr("On the Home sheet and as a push, with “Upload new”. Documents show orange in the panel from the first warning.")}>
                 {current.expiry.warnDays.map((day, index) => (
-                  <Num key={index} label={tr("Document warning {0}", [index + 1])} before={index === 0 ? undefined : "and"} value={day} unit={index === current.expiry.warnDays.length - 1 ? "days before" : "days"} min={LIMITS.warnDays[0]} max={LIMITS.warnDays[1]} onChange={(value) => patch({ expiry: { ...current.expiry, warnDays: current.expiry.warnDays.map((item, at) => (at === index ? Math.round(value) : item)) } })} />
+                  <Num whole key={index} label={tr("Document warning {0}", [index + 1])} before={index === 0 ? undefined : "and"} value={day} unit={index === current.expiry.warnDays.length - 1 ? "days before" : "days"} min={LIMITS.warnDays[0]} max={LIMITS.warnDays[1]} onChange={(value) => patch({ expiry: { ...current.expiry, warnDays: current.expiry.warnDays.map((item, at) => (at === index ? Math.round(value) : item)) } })} />
                 ))}
               </Row>
               <Row label={tr("Block at expiry")} help={tr("On the expiry day the driver can't go online until you approve the new document.")} on={current.expiry.blockAtExpiry} onToggle={(blockAtExpiry) => patch({ expiry: { ...current.expiry, blockAtExpiry } })} />
@@ -206,7 +208,7 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
             {/* v0.18.164 (contract.json#driverOnboarding.vehicleRules.maxAge, owner 2026-11-25 FR "Moins de 6 ans"): per country; missing = off. */}
             <Card title={tr("Car age")} icon={<CalendarClock size={18} />} tone="blue" help={tr("Rolling: the oldest model year moves up every 1 January. Existing approved cars stay approved; they show the problem in red.")}>
               <Row label={tr("Maximum car age")} help={current.vehicles.maxAgeYears !== undefined ? tr("Model year {0} or newer this year.", [new Date().getUTCFullYear() - current.vehicles.maxAgeYears]) : tr("Off: only the oldest year of each category applies.")} on={current.vehicles.maxAgeYears !== undefined} onToggle={(on) => patch({ vehicles: { ...current.vehicles, maxAgeYears: on ? (current.vehicles.maxAgeYears ?? 6) : undefined } })}>
-                {current.vehicles.maxAgeYears !== undefined ? <Num label={tr("Maximum car age")} value={current.vehicles.maxAgeYears} unit="years" min={LIMITS.maxAgeYears[0]} max={LIMITS.maxAgeYears[1]} onChange={(value) => patch({ vehicles: { ...current.vehicles, maxAgeYears: Math.round(value) } })} /> : null}
+                {current.vehicles.maxAgeYears !== undefined ? <Num whole label={tr("Maximum car age")} value={current.vehicles.maxAgeYears} unit="years" min={LIMITS.maxAgeYears[0]} max={LIMITS.maxAgeYears[1]} onChange={(value) => patch({ vehicles: { ...current.vehicles, maxAgeYears: Math.round(value) } })} /> : null}
               </Row>
               {current.vehicles.maxAgeYears !== undefined ? <Row label={tr("Hybrid and electric cars are exempt from the age limit")} help={tr("The oldest year of each category still applies to them.")} on={current.vehicles.hybridElectricExempt === true} onToggle={(on) => patch({ vehicles: { ...current.vehicles, hybridElectricExempt: on } })} /> : null}
             </Card>
@@ -216,8 +218,8 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
                 const patchRule = (next: Partial<typeof rule>) => patch({ vehicles: { ...current.vehicles, categories: current.vehicles.categories.map((item) => (item.category === rule.category ? { ...item, ...next } : item)) } });
                 return (
                   <Row key={rule.category} label={label} help={(() => { const count = liveFitCounts ? { after: liveFitCounts[rule.category] ?? 0, before: liveFitCounts[rule.category] ?? 0 } : impact.find((item) => item.category === rule.category); return tr("{0} cars fit{1}.", [count?.after ?? 0, count && count.after !== count.before ? tr(" (now {0})", [count.before]) : ""]); })()} on={rule.on} onToggle={(on) => patchRule({ on })}>
-                    <Num label={tr("{0} oldest year", [label])} before="From" value={rule.minYear} min={LIMITS.minYear[0]} max={LIMITS.minYear[1]} onChange={(value) => patchRule({ minYear: value })} />
-                    <Num label={tr("{0} seats", [label])} before="Seats" value={rule.minSeats} min={LIMITS.minSeats[0]} max={LIMITS.minSeats[1]} onChange={(value) => patchRule({ minSeats: value })} />
+                    <Num whole label={tr("{0} oldest year", [label])} before="From" value={rule.minYear} min={LIMITS.minYear[0]} max={LIMITS.minYear[1]} onChange={(value) => patchRule({ minYear: value })} />
+                    <Num whole label={tr("{0} seats", [label])} before="Seats" value={rule.minSeats} min={LIMITS.minSeats[0]} max={LIMITS.minSeats[1]} onChange={(value) => patchRule({ minSeats: value })} />
                     <span className="vh-fuels">{FUELS.map((fuel) => <Check key={fuel.id} label={trx(fuel.label)} on={rule.fuels.includes(fuel.id)} onChange={(on) => patchRule({ fuels: on ? [...rule.fuels, fuel.id] : rule.fuels.filter((item) => item !== fuel.id) })} />)}</span>
                   </Row>
                 );
@@ -225,19 +227,19 @@ export function OnboardingSettingsEditor({ country, part, cars = [], liveFitCoun
             </Card>
             <Card title={tr("Papers and photos")} icon={<CalendarClock size={18} />} tone="orange">
               <Row label={tr("Warn before papers expire")} help={tr("Car papers show orange and the driver is reminded this many days before they run out.")}>
-                <Num label={tr("Warning days")} value={current.vehicles.warnDays} unit="days" min={LIMITS.vehicleWarnDays[0]} max={LIMITS.vehicleWarnDays[1]} onChange={(value) => patch({ vehicles: { ...current.vehicles, warnDays: value } })} />
+                <Num whole label={tr("Warning days")} value={current.vehicles.warnDays} unit="days" min={LIMITS.vehicleWarnDays[0]} max={LIMITS.vehicleWarnDays[1]} onChange={(value) => patch({ vehicles: { ...current.vehicles, warnDays: value } })} />
               </Row>
               <Row label={tr("Take cars off the road when papers expire")} help={tr("A car with an expired paper cannot be driven until a new one is approved.")} on={current.vehicles.autoHold} onToggle={(autoHold) => patch({ vehicles: { ...current.vehicles, autoHold } })} />
               <Row label={tr("Photos must be approved")} help={tr("Front, back, side and inside photos are asked in the driver app and approved here.")} on={current.vehicles.photosNeeded} onToggle={(photosNeeded) => patch({ vehicles: { ...current.vehicles, photosNeeded } })} />
             </Card>
           </>
         )}
-      </fieldset>
+      </fieldset></FieldErrorScope>
       {editable ? (
         <div className="dx-publish">
           <span className="dx-publish-text"><b>{dirty ? tr("Changes not published") : tr("Everything is published")}</b><small data-testid="settings-status">{problem ? trx(problem) : `${versionLine} ${tr("Publishing changes the app and the server for every driver in the country at once.")}`}</small></span>
           <button data-command="admin.onboarding.editTypes" type="button" className="dash-btn small ghost" disabled={!dirty} onClick={() => setDraft(null)}>{tr("Undo changes")}</button>
-          <CommandButton command="admin.onboarding.publishSettings" className="dash-btn small" targetId={country} scope="all" confirmTarget={false} before={`v${entry.liveVersion}`} after="published" sliceKey={ONBOARDING_SETTINGS_KEY} value={stagePublish(book, country, current, new Date().toISOString())} expectedSliceRev={book.draftRev} disabled={!dirty || Boolean(problem)} onDone={() => { setDraft(null); void slice.refetch(); }}>{tr("Publish")}</CommandButton>
+          <CommandButton command="admin.onboarding.publishSettings" className="dash-btn small" targetId={country} scope="all" confirmTarget={false} before={`v${entry.liveVersion}`} after="published" sliceKey={ONBOARDING_SETTINGS_KEY} value={stagePublish(book, country, current, new Date().toISOString())} expectedSliceRev={book.draftRev} disabled={!dirty || Boolean(problem) || fieldErrors.first !== null} onDone={() => { setDraft(null); void slice.refetch(); }}>{tr("Publish")}</CommandButton>
         </div>
       ) : null}
       {askEmailCheck ? (

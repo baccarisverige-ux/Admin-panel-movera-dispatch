@@ -36,7 +36,7 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
       </label>
       {limited ? (
         <div data-testid="biometric-sign-in-days">
-          <NumberField info="tips.biometricSignIn.maxAgeDays" label={tr("Days without SMS, at most")} was={saved.maxAgeDays} value={value.maxAgeDays ?? 30} step={1} min={BIOMETRIC_MAX_AGE.min} max={BIOMETRIC_MAX_AGE.max} disabled={!editable} changed={value.maxAgeDays !== saved.maxAgeDays} onChange={(days) => onChange({ ...value, maxAgeDays: Math.round(days) })} />
+          <NumberField whole info="tips.biometricSignIn.maxAgeDays" label={tr("Days without SMS, at most")} was={saved.maxAgeDays} value={value.maxAgeDays ?? 30} step={1} min={BIOMETRIC_MAX_AGE.min} max={BIOMETRIC_MAX_AGE.max} disabled={!editable} changed={value.maxAgeDays !== saved.maxAgeDays} onChange={(days) => onChange({ ...value, maxAgeDays: Math.round(days) })} />
         </div>
       ) : null}
       <label className="mini-switch">
@@ -56,7 +56,7 @@ export function BiometricSignInCard({ value, saved, canEdit, onStandard, country
       </label>
       {value.askScreen ? (
         <div data-testid="biometric-ask-again-days">
-          <NumberField info="tips.biometricSignIn.askAgainDays" label={tr("Ask again after (days)")} was={saved.askAgainDays} value={value.askAgainDays} step={1} min={BIOMETRIC_ASK_AGAIN.min} max={BIOMETRIC_ASK_AGAIN.max} disabled={!editable} changed={value.askAgainDays !== saved.askAgainDays} onChange={(days) => onChange({ ...value, askAgainDays: Math.round(days) })} />
+          <NumberField whole info="tips.biometricSignIn.askAgainDays" label={tr("Ask again after (days)")} was={saved.askAgainDays} value={value.askAgainDays} step={1} min={BIOMETRIC_ASK_AGAIN.min} max={BIOMETRIC_ASK_AGAIN.max} disabled={!editable} changed={value.askAgainDays !== saved.askAgainDays} onChange={(days) => onChange({ ...value, askAgainDays: Math.round(days) })} />
         </div>
       ) : null}
       <label className="mini-switch">
