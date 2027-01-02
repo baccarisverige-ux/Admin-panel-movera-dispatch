@@ -607,7 +607,7 @@ test("step 2: 'never ran' and 'let go' end it: the dead key is never sent again,
 
 test("step 2: server busy, no answer, a refusal or an answer that is not understood: nothing changes and it can be asked again", async () => {
   const busy = () => { throw new ApiError(503, "Busy.", { code: "unavailable", reason: "server_busy", retryable: true }); };
-  const refused = () => { throw new ApiError(400, "No.", { code: "bad_request", reason: "idempotency_key_invalid" }); };
+  const refused = () => { throw new ApiError(400, "No.", { code: "invalid_request", reason: "idempotency_key_invalid" }); };
   const s = await lostRefund();
   const before = JSON.stringify([...s.storage.map]);
   for (const answer of [busy, timeout, refused, ok({}), ok(undefined), ok({ outcome: "something" })]) {
@@ -639,6 +639,16 @@ test("step 2: the server is never asked about a request of 23 hours ago, one wit
     assert.equal((await s.two.settleHeld(none.client, s.key)).outcome, "too_old");
   }
   assert.equal(none.asks.length, 0);
+});
+
+test("step 2: the age is a whole number of milliseconds; the last one asked about is just under 23 hours", async () => {
+  for (const [ms, asked] of [[0, 0], [1234.9, 1234], [82_799_999, 82_799_999], [82_800_000, null], [82_800_001, null]] as const) {
+    const s = await lostRefund();
+    s.later(ms);
+    const ask = settler([ok({ outcome: "let_go" })]);
+    assert.equal((await s.one.settleHeld(ask.client, s.key)).outcome, asked === null ? "too_old" : "let_go");
+    assert.deepEqual(ask.asks.map((item) => item.body.sentAgoMs), asked === null ? [] : [asked]);
+  }
 });
 
 test("step 2: while the server is asked nothing with that key is sent, and while it is being sent it is not asked about", async () => {

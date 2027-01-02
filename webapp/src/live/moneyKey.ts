@@ -1,6 +1,6 @@
-import { ApiError } from "../api/httpClient.ts";
+import { ApiError, TIMEOUT_MESSAGE } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
-import { TOO_OLD_MS, forget, keep, keptKeyOf, keptOf, setStorage, type Kept, type Money, type MoneyStorage } from "./moneyStore.ts";
+import { IN_USE, TOO_OLD_MS, forget, keep, keptKeyOf, keptOf, setStorage, withKey, type Kept, type Money, type MoneyStorage } from "./moneyStore.ts";
 import { newKey } from "./session.ts";
 
 /**
@@ -16,13 +16,14 @@ import { newKey } from "./session.ts";
  *     first key; the done text says the amount sent). It leaves only when that gets its answer.
  * The whole request is kept in this browser tab (module memory): a re-read or a remount keeps it. After a reload, and in
  * the admin's other tabs, it is known by what the browser keeps (moneyStore.ts: never the body), so the same form sends
- * nothing there either; only the tab that pressed can send it again. It ends with its answer, in all tabs. From
- * 23 hours on the server may have forgotten its key: then it is never sent again, and only "drop it" ends it.
+ * nothing there either; only the tab that pressed can send it again. It ends with its answer, in all tabs, or
+ * with the server's word on what became of it ("drop it" asks: settleHeld). From 23 hours on the server may have forgotten
+ * its key: then it is never sent again nor asked about, and "drop it" lets it go by hand (dropHeld).
  */
 export const OPEN_MS = 15 * 60_000;
 
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
-type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean; /** A send got no answer: the other tabs show it (`lost` is only about the code). */ noAnswer: boolean };
+type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean; /** A send got no answer: the other tabs show it (`lost` is only about the code). */ noAnswer: boolean; /** The server said it can no longer tell what became of it. */ old: boolean };
 const open = new Map<string, Open>();
 /**
  * A kept request belongs to the admin who pressed (owner 2 Jan 2027): only they see it and only they can send it, also
@@ -91,19 +92,32 @@ export function setMoneyStorage(next: MoneyStorage | null): void {
   setStorage(next);
 }
 /** Another tab wrote or removed a kept request: one that ended there (this name, no value) ends here too. */
-export function storedMoneyChanged(name: string | null, value: string | null): void {
+export function storedMoneyChanged(name: string | null, value: string | null, before: string | null = null): void {
   const key = keptKeyOf(name);
   if (key === null && name !== null) return;
-  if (key !== null && value === null) for (const [at, o] of open) if (o.key === key) open.delete(at);
+  if (key !== null) for (const [at, o] of open) if (o.key === key) {
+    if (value === null) open.delete(at);
+    else o.old ||= keptOf(o.owner).some((kept) => kept.key === key && kept.old);
+  }
   notify();
+  // A request that got its answer at once is shown by its own form; the record is read again only for a lost one.
+  if ((value ?? before)?.includes('"lost":false') !== true) recordChanged();
 }
 if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => storedMoneyChanged(event.key, event.newValue));
+  window.addEventListener("storage", (event) => storedMoneyChanged(event.key, event.newValue, event.oldValue));
   // A tab that closes or reloads never gets its answer: what was on its way is lost now.
   window.addEventListener("pagehide", () => { for (const [name, o] of open) keepOpen(name, o, true); });
 }
 /** Time passes: a request on its way counts as lost, one of 23 hours ago can only be dropped. */
 export const lookAgain = (): void => notify();
+
+const recordListeners = new Set<() => void>();
+/** Told when a page may show old numbers: an answer was lost, or what became of a request is known (here or in another tab). */
+export function subscribeRecord(listener: () => void): () => void {
+  recordListeners.add(listener);
+  return () => recordListeners.delete(listener);
+}
+const recordChanged = (): void => { for (const listener of recordListeners) listener(); };
 
 /** Tests only: start from nothing. */
 export function forgetMoneyKeys(): void {
@@ -130,7 +144,7 @@ function signature(body: unknown): string {
 export function amountOf(body: unknown): Money | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
-  const a = b["amount"] as Record<string, unknown> | undefined;
+  const a = (b["amount"] ?? b["change"]) as Record<string, unknown> | undefined;
   if (a && typeof a["amountMinor"] === "number" && typeof a["currency"] === "string") return { amountMinor: a["amountMinor"], currency: a["currency"] };
   if (typeof b["amountMinor"] === "number" && typeof b["currency"] === "string") return { amountMinor: b["amountMinor"], currency: b["currency"] };
   return null;
@@ -169,37 +183,45 @@ export class MoneyHeldError extends Error {
   }
 }
 
-/** `canSend`: the whole request is in this tab and the server still knows its key. `canDrop`: the server may not. */
-export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number | null; canSend: boolean; canDrop: boolean; action: string; target: string | null; targetKey?: string; targetId?: string };
+/** `canSend`: the whole request is in this tab and the server still knows its key. `canDrop`: the server may not, so it is let go by hand. */
+export type HeldRequest = { intent: string; key: string; path: string; amount: Money | null; at: number | null; canSend: boolean; canDrop: boolean; action: string; target: string | null; targetKey?: string; targetId?: string };
 export function heldMoneyRequests(): HeldRequest[] {
-  const here = [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), path: o.path, amount: amountOf(o.body), at: o.at, canSend: !tooOld(o.at), canDrop: tooOld(o.at), ...whatOf(o.path) }));
-  const other = elsewhere().filter((kept) => kept.lost || kept.at === null || clock() - kept.at > ON_ITS_WAY_MS).map(({ intent, path, amount, at }) => ({ intent, path, amount, at, canSend: false, canDrop: tooOld(at), ...whatOf(path) }));
+  const here = [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: intentOf(name, o), key: o.key, path: o.path, amount: amountOf(o.body), at: o.at, canSend: !tooOld(o), canDrop: tooOld(o), ...whatOf(o.path) }));
+  const other = elsewhere().filter((kept) => kept.lost || kept.at === null || clock() - kept.at > ON_ITS_WAY_MS).map((kept) => ({ intent: kept.intent, key: kept.key, path: kept.path, amount: kept.amount, at: kept.at, canSend: false, canDrop: tooOld(kept), ...whatOf(kept.path) }));
   return [...here, ...other];
 }
 
 const intentOf = (name: string, o: Open): string => name.slice(o.owner.length + 1);
 function keepOpen(name: string, o: Open, lost: boolean): void {
-  keep(o.owner, { intent: intentOf(name, o), key: o.key, path: o.path, at: o.at, amount: amountOf(o.body), lost });
+  keep(o.owner, { intent: intentOf(name, o), key: o.key, path: o.path, at: o.at, amount: amountOf(o.body), lost, old: o.old });
 }
-const tooOld = (at: number | null): boolean => at === null || clock() - at >= TOO_OLD_MS;
+/** A time in the future (the page's clock was set back) says nothing about the age: it counts as not readable. */
+const tooOld = ({ at, old }: { at: number | null; old: boolean }): boolean => old || at === null || clock() < at || clock() - at >= TOO_OLD_MS;
 function end(name: string, o: Open): void {
   if (open.get(name) === o) open.delete(name);
   forget(o.owner, o.key);
 }
 
+/** The keys the server is being asked about in this tab. */
+const asked = new Set<string>();
+
 async function send<T>(name: string, o: Open): Promise<T> {
+  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o));
   o.flying += 1;
   keepOpen(name, o, o.noAnswer);
   try {
-    const answer = await o.client.post<T>(o.path, o.body, o.key);
+    const answer = await withKey(o.key, "shared", () => o.client.post<T>(o.path, o.body, o.key));
+    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o));
     end(name, o);
     notify();
+    if (o.noAnswer) recordChanged();
     return answer;
   } catch (error) {
     if (definiteAnswer(error)) end(name, o);
     else if (open.get(name) === o) { o.noAnswer = true; keepOpen(name, o, true); }
     if (!ranNothing(error)) o.lost = true;
     notify();
+    if (o.noAnswer) recordChanged();
     throw error;
   } finally {
     o.flying -= 1;
@@ -252,7 +274,7 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
   issued.add(key);
-  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, flying: 0, lost: false, noAnswer: false };
+  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, flying: 0, lost: false, noAnswer: false, old: false };
   open.set(name, fresh);
   return send<T>(name, fresh);
 }
@@ -262,7 +284,7 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
   const name = mine(intent);
   const o = open.get(name);
   if (!o) return { answer: null, amount: null };
-  if (tooOld(o.at)) {
+  if (tooOld(o)) {
     notify();
     throw new MoneyHeldError(intent);
   }
@@ -270,12 +292,58 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
   return { answer, amount: amountOf(o.body) };
 }
 
-/** "Drop it", only for a request the server may have forgotten: it is forgotten here and in the other tabs. */
+export const SETTLE_PATH = "/admin/request-keys/settle";
+export type Settled = { outcome: "ran"; answer: unknown; amount: Money | null } | { outcome: "never_ran" | "let_go" | "too_old" };
+/**
+ * "Drop it" (owner 2 Jan 2027, "Ask server first"; contract.json#settleRequestKey): what became of the request with this key.
+ * ran: its first answer, as if it had just come. never_ran / let_go: the key is dead at the server, so the form is free.
+ * Both end it in every tab. too_old: the server cannot say; it stays, and from now on only dropHeld ends it. Anything else
+ * (busy, no answer) throws and changes nothing. A request the server may have forgotten is never asked about.
+ */
+export async function settleHeld(client: MoneyClient, key: string): Promise<Settled> {
+  const asker = owner;
+  const mineNow = (): Kept | undefined => keptOf(asker).find((kept) => kept.key === key);
+  const here = [...open.entries()].find(([, o]) => o.key === key && o.owner === asker);
+  const entry = here ? { at: here[1].at, old: here[1].old, amount: amountOf(here[1].body) } : mineNow();
+  if (!entry || entry.at === null || tooOld(entry)) {
+    notify();
+    return { outcome: "too_old" };
+  }
+  const waits = new MoneyHeldError(here ? intentOf(here[0], here[1]) : key);
+  if (asked.has(key) || (here && here[1].flying > 0)) throw waits;
+  const { at, amount } = entry;
+  asked.add(key);
+  try {
+    const answer = await withKey(key, "exclusive", async () => {
+      // The admin may have changed while the lock was asked for: another admin's "never ran" says nothing about this key.
+      if (owner !== asker) throw waits;
+      return client.post<{ outcome?: unknown; answer?: unknown } | undefined>(SETTLE_PATH, { key, sentAgoMs: Math.floor(clock() - at) });
+    });
+    if (answer === IN_USE) throw waits;
+    const outcome = answer?.outcome;
+    if (outcome === "too_old") {
+      if (here) here[1].old = true;
+      const kept = mineNow();
+      if (kept) keep(asker, { ...kept, old: true });
+      return { outcome };
+    }
+    if (outcome !== "ran" && outcome !== "never_ran" && outcome !== "let_go") throw new ApiError(0, TIMEOUT_MESSAGE, { retryable: true });
+    if (here) end(here[0], here[1]);
+    forget(asker, key);
+    recordChanged();
+    return outcome === "ran" ? { outcome, answer: answer?.answer ?? null, amount } : { outcome };
+  } finally {
+    asked.delete(key);
+    notify();
+  }
+}
+
+/** "Drop it" by hand, only for a request the server may have forgotten: it is forgotten here and in the other tabs. */
 export function dropHeld(intent: string): void {
   const name = mine(intent);
   const o = open.get(name);
-  if (o && tooOld(o.at)) end(name, o);
-  for (const kept of keptOf(owner)) if (kept.intent === intent && tooOld(kept.at)) forget(owner, kept.key);
+  if (o && tooOld(o)) end(name, o);
+  for (const kept of keptOf(owner)) if (kept.intent === intent && tooOld(kept)) forget(owner, kept.key);
   notify();
 }
 

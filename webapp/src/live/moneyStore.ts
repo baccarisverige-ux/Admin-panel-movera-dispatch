@@ -6,7 +6,7 @@
  */
 export type Money = { amountMinor: number; currency: string };
 /** `lost`: its answer did not come. Without it the request is on its way in some tab. */
-export type Kept = { intent: string; key: string; path: string; /** When it was sent; null = not readable, so it counts as too old. */ at: number | null; amount: Money | null; lost: boolean };
+export type Kept = { intent: string; key: string; path: string; /** When it was sent; null = not readable, so it counts as too old. */ at: number | null; amount: Money | null; lost: boolean; /** The server said it can no longer tell what became of it. */ old: boolean };
 export type MoneyStorage = { readonly length: number; key: (index: number) => string | null; getItem: (name: string) => string | null; setItem: (name: string, value: string) => void; removeItem: (name: string) => void };
 
 const PREFIX = "movera-admin-kept-money:";
@@ -39,17 +39,17 @@ function parse(text: string | null): Kept | null {
     if (!raw || typeof raw.intent !== "string" || typeof raw.key !== "string" || typeof raw.path !== "string") return null;
     const at = typeof raw.at === "number" && !Number.isNaN(new Date(raw.at).getTime()) ? raw.at : null;
     const amount = raw.amount && typeof raw.amount.amountMinor === "number" && typeof raw.amount.currency === "string" ? raw.amount : null;
-    return { intent: raw.intent, key: raw.key, path: raw.path, at, amount, lost: raw.lost === true };
+    return { intent: raw.intent, key: raw.key, path: raw.path, at, amount, lost: raw.lost === true, old: raw.old === true };
   } catch {
     return null;
   }
 }
 
 /** A browser that keeps nothing (blocked or full): the request is then known in its own tab only, as before. */
-export function keep(owner: string, { intent, key, path, at, amount, lost }: Kept): void {
+export function keep(owner: string, { intent, key, path, at, amount, lost, old }: Kept): void {
   if (!owner) return;
   try {
-    storage?.setItem(nameOf(owner, key), JSON.stringify({ intent, key, path, at, amount, lost }));
+    storage?.setItem(nameOf(owner, key), JSON.stringify({ intent, key, path, at, amount, lost, ...(old ? { old } : {}) }));
   } catch {
     // Known in its own tab only.
   }
@@ -77,4 +77,24 @@ export function keptOf(owner: string): Kept[] {
     return [];
   }
   return found.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+}
+
+export const IN_USE = Symbol("in use");
+/**
+ * One thing at a time for one key, in all tabs of this browser: requests with it share it, the question what became of it
+ * (step 2) has it alone. In use otherwise: nothing runs and IN_USE is returned. A browser without locks: this tab only.
+ */
+export async function withKey<T>(key: string, mode: "shared" | "exclusive", work: () => Promise<T>): Promise<T | typeof IN_USE> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  if (!locks) return work();
+  let began = false;
+  try {
+    return await locks.request(`${PREFIX}${key}`, { mode, ifAvailable: true }, async (lock): Promise<T | typeof IN_USE> => {
+      began = true;
+      return lock ? work() : IN_USE;
+    });
+  } catch (error) {
+    if (began) throw error;
+    return work();
+  }
 }

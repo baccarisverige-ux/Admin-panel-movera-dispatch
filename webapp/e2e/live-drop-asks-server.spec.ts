@@ -127,6 +127,8 @@ test("after 23 hours the server is not asked: 'Drop it' lets go by hand", async 
   const seen = fresh();
   await open(page, seen, []);
   await lose(page, seen);
+  await page.reload(); // now only the browser knows it, and the time it was sent is there to change
+  await expect(page.getByTestId("held-money")).toBeVisible();
   await page.evaluate(() => {
     for (const name of Object.keys(localStorage)) if (name.includes("kept-money")) localStorage.setItem(name, JSON.stringify({ ...JSON.parse(localStorage.getItem(name)!), at: Date.now() - 23 * 60 * 60_000 }));
   });

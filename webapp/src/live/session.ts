@@ -7,7 +7,7 @@
 import { adminTrace } from "../errors/adminTrace.ts";
 import { ApiError, apiFetch, type ApiRequestInit, type FetchLike, type FetchResponse } from "../api/httpClient.ts";
 import type { AdminMe, AdminSession } from "./types.ts";
-import { isMoneyCall, isMoneyKey, setMoneyOwner } from "./moneyKey.ts";
+import { SETTLE_PATH, isMoneyCall, isMoneyKey, setMoneyOwner } from "./moneyKey.ts";
 
 export const LIVE_SESSION_KEY = "movera-admin-live-session";
 const API_PREFIX = "/api/v1";
@@ -145,16 +145,18 @@ export function createLiveClient(options: Options) {
     const url = `${API_PREFIX}${path}`;
     const method = (init.method ?? "GET").toUpperCase();
     // The key is fixed before the first attempt, so a retry after a refresh is the same command to the server.
-    const idempotencyKey = init.idempotencyKey ?? (method === "GET" || method === "HEAD" ? undefined : newKey());
+    const noKey = path === SETTLE_PATH; // contract.json#settleRequestKey: asking again is safe
+    const idempotencyKey = noKey ? undefined : (init.idempotencyKey ?? (method === "GET" || method === "HEAD" ? undefined : newKey()));
     // Supervisor's NO on 2e842038 (L-ADMIN-MONEY-SENT-TWICE): a money command goes only with a key kept by moneyKey.ts
     // (one per command until the server answers). Any other key here would move money again on a second press.
     if (isMoneyCall(method, path, bodyOf(init.body)) && !isMoneyKey(idempotencyKey)) {
       throw new ApiError(0, "This money command was not sent: it has no kept key. Reload the page and try again.", { code: "internal", retryable: false });
     }
     // A money command goes only in the name of the admin who pressed it: a refresh or a 401 can come after another sign-in.
-    const presser = isMoneyCall(method, path, bodyOf(init.body)) ? state.admin.adminId : null;
+    // So does the question what became of one: the server answers only for the keys of the admin who asks.
+    const presser = noKey || isMoneyCall(method, path, bodyOf(init.body)) ? state.admin.adminId : null;
     const otherAdmin = () => presser !== null && state?.admin.adminId !== presser;
-    const request = { ...init, method, ...(idempotencyKey ? { idempotencyKey } : {}) };
+    const request = { ...init, method, idempotencyKey, noKey };
     const sent = await freshToken();
     if (!sent || otherAdmin()) throw new ApiError(401, "Sign in again.", { code: "unauthenticated", retryable: false });
     // v0.18.193 (contract.json#diagnosticTrace.admin_panel): every call is traced (method, route template, status, ms).
