@@ -130,7 +130,7 @@ export function CancelFeeTable({ kind, table, onChange, disabled, symbol, money,
                 <th scope="row">{trx(label)}</th>
                 <td data-label={words.free}>
                   {/* info-at: dispatch.cancelFee.free.* */}
-                  <Num label={tr("{0} free cancel minutes", [name])} value={row.freeMin} unit={words.unit} min={0} max={words.max} disabled={disabled} onChange={(freeMin) => setRow(id, { freeMin: kind === "reservation" ? Math.round(freeMin) : freeMin })} />
+                  <Num whole label={tr("{0} free cancel minutes", [name])} value={row.freeMin} unit={words.unit} min={0} max={words.max} disabled={disabled} onChange={(freeMin) => setRow(id, { freeMin: kind === "reservation" ? Math.round(freeMin) : freeMin })} />
                 </td>
                 <td data-label="Fee type">
                   {/* info-at: dispatch.cancelFee.type */}

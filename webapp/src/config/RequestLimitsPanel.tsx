@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { readPublished, savePublish, type Draft } from "../live/configDocs";
 import { NumberField } from "../pricing/NumberField";
@@ -52,8 +53,11 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
     : [];
   const dirty = shown !== null && REQUEST_LIMIT_FIELDS.some((field) => shown[field] !== saved[field]);
 
+  // A box that is asked again (red) keeps Save waiting.
+  const fieldErrors = useFieldErrors();
+
   async function save() {
-    if (!live || !shown || !draft || issues.length) return;
+    if (!live || !shown || !draft || issues.length || fieldErrors.first) return;
     setBusy(true);
     try {
       await savePublish(live.client, "country_rules", `standard-${country}`, draft, withRequestLimits(draft.document, changedLimits(saved, shown)));
@@ -71,7 +75,7 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
   const fieldOf = (field: RequestLimitField, values: RequestLimits) => (
     <label key={field}>
       <span style={{ display: "block" }}>{trx(REQUEST_LIMIT_LABEL[field])}</span>
-      <NumberField
+      <NumberField whole
         info={`settings.requestLimits.${field}`}
         label={trx(REQUEST_LIMIT_LABEL[field])}
         value={values[field]}
@@ -106,16 +110,16 @@ export default function RequestLimitsPanel({ editable }: { editable: boolean }) 
           ) : !draft ? (
             <p className="dx-calm">{tr("This country has no published Standard yet.")}</p>
           ) : (
-            <>
+            <FieldErrorScope value={fieldErrors.report}>
               <div className="field-grid">{CHANGE_LIMIT_FIELDS.map((field) => fieldOf(field, shown))}</div>
               <h4>{tr("Sign-in codes and uploads")}</h4>
               <p className="dx-calm">{tr("Stops someone who guesses codes, sends many text messages or fills the server with files. Above a limit the person waits.")}</p>
               <div className="field-grid">{SIGN_IN_LIMIT_FIELDS.map((field) => fieldOf(field, shown))}</div>
-            </>
+            </FieldErrorScope>
           )}
           {issues.length ? <p className="pl-warn" role="alert">{issues[0]}</p> : null}
           {message ? <p role="status">{message}</p> : null}
-          <button type="button" data-command="admin.config.publish" className="dash-btn publish" disabled={!editable || !dirty || busy || issues.length > 0} onClick={() => void save()}>
+          <button type="button" data-command="admin.config.publish" className="dash-btn publish" disabled={!editable || !dirty || busy || issues.length > 0 || fieldErrors.first !== null} onClick={() => void save()}>
             {tr("Save request limits")}
           </button>
         </>

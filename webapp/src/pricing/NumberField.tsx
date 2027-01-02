@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useFieldErrorReport } from "../ui/fieldErrors";
-import { numberInputError, parseNumberInput } from "./numberInput";
+import { numberInputError, parseNumberInput, RATE_DECIMALS } from "./numberInput";
 import { usePutBack } from "./usePutBack";
 import { trSentences, trx } from "../i18n";
 import { SettingInfo } from "../ui/SettingInfo";
@@ -17,6 +17,10 @@ type Props = {
   unit?: string;
   /** An amount of money in this country's currency: at most that currency's decimals. */
   money?: MarketId;
+  /** A whole number: digits only, so "10,000" is asked again and not read as 10. */
+  whole?: boolean;
+  /** The most decimals that can be typed; a box that is no money and no whole number has two without saying so. */
+  decimals?: number;
   step?: number;
   min?: number;
   max?: number;
@@ -31,12 +35,22 @@ type Props = {
   info?: string;
 };
 
+/** An amount whose box does not say its country keeps what it took: its currency can have three decimals. */
+const CURRENCY_UNITS = new Set(["kr", "€", "DT", "SEK", "EUR", "TND"]);
+
+/** The most decimals a box takes: "1,500" km is asked again and not read as 1.5. */
+export function boxDecimals({ whole, money, decimals, unit }: Pick<Props, "whole" | "money" | "decimals" | "unit">): number | undefined {
+  if (whole) return 0;
+  if (money) return moneyDecimals(money);
+  return decimals ?? (unit && CURRENCY_UNITS.has(unit) ? undefined : RATE_DECIMALS);
+}
+
 /**
  * A number box that lets people type "12," or "0." without the value jumping, with its unit inside.
  * Text that is not a number or is outside min/max is kept as typed and marked invalid with a message; it is
  * never changed silently, and the draft goes back to the published value (putBack.ts) until the text is fixed.
  */
-export function NumberField({ value, was, box, onChange, label, unit, money, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
+export function NumberField({ value, was, box, onChange, label, unit, money, whole = false, decimals: most, step = 1, min = 0, max, disabled = false, changed = false, invalid = false, title, className, id, info }: Props) {
   const [text, setText] = useState(String(value));
   const errorId = useId();
   const report = useFieldErrorReport();
@@ -45,8 +59,10 @@ export function NumberField({ value, was, box, onChange, label, unit, money, ste
     if (putBack.isPutBack(value)) return;
     setText((current) => (Number(current.replace(",", ".")) === value ? current : String(value)));
   }, [value, putBack]);
-  const decimals = money ? moneyDecimals(money) : undefined;
-  const error = disabled ? null : numberInputError(text, min, max, unit, decimals);
+  const decimals = boxDecimals({ whole, money, decimals: most, unit });
+  // The value that is there already is only held to the limits, also when it has more decimals than can be typed today.
+  const problem = (typed: string) => numberInputError(typed, min, max, unit, !money && typed === String(value) ? undefined : decimals);
+  const error = disabled ? null : problem(text);
   useEffect(() => {
     report?.(errorId, error ? `${label}: ${error}` : null);
   }, [report, errorId, error, label]);
@@ -56,7 +72,7 @@ export function NumberField({ value, was, box, onChange, label, unit, money, ste
       <span className={["num-field", changed ? "changed" : "", invalid || error ? "invalid" : "", className ?? ""].filter(Boolean).join(" ")} title={title}>
         <input
           type="text"
-          inputMode="decimal"
+          inputMode={whole ? "numeric" : "decimal"}
           id={id}
           aria-label={trx(label)}
           aria-invalid={invalid || Boolean(error) || undefined}
@@ -72,12 +88,12 @@ export function NumberField({ value, was, box, onChange, label, unit, money, ste
           onChange={(event) => {
             const next = event.target.value;
             setText(next);
-            if (!numberInputError(next, min, max, unit, decimals)) {
+            if (!problem(next)) {
               putBack.take(value, parseNumberInput(next));
               onChange(parseNumberInput(next));
               return;
             }
-            const back = money || putBack.onPage ? putBack.refuse(value, was ?? undefined) : null;
+            const back = putBack.refuse(value, was ?? undefined);
             if (back) onChange(back.value);
           }}
           onBlur={() => {

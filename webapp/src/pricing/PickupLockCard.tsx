@@ -40,7 +40,7 @@ export function PickupLockCard({ lock, was, isStandard, canEdit, changed, invali
         {!lock ? <small className="fine-print" role="note" data-testid="pickup-lock-old-server">{tr("Needs the server update (0.18.222)")}</small> : null}
       </div>
       <div>
-        <NumberField info="pricing.fee.pickupLock" label={title} was={was} value={lock ? lock.meters : PICKUP_LOCK.default} unit="m" step={10} min={PICKUP_LOCK.min} max={PICKUP_LOCK.max}
+        <NumberField whole info="pricing.fee.pickupLock" label={title} was={was} value={lock ? lock.meters : PICKUP_LOCK.default} unit="m" step={10} min={PICKUP_LOCK.min} max={PICKUP_LOCK.max}
           disabled={!canEdit || !lock || Boolean(lock.useStandard)} changed={changed} invalid={invalid}
           onChange={(meters) => lock && onChange({ ...lock, meters, useStandard: false })} />
         {lock && !isStandard && lock.source === "own" && !lock.useStandard && canEdit ? (

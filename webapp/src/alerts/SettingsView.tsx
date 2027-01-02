@@ -134,7 +134,7 @@ export function SettingsView() {
               <div key={zone.id} className="al-zone-limits" role="group" aria-label={tr("{0} limits", [zone.name])}>
                 <b>{zone.name}</b>
                 {ZONE_LIMITS.map((item) => (
-                  <Num key={item.id} info={`alerts.settings.zoneLimit.${item.id}`} before={item.label} label={`${trx(item.label)} · ${zone.name}`} value={limits[item.id]} unit={item.id.endsWith("Min") ? "min" : ""} min={item.min} max={item.max} disabled={disabled} onChange={(value) => setZone(zone.id, item.id, value)} />
+                  <Num key={item.id} whole={!item.id.endsWith("Min")} info={`alerts.settings.zoneLimit.${item.id}`} before={item.label} label={`${trx(item.label)} · ${zone.name}`} value={limits[item.id]} unit={item.id.endsWith("Min") ? "min" : ""} min={item.min} max={item.max} disabled={disabled} onChange={(value) => setZone(zone.id, item.id, value)} />
                 ))}
               </div>
             );

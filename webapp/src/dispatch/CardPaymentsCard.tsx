@@ -27,7 +27,7 @@ export function CardPaymentsCard({ zone, onChange, disabled, country }: Props) {
       {/* v0.18.226 P1 step 8 (a): card ON is published only while two-step sign-in is required for every admin. */}
       {twoFactorNote && !locked ? <p className="pl-warn" data-testid="card-two-factor-note">{trx(twoFactorNote)} <Link to="/team">{trx(CARD_TWO_FACTOR_LINK)}</Link></p> : null}
       <Row info="dispatch.cardPayments.holdPercent" label={tr("Hold extra %")} help={tr("Held on the card above the price at booking, so a longer ride is covered. 0 to 100, usual value 20.")}>
-        <Num label={tr("Hold extra %")} value={value.holdPercent} unit="%" min={HOLD_PERCENT_MIN} max={HOLD_PERCENT_MAX} disabled={disabled || locked} onChange={(pct) => onChange({ ...zone, cardPayments: { ...value, holdPercent: clampHoldPercent(pct) } })} />
+        <Num whole label={tr("Hold extra %")} value={value.holdPercent} unit="%" min={HOLD_PERCENT_MIN} max={HOLD_PERCENT_MAX} disabled={disabled || locked} onChange={(pct) => onChange({ ...zone, cardPayments: { ...value, holdPercent: clampHoldPercent(pct) } })} />
       </Row>
     </Card>
   );
