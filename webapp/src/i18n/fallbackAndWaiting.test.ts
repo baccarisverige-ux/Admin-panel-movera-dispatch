@@ -20,16 +20,20 @@ test("the new texts have a real Swedish and French text", () => {
   }
 });
 
-test("Trip page › Waiting time: the 0–120 minutes error is in Swedish and French", () => {
+test("Trip page › Waiting time: a wrong number is refused in Swedish and French; no highest number", () => {
   registerDictionary("sv", sv);
   registerDictionary("fr", fr);
   try {
     setLanguage("sv");
-    assert.equal(waitingMinutes("arrived", 121).error, sv["Waiting time must be a whole number from 0 to 120 minutes." as keyof typeof sv]);
+    assert.equal(waitingMinutes("arrived", 2.5).error, sv["Enter a whole number." as keyof typeof sv]);
+    assert.equal(waitingMinutes("arrived", -1).error, "minst 0");
     setLanguage("fr");
-    assert.equal(waitingMinutes("arrived", -1).error, fr["Waiting time must be a whole number from 0 to 120 minutes." as keyof typeof fr]);
+    assert.equal(waitingMinutes("arrived", Number.NaN).error, fr["Enter a whole number." as keyof typeof fr]);
+    assert.equal(waitingMinutes("arrived", -1).error, "au moins 0");
     setLanguage("en");
-    assert.equal(waitingMinutes("arrived", 2.5).error, "Waiting time must be a whole number from 0 to 120 minutes.");
+    assert.equal(waitingMinutes("arrived", 2.5).error, "Enter a whole number.");
+    assert.equal(waitingMinutes("arrived", -1).error, "at least 0");
+    for (const minutes of [0, 120, 121, 1500]) assert.equal(waitingMinutes("arrived", minutes).error, undefined, String(minutes));
   } finally {
     setLanguage("en");
   }

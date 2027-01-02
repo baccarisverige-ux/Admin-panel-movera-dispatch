@@ -10,6 +10,7 @@ import { currentLanguage, tr, trx, type MessageKey } from "../i18n";
 import type { MarketId } from "../markets/markets";
 import { CommandButton } from "../ui/CommandButton";
 import { Modal } from "../ui/Modal";
+import { readNumber } from "../pricing/numberInput";
 import { CATEGORY_LABELS, FUELS, rulesImpact, type CarFacts, type CountryRules } from "../vehicles/rules";
 import {
   LIMITS,
@@ -277,7 +278,7 @@ function TypeDialog({ editing, doc, onClose, onSave }: { editing: Editing; doc: 
   const type = editing.mode === "edit" ? editing.type : null;
   const [guide, setGuideForm] = useState<Guide>(() => structuredClone(type ? doc.guides?.[type] ?? { checklist: [], tips: [] } : { checklist: [], tips: [] }));
   const [months, setMonths] = useState<string>(type && doc.validMonths?.[type] ? String(doc.validMonths[type]) : "");
-  const monthsNumber = months.trim() === "" ? null : Number(months);
+  const monthsNumber = months.trim() === "" ? null : readNumber(months, 0);
   const badMonths = monthsNumber !== null && !(Number.isInteger(monthsNumber) && monthsNumber >= LIMITS.validMonths[0] && monthsNumber <= LIMITS.validMonths[1]);
   const guideLists: { id: keyof Guide; title: MessageKey }[] = [{ id: "checklist", title: "Checklist: what must be visible" }, { id: "tips", title: "Tips for a good photo" }];
   const setLine = (list: keyof Guide, index: number, lang: keyof LocalText, value: string) => setGuideForm({ ...guide, [list]: guide[list].map((line, at) => (at === index ? { ...line, [lang]: value } : line)) });
@@ -319,7 +320,7 @@ function TypeDialog({ editing, doc, onClose, onSave }: { editing: Editing; doc: 
         {type && form.expires ? (
           <label data-testid="valid-months">
             {tr("Valid for (months from the issue date)")}
-            <input type="number" min={LIMITS.validMonths[0]} max={LIMITS.validMonths[1]} value={months} placeholder={tr("Not set: the admin types the end date")} onChange={(event) => setMonths(event.target.value)} />
+            <input type="text" inputMode="numeric" value={months} placeholder={tr("Not set: the admin types the end date")} onChange={(event) => setMonths(event.target.value)} />
             {badMonths ? <small className="vh-help">{tr("Valid months: 1 to 120.")}</small> : null}
           </label>
         ) : null}
