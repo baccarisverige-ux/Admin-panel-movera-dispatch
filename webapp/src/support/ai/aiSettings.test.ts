@@ -58,3 +58,11 @@ test("a refused save: what is missing in words, somebody else's save with the pa
   const other = new ApiError(500, "x");
   assert.equal(aiRefusal(other), other);
 });
+
+test("a text that can mean two numbers is asked again with the sentence of its kind; a saved number never is", () => {
+  for (const { key, whole } of AI_LIMITS) for (const wrong of ["1,000", "1.000", "10 000", "1,500"]) assert.match(aiIssue(typed({ [key]: wrong })) ?? "", whole ? /: A whole number from 1 to \d+\.$/ : /: Enter a number like 12\.5, without spaces or thousands separators\.$/, `${key} ${wrong}`);
+  const limits = { ...LIMITS, usdPerDay: 1.125, answerSeconds: 7.5 };
+  const draft = draftOf({ ...START, limits });
+  assert.equal(aiIssue({ ...draft, limits: { ...draft.limits, usdPerMonth: "31" } }, limits), null);
+  assert.deepEqual(saveBody({ ...draft, limits: { ...draft.limits, usdPerMonth: "31" } }, limits).limits, { ...limits, usdPerMonth: 31 });
+});

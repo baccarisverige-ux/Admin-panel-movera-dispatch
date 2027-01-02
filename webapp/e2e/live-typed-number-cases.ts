@@ -76,7 +76,45 @@ const surgeMinutes = (call: Call) => {
   return call.method === "PUT" && /\/zones\/[^/]+\/surge$/.test(call.path) ? (Date.parse(body?.endAt ?? "") - Date.parse(body?.startAt ?? "")) / 60_000 : undefined;
 };
 
+const AI = "Support AI";
+const aiLimits = { answersPerTicket: 6, answersPerPersonDay: 21, usdPerDay: 1, usdPerMonth: 30, maxMessageChars: 900, answerSeconds: 14, pauseAfterErrors: 4, pauseMinutes: 12 };
+const aiSaved = { rev: 3, countries: { SE: false, FR: false, TN: false }, model: "model-a", limits: aiLimits, ready: false, missing: ["key"], models: ["model-a"], testers: [] };
+const aiBox = (label: string, key: keyof typeof aiLimits, again: string[], good: [string, unknown][]): Box => ({
+  ...supportBox(`${AI}: ${label}`, null, ""), again, good, answer: (p, m, body) => (p === "/admin/support/ai" ? (m === "PUT" ? { ...aiSaved, ...body, rev: 4 } : aiSaved) : p === "/admin/support/settings" ? support : undefined),
+  box: (page) => page.getByTestId("support-ai-settings").getByLabel(label), send: async (page) => press(page.getByTestId("support-ai-settings").getByRole("button", { name: "Save settings" })),
+  value: (call) => (call.method === "PUT" && call.path === "/admin/support/ai" ? at("limits", key)(call.body) : undefined),
+});
+const cardSaved = { perHour: 3, perDay: 12, blockHours: 24, updatedAt: "2026-12-24T10:00:00Z" };
+/** Payments, Card: a setting with its own Save and its own reason. */
+const cardPage = (name: string, panel: string, box: string, path: string, saved: Record<string, unknown>, key: string, again: string[], good: [string, unknown][]): Box => ({
+  name, again, good, path: "/payments?tab=card", answer: (p, m, body) => (p === path ? (m === "PUT" ? { ...saved, ...body } : saved) : undefined),
+  box: (page) => page.getByTestId(box),
+  send: async (page) => {
+    const reason = page.getByTestId(panel).getByLabel("Reason");
+    if (await reason.count()) await reason.fill("Checked by hand");
+    const code = page.getByTestId(panel).getByLabel("Your 6-digit code");
+    if (await code.count()) await code.fill("123456");
+    await press(page.getByTestId(panel).getByRole("button", { name: "Save", exact: true }));
+  },
+  value: (call) => (call.method === "PUT" && call.path === path ? at(key)(call.body) : undefined),
+});
+const GROUPED = ["1,000", "1.000", "10.000", "10 000", "1,5"];
+
 const BOXES: Box[] = [
+  aiBox("Answers in one conversation", "answersPerTicket", GROUPED, [["15", 15]]),
+  aiBox("Answers to one person in 24 hours", "answersPerPersonDay", GROUPED, [["1000", 1000]]),
+  aiBox("Longest message (characters)", "maxMessageChars", [...GROUPED, "5,000"], [["5000", 5000]]),
+  aiBox("Wait for an answer (seconds)", "answerSeconds", GROUPED, [["15", 15]]),
+  aiBox("Pause after errors in a row", "pauseAfterErrors", GROUPED, [["15", 15]]),
+  aiBox("Length of the pause (minutes)", "pauseMinutes", GROUPED, [["1000", 1000]]),
+  aiBox("Most for one day (US dollars)", "usdPerDay", ["1,500", "1.500", "10 000"], [["1,5", 1.5], ["2.25", 2.25]]),
+  aiBox("Most for one month (US dollars)", "usdPerMonth", ["10,000", "10.000", "1,500", "10 000"], [["10000", 10000], ["30,5", 30.5]]),
+  cardPage("Card attempts: per hour", "card-limits", "card-limits-perHour", "/admin/payments/card-limits", cardSaved, "perHour", ["10.000", "1.000", "10,000"], [["10", 10]]),
+  cardPage("Card attempts: per day", "card-limits", "card-limits-perDay", "/admin/payments/card-limits", cardSaved, "perDay", ["10.000", "1,000", "10 000"], [["100", 100]]),
+  cardPage("Card attempts: block time", "card-limits", "card-limits-blockHours", "/admin/payments/card-limits", cardSaved, "blockHours", ["100.000", "1.000", "100,000"], [["100", 100]]),
+  cardPage("Pause after a bank change: hours", "bank-hold-setting", "bank-hold-hours", "/admin/payments/bank-change-hold", { hours: 72, updatedAt: "2026-12-24T10:00:00Z" }, "hours", ["100.000", "1.000", "100,000"], [["100", 100], ["24", 24]]),
+  { name: "Account deletion: erase after", path: "/riders", again: ["100.000", "100,000", "45.0"], good: [["100", 100]], box: (page) => page.getByTestId("deletion-setting").getByLabel("Erase after (days)"),
+    send: async (page) => press(page.getByTestId("deletion-setting").getByRole("button", { name: "Save", exact: true })), value: (call) => (call.method === "PUT" && call.path.includes("country_rules") ? at("document", "accountDeletion", "eraseAfterDays")(call.body) : undefined) },
   { name: "Trip: waiting minutes", good: [["15", 900], [" 20 ", 1200]], path: "/trips/T2007", init: { trips: [{ ...ACTIVE_TRIP, tripId: "T2007", driverId: "D1001", driver: COMPLETED_TRIP.driver }] },
     box: (page) => page.getByLabel("Waiting minutes"), send: async (page) => press(page.getByRole("button", { name: "Save waiting time" })),
     value: (call) => (call.method === "POST" && call.path.endsWith("/adjust") ? at("waitingSeconds")(call.body) : undefined) },

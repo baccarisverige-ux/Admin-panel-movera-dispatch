@@ -228,6 +228,20 @@ test("events: open the driver bonus builder with the event's area and message", 
   await expect(page.getByRole("list", { name: "Bonus areas" }).getByLabel("Area 1 name")).toHaveValue("Concert at Friends Arena");
 });
 
+test("events: an event is not saved while its number of drivers is asked again", async ({ page }) => {
+  await session(page);
+  await page.goto("/dispatch?view=events");
+  await page.getByRole("list", { name: "Events" }).getByRole("listitem").filter({ hasText: "Concert at Friends Arena" }).getByRole("button", { name: "Edit" }).click();
+  const box = page.getByLabel("Event radar drivers");
+  const save = page.getByRole("button", { name: "Save event" });
+  await expect(save).toBeEnabled();
+  await box.fill("1,5");
+  await expect(box).toHaveAttribute("aria-invalid", "true");
+  await expect(save).toBeDisabled();
+  await box.fill("7");
+  await expect(save).toBeEnabled();
+});
+
 test("test a ride during an event uses the event's rules", async ({ page }) => {
   await session(page);
   await page.goto("/dispatch?view=test&zone=Z007");
