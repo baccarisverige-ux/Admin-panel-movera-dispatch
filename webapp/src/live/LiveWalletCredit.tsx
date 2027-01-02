@@ -8,6 +8,7 @@ import { walletCreditMinor, walletCreditProblem } from "./walletCredit";
 import { SelfApproveCode } from "./LiveSecondApproval"; // v0.18.226 Part B
 import { moneyPost } from "./moneyKey.ts";
 import { useSentText } from "../ui/sentText";
+import { pendingOf } from "./secondApproval";
 
 /**
  * v0.18.29 A2 (fix job 0) (owner G12 Q5 "Real credit + limit", Q-D "Max 250 euro and equivalent", build-spec Q2 "One button on
@@ -58,7 +59,11 @@ export function LiveWalletCredit({ riderId, version, walletMinor, currency }: { 
       >
         {tr("Add money to wallet")}
       </CommandButton>
-      <SelfApproveCode withReason disabled={!canEdit || Boolean(problem) || typeof version !== "number"} doneText={tr("Added {0} {1} to the wallet.", [amount, symbol])} send={(secondFactor, reason) => moneyPost(session!.client, `wallet-credit:${riderId}`, `/admin/riders/${encodeURIComponent(riderId)}/wallet-credit`, { expectedVersion: version, amount: { amountMinor: minor ?? 0, currency: currency ?? "" }, reason, approvalAware: true, secondFactor })} />
+      <SelfApproveCode withReason disabled={!canEdit || Boolean(problem) || typeof version !== "number"} doneText={tr("Added {0} {1} to the wallet.", [amount, symbol])} send={async (secondFactor, reason) => {
+        const answer = await moneyPost(session!.client, `wallet-credit:${riderId}`, `/admin/riders/${encodeURIComponent(riderId)}/wallet-credit`, { expectedVersion: version, amount: { amountMinor: minor ?? 0, currency: currency ?? "" }, reason, approvalAware: true, secondFactor });
+        if (!pendingOf(answer)) amountTaken(); // as after the ordinary press
+        return answer;
+      }} />
       {notice ? <p role="status">{notice}</p> : null}
     </section>
   );

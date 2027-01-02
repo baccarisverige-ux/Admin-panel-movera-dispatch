@@ -231,7 +231,9 @@ export function DriverBonusBox({ trip, view, canAct, onDone, compact = false, dr
           if (again) {
             const result = await api.command({ action: again.command, targetId: trip.id, scope: trip.zoneId, before: "", after: "", reason, ...(again.shown ? { shown: again.shown } : {}), value: { ...again.value, secondFactor } });
             void queryClient.invalidateQueries({ queryKey: ["assign-offers", trip.id] });
-            return { said: again.finish(result) };
+            const said = again.finish(result);
+            taken(); // the amount of this press, also when the same one was typed again since the refusal
+            return { said };
           }
           const path = `/admin/trips/${encodeURIComponent(trip.id)}/driver-bonus`;
           const now = await liveSession!.client.json<Trip>(`/admin/trips/${encodeURIComponent(trip.id)}`);
