@@ -793,3 +793,51 @@ test("a lost answer: only the pages of that record read again, so a list keeps t
   assert.deepEqual(told, ["T9", null], "no record named: nothing reads again until it is known");
   stop();
 });
+
+// ---- ORDER 28c: the tab that pressed shows a lost request at once; the sentence of a stopped press ends with the request;
+// an entry changed by hand is passed over.
+test("28c: a lost answer stands in the box at once in the tab that pressed; the same form still goes again with the same key and ends it", async () => {
+  const storage = browserStorage();
+  const t = await tab(storage);
+  const { client, sent } = fakeClient([timeout, ok({})]);
+  await assert.rejects(t.moneyPost(client, "", REFUND, refundBody(10000)));
+  assert.deepEqual(shownIn(t), [[true, false]]);
+  await t.moneyPost(client, "", REFUND, refundBody(10000));
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.deepEqual([shownIn(t), storage.map.size], [[], 0]);
+});
+
+test("28c: a refusal before anything ran is no lost answer: no box in the tab that pressed", async () => {
+  const t = await tab(browserStorage());
+  const { client } = fakeClient([() => { throw new ApiError(429, "slow", { code: "rate_limited", retryable: true }); }]);
+  await assert.rejects(t.moneyPost(client, "", REFUND, refundBody(10000)));
+  assert.deepEqual(shownIn(t), []);
+});
+
+test("28c: a stopped press knows its request while it is kept, and no longer when it ended here or in another tab", async () => {
+  type StopTab = SettleTab & { stillKept: (stopped: unknown) => boolean };
+  for (const where of ["here", "there"] as const) {
+    const s = await lostRefund([ok({})]);
+    const [one, two] = [s.one, s.two] as [StopTab, StopTab];
+    const stopped = await Promise.all([one, two].map((t) => t.moneyPost(s.client, "", REFUND, refundBody(5000)).then(() => null, (caught: unknown) => caught)));
+    assert.deepEqual([one.stillKept(stopped[0]), two.stillKept(stopped[1])], [true, true]);
+    const intent = one.heldMoneyRequests()[0]!.intent;
+    if (where === "here") await one.resendHeld(intent);
+    else { await two.settleHeld(settler([ok({ outcome: "never_ran" })]).client, s.key); told(s.storage, one, s.key); }
+    assert.deepEqual([one.stillKept(stopped[0]), two.stillKept(stopped[1])], [false, false], where);
+    // A later request of the same command, lost too, does not bring the old sentence back.
+    await assert.rejects(one.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(7000)));
+    assert.deepEqual([shownIn(one), one.stillKept(stopped[0]), two.stillKept(stopped[1])], [[[true, false]], false, false], where);
+  }
+});
+
+test("28c: an entry changed by hand (a path that cannot be read, a name that is not its key's) is passed over; the good one stays", async () => {
+  const s = await lostRefund();
+  const [[name, text]] = [...s.storage.map.entries()] as [[string, string]];
+  const entry = JSON.parse(text) as Record<string, unknown>;
+  s.storage.map.set(name.replace(s.key, "broken-path-key"), JSON.stringify({ ...entry, key: "broken-path-key", path: "/admin/trips/%E0%A4%A/refund" }));
+  s.storage.map.set(name.replace(s.key, "another-name"), text);
+  assert.deepEqual(s.two.heldMoneyRequests().map((item) => item.key), [s.key]);
+  await s.two.settleHeld(settler([ok({ outcome: "never_ran" })]).client, s.key);
+  assert.deepEqual(s.two.heldMoneyRequests(), []);
+});
