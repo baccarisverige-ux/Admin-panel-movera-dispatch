@@ -108,3 +108,30 @@ test("the saved value is never refused, a new one from outside is shown, and a c
   box.close();
   assert.deepEqual(box.problems(), []);
 });
+
+test("a whole number with a comma is asked again and not read as a smaller one", () => {
+  const box = openBox({ value: 3, decimals: 0 });
+  box.type("10,000");
+  assert.equal(box.now().refused, "Enter a whole number.");
+  assert.equal(box.text(), "10,000");
+  assert.deepEqual(box.sent, []);
+  box.close();
+});
+
+test("a number below 0 is refused", () => {
+  const box = openBox({ value: 3 });
+  box.type("-4");
+  assert.equal(box.now().refused, "Must be 0 or more.");
+  assert.deepEqual(box.sent, []);
+  box.close();
+});
+
+test("a click into the box remembers the value it holds now: that one comes back after a refused text", () => {
+  const box = openBox({ value: 12 });
+  box.type("20");
+  box.focus();
+  box.type("1,5");
+  box.type("1,500");
+  assert.deepEqual(box.sent, [20, 1.5, 20], "20, the value at the click, and not 12 from before it");
+  box.close();
+});

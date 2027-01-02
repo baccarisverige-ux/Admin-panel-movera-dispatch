@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { moneyAdmin, refusal, serve } from "./live-money-fake";
+import { moneyAdmin, pressTwice, refusal, serve } from "./live-money-fake";
 
 /**
  * Payments › Card › Card attempt limits and the card block on the rider's page (contract
@@ -127,4 +127,50 @@ test("without finance.edit the block is shown but nobody can lift it; a rider wi
   await read;
   await expect(page.getByRole("tab").first()).toBeVisible();
   await expect(panel).toHaveCount(0);
+});
+
+test("two saves are two requests, each with its own key", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read", "settings.publish"]);
+  let now = { ...LIMITS };
+  const calls = await serve(page, "/admin/payments/card-limits", (call) => {
+    if (call.method === "PUT") now = { ...now, ...(call.body as typeof LIMITS) };
+    return { body: now };
+  });
+  await page.goto("/payments?tab=card");
+  const puts = () => calls.filter((call) => call.method === "PUT");
+  for (const [nth, perDay] of ["12", "14"].entries()) {
+    await box(page, "perDay").fill(perDay);
+    await card(page).getByLabel("Reason").fill("Card testing last night");
+    await card(page).getByRole("button", { name: "Save" }).click();
+    await expect(card(page).getByLabel("Reason")).toHaveCount(0);
+    expect(puts()).toHaveLength(nth + 1);
+  }
+  expect(puts().map((call) => (call.body as typeof LIMITS).perDay)).toEqual([12, 14]);
+  expect(puts()[1]!.key).not.toBe(puts()[0]!.key);
+});
+
+test("a refused Unblock says why and never Unblocked; the block and the reason stay", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read", "finance.edit"]);
+  await serve(page, "/admin/riders/R501/card-block", () => ({ body: BLOCKED }));
+  await serve(page, "/admin/riders/R501/card-block/clear", () => refusal(403, "forbidden"));
+  await page.goto("/riders/R501");
+  const panel = page.getByTestId("live-rider-card-block");
+  await panel.getByLabel("Reason").fill("New card, called the rider");
+  await panel.getByRole("button", { name: "Unblock" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Your role cannot do that.");
+  await expect(panel.getByRole("alert")).toContainText("Card payments blocked until");
+  await expect(panel.getByLabel("Reason")).toHaveValue("New card, called the rider");
+});
+
+test("Unblock pressed twice in the same instant is sent once", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read", "finance.edit"]);
+  let block: object = BLOCKED;
+  await serve(page, "/admin/riders/R501/card-block", () => ({ body: block }));
+  const cleared = await serve(page, "/admin/riders/R501/card-block/clear", () => ({ body: (block = NOTHING) }));
+  await page.goto("/riders/R501");
+  const panel = page.getByTestId("live-rider-card-block");
+  await panel.getByLabel("Reason").fill("New card, called the rider");
+  await pressTwice(panel.getByRole("button", { name: "Unblock" }));
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  expect(cleared).toHaveLength(1);
 });

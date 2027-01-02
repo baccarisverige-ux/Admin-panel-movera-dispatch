@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { moneyAdmin, refusal, serve, type Sent } from "./live-money-fake";
+import { moneyAdmin, pressTwice, refusal, serve, type Answer, type Sent } from "./live-money-fake";
 
 /**
  * Drivers › Bonuses on the server's campaigns (contract bonusCampaigns): the amounts shown, the whole campaign a
@@ -169,4 +169,75 @@ test("an admin without drivers.bonuses can read a campaign but change nothing", 
   await page.getByTestId("campaign-B1").getByRole("button", { name: "Open" }).click();
   await expect(fact(page, "Paid so far")).toHaveText("1 126,50 kr");
   for (const name of ["Pause campaign", "End campaign", "Edit"]) await expect(detail(page).getByRole("button", { name })).toHaveCount(0);
+});
+
+/** The form "New campaign", filled in for `zone` (or the one that stands there), ready to be started. */
+async function fillCampaign(page: Page, zone?: { zoneId: string; area: number[][] }) {
+  await page.getByRole("button", { name: /^New campaign/ }).click();
+  const form = page.getByTestId("campaign-create");
+  if (zone) await form.getByLabel("Zone", { exact: true }).selectOption(zone.zoneId);
+  for (const label of ["Name in Swedish", "Name in French", "Name in English"]) await form.getByLabel(label, { exact: true }).fill("Morning rush");
+  await form.getByLabel("Target (trips)", { exact: true }).fill("10");
+  await form.getByLabel("Amount", { exact: true }).fill("375,50");
+  await form.getByLabel("Start date", { exact: true }).fill("2027-06-15");
+  await form.getByLabel("End date", { exact: true }).fill("2027-06-20");
+  await form.getByRole("button", { name: /file/i }).first().click();
+  const area = zone?.area ?? AREA;
+  const ring = [...area, area[0]!].map(([lat, lng]) => [lng, lat]);
+  await form.getByLabel("Bonus area file").setInputFiles({ name: "area.geojson", mimeType: "application/geo+json", buffer: Buffer.from(JSON.stringify({ type: "Polygon", coordinates: [ring] })) });
+  await expect(form.getByText("Area: 4 points")).toBeVisible();
+  return form;
+}
+
+/** Drivers › Bonuses with no campaign yet; every POST is kept and answered by `answer`. */
+async function emptyBonuses(page: Page, answer: (call: Sent) => Answer | Promise<Answer>) {
+  await moneyAdmin(page, RIGHTS);
+  const calls = await serve(page, "/admin/bonuses", (call) => (call.method === "POST" ? answer(call) : { body: { items: [], nextCursor: null } }));
+  await serve(page, "/admin/bonuses/B9", () => ({ body: { ...RUSH, bonusId: "B9" } }));
+  await serve(page, "/admin/bonuses/B9/drivers", () => ({ body: { items: [], nextCursor: null } }));
+  await page.goto("/drivers?view=bonuses");
+  return () => calls.filter((call) => call.method === "POST");
+}
+const made = (call: Sent): Answer => ({ status: 201, body: { ...RUSH, ...(call.body as object), bonusId: "B9", version: 1 } });
+const SODERMALM = { zoneId: "Z002", area: [[59.3, 18.05], [59.3, 18.055], [59.305, 18.055], [59.305, 18.05]] };
+
+test("the campaign goes to the zone that was chosen, not to the first one", async ({ page }) => {
+  const posts = await emptyBonuses(page, made);
+  const form = await fillCampaign(page, SODERMALM);
+  await form.getByRole("button", { name: "Start campaign" }).click();
+  await expect(detail(page)).toBeVisible();
+  expect(posts().map((call) => call.body)).toEqual([expect.objectContaining({ zoneId: "Z002", polygon: SODERMALM.area, amount: sek(37_550) })]);
+});
+
+test("two campaigns are two requests, each with its own key", async ({ page }) => {
+  const posts = await emptyBonuses(page, made);
+  for (const nth of [1, 2]) {
+    await (await fillCampaign(page)).getByRole("button", { name: "Start campaign" }).click();
+    await expect(detail(page)).toBeVisible();
+    expect(posts()).toHaveLength(nth);
+    await detail(page).getByRole("button", { name: "Back" }).click();
+  }
+  expect(posts()[1]!.key).not.toBe(posts()[0]!.key);
+});
+
+test("Start campaign pressed twice in the same instant: one key, so the server makes one campaign", async ({ page }) => {
+  let answerNow = () => {};
+  const held = new Promise<void>((resolve) => { answerNow = resolve; });
+  const posts = await emptyBonuses(page, async (call) => { await held; return made(call); });
+  const form = await fillCampaign(page);
+  await pressTwice(form.getByRole("button", { name: "Start campaign" }));
+  await expect(form.getByRole("button", { name: "Start campaign" })).toBeDisabled();
+  answerNow();
+  await expect(detail(page)).toBeVisible();
+  expect(new Set(posts().map((call) => call.key)).size).toBe(1);
+  expect(new Set(posts().map((call) => JSON.stringify(call.body))).size).toBe(1);
+});
+
+test("a campaign the server refuses is never shown as made: the reason is said and the form stays", async ({ page }) => {
+  await emptyBonuses(page, () => refusal(403, "forbidden"));
+  const form = await fillCampaign(page);
+  await form.getByRole("button", { name: "Start campaign" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Your role cannot do that.");
+  await expect(form.getByLabel("Amount", { exact: true })).toHaveValue("375,50");
+  await expect(page.getByText(/Campaign .* made\./)).toHaveCount(0);
 });

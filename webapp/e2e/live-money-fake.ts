@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { ADMIN, API, fakeTripServer, signIn } from "./live-fake";
 
 /**
@@ -36,3 +36,6 @@ export async function moneyAdmin(page: Page, rights: string[]): Promise<void> {
   await fakeTripServer(page, { admin: { language: "en", permissions: [...ADMIN.permissions.filter((right) => right !== "finance.read"), ...rights] } });
   await signIn(page);
 }
+
+/** Presses a button twice in the same instant, before the page can switch it off. */
+export const pressTwice = (button: Locator): Promise<void> => button.evaluate((element: HTMLButtonElement) => { element.click(); element.click(); });

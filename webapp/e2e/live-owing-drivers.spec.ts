@@ -165,3 +165,24 @@ test("the list cannot be read: it says so, never that nobody owes, and Try again
   await panel.getByRole("button", { name: "Try again" }).click();
   await expect(panel).toContainText("No driver owes Movera.");
 });
+
+test("before it is saved, the explanation names the amount that will be sent, not the whole debt", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read", "finance.edit"]);
+  await serve(page, "/admin/drivers-owing", () => ({ body: { items: [BO], nextCursor: null, total: 1 } }));
+  await page.goto("/drivers?view=owing");
+  await row(page, "D1000").getByRole("button", { name: "Driver paid Movera" }).click();
+  await write(page, "125,50", "Swish 14 June");
+  await dialog(page).getByRole("button", { name: "What will happen" }).click();
+  await expect(dialog(page)).toContainText("Bo Nord paid Movera 125,50 kr another way (Swish, bank).");
+  await expect(dialog(page)).toContainText("it records that the driver already paid Movera 125,50 kr by hand.");
+});
+
+test("the zone picked at the top goes with the list read, also on Load more", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read"]);
+  const reads = await serve(page, "/admin/drivers-owing", (call) => ({ body: call.query.includes("cursor=c2") ? { items: [], nextCursor: null } : { items: [BO], nextCursor: "c2", total: 1 } }));
+  await page.goto("/drivers?view=owing&country=SE&scope=Z002");
+  await expect(row(page, "D1000")).toBeVisible();
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  expect(reads.map((call) => call.query)).toEqual(["limit=50&zoneId=Z002", "limit=50&zoneId=Z002&cursor=c2"]);
+});

@@ -136,3 +136,44 @@ test("too much for one page, a refused file and an empty year each say so, never
   await page.getByRole("button", { name: "Download CSV for accountant" }).click();
   await expect(page.getByRole("alert")).toContainText("Your role cannot do that.");
 });
+
+test("all trips of an opened payee, without a month: the accountant's file is asked for that payee only", async ({ page }) => {
+  await open(page);
+  const files = await serve(page, "/admin/finance/driver-income.csv", () => ({ text: "payee;fares\n", type: "text/csv; charset=utf-8" }));
+  await choose(page, "Details", "trips");
+  await page.getByRole("button", { name: "Söder Taxi AB" }).click();
+  await expect(page.getByTestId("driver-income-payee")).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV for accountant" }).click()]);
+  expect(file.suggestedFilename()).toBe("movera-driver-income-2026-trips.csv");
+  expect(files.map((call) => call.query)).toEqual(["year=2026&detail=trips&payeeId=F1&country=SE"]);
+});
+
+test("a payee with two currencies is two rows, and each opens its own amounts", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read"]);
+  const inEuro = (row: object) => JSON.parse(JSON.stringify(row).replaceAll('"SEK"', '"EUR"').replaceAll("98765", "4321")) as object;
+  await serve(page, "/admin/finance/driver-income", () => ({ body: { year: 2026, detail: "quarter", items: [page1("quarter"), inEuro(page1("quarter"))], nextCursor: null, generatedAt: "2027-06-15T10:00:00Z" } }));
+  await page.goto("/driver-income");
+  const payee = page.getByTestId("driver-income-payee");
+  for (const [nth, currency, earnings] of [[1, "EUR", /^43,21\s€$/], [0, "SEK", /^987,65\skr$/]] as const) {
+    await page.getByRole("button", { name: "Söder Taxi AB" }).nth(nth).click();
+    await expect(payee).toContainText(`· ${currency}`);
+    await expect(line(page, "driver-income-months", "Total 2026").nth(2)).toHaveText(earnings);
+    await page.getByRole("button", { name: "Back to all payees" }).click();
+  }
+});
+
+test("a line that is a payout is called Paid out, never a bonus", async ({ page }) => {
+  await moneyAdmin(page, ["finance.read"]);
+  const payout = { localTime: "2026-05-04T12:00", lineKind: "payout", tripId: null, zoneId: null, paymentMethod: null, ...totals(0, 0, 0, { paidOutByMovera: 38_765 }) };
+  await serve(page, "/admin/finance/driver-income", (call) => {
+    const row = page1(new URLSearchParams(call.query).get("detail")!);
+    const months = "months" in row ? row.months!.map((m) => ({ ...m, ...("days" in m ? { days: m.days!.map((d) => ({ ...d, trips: [payout] })) } : {}) })) : undefined;
+    return { body: { year: 2026, detail: "trips", items: [{ ...row, ...(months ? { months } : {}) }], nextCursor: null, generatedAt: "2027-06-15T10:00:00Z" } };
+  });
+  await page.goto("/driver-income");
+  await choose(page, "Details", "trips");
+  for (const name of ["Söder Taxi AB", "2026-05", "2026-05-04"]) await page.getByRole("button", { name, exact: true }).click();
+  const paid = page.getByTestId("driver-income-trips").getByRole("row").nth(1);
+  await expect(paid.getByRole("rowheader")).toHaveText(/^12:00 · Paid out/);
+  await expect(paid.getByRole("cell").last()).toHaveText("387,65 kr");
+});

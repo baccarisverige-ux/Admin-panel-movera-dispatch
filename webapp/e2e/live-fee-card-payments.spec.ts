@@ -96,6 +96,20 @@ test("the only admin approves with the own code: the same refund goes again with
   expect(sent[1]!.key).not.toBe(sent[0]!.key);
 });
 
+test("the own code without a reason approves nothing: the code box closes when the reason is taken out", async ({ page }) => {
+  const sent = await open(page, ["finance.read", "finance.edit"], () => refusal(403, "forbidden", "second_factor_required"));
+  await serve(page, "/admin/payments/second-approval", () => ({ body: { on: true, maxMinor: { SEK: 1_000 }, defaults: { on: true, maxMinor: { SEK: 200_000 } } } }));
+  await serve(page, "/admin/auth/totp", () => ({ body: { enrolled: true, recoveryCodesLeft: 8, required: false } }));
+  await page.reload();
+  await box(page).getByLabel("Reason").fill("Paid twice by mistake");
+  await line(page, 1).getByRole("button", { name: "Refund" }).click();
+  await expect(line(page, 1).getByRole("button", { name: "Approve it myself" })).toBeVisible();
+  await box(page).getByLabel("Reason").fill("  ");
+  await expect(page.getByRole("button", { name: "Approve it myself" })).toHaveCount(0);
+  await expect(page.getByLabel("Your two-step code (only admin)")).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
 test("without finance.edit the payments are shown and there is no Refund", async ({ page }) => {
   await open(page, ["finance.read"], () => ({ body: {} }));
   await expect(page.getByTestId("stripe-fee-payment")).toHaveCount(5);
