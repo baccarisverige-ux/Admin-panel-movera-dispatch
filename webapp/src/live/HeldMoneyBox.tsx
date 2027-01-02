@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { tr, uiLocale } from "../i18n";
 import { liveMoney, shortDateTime } from "./format";
-import { heldMoneyRequests, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
+import { heldMoneyRequests, moneyOwner, resendHeld, subscribeHeld, type HeldRequest } from "./moneyKey";
 import { ErrorLine } from "./ui";
 import { pendingOf } from "./secondApproval";
 import { trx } from "../i18n";
@@ -20,7 +20,13 @@ function read(): HeldRequest[] {
   return snapshot;
 }
 
+/** One box per admin: what was sent or refused is not shown to the next admin of this tab. */
 export function HeldMoneyBox() {
+  const owner = useSyncExternalStore(subscribeHeld, moneyOwner, moneyOwner);
+  return <OwnHeldMoney key={owner} />;
+}
+
+function OwnHeldMoney() {
   const held = useSyncExternalStore(subscribeHeld, read, read);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);

@@ -18,8 +18,20 @@ export const OPEN_MS = 15 * 60_000;
 
 type Money = { amountMinor: number; currency: string };
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
-type Open = { key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean };
+type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean };
 const open = new Map<string, Open>();
+/**
+ * A kept request belongs to the admin who pressed (owner 2 Jan 2027): only they see it and only they can send it, also
+ * when another admin signs in on the same tab. The session says who is signed in (session.ts); "" = nobody.
+ */
+let owner = "";
+const mine = (intent: string): string => `${owner} ${intent}`;
+export function setMoneyOwner(adminId: string | null): void {
+  if (owner === (adminId ?? "")) return;
+  owner = adminId ?? "";
+  notify();
+}
+export const moneyOwner = (): string => owner;
 /** Every key this module made: the session sends a money POST only with one of these (isMoneyKey). */
 const issued = new Set<string>();
 export const isMoneyKey = (key: string | undefined): boolean => typeof key === "string" && issued.has(key);
@@ -119,17 +131,17 @@ export class MoneyHeldError extends Error {
 
 export type HeldRequest = { intent: string; path: string; amount: Money | null; at: number; action: string; target: string | null; targetKey?: string; targetId?: string };
 export function heldMoneyRequests(): HeldRequest[] {
-  return [...open.entries()].filter(([, o]) => o.held).map(([intent, o]) => ({ intent, path: o.path, amount: amountOf(o.body), at: o.at, ...whatOf(o.path) }));
+  return [...open.entries()].filter(([, o]) => o.held && o.owner === owner).map(([name, o]) => ({ intent: name.slice(o.owner.length + 1), path: o.path, amount: amountOf(o.body), at: o.at, ...whatOf(o.path) }));
 }
 
-async function send<T>(intent: string, o: Open): Promise<T> {
+async function send<T>(name: string, o: Open): Promise<T> {
   try {
     const answer = await o.client.post<T>(o.path, o.body, o.key);
-    if (open.get(intent) === o) open.delete(intent);
+    if (open.get(name) === o) open.delete(name);
     notify();
     return answer;
   } catch (error) {
-    if (definiteAnswer(error) && open.get(intent) === o) open.delete(intent);
+    if (definiteAnswer(error) && open.get(name) === o) open.delete(name);
     notify();
     throw error;
   }
@@ -159,7 +171,8 @@ export function nameOf(path: string, body?: unknown): string {
 export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
   const intent = nameOf(path, body);
   const now = clock();
-  const earlier = open.get(intent);
+  const name = mine(intent);
+  const earlier = open.get(name);
   if (earlier) {
     // Supervisor's NO: the method and path are part of the request (Approve and Reject share one name).
     if (earlier.held || earlier.path !== path || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
@@ -167,26 +180,27 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
       notify();
       throw new MoneyHeldError(intent);
     }
-    return send<T>(intent, earlier);
+    return send<T>(name, earlier);
   }
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
   issued.add(key);
-  const fresh: Open = { key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false };
-  open.set(intent, fresh);
-  return send<T>(intent, fresh);
+  const fresh: Open = { owner, key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false };
+  open.set(name, fresh);
+  return send<T>(name, fresh);
 }
 
 /** "Send the earlier one again": the first body with the first key. `amount` = what that request sends. */
 export async function resendHeld(intent: string): Promise<{ answer: unknown; amount: Money | null }> {
-  const o = open.get(intent);
+  const name = mine(intent);
+  const o = open.get(name);
   if (!o) return { answer: null, amount: null };
-  const answer = await send<unknown>(intent, o);
+  const answer = await send<unknown>(name, o);
   return { answer, amount: amountOf(o.body) };
 }
 
 /** True while an earlier request of this money command has no answer: the next press is decided by its kept key. */
-export const moneyOpen = (path: string, body: unknown): boolean => isMoneyCall("POST", path, body) && open.has(nameOf(path, body));
+export const moneyOpen = (path: string, body: unknown): boolean => isMoneyCall("POST", path, body) && open.has(mine(nameOf(path, body)));
 
 /** A POST that is a money command only sometimes (a reservation call, an offer with money added): moneyPost when it is. */
 export function postMaybeMoney<T>(client: MoneyClient, intent: string, path: string, body: unknown): Promise<T> {
