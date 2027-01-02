@@ -48,6 +48,8 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
   const queryClient = useQueryClient();
   const signedOutBy = useRef<((reason: "refresh_failed" | "sign_out") => void) | null>(null);
   const [client] = useState(() => createLiveClient({ baseUrl, onSignedOut: (reason) => signedOutBy.current?.(reason) }));
+  // ORDER 29: what the pages hold belongs to one sign-in and ends with it (session.ts `bound`).
+  const [page, setPage] = useState(() => client.bound());
   const [admin, setAdmin] = useState<AdminMe | null>(() => client.admin());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,6 +62,7 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
   const lastActivity = useRef(Date.now());
 
   useEffect(() => client.subscribe((state) => {
+    setPage(client.bound());
     setAdmin(state?.admin ?? null);
     // The server's AdminMe decides, the language too (contract v0.16.1: PATCH /admin/auth/me saves it there).
     setAgentsState(state ? [agentFromAdmin(state.admin)] : []);
@@ -75,13 +78,13 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
       adminTrace.sender = null;
       return;
     }
-    adminTrace.sender = (body) => client.fetch("/telemetry/traces", { method: "POST", body: JSON.stringify(body) });
-    const read = () => client.json<TraceSwitchState>("/telemetry/trace-switch").then((s) => adminTrace.applySwitch(s), () => undefined);
+    adminTrace.sender = (body) => page.fetch("/telemetry/traces", { method: "POST", body: JSON.stringify(body) });
+    const read = () => page.json<TraceSwitchState>("/telemetry/trace-switch").then((s) => adminTrace.applySwitch(s), () => undefined);
     void read();
     void adminTrace.flush();
     const timer = window.setInterval(read, 30 * 60_000);
     return () => window.clearInterval(timer);
-  }, [admin, client]);
+  }, [admin, page]);
 
   useEffect(() => {
     signedOutBy.current = (reason) => {
@@ -150,7 +153,7 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
 
   const live = useMemo<LiveSessionValue>(() => ({
     admin,
-    client,
+    client: page,
     error,
     busy,
     signIn,
@@ -161,7 +164,7 @@ export function LiveSessionProvider({ children, baseUrl = liveBaseUrl(import.met
     cancelTwoStep,
     recoveryCodesLeft,
     clearRecoveryCodesLeft,
-  }), [admin, client, error, busy, signIn, signOut, signedOut, twoStep, cancelTwoStep, recoveryCodesLeft, clearRecoveryCodesLeft]);
+  }), [admin, page, error, busy, signIn, signOut, signedOut, twoStep, cancelTwoStep, recoveryCodesLeft, clearRecoveryCodesLeft]);
 
   const agent = agents[0] ?? null;
   const legacy = useMemo<SessionValue>(() => ({

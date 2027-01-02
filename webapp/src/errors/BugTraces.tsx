@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr, trn } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { DataTable } from "../ui/DataTable";
+import { WholeBoxOnBlur } from "../ui/WholeBox";
 import { TracePersonSwitch } from "./TracePersonSwitch";
 import { demoTraces } from "./demoTraces";
 import {
@@ -61,14 +62,12 @@ export function TraceSettingsCard({ app }: { app: TraceApp }) {
   const number = (key: "keepDays" | "everyMinutes" | "defaultHours", label: string) => (
     <label className="bt-setting">
       <span>{label}</span>
-      <input
-        type="number"
+      <WholeBoxOnBlur
         data-command="admin.traces.settings"
-        aria-label={label}
-        defaultValue={value?.[key]}
+        label={label}
+        value={value?.[key] ?? Number.NaN}
         key={`${key}-${value?.[key]}`}
-        onBlur={(e) => {
-          const n = Number(e.target.value);
+        onSave={(n) => {
           if (!settingProblem(key, n) && n !== value?.[key]) save.mutate({ [key]: n });
         }}
       />

@@ -459,6 +459,9 @@
 @media (max-width: 640px) { .cat-lines { grid-template-columns: 1fr; } }
 .cat-form .form-error { grid-column: 1 / -1; color: var(--status-critical); font-size: 12px; }
 .cat-form .fine, .cat-form .cat-actions { grid-column: 1 / -1; }
+/* The seats box's message stands under it on its own line, and the "i" stays beside the box. */
+.cat-form .num-field-error { grid-column: 1 / -1; margin-top: 0; }
+.cat-form > :is(.num-field-error, .form-error, .fine, .cat-actions) { order: 1; }
 .delete-check { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 12px; background: #fdf0f0; color: #7d1d1d; }
 .delete-check p { margin: 4px 0 10px; font-size: 12px; }
 .cat-archived h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -596,6 +599,7 @@
 .pp-range .num-field input { width: 100%; }
 .pp-range-to .num-field input { width: 80px; }
 .num-field-error { display: block; flex-basis: 100%; margin-top: 3px; font-size: 11px; line-height: 1.3; color: var(--status-critical); white-space: normal; }
+#pay-in-app-wait-input { width: 101px; }
 #invoice-settings input[aria-invalid="true"], .pf-field input[aria-invalid="true"] { border-color: #e0a1a1; background: #fff8f8; }
 
 /* Round 2: Pricing › Tips & limits and Settings › Payment methods and languages per country */

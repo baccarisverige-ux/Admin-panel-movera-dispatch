@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { ApiError } from "../api/httpClient.ts";
+import { readNumber } from "../pricing/numberInput.ts";
 import { errorText } from "./format.ts";
 import type { LiveClient } from "./session.ts";
 
@@ -65,17 +66,20 @@ export function riderCardBlockOf(body: unknown): RiderCardBlock | null {
   };
 }
 
+/** What a box of the form means: digits only ("10.000" can mean two numbers and is asked again); NaN for any other text. */
+export const limitNumber = (raw: string): number => readNumber(raw, 0);
+
 /** The form's numbers: a whole number inside the bounds, else the field's own problem (shown under it). */
 export function limitProblem(field: keyof typeof CARD_LIMIT_BOUNDS, raw: string): string | null {
   const [lo, hi] = CARD_LIMIT_BOUNDS[field];
-  const n = Number(raw.trim());
-  return raw.trim() !== "" && Number.isInteger(n) && n >= lo && n <= hi ? null : tr("A whole number from {0} to {1}.", [String(lo), String(hi)]);
+  const n = limitNumber(raw);
+  return Number.isInteger(n) && n >= lo && n <= hi ? null : tr("A whole number from {0} to {1}.", [String(lo), String(hi)]);
 }
 
 /** Fable step 1 S1: the day limit is at least the hour limit (else the server answers 400 card_limits_invalid). */
 export function limitsPairProblem(perHour: string, perDay: string): string | null {
-  const h = Number(perHour.trim());
-  const d = Number(perDay.trim());
+  const h = limitNumber(perHour);
+  const d = limitNumber(perDay);
   return Number.isInteger(h) && Number.isInteger(d) && d < h ? tr("Refused attempts per day must be at least the number per hour.") : null;
 }
 

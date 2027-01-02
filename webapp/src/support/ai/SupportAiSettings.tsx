@@ -42,7 +42,7 @@ function Panel({ country }: { country: "SE" | "FR" | "TN" }) {
     </section>
   );
   const now = draft ?? draftOf(saved);
-  const issue = aiIssue(now);
+  const issue = aiIssue(now, saved.limits);
   const missing = missingText(saved.missing);
   const change = (next: Partial<AiDraft>) => { setNotice(""); setDraft({ ...now, ...next }); };
 
@@ -52,7 +52,7 @@ function Panel({ country }: { country: "SE" | "FR" | "TN" }) {
     setError(null);
     setNotice("");
     try {
-      queryClient.setQueryData(KEY, await client.put<Settings>(PATH, saveBody(now)));
+      queryClient.setQueryData(KEY, await client.put<Settings>(PATH, saveBody(now, saved?.limits)));
       setDraft(null);
       setNotice(tr("Saved."));
     } catch (failure) {
