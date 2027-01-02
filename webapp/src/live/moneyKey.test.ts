@@ -149,7 +149,7 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
 
 // ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
 // open request stops and asks the admin; never a silent send of another amount.
-import { MoneyHeldError, dropHeld, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, setMoneyOwner, subscribeHeld } from "./moneyKey.ts";
+import { MoneyHeldError, dropHeld, heldMoneyRequests, moneyOpen, resendHeld, setMoneyClock, setMoneyOwner, subscribeHeld, subscribeRecord } from "./moneyKey.ts";
 
 test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
   forgetMoneyKeys();
@@ -559,7 +559,7 @@ function settler(answers: Array<() => unknown>) {
   const asks: Ask[] = [];
   return { asks, client: { post: async <T,>(path: string, body?: unknown, idempotencyKey?: string) => { asks.push({ path, body: body as Ask["body"], idempotencyKey }); return answers.shift()!() as T; } } };
 }
-type SettleTab = Tab & { settleHeld: (client: unknown, key: string) => Promise<{ outcome: string; answer?: unknown; amount?: unknown }>; subscribeRecord: (listener: () => void) => () => void };
+type SettleTab = Tab & { settleHeld: (client: unknown, key: string) => Promise<{ outcome: string; answer?: unknown; amount?: unknown }>; subscribeRecord: (listener: (id: string | null) => void) => () => void };
 const shownIn = (t: Tab) => t.heldMoneyRequests().map((item) => [item.canSend, item.canDrop]);
 /** A refund without an answer, seen in the tab that pressed (held there) and in a second tab. */
 async function lostRefund(answers: Array<() => unknown> = []) {
@@ -714,4 +714,82 @@ test("step 2: a driver pay change says its amount, more and less", async () => {
     await assert.rejects(t.moneyPost(client, "", "/admin/trips/T1/driver-pay", { ...pay, reason: "Other" }));
     assert.deepEqual(t.heldMoneyRequests()[0]!.amount, { amountMinor: minor, currency: "SEK" });
   }
+});
+
+// ---- ORDER 28b: every answer so far was a sure "nothing was started": a press with a changed form takes its place.
+const refusal = (status: number, reason?: string) => () => { throw new ApiError(status, "No.", { code: "conflict", reason, retryable: true }); };
+const typed = (minor: number) => ({ expectedVersion: 1, amount: { amountMinor: minor, currency: "SEK" }, reason: "r" });
+const CREDIT = "/admin/riders/R1/wallet-credit";
+for (const [name, answers] of [["signed out", [refusal(401)]], ["too many attempts", [refusal(429)]], ["server busy", [refusal(503, "server_busy")]], ["all three, one after the other", [refusal(401), refusal(429), refusal(503, "server_busy")]]] as const) test(`28b: after ${name} a corrected amount goes as its own request, and the first one is nowhere any more`, async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([...answers, ok({})]);
+  for (let n = 0; n < answers.length; n += 1) await assert.rejects(moneyPost(client, "w", CREDIT, typed(100000)));
+  assert.equal(moneyOpen(CREDIT, typed(10000)), false, "nothing was started: the ride is compared again before the press");
+  await moneyPost(client, "w", CREDIT, typed(10000));
+  const last = sent.at(-1)!;
+  assert.match(last.body, /"amountMinor":10000/);
+  assert.notEqual(last.key, sent[0]!.key);
+  assert.deepEqual(heldMoneyRequests(), []);
+  assert.equal(moneyOpen(CREDIT, typed(10000)), false);
+});
+
+test("28b: the other decision of the same request takes its place too; the same form keeps its key", async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([refusal(401), refusal(401), ok({})]);
+  await assert.rejects(moneyPost(client, "a", "/admin/approvals/AP1/approve", {}));
+  await assert.rejects(moneyPost(client, "a", "/admin/approvals/AP1/approve", {}));
+  await moneyPost(client, "a", "/admin/approvals/AP1/reject", { note: "no" });
+  assert.equal(sent[1]!.key, sent[0]!.key);
+  assert.notEqual(sent[2]!.key, sent[0]!.key);
+});
+
+for (const [name, answers] of [["a 503 without a reason", [refusal(503)]], ["a 503 with another reason", [refusal(503, "payments_unavailable")]], ["no answer", [timeout]], ["no answer, then signed out", [timeout, refusal(401)]], ["signed out, then no answer", [refusal(401), timeout]], ["a server error, then too many attempts", [refusal(500), refusal(429)]]] as const) test(`28b: after ${name} a changed amount is held as before`, async () => {
+  forgetMoneyKeys();
+  const { client, sent } = fakeClient([...answers, ok({})]);
+  for (let n = 0; n < answers.length; n += 1) await assert.rejects(moneyPost(client, "w", CREDIT, typed(100000)));
+  await assert.rejects(moneyPost(client, "w", CREDIT, typed(10000)), (e: unknown) => e instanceof MoneyHeldError);
+  assert.equal(sent.length, answers.length);
+  assert.equal(heldMoneyRequests()[0]!.amount?.amountMinor, 100000);
+  assert.equal(moneyOpen(CREDIT, typed(10000)), true);
+});
+
+test("28b: while a send is still on its way a changed amount is held, also when that one is refused afterwards; then it is free", async () => {
+  forgetMoneyKeys();
+  let refuse = () => {};
+  const sent: string[] = [];
+  const client = { post: <T,>(_path: string, body?: unknown) => { sent.push(JSON.stringify(body)); return sent.length === 1 ? new Promise<T>((_done, fail) => { refuse = () => fail(new ApiError(401, "No.", { code: "conflict", retryable: false })); }) : Promise.resolve({} as T); } };
+  const first = moneyPost(client, "w", CREDIT, typed(100000));
+  await new Promise((done) => setTimeout(done, 0));
+  await assert.rejects(moneyPost(client, "w", CREDIT, typed(10000)), (e: unknown) => e instanceof MoneyHeldError);
+  refuse();
+  await assert.rejects(first);
+  assert.equal(sent.length, 1);
+  await moneyPost(client, "w", CREDIT, typed(10000));
+  assert.match(sent[1]!, /"amountMinor":10000/);
+  assert.deepEqual(heldMoneyRequests(), []);
+});
+
+test("28b: the fee refund to the card is held as before after server busy (it calls the card company on its way), and free after signed out", async () => {
+  const path = "/admin/riders/R1/fees/T1/stripe-refund";
+  for (const [refused, free] of [[refusal(503, "server_busy"), false], [refusal(401), true]] as const) {
+    forgetMoneyKeys();
+    const { client, sent } = fakeClient([refused, ok({})]);
+    await assert.rejects(moneyPost(client, "w", path, { reason: "a" }));
+    const next = moneyPost(client, "w", path, { reason: "b" });
+    if (free) await next; else await assert.rejects(next, (e: unknown) => e instanceof MoneyHeldError);
+    assert.equal(sent.length, free ? 2 : 1);
+  }
+});
+
+test("a lost answer: only the pages of that record read again, so a list keeps the row with the open form; once it is known everything does", async () => {
+  forgetMoneyKeys();
+  const told: Array<string | null> = [];
+  const stop = subscribeRecord((id) => { told.push(id); });
+  const { client } = fakeClient([timeout, ok({}), timeout]);
+  await assert.rejects(moneyPost(client, "", "/admin/trips/T9/refund", typed(1)));
+  await moneyPost(client, "", "/admin/trips/T9/refund", typed(1));
+  assert.deepEqual(told, ["T9", null]);
+  await assert.rejects(moneyPost(client, "", "/admin/payouts", { driverId: "D1" }));
+  assert.deepEqual(told, ["T9", null], "no record named: nothing reads again until it is known");
+  stop();
 });

@@ -223,3 +223,30 @@ test("a kept request is its admin's own: another admin on the same tab neither s
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(box).toHaveCount(0);
 });
+
+test("28b: a refund refused for too many attempts is corrected: the new amount goes, the first one never", async ({ page }) => {
+  await fakeTripServer(page, { admin: { role: "super", permissions: PERMS }, trips: [structuredClone(FINISHED)] as never, riders: [{ ...RIDERS[0] }] });
+  await fakeSettings(page);
+  const presses: Array<{ key: string; body: string }> = [];
+  await page.route(`${API}/api/v1/admin/trips/T2008/refund`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    presses.push({ key: (await req.headerValue("idempotency-key")) ?? "", body: req.postData() ?? "" });
+    if (presses.length === 1) return json(route, 429, { code: "rate_limited", message: "Too many attempts.", requestId: "r-429", retryable: true });
+    return json(route, 201, { refundId: "RF1", paymentId: "P1", tripId: "T2008", amount: SEK(1000), reason: "Wrong route", status: "done", createdAt: "2026-12-23T10:00:00Z" });
+  });
+  await signIn(page, "Dashboard");
+  await page.goto("/trips/T2008");
+  const money = page.getByTestId("live-trip-money");
+  await money.getByLabel("Refund amount").fill("100");
+  await money.getByLabel("Why", { exact: true }).fill("Wrong route");
+  await money.getByLabel("Goodwill").check();
+  await money.getByRole("button", { name: "Give money back" }).click();
+  await expect(money.getByRole("alert").first()).toBeVisible();
+  await money.getByLabel("Refund amount").fill("10");
+  await money.getByRole("button", { name: "Give money back" }).click();
+  await expect.poll(() => presses.length).toBe(2);
+  expect(presses[1]!.body).toContain('"amountMinor":1000,');
+  expect(presses[1]!.key).not.toBe(presses[0]!.key);
+  await expect(page.getByTestId("held-money")).toHaveCount(0);
+});
