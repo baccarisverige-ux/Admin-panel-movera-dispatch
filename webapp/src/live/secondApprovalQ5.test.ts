@@ -138,3 +138,18 @@ test("a decision says what the server answered: a request it rejected at Approve
     assert.equal(said.message, text, `${action} answered ${status}`);
   }
 });
+
+test("a waiting fee refund the server ended because its payment changed: the same sentence for who decides and who asked, never the server's own line", () => {
+  const line = "refund_changed: fee_payment T9 amount 20000 to 15000";
+  const sentence = "Not approved: it changed since it was asked. The requester must ask again.";
+  assert.equal(sa.decidedText({ status: "rejected", decisionNote: line }), sentence);
+  assert.equal(sa.decisionNoteText(line), sentence);
+  assert.equal(sa.decisionNoteText("refund_changed:"), sentence, "also without a line after the word");
+  // As before: the payout's and the run's own sentence, and a colleague's note as written, also when it speaks of a change.
+  assert.equal(sa.decisionNoteText("payout_changed: The payout changed since it was asked. Ask again."), "The payout changed since it was asked. Ask again.");
+  assert.equal(sa.decisionNoteText("run_changed: The run changed since it was asked. Ask again."), "The run changed since it was asked. Ask again.");
+  for (const note of ["no", "see refund_changed: ask me", "Refund changed"]) {
+    assert.equal(sa.decisionNoteText(note), note);
+    assert.equal(sa.decidedText({ status: "rejected", decisionNote: note }), "Rejected.");
+  }
+});

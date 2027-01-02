@@ -118,3 +118,18 @@ test("the requester's line of a request with several amounts shows them all too"
   await expect(line).toBeVisible();
   expect(await plain(line.textContent())).toBe(`Payout made by hand \u00b7 2 payouts: ${EURO} + ${KRONA} \u00b7 Rejected \u00b7 ${WHY.payout_changed}`);
 });
+
+const FEE = { approvalId: "apr_1", action: "trip.refund", targetType: "trip", targetId: "T9", requestedAt: "2026-12-17T09:00:00Z", amount: SEK(20_000) };
+const ENDED = { status: "rejected", decidedBy: "A1", decidedAt: "2026-12-17T10:00:00Z", decisionNote: "refund_changed: fee_payment T9 amount 20000 to 15000" };
+for (const language of ["en", "sv", "fr"] as const) test(`${language}: a waiting refund whose payment changed: who asked reads the one sentence, not the server's line`, async ({ page }) => {
+  const { box } = await queue(page, { ...FEE, requestedBy: ADMIN.adminId, ...ENDED }, {}, language);
+  const line = box.getByTestId("approval-mine-closed");
+  await expect(line).toContainText(NOT_APPROVED[language]);
+  await expect(line).not.toContainText(/refund_changed|fee_payment|20000|Reason:/);
+});
+test("Approve, and the server ends the refund because its payment changed: the page says so, never Approved", async ({ page }) => {
+  const { box } = await queue(page, { ...FEE, status: "pending_approval", requestedBy: "A2" }, ENDED);
+  await box.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(box.getByRole("status")).toHaveText(NOT_APPROVED.en);
+  await expect(box.getByTestId("approval-row")).toHaveCount(0);
+});
