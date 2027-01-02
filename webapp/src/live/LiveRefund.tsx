@@ -53,7 +53,7 @@ function LiveRefundDialog({ tripId, open, onClose }: { tripId: string; open: boo
   return (
     <>
       {notice ? <p className="state-line" role="status">{notice}</p> : null}
-      {held && trip.data ? <SelfApproveCode doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={async (secondFactor) => { const now = await rideFor(held.shown); return moneyPost(client, `refund:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/refund`, { expectedVersion: now.version, amount: { amountMinor: held.amountMinor, currency: now.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor }); }} /> : null}
+      {held && trip.data ? <SelfApproveCode onChanged={async () => { const { data } = await trip.refetch(); if (data) setHeld((was) => was && { ...was, shown: shownTrip(data) }); }} doneText={tr("Refund made: {0}.", [liveMoney({ amountMinor: held.amountMinor, currency: trip.data.fare.currency })])} send={async (secondFactor) => { const now = await rideFor(held.shown); return moneyPost(client, `refund:${now.tripId}`, `/admin/trips/${encodeURIComponent(now.tripId)}/refund`, { expectedVersion: now.version, amount: { amountMinor: held.amountMinor, currency: now.fare.currency }, reason: held.reason, reasonCode: held.reasonCode, approvalAware: true, secondFactor }); }} /> : null}
       {trip.data ? (
         <RefundForm
           open={open}
