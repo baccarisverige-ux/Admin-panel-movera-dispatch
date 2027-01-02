@@ -141,3 +141,82 @@ test("refund dialog: a held refund says it waits, never Refund made, and offers 
   await expect(page.getByTestId("self-approve")).toHaveCount(0);
   expect(posts).toHaveLength(1);
 });
+
+/** ORDER 30: the ride changes at the self-approve press: the server refuses the old version and nothing moves. */
+async function changedAtPress(page: Page, state: { trips: unknown[] }, refundedBefore: number) {
+  const sent: Array<{ version: unknown; code: boolean }> = [];
+  const w = { sent, hold: false, go: () => {} };
+  await page.route(`${API}/api/v1/admin/trips/T2008**`, async (route) => {
+    const req = route.request();
+    const ride = state.trips.find((trip) => (trip as { tripId: string }).tripId === "T2008") as { version: number; paymentStatus: string; moneySplit: { refunded: { amountMinor: number } } };
+    if (req.method() === "GET" && w.hold) await new Promise<void>((done) => { w.go = done; });
+    if (req.method() !== "POST" || !new URL(req.url()).pathname.endsWith("/refund")) return route.fallback();
+    const body = req.postDataJSON() as { expectedVersion: number; secondFactor?: unknown };
+    sent.push({ version: body.expectedVersion, code: Boolean(body.secondFactor) });
+    if (!body.secondFactor || sent.filter((one) => one.code).length > 1) return route.fallback();
+    ride.version += 1;
+    ride.moneySplit.refunded = SEK(refundedBefore);
+    w.hold = true;
+    return json(route, 409, { code: "version_mismatch", message: "Stale version.", requestId: "r-409", retryable: false });
+  });
+  return w;
+}
+
+test("trip page: the ride changed at the self-approve press: it is read again first, the new amounts stand there, and the next press carries the new version", async ({ page }) => {
+  const { state } = await open(page, "/trips/T2008", "only_admin");
+  const w = await changedAtPress(page, state, 70000);
+  const money = page.getByTestId("live-trip-money");
+  await money.getByLabel("Refund amount").fill("250");
+  await money.getByLabel("Why", { exact: true }).fill("Detour");
+  await money.getByLabel("Goodwill").check();
+  await money.getByRole("button", { name: "Give money back" }).click();
+  const self = money.getByTestId("self-approve");
+  await self.getByLabel("Your two-step code (only admin)").fill("654321");
+  const press = self.getByRole("button", { name: "Approve it myself" });
+  await press.click();
+  await expect.poll(() => w.sent.length).toBe(2);
+  await page.waitForTimeout(500);
+  await expect(press, "not before the ride is read again").toBeDisabled();
+  w.hold = false; w.go();
+  await expect(self).toContainText("Someone else changed this record. It was reloaded; check it and try again.");
+  await expect(money.getByTestId("trip-who-gets-what")).toContainText("Refunded: 700,00 kr");
+  await press.click();
+  await expect(self).toContainText("Refund made: 250,00 kr.");
+  const [first, second] = w.sent.filter((one) => one.code);
+  expect(second!.version).toBe((first!.version as number) + 1);
+});
+
+test("refund dialog: the ride changed at the self-approve press: it is read again first, and the next press carries the new version", async ({ page }) => {
+  const { state } = await open(page, "/trips/T2008", "only_admin");
+  const w = await changedAtPress(page, state, 70000);
+  let first = true;
+  await page.route(`${API}/api/v1/admin/trips/T2008/refund`, async (route) => {
+    if (route.request().method() !== "POST" || !first) return route.fallback();
+    first = false;
+    return json(route, 202, { status: "pending_approval", approvalId: "apr_9" });
+  });
+  for (const answer of ["Over the limit: waiting for a second admin.", "This amount is over the limit."]) {
+    await page.getByRole("button", { name: "Refund", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Refund trip" });
+    await dialog.getByLabel("Amount (kr)").fill("250");
+    await dialog.getByLabel("Reason (required)").fill("Detour");
+    await dialog.getByLabel("Goodwill").check();
+    await dialog.getByRole("button", { name: "Refund", exact: true }).click();
+    await expect(page.getByText(answer).first()).toBeVisible();
+    if (await dialog.count()) await dialog.getByRole("button", { name: /^(Close|Cancel|Go back)$/ }).first().click();
+    await expect(dialog).toHaveCount(0);
+  }
+  const self = page.getByTestId("self-approve").first();
+  await self.getByLabel("Your two-step code (only admin)").fill("654321");
+  const press = self.getByRole("button", { name: "Approve it myself" });
+  await press.click();
+  await expect.poll(() => w.hold).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(press, "not before the ride is read again").toBeDisabled();
+  w.hold = false; w.go();
+  await expect(self).toContainText("Someone else changed this record. It was reloaded; check it and try again.");
+  await press.click();
+  await expect(self).toContainText("Refund made: 250,00 kr.");
+  const coded = w.sent.filter((one) => one.code);
+  expect(coded[1]!.version).toBe((coded[0]!.version as number) + 1);
+});
