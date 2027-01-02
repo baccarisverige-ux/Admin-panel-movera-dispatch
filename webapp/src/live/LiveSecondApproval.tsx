@@ -82,7 +82,7 @@ export function LiveSecondApproval() {
 
 /** What a request would pay. Several amounts come as `run` and are all said; one of them alone would mislead. */
 function ApprovalAmount({ item }: { item: ApprovalItem }) {
-  if (!item.run) return item.amount ? liveMoney(item.amount) : "—";
+  if (!item.run?.total.length) return item.amount ? liveMoney(item.amount) : "—";
   return <span data-testid="approval-run">{tr("{0} payouts", [item.run.count])}: {item.run.total.map(liveMoney).join(" + ")}</span>;
 }
 

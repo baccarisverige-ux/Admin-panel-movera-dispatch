@@ -19,7 +19,7 @@ export const OPEN_MS = 15 * 60_000;
 
 type Money = { amountMinor: number; currency: string };
 type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
-type Open = { key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** An answer that does not say whether the server ran it. */ unknown?: boolean };
+type Open = { key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean };
 const open = new Map<string, Open>();
 /** Every key this module made: the session sends a money POST only with one of these (isMoneyKey). */
 const issued = new Set<string>();
@@ -137,6 +137,7 @@ export function heldMoneyRequests(): HeldRequest[] {
 }
 
 async function send<T>(intent: string, o: Open): Promise<T> {
+  o.flying += 1;
   try {
     const answer = await o.client.post<T>(o.path, o.body, o.key);
     if (open.get(intent) === o) open.delete(intent);
@@ -144,9 +145,11 @@ async function send<T>(intent: string, o: Open): Promise<T> {
     return answer;
   } catch (error) {
     if (definiteAnswer(error) && open.get(intent) === o) open.delete(intent);
-    if (!ranNothing(error)) o.unknown = true;
+    if (!ranNothing(error)) o.lost = true;
     notify();
     throw error;
+  } finally {
+    o.flying -= 1;
   }
 }
 
@@ -182,14 +185,15 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
       notify();
       throw new MoneyHeldError(intent);
     }
-    // Once an answer was unknown the request may have gone through: then only the same bytes get the first answer.
-    if (!earlier.unknown) earlier.body = withCode(earlier.body, body);
+    // From the moment it is sent the request may have gone through, and only the same bytes get the first answer. Another
+    // code goes only when every send so far was refused before it ran anything.
+    if (earlier.flying === 0 && !earlier.lost) earlier.body = withCode(earlier.body, body);
     return send<T>(intent, earlier);
   }
   // The body is kept as a deep copy: sent again it gives the same JSON bytes (key order is kept).
   const key = newKey();
   issued.add(key);
-  const fresh: Open = { key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false };
+  const fresh: Open = { key, body: structuredClone(body ?? {}), sig: signature(body), path, at: now, client, held: false, flying: 0, lost: false };
   open.set(intent, fresh);
   return send<T>(intent, fresh);
 }
