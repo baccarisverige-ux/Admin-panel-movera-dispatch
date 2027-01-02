@@ -42,7 +42,7 @@ test("Dispatch › Safety: Ride check triggers with their numbers, limits and ch
   await card.getByLabel("Off the route from").blur();
   await expect(card.getByLabel("Off the route from")).toHaveValue("45");
   await expect(card.getByLabel("Off the route from")).toHaveAttribute("aria-invalid", "true");
-  await expect(card.locator(".num-field-error")).toContainText("Max 20");
+  await expect(card.locator(".num-field-error")).toContainText("at most 20");
   await card.getByLabel("Off the route from").fill("3");
   await card.getByLabel("Ended far from the drop-off").fill("800");
   await card.getByLabel("Unexpected long stop on").uncheck();

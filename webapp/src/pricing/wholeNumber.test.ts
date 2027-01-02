@@ -15,8 +15,8 @@ for (const text of ["0", "10000", " 10000 ", "007"]) {
   test(`whole: "${text}" is a number`, () => assert.equal(numberInputError(text, 0, undefined, undefined, 0), null));
 }
 test("whole: the limits and the empty box keep their own words", () => {
-  assert.equal(numberInputError("5", 10, 1000, undefined, 0), "Min 10.");
-  assert.equal(numberInputError("5000", 10, 1000, "m", 0), "Max 1000 m.");
+  assert.equal(numberInputError("5", 10, 1000, undefined, 0), "at least 10");
+  assert.equal(numberInputError("5000", 10, 1000, "m", 0), "at most 1000 m");
   assert.equal(numberInputError("-5", 0, 1000, undefined, 0), "Must be 0 or more.");
   assert.equal(numberInputError("", 0, 1000, undefined, 0), "Enter a number.");
 });

@@ -36,7 +36,16 @@ async function confirm(page: Page) {
   if (await typed.count()) await typed.fill(((await modal.getByText(/^Type .+ to confirm$/).first().textContent()) ?? "").replace(/^Type | to confirm$/g, ""));
   await button.click({ timeout: 2_500 }).catch(() => undefined);
 }
-const press = (button: Locator) => button.click({ timeout: 2_500 }).then(() => undefined, () => undefined);
+/**
+ * True while a text is typed that is refused: its button is grey then, so there is nothing to press and nothing to confirm.
+ * A button that is there and not grey is pressed as always. (Waiting for a grey button cost 5 s a text, half an hour a run.)
+ */
+let refused = false;
+let grey = false;
+async function press(button: Locator) {
+  grey = refused && (await button.isDisabled({ timeout: 2_500 }).catch(() => false));
+  if (!grey) await button.click({ timeout: 2_500 }).catch(() => undefined);
+}
 const topic = { code: "payment", on: true, firstReplyMin: 60, solveHours: 24 };
 const support = { country: "SE", rev: 1, replies: [], topics: [topic], deletionFollowUpDays: 30 };
 const trace = { enabled: true, apps: { driver: true, rider: true, admin: true }, keepDays: 30, everyMinutes: 10, defaultHours: 24 };
@@ -193,8 +202,12 @@ export function typedNumberCases(language: string) {
     for (const text of item.again ?? AGAIN) {
       await type(box, text);
       await expect.soft(box, `${text} stays as typed`).toHaveValue(text);
+      await page.waitForTimeout(150); // the button has the state of this text
+      refused = true;
+      grey = false;
       await item.send(page);
-      await confirm(page);
+      refused = false;
+      if (!grey) await confirm(page);
       await page.waitForTimeout(300);
       expect.soft(sent(), `${text} sends nothing`).toEqual([]);
       calls.length = 0;

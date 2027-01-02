@@ -146,7 +146,7 @@ test("G4-E4 and decision 3: the zone's rider raise limit and rider rating switch
   await expect(raise.getByLabel("Rider raise limit")).toHaveAttribute("max", "3");
   await expect(raise.getByLabel("Rider raise limit")).toHaveAttribute("step", "0.1");
   await raise.getByLabel("Rider raise limit").fill("4");
-  await expect(raise).toContainText("Max 3 ×.");
+  await expect(raise).toContainText("at most 3 ×");
   await expect(page.getByRole("region", { name: "Offer card" }).getByLabel("Show rider rating on offers on")).not.toBeChecked();
   await shot(page, "live-dispatch-raise-limit-rating");
   await raise.getByLabel("Rider raise limit").fill("2.5");
