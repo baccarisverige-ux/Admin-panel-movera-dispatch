@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import "./scripts/e2e_coverage.mjs"; // writes coverage only when E2E_COVERAGE is set (CI)
 
 /**
  * The live people area against a faked server: the app starts with VITE_ADMIN_API pointing at an origin nobody
@@ -6,6 +7,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 /** PW_LIVE_PORT lets two checkouts run the live suite side by side (default 4174). */
 const PORT = Number(process.env.PW_LIVE_PORT ?? 4174);
+
+// The same minified build; with coverage it also writes the source maps next to it (not named in the code).
+const maps = process.env.E2E_COVERAGE ? " --sourcemap hidden" : "";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -27,7 +31,7 @@ export default defineConfig({
     // as a hashed asset and both fetches finish. PW_LIVE_DEV=1 keeps the dev server (hot reload) for other work.
     command: process.env.PW_LIVE_DEV && !process.env.CI
       ? `npm run dev -- --host 127.0.0.1 --port ${PORT} --strictPort`
-      : `npx vite build --outDir dist-live && npx vite preview --outDir dist-live --host 127.0.0.1 --port ${PORT} --strictPort`,
+      : `npx vite build --outDir dist-live${maps} && npx vite preview --outDir dist-live --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     env: { VITE_ADMIN_LANGUAGE: "en", VITE_ADMIN_API: "http://127.0.0.1:4310" },
