@@ -46,7 +46,7 @@ test("after a reload the box still shows it, the same form sends nothing, anothe
   const box = page.getByTestId("held-money");
   await expect(box).toContainText("Refund · Ride T2008");
   await expect(box).toContainText("10,00 kr");
-  await expect(box.getByRole("button")).toHaveCount(0);
+  await expect(box.getByRole("button")).toHaveText(["Drop it"]);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/after-reload.png` });
   for (const amount of ["10", "5"]) await giveBack(page, amount);
   await expect(page.getByTestId("live-trip-money").getByRole("alert").first()).toContainText("An earlier request got no answer");
@@ -71,7 +71,7 @@ test("the admin's other tab shows it at once and sends nothing; sent again in it
   await expect(other.getByTestId("held-money")).toHaveCount(0);
   await giveBack(page);
   await expect(other.getByTestId("held-money")).toContainText("Refund · Ride T2008");
-  await expect(other.getByTestId("held-money").getByRole("button")).toHaveCount(0);
+  await expect(other.getByTestId("held-money").getByRole("button")).toHaveText(["Drop it"]);
   await giveBack(other);
   expect(keys).toHaveLength(1);
   await giveBack(page, "5");
@@ -89,7 +89,7 @@ test("a request of 23 hours ago: no second sending, only 'Drop it', in the tab t
   await giveBack(page);
   await giveBack(page, "5");
   const box = page.getByTestId("held-money");
-  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again"]);
+  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again", "Drop it"]);
   await page.clock.setSystemTime(new Date(start.getTime() + 23 * 60 * 60_000 + 60_000));
   await page.clock.runFor(16_000); // the box looks again every 15 seconds
   // The session ended long ago: the admin signs in again on the same tab, without a reload.

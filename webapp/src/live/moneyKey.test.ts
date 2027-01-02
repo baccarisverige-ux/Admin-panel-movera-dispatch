@@ -552,3 +552,156 @@ test("1b ii: a kept entry without a readable time counts as too old: it holds th
     assert.deepEqual([t.heldMoneyRequests(), storage.map.size], [[], 0]);
   }
 });
+
+// ---- ORDER 28 step 2 (owner 2 Jan 2027, "Ask server first"): "Drop it" first asks the server what became of the request.
+type Ask = { path: string; body: { key: string; sentAgoMs: number }; idempotencyKey: string | undefined };
+function settler(answers: Array<() => unknown>) {
+  const asks: Ask[] = [];
+  return { asks, client: { post: async <T,>(path: string, body?: unknown, idempotencyKey?: string) => { asks.push({ path, body: body as Ask["body"], idempotencyKey }); return answers.shift()!() as T; } } };
+}
+type SettleTab = Tab & { settleHeld: (client: unknown, key: string) => Promise<{ outcome: string; answer?: unknown; amount?: unknown }>; subscribeRecord: (listener: () => void) => () => void };
+const shownIn = (t: Tab) => t.heldMoneyRequests().map((item) => [item.canSend, item.canDrop]);
+/** A refund without an answer, seen in the tab that pressed (held there) and in a second tab. */
+async function lostRefund(answers: Array<() => unknown> = []) {
+  const storage = browserStorage();
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  const one = (await tab(storage)) as SettleTab;
+  const two = (await tab(storage)) as SettleTab;
+  for (const t of [one, two]) t.setMoneyClock(() => now);
+  const { client, sent } = fakeClient([timeout, ...answers]);
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)));
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(5000)));
+  return { storage, one, two, client, sent, later: (ms: number) => { now += ms; }, key: sent[0]!.key };
+}
+/** What the browser tells the other tab when an entry is gone. */
+const told = (storage: ReturnType<typeof browserStorage>, t: Tab, key: string) => { assert.equal(storage.map.size, 0); t.storedMoneyChanged(`movera-admin-kept-money:A1:${key}`, null); };
+
+test("step 2: 'ran' gives the first answer, also from a tab that did not press; it ends in every tab and the next press is a new request", async () => {
+  for (const from of ["one", "two"] as const) {
+    const s = await lostRefund([ok({})]);
+    s.later(90_000);
+    const first = { refundId: "RF1", amount: { amountMinor: 10000, currency: "SEK" } };
+    const ask = settler([ok({ outcome: "ran", status: 201, answer: first })]);
+    assert.equal(s[from].heldMoneyRequests()[0]!.key, s.key);
+    const done = await s[from].settleHeld(ask.client, s.key);
+    assert.deepEqual(done, { outcome: "ran", answer: first, amount: { amountMinor: 10000, currency: "SEK" } });
+    assert.deepEqual(ask.asks, [{ path: "/admin/request-keys/settle", body: { key: s.key, sentAgoMs: 90_000 }, idempotencyKey: undefined }]);
+    told(s.storage, from === "one" ? s.two : s.one, s.key);
+    assert.deepEqual([shownIn(s.one), shownIn(s.two)], [[], []]);
+    await s.one.moneyPost(s.client, "", REFUND, refundBody(5000));
+    assert.notEqual(s.sent[1]!.key, s.key);
+  }
+});
+
+test("step 2: 'never ran' and 'let go' end it: the dead key is never sent again, the form is free", async () => {
+  for (const outcome of ["never_ran", "let_go"]) {
+    const s = await lostRefund([ok({})]);
+    const { intent } = s.one.heldMoneyRequests()[0]!;
+    assert.equal((await s.one.settleHeld(settler([ok({ outcome })]).client, s.key)).outcome, outcome);
+    told(s.storage, s.two, s.key);
+    assert.deepEqual(await s.one.resendHeld(intent), { answer: null, amount: null });
+    await s.one.moneyPost(s.client, "", REFUND, refundBody(10000));
+    assert.equal(s.sent.filter((item) => item.key === s.key).length, 1);
+  }
+});
+
+test("step 2: server busy, no answer, a refusal or an answer that is not understood: nothing changes and it can be asked again", async () => {
+  const busy = () => { throw new ApiError(503, "Busy.", { code: "unavailable", reason: "server_busy", retryable: true }); };
+  const refused = () => { throw new ApiError(400, "No.", { code: "bad_request", reason: "idempotency_key_invalid" }); };
+  const s = await lostRefund();
+  const before = JSON.stringify([...s.storage.map]);
+  for (const answer of [busy, timeout, refused, ok({}), ok(undefined), ok({ outcome: "something" })]) {
+    await assert.rejects(s.one.settleHeld(settler([answer]).client, s.key), (e: unknown) => e instanceof ApiError);
+    assert.deepEqual([shownIn(s.one), shownIn(s.two), JSON.stringify([...s.storage.map])], [[[true, false]], [[false, false]], before]);
+  }
+  assert.equal((await s.one.settleHeld(settler([ok({ outcome: "never_ran" })]).client, s.key)).outcome, "never_ran");
+});
+
+test("step 2: 'too old' from the server: no second sending any more, in any tab; only 'drop it' by hand", async () => {
+  const s = await lostRefund();
+  const { intent } = s.one.heldMoneyRequests()[0]!;
+  assert.equal((await s.two.settleHeld(settler([ok({ outcome: "too_old" })]).client, s.key)).outcome, "too_old");
+  s.one.storedMoneyChanged(...([...s.storage.map][0]! as [string, string]));
+  assert.deepEqual([shownIn(s.one), shownIn(s.two)], [[[false, true]], [[false, true]]]);
+  await assert.rejects(s.one.resendHeld(intent), (e: unknown) => e instanceof s.one.MoneyHeldError);
+  assert.equal(s.sent.length, 1);
+});
+
+test("step 2: the server is never asked about a request of 23 hours ago, one without a readable time, or one from the future", async () => {
+  const s = await lostRefund();
+  const none = settler([]);
+  s.later(23 * 60 * 60_000);
+  for (const t of [s.one, s.two]) assert.equal((await t.settleHeld(none.client, s.key)).outcome, "too_old");
+  const [[name, text]] = [...s.storage.map.entries()] as [[string, string]];
+  for (const at of [null, Date.parse("2027-06-01T00:00:00Z")]) {
+    s.storage.map.set(name, JSON.stringify({ ...(JSON.parse(text) as object), at }));
+    assert.deepEqual(shownIn(s.two), [[false, true]]);
+    assert.equal((await s.two.settleHeld(none.client, s.key)).outcome, "too_old");
+  }
+  assert.equal(none.asks.length, 0);
+});
+
+test("step 2: while the server is asked nothing with that key is sent, and while it is being sent it is not asked about", async () => {
+  const s = await lostRefund();
+  const { intent } = s.one.heldMoneyRequests()[0]!;
+  let answer!: (value: unknown) => void;
+  const slow = { post: <T,>() => new Promise<T>((done) => { answer = done as (value: unknown) => void; }) };
+  const asking = s.one.settleHeld(slow, s.key);
+  await assert.rejects(s.one.resendHeld(intent), (e: unknown) => e instanceof s.one.MoneyHeldError);
+  await assert.rejects(s.one.moneyPost(s.client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof s.one.MoneyHeldError);
+  const second = settler([]);
+  await assert.rejects(s.one.settleHeld(second.client, s.key), (e: unknown) => e instanceof s.one.MoneyHeldError);
+  answer({ outcome: "never_ran" });
+  await asking;
+  assert.equal(s.sent.length, 1);
+  const r = await lostRefund();
+  r.client.post = () => new Promise(() => undefined); // the second sending waits for its answer
+  void r.one.resendHeld(intent);
+  await assert.rejects(r.one.settleHeld(second.client, r.key), (e: unknown) => e instanceof r.one.MoneyHeldError);
+  assert.equal(second.asks.length, 0);
+});
+
+test("step 2: an answer that comes after another admin signed in ends only the first admin's request", async () => {
+  const s = await lostRefund();
+  let answer!: (value: unknown) => void;
+  const asking = s.one.settleHeld({ post: <T,>() => new Promise<T>((done) => { answer = done as (value: unknown) => void; }) }, s.key);
+  s.one.setMoneyOwner("A2");
+  await assert.rejects(s.one.moneyPost(fakeClient([timeout]).client, "", REFUND, refundBody(7000)));
+  answer({ outcome: "never_ran" });
+  await asking;
+  assert.equal(s.storage.map.size, 1, "the second admin's own request stays");
+  assert.equal((await tab(s.storage, "A2")).heldMoneyRequests().length, 1);
+  assert.equal((await tab(s.storage, "A1")).heldMoneyRequests().length, 0);
+});
+
+test("step 2: the record is read again when an answer is lost, when it is settled and when another tab settles it", async () => {
+  const storage = browserStorage();
+  const one = (await tab(storage)) as SettleTab;
+  const two = (await tab(storage)) as SettleTab;
+  const reads = { one: 0, two: 0 };
+  one.subscribeRecord(() => { reads.one += 1; });
+  two.subscribeRecord(() => { reads.two += 1; });
+  const { client, sent } = fakeClient([ok({}), timeout]);
+  await one.moneyPost(client, "", "/admin/trips/T9/refund", refundBody(1));
+  assert.deepEqual(reads, { one: 0, two: 0 }, "an answer that came is shown by its own form");
+  await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)));
+  assert.equal(reads.one, 1);
+  const { key } = sent[1]!;
+  two.storedMoneyChanged(...([...storage.map][0]! as [string, string]));
+  assert.equal(reads.two, 1);
+  await two.settleHeld(settler([ok({ outcome: "ran", status: 201, answer: {} })]).client, key);
+  assert.equal(reads.two, 2);
+  told(storage, one, key);
+  assert.equal(reads.one, 2);
+});
+
+test("step 2: a driver pay change says its amount, more and less", async () => {
+  for (const minor of [2000, -2000]) {
+    const t = await tab(browserStorage());
+    const { client } = fakeClient([timeout]);
+    const pay = { change: { amountMinor: minor, currency: "SEK" }, reason: "Long wait" };
+    await assert.rejects(t.moneyPost(client, "", "/admin/trips/T1/driver-pay", pay));
+    await assert.rejects(t.moneyPost(client, "", "/admin/trips/T1/driver-pay", { ...pay, reason: "Other" }));
+    assert.deepEqual(t.heldMoneyRequests()[0]!.amount, { amountMinor: minor, currency: "SEK" });
+  }
+});

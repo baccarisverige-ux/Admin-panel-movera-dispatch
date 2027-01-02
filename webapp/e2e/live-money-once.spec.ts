@@ -109,7 +109,7 @@ test("L proof 1: refund 10 kr gets no answer, the form now says 5 kr: nothing is
   await expect(box).toContainText("10,00 kr");
   if (process.env.HELD_SHOT) await page.screenshot({ path: process.env.HELD_SHOT });
   await expect(money.getByRole("alert").first()).toContainText("An earlier request got no answer");
-  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again"]);
+  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again", "Drop it"]);
   expect(presses).toHaveLength(1);
   await expect(money.getByText(/Refund made/)).toHaveCount(0);
   await box.getByRole("button", { name: "Send the earlier one again" }).click();
@@ -121,7 +121,7 @@ test("L proof 1: refund 10 kr gets no answer, the form now says 5 kr: nothing is
   await expect(box.getByTestId("held-money-item")).toHaveCount(0);
 });
 
-test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is NOT sent and never says 'Added 200'; the box offers only 'send the earlier one again'; after its answer 200 kr goes as a new request", async ({ page }) => {
+test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is NOT sent and never says 'Added 200'; the box offers 'send the earlier one again'; after its answer 200 kr goes as a new request", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeTripServer(page, { admin: { permissions: [...ADMIN.permissions, "finance.edit"] } });
   const presses: { key: string; body: string }[] = [];
@@ -160,7 +160,7 @@ test("L proof 2: wallet credit 100 kr gets no answer; a new credit of 200 kr is 
   await expect(page.getByText("Added 200")).toHaveCount(0);
   await expect(page.getByText("An earlier request got no answer").first()).toBeVisible();
   if (await page.locator(".modal.open").count()) await page.keyboard.press("Escape");
-  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again"]);
+  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again", "Drop it"]);
   if (process.env.HELD_SHOT) await page.screenshot({ path: process.env.HELD_SHOT.replace(".png", "-wallet.png") });
   await box.getByRole("button", { name: "Send the earlier one again" }).click();
   await expect(box.getByRole("status")).toContainText("Sent: 100,00 kr.");
