@@ -108,7 +108,7 @@ test("every money command goes through moneyPost (none uses client.post)", () =>
 
 // ---- L's NO on 7aa14640 (critical): "WRONG AMOUNT". The open request is tied to its body; a changed form or an old
 // open request stops and asks the admin; never a silent send of another amount.
-import { MoneyHeldError, dropHeld, heldMoneyRequests, resendHeld, setMoneyClock } from "./moneyKey.ts";
+import { MoneyHeldError, heldMoneyRequests, resendHeld, setMoneyClock } from "./moneyKey.ts";
 
 test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is sent, the admin is asked", async () => {
   forgetMoneyKeys();
@@ -129,15 +129,22 @@ test("L proof 1: refund 100,00 no answer, the form now says 50,00: nothing is se
   assert.equal(heldMoneyRequests().length, 0);
 });
 
-test("L proof 1b: the admin picks 'drop it': the 50,00 press then goes with a NEW key and its own body", async () => {
+test("L proof 1b (owner 2 Jan 2027): a kept request leaves only by an answer: nothing else here forgets it; then the 50,00 press goes with a NEW key and its own body", async () => {
   forgetMoneyKeys();
-  const { client, sent } = fakeClient([timeout, ok({})]);
+  const { client, sent } = fakeClient([timeout, timeout, ok({}), ok({})]);
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 10000, currency: "SEK" } }));
   await assert.rejects(moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } }));
-  dropHeld(heldMoneyRequests()[0]!.intent);
+  const held = heldMoneyRequests()[0]!.intent;
+  await assert.rejects(resendHeld(held)); // no answer again: it stays kept
+  assert.equal(heldMoneyRequests().length, 1);
+  const module = await import("./moneyKey.ts");
+  assert.ok(!("dropHeld" in module), "no way to forget a kept request without an answer");
+  await resendHeld(held);
+  assert.equal(heldMoneyRequests().length, 0);
   await moneyPost(client, "refund:T1", "/p", { amount: { amountMinor: 5000, currency: "SEK" } });
-  assert.notEqual(sent[1]!.key, sent[0]!.key);
-  assert.match(sent[1]!.body, /"amountMinor":5000/);
+  assert.deepEqual([sent[1]!.key, sent[2]!.key], [sent[0]!.key, sent[0]!.key]);
+  assert.notEqual(sent[3]!.key, sent[0]!.key);
+  assert.match(sent[3]!.body, /"amountMinor":5000/);
 });
 
 test("L proof 2: wallet credit 100,00 at 10:00 no answer; 200,00 at 15:00: nothing is sent, the admin is asked (no false 'Added 200,00')", async () => {
