@@ -76,6 +76,8 @@
 
 .sp-settings { display: grid; gap: 12px; }
 .sp-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
+.sp-fieldset .op-table input[inputmode="numeric"] { width: 96px; }
+.sp-fieldset .op-table td:nth-child(4) input[inputmode="numeric"] { width: 82px; }
 .sp-templates { list-style: none; margin: 0; padding: 12px 16px; display: grid; gap: 10px; }
 .sp-templates li { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: #f6f8f9; }
 .sp-template-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

@@ -25,7 +25,7 @@ export type ScannedField = {
   skip: string | null;
 };
 
-const EDITABLE = new Set(["NumberField", "Num", "Switch", "Choice", "Check", "input", "select", "textarea", "DateInput", "SurgeSlider", "AmountList", "Toggle", "Texts", "OptionalMoney", "TextTriple"]);
+const EDITABLE = new Set(["NumberField", "Num", "WholeBox", "Switch", "Choice", "Check", "input", "select", "textarea", "DateInput", "SurgeSlider", "AmountList", "Toggle", "Texts", "OptionalMoney", "TextTriple"]);
 const NOT_SETTINGS_INPUT = /\btype=["'](hidden|search|file)["']|\sreadOnly[\s/>]/;
 
 type Open = { name: string; start: number; end: number; selfClosing: boolean; text: string };

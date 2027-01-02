@@ -9,6 +9,8 @@ import { useOneRecord } from "../live/oneRecord";
 import { ErrorLine } from "../live/ui";
 import { Link, useNavigate, useParams } from "react-router";
 import { AlertTriangle, ArrowLeft, Banknote, Camera, CarFront, CheckCircle2, FileText, ListChecks, XCircle } from "lucide-react";
+import { WholeBox } from "../ui/WholeBox";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { useRecords, useSlice } from "../api/hooks";
 import { useSession } from "../auth/SessionContext";
 import { vehicleBlock, type Vehicle } from "../drivers/gate";
@@ -54,8 +56,9 @@ export function VehicleDetailPage() {
   const record = listed ?? byId.one?.record;
   const profile = record ? vehicleOps(store.value, record) : null;
 
-  const [year, setYear] = useState("2022");
-  const [seats, setSeats] = useState("4");
+  const [year, setYear] = useState(2022);
+  const [seats, setSeats] = useState(4);
+  const fieldErrors = useFieldErrors();
   // "" = live car whose fuel the server did not send (L-a, A15 item 7): shown "—", sent only once picked.
   const [fuel, setFuel] = useState<Vehicle["fuel"] | "">("hybrid");
   const [category, setCategory] = useState<Vehicle["category"]>("economy");
@@ -70,8 +73,8 @@ export function VehicleDetailPage() {
 
   useEffect(() => {
     if (!profile || !record) return;
-    setYear(String(profile.year));
-    setSeats(String(profile.seats));
+    setYear(profile.year);
+    setSeats(profile.seats);
     setFuel(carFuelShown(record, profile) ?? "");
     setCategory(profile.category);
     setFleetId(profile.fleetId);
@@ -103,9 +106,13 @@ export function VehicleDetailPage() {
     );
   }
 
+  // An empty or too small number is never sent and never swapped for the saved one: the box says it and Save waits.
+  const lowest = (value: number, min: number) => (!Number.isFinite(value) ? tr("Enter a whole number.") : value < min ? tr("at least {0}", [min]) : null);
+  const yearWrong = lowest(year, 1950);
+  const seatsWrong = lowest(seats, 1);
   const draftPatch: Partial<Omit<VehicleOps, "vehicleId">> = {
-    year: Number(year) || profile.year,
-    seats: Number(seats) || profile.seats,
+    year: year || profile.year,
+    seats: seats || profile.seats,
     fuel: fuel || profile.fuel,
     category,
     fleetId,
@@ -271,10 +278,10 @@ export function VehicleDetailPage() {
 
       <article className="panel vh-panel">
         <h3>{tr("Compliance and eligibility")}</h3>
-        <div className="field-grid">
-          <label>{tr("Year")}<input type="number" value={year} onChange={(event) => setYear(event.target.value)} />
+        <FieldErrorScope value={fieldErrors.report}><div className="field-grid">
+          <label>{tr("Year")}<WholeBox label={tr("Year")} value={year} wrong={yearWrong} onChange={setYear} />
           </label>
-          <label>{tr("Seats")}<input type="number" value={seats} onChange={(event) => setSeats(event.target.value)} />
+          <label>{tr("Seats")}<WholeBox label={tr("Seats")} value={seats} wrong={seatsWrong} onChange={setSeats} />
           </label>
           <label>{tr("Fuel")}<select value={fuel} onChange={(event) => setFuel(event.target.value as Vehicle["fuel"] | "")}>
               {fuel === "" ? <option value="">—</option> : null}
@@ -314,12 +321,13 @@ export function VehicleDetailPage() {
           </>}
           <label>{tr("Private fleet note")}<input value={note} onChange={(event) => setNote(event.target.value)} />
           </label>
-        </div>
+        </div></FieldErrorScope>
         {isLiveData()
           ? <p className="state-line">{trn("Rule check: {0}.", ruleProblems.length ? ruleProblems.map(ruleProblemText).join(", ") : tr("passed"))}</p>
           : <p className="state-line">{trn("Rule check: {0}. Registration: {1}. Saving this form will set the simulated vehicle state to {2}.", ruleIssue ?? tr("passed"), profile.registrationStatus, savedStatus)}</p>}
         <CommandButton
           command="admin.vehicle.update"
+          disabled={fieldErrors.first !== null || yearWrong !== null || seatsWrong !== null}
           className="primary-btn"
           type="button"
           targetId={record.id}

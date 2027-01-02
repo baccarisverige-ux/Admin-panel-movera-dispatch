@@ -8,6 +8,7 @@ import { can } from "../auth/permissions";
 import { localParts } from "../dashboard/time";
 import { CommandButton } from "../ui/CommandButton";
 import { tr, trn, trx, uiLocale } from "../i18n";
+import { RATE_DECIMALS, readNumber } from "./numberInput";
 import { SurgeCurve } from "./SurgeCurve";
 import { DURATION_CHIPS, curvePreset, minutesUntil, type CurvePoint } from "./surgeCurve";
 import { SURGE_SOURCE_LABEL, sliderColor, type ZoneSurge } from "./surge";
@@ -47,7 +48,7 @@ export function SurgeQuickPopup({ zone, timeZone, fullLink, onClose, onNotice }:
   const [keepHigh, setKeepHigh] = useState(false);
 
   const local = localParts(now, timeZone);
-  const minutes = mode === "chip" ? chip : mode === "minutes" ? Number(custom) : minutesUntil(until, local.hour * 60 + local.minute) ?? Number.NaN;
+  const minutes = mode === "chip" ? chip : mode === "minutes" ? readNumber(custom, RATE_DECIMALS) : minutesUntil(until, local.hour * 60 + local.minute) ?? Number.NaN;
   const endsAt = Number.isFinite(minutes) ? new Date(now + minutes * 60_000) : null;
   const clock = new Intl.DateTimeFormat(uiLocale(), { hour: "2-digit", minute: "2-digit", timeZone });
   const curve = shaped && Number.isFinite(minutes) ? points.map((point) => ({ ...point, atMin: Math.min(point.atMin, minutes) })) : undefined;
@@ -105,7 +106,7 @@ export function SurgeQuickPopup({ zone, timeZone, fullLink, onClose, onNotice }:
               ))}
             </div>
             <div className="mq-time-row">
-              <label>{tr("Minutes")}<input type="number" min={5} max={720} step={5} value={mode === "minutes" || !Number.isFinite(minutes) ? custom : String(minutes)} aria-label={tr("Surge minutes")} onFocus={() => { if (mode !== "minutes" && Number.isFinite(minutes)) setCustom(String(minutes)); setMode("minutes"); }} onChange={(event) => { setMode("minutes"); setCustom(event.target.value); }} /><SettingInfo id="pricing.manualSurge.duration" label={tr("Surge minutes")} /></label>
+              <label>{tr("Minutes")}<input type="text" inputMode="decimal" value={mode === "minutes" || !Number.isFinite(minutes) ? custom : String(minutes)} aria-label={tr("Surge minutes")} onFocus={() => { if (mode !== "minutes" && Number.isFinite(minutes)) setCustom(String(minutes)); setMode("minutes"); }} onChange={(event) => { setMode("minutes"); setCustom(event.target.value); }} /><SettingInfo id="pricing.manualSurge.duration" label={tr("Surge minutes")} /></label>
               <label>{tr("Until")}<input type="time" value={until} aria-label={tr("Surge ends at")} onFocus={() => setMode("until")} onChange={(event) => { setMode("until"); setUntil(event.target.value); }} /><SettingInfo id="pricing.manualSurge.duration" label={tr("Surge ends at")} /></label>
             </div>
             <small className="fine">{endsAt ? tr("Ends by itself at {0}, then back to normal.", [clock.format(endsAt)]) : tr("Pick how long it runs.")}</small>

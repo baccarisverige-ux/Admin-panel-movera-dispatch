@@ -60,7 +60,7 @@ function OwnHeldMoney() {
           <p>{tr("Earlier request: {0}, at {1}. It may have gone through. Check the record before you choose.", [item.amount ? liveMoney(item.amount) : tr("no amount"), item.at === null ? "—" : shortDateTime(new Date(item.at).toISOString(), uiLocale())])}</p>
           {/* Only the tab that pressed has the whole request; after a reload and in another tab there is nothing to send. */}
           <div className="op-inline">
-            {item.canSend ? <button type="button" className="dash-btn small" data-command="admin.server.moneyResendHeld" disabled={busy} onClick={() => run(resendHeld(item.intent).then((done) => sentText(done.answer, done.amount)))}>{tr("Send the earlier one again")}</button> : null}
+            {item.canSend ? <button type="button" className="dash-btn small" data-command="admin.server.moneyResendHeld" disabled={busy} onClick={() => run(resendHeld(item.intent, live.client).then((done) => sentText(done.answer, done.amount)))}>{tr("Send the earlier one again")}</button> : null}
             <button type="button" className="secondary-btn small" data-command="admin.server.moneyDropHeld" disabled={busy} onClick={() => {
               if (!item.canDrop) return run(settleHeld(live.client, item.key).then((done) => (done.outcome === "ran" ? sentText(done.answer, done.amount) : "")));
               dropHeld(item.intent); setError(null); setNotice(tr("Dropped here only: this does not take back money that may already have moved. Check the record before you press again."));

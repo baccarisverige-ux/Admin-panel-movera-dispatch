@@ -73,7 +73,7 @@ assert(adjustFare(trip, 10).trip.ruleVersion === "price-3", "rule version kept")
 assert(adjustFare({ ...trip, status: "completed" }, 10).error?.includes("not allowed"), "completed fare cannot change");
 assert(waitingMinutes("arrived", 8).minutes === 8, "arrived waiting time can be corrected");
 assert(waitingMinutes("searching", 8).error?.includes("cannot be changed"), "waiting time is lifecycle gated");
-assert(waitingMinutes("arrived", 121).error?.includes("120"), "waiting correction has a safety bound");
+assert(!waitingMinutes("arrived", 121).error && waitingMinutes("arrived", 1500).minutes === 1500, "waiting correction has no highest number (owner 2026-12-31: No maximum)");
 
 const dispatch = saveDispatch({ offerSeconds: 8.5, radiusKm: 30 }, { offerSeconds: 8.5, radiusKm: 25 });
 assert(dispatch.rules.radiusKm === 25 && dispatch.rules.offerSeconds === 8.5, "dispatch saves");

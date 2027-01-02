@@ -1,7 +1,7 @@
 import { ApiError, TIMEOUT_MESSAGE } from "../api/httpClient.ts";
 import { tr } from "../i18n/index.ts";
 import { IN_USE, TOO_OLD_MS, forget, keep, keptKeyOf, keptOf, setStorage, withKey, type Kept, type Money, type MoneyStorage } from "./moneyStore.ts";
-import { newKey } from "./session.ts";
+import { SignInEnded, newKey } from "./session.ts";
 
 /**
  * L-ADMIN-MONEY-SENT-TWICE (CRITICAL, leading 11:59; supervisor's NO on #519) and L's NO on 7aa14640 ("WRONG AMOUNT").
@@ -22,7 +22,7 @@ import { newKey } from "./session.ts";
  */
 export const OPEN_MS = 15 * 60_000;
 
-type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T> };
+type MoneyClient = { post: <T>(path: string, body?: unknown, idempotencyKey?: string) => Promise<T>; /** The sign-in of the page that pressed is over (session.ts). */ ended?: () => boolean };
 type Open = { owner: string; key: string; body: unknown; sig: string; path: string; at: number; client: MoneyClient; held: boolean; /** Sends without an answer yet. */ flying: number; /** One send ended without saying whether the server ran it. */ lost: boolean; /** One send may have done something (neverRan). */ maybeRan: boolean; /** A send got no answer: the other tabs show it (`lost` is only about the code). */ noAnswer: boolean; /** The server said it can no longer tell what became of it. */ old: boolean };
 const open = new Map<string, Open>();
 /**
@@ -164,6 +164,7 @@ export function amountOf(body: unknown): Money | null {
  */
 export function definiteAnswer(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
+  if (error instanceof SignInEnded) return error.answered;
   if (error.status < 400 || error.status >= 500) return false;
   if (error.status === 401 || error.status === 408 || error.status === 429) return false;
   return error.reason !== "idempotency_key_reused";
@@ -194,15 +195,21 @@ export class MoneyHeldError extends Error {
   readonly intent: string;
   /** The key of the request it waits for. */
   readonly key: string;
-  constructor(intent: string, key: string) {
+  /** The stopped press was that very request again: nothing else frees the form, so its reason stands until it ends. */
+  readonly same: boolean;
+  constructor(intent: string, key: string, same = false) {
     super(tr("An earlier request got no answer. Choose what to do with it in the box at the top first."));
     this.intent = intent;
     this.key = key;
+    this.same = same;
   }
 }
-/** The request a stopped press waits for is still kept, here or in another tab. */
+/**
+ * The request a stopped press waits for is still kept, here or in another tab. Another form's press is free as soon as the
+ * request may be replaced; the same form's is not (ORDER 28d).
+ */
 export function stillKept(stopped: MoneyHeldError): boolean {
-  for (const o of open.values()) if (o.key === stopped.key) return o.owner === owner && !replaceable(o);
+  for (const o of open.values()) if (o.key === stopped.key) return o.owner === owner && (stopped.same || !replaceable(o));
   return elsewhere().some((kept) => kept.key === stopped.key);
 }
 
@@ -229,12 +236,12 @@ function end(name: string, o: Open): void {
 const asked = new Set<string>();
 
 async function send<T>(name: string, o: Open): Promise<T> {
-  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o), o.key);
+  if (asked.has(o.key)) throw new MoneyHeldError(intentOf(name, o), o.key, true);
   o.flying += 1;
   keepOpen(name, o, o.noAnswer);
   try {
     const answer = await withKey(o.key, "shared", () => o.client.post<T>(o.path, o.body, o.key));
-    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o), o.key);
+    if (answer === IN_USE) throw new MoneyHeldError(intentOf(name, o), o.key, true);
     end(name, o);
     notify();
     if (o.noAnswer) recordChanged(null);
@@ -274,6 +281,8 @@ export function nameOf(path: string, body?: unknown): string {
 
 /** `_caller` is kept for reading only (who sent it); the name comes from the path (nameOf). */
 export async function moneyPost<T>(client: MoneyClient, _caller: string, path: string, body: unknown): Promise<T> {
+  // Pressed under a sign-in that is over: nothing goes, and nothing is kept in the next admin's name.
+  if (client.ended?.()) throw new SignInEnded();
   const intent = nameOf(path, body);
   const now = clock();
   const name = mine(intent);
@@ -285,14 +294,16 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
   }
   if (earlier) {
     // Supervisor's NO: the method and path are part of the request (Approve and Reject share one name).
-    if (earlier.held || earlier.path !== path || earlier.sig !== signature(body) || now - earlier.at > OPEN_MS) {
+    const same = earlier.path === path && earlier.sig === signature(body);
+    if (earlier.held || !same || now - earlier.at > OPEN_MS) {
       earlier.held = true;
       notify();
-      throw new MoneyHeldError(intent, earlier.key);
+      throw new MoneyHeldError(intent, earlier.key, same);
     }
     // From the moment it is sent the request may have gone through, and only the same bytes get the first answer. Another
     // code goes only when every send so far was refused before it ran anything.
     if (earlier.flying === 0 && !earlier.lost) earlier.body = withCode(earlier.body, body);
+    earlier.client = client;
     return send<T>(name, earlier);
   }
   // Pressed before a reload or in another tab: its body is not known here, so nothing is sent.
@@ -310,7 +321,7 @@ export async function moneyPost<T>(client: MoneyClient, _caller: string, path: s
 }
 
 /** "Send the earlier one again": the first body with the first key. `amount` = what that request sends. */
-export async function resendHeld(intent: string): Promise<{ answer: unknown; amount: Money | null }> {
+export async function resendHeld(intent: string, client?: MoneyClient): Promise<{ answer: unknown; amount: Money | null }> {
   const name = mine(intent);
   const o = open.get(name);
   if (!o) return { answer: null, amount: null };
@@ -318,6 +329,7 @@ export async function resendHeld(intent: string): Promise<{ answer: unknown; amo
     notify();
     throw new MoneyHeldError(intent, o.key);
   }
+  if (client) o.client = client; // the one that pressed may belong to an earlier sign-in of the same admin
   const answer = await send<unknown>(name, o);
   return { answer, amount: amountOf(o.body) };
 }

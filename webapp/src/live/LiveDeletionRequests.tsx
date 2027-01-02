@@ -6,6 +6,7 @@ import { errorText, liveMoney } from "./format";
 import { DELETION_DEFAULT, deletionSettingOf, deletionSettingProblem, ERASE_DAYS_MAX, ERASE_DAYS_MIN, readDeletionRequests, saveDeletionSetting, statusText } from "./accountDeletion";
 import { readPublished } from "./configDocs";
 import { DateText, ErrorLine } from "./ui";
+import { readNumber } from "../pricing/numberInput";
 
 const COUNTRIES = ["SE", "FR", "TN"] as const;
 
@@ -22,23 +23,25 @@ export function LiveDeletionRequests() {
   const editable = can("settings.edit") && can("settings.publish");
   const [country, setCountry] = useState<(typeof COUNTRIES)[number]>("SE");
   const setting = useQuery({ queryKey: ["live", "deletion-setting", country], queryFn: () => readPublished(client, "country_rules", `standard-${country}`) });
-  const [days, setDays] = useState<string>("");
+  // The days as typed; null = not touched, so an emptied box stays empty and is asked again.
+  const [days, setDays] = useState<string | null>(null);
   const [on, setOn] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const current = setting.data ? deletionSettingOf(setting.data.document) : DELETION_DEFAULT;
-  const shownDays = days === "" ? String(current.eraseAfterDays) : days;
+  const shownDays = days ?? String(current.eraseAfterDays);
+  const typedDays = readNumber(shownDays, 0);
   const shownOn = on ?? current.eraseEnabled;
-  const problem = deletionSettingProblem(Number(shownDays));
+  const problem = deletionSettingProblem(typedDays);
 
   async function save() {
     if (problem || busy) return;
     setBusy(true);
     setMessage("");
     try {
-      await saveDeletionSetting(client, country, { eraseEnabled: shownOn, eraseAfterDays: Number(shownDays) }, setting.data);
+      await saveDeletionSetting(client, country, { eraseEnabled: shownOn, eraseAfterDays: typedDays }, setting.data);
       setMessage(tr("Saved."));
-      setDays("");
+      setDays(null);
       setOn(null);
       void queryClient.invalidateQueries({ queryKey: ["live", "deletion-setting", country] });
       void queryClient.invalidateQueries({ queryKey: key });
@@ -73,7 +76,7 @@ export function LiveDeletionRequests() {
       <form className="live-form" data-testid="deletion-setting" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <h4>{tr("Erase setting (country Standard)")}</h4>
         <label className="field"><span>{tr("Country")}</span>
-          <select value={country} onChange={(event) => { setCountry(event.target.value as (typeof COUNTRIES)[number]); setDays(""); setOn(null); }}>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+          <select value={country} onChange={(event) => { setCountry(event.target.value as (typeof COUNTRIES)[number]); setDays(null); setOn(null); }}>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
         </label>
         <label className="field"><span>{tr("Erase after (days)")}</span><input inputMode="numeric" min={ERASE_DAYS_MIN} max={ERASE_DAYS_MAX} value={shownDays} disabled={!editable} onChange={(event) => setDays(event.target.value)} /></label>
         <label className="field-check"><input type="checkbox" checked={shownOn} disabled={!editable} onChange={(event) => setOn(event.target.checked)} /> {tr("Erase on (off = count only, nothing is erased)")}</label>
