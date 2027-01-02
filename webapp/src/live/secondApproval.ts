@@ -120,10 +120,26 @@ export async function loadApprovals(client: LiveClient, status: ApprovalItem["st
   const body = (await client.json(`/admin/approvals?status=${status}&limit=50`)) as { items?: unknown[] };
   return (body?.items ?? []).map(approvalItemOf).filter((x): x is ApprovalItem => x !== null);
 }
-export async function decide(client: LiveClient, approvalId: string, decision: "approve" | "reject", note: string): Promise<void> {
+export async function decide(client: LiveClient, approvalId: string, decision: "approve" | "reject", note: string): Promise<unknown> {
   const text = note.trim();
-  await moneyPost(client, `approval:${approvalId}`, `/admin/approvals/${encodeURIComponent(approvalId)}/${decision}`, text ? { note: text.slice(0, 500) } : {});
+  return moneyPost(client, `approval:${approvalId}`, `/admin/approvals/${encodeURIComponent(approvalId)}/${decision}`, text ? { note: text.slice(0, 500) } : {});
 }
+
+/** The server's own rejection at the moment of Approve: the payout or the run changed since it was asked. */
+const CHANGED_NOTE = /^(?:payout_changed|run_changed):\s*/;
+/**
+ * What a decision says, from the request the server answers with (contract.json#adminApproval): the server can reject a
+ * request at the moment of Approve, and then nothing was paid. Words: owner 2027-01-01, decided by the release Fable.
+ */
+export function decidedText(answer: unknown) {
+  const { status, decisionNote } = (answer ?? {}) as { status?: unknown; decisionNote?: unknown };
+  if (status === "approved") return "Approved." as const;
+  if (status === "expired") return "Expired" as const;
+  if (status !== "rejected") return "Something failed." as const;
+  return typeof decisionNote === "string" && CHANGED_NOTE.test(decisionNote) ? "Not approved: it changed since it was asked. The requester must ask again." as const : "Rejected." as const;
+}
+/** Why a request was not approved, as a person reads it: a server rejection without its code, a colleague's note as written. */
+export const decisionNoteText = (note: string): string => note.replace(CHANGED_NOTE, "");
 
 /** Minor-unit digits per currency (SEK / EUR 2, TND 3). */
 export const minorDigitsOf = (currency: string) => (currency === "TND" ? 3 : 2);

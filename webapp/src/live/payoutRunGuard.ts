@@ -56,3 +56,10 @@ export function runChangedText(card: PayoutRunCard): string {
 export function freshCardLine(card: PayoutRunCard): string {
   return tr("Server now: {0} payouts · {1}", [card.count, runTotalText(card)]);
 }
+
+/** A run_changed refusal as this page says it, for both ways to approve a run (the button and the only admin's code); null for any other error. */
+export function runChangedError(error: unknown): ApiError | null {
+  const card = freshRunCard(error);
+  if (!card || !(error instanceof ApiError)) return null;
+  return new ApiError(409, runChangedText(card), { code: error.code, reason: "run_changed", projection: card, requestId: error.requestId ?? undefined, retryable: false });
+}

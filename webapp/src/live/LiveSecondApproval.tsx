@@ -4,7 +4,7 @@ import { UsersRound } from "lucide-react";
 import { tr, trx, uiLocale } from "../i18n";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 import { errorText, liveMoney, shortDateTime } from "./format";
-import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
+import { ACTION_LABEL, approvalErrorText, clearSecondFactorAsk, onSecondFactorAsk, secondFactorAsked, decide, decidedText, decisionNoteText, loadApprovals, loadApprovalSetting, minorDigitsOf, pendingOf, saveApprovalSetting, toMajor, type ApprovalItem } from "./secondApproval";
 import { loadTotpState } from "./twoFactor";
 import { ErrorLine } from "./ui";
 import { refundReasonLabel } from "./refundReasons";
@@ -80,6 +80,12 @@ export function LiveSecondApproval() {
   );
 }
 
+/** What a request would pay. Several amounts come as `run` and are all said; one of them alone would mislead. */
+function ApprovalAmount({ item }: { item: ApprovalItem }) {
+  if (!item.run?.total.length) return item.amount ? liveMoney(item.amount) : "—";
+  return <span data-testid="approval-run">{tr("{0} payouts", [item.run.count])}: {item.run.total.map(liveMoney).join(" + ")}</span>;
+}
+
 function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean; onDone: (text: string) => void }) {
   const session = useLiveSessionMaybe();
   const [note, setNote] = useState("");
@@ -88,8 +94,7 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
   const run = async (decision: "approve" | "reject") => {
     setBusy(true);
     try {
-      await decide(session.client, item.approvalId, decision, note);
-      onDone(decision === "approve" ? tr("Approved.") : tr("Rejected."));
+      onDone(tr(decidedText(await decide(session.client, item.approvalId, decision, note))));
     } catch (error) {
       onDone(errText(error));
     } finally {
@@ -99,10 +104,9 @@ function ApprovalRow({ item, mine, onDone }: { item: ApprovalItem; mine: boolean
   return (
     <li className="op-inline wrap" data-testid="approval-row">
       <span>
-        {trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
-        {item.run ? <> · <span data-testid="approval-run">{tr("{0} payouts", [item.run.count])}: {item.run.total.map(liveMoney).join(" + ")}</span></> : null}
+        {trx(ACTION_LABEL[item.action] ?? item.action)} · <ApprovalAmount item={item} /> · {item.targetId} · {shortDateTime(item.requestedAt, uiLocale())}
         {item.reasonCode ? <> · <b data-testid="approval-reason">{refundReasonLabel(item.reasonCode)}</b></> : null}
-        {item.decisionNote ? <> · {tr("Reason")}: {item.decisionNote}</> : null}
+        {item.decisionNote ? <> · {tr("Reason")}: {decisionNoteText(item.decisionNote)}</> : null}
       </span>
       {item.status === "pending_approval" && !mine ? (
         <>
@@ -144,7 +148,7 @@ export function LiveApprovalsQueue() {
         <>
           <h4>{tr("My requests that were not approved")}</h4>
           <ul className="pm-list">{money([...lists.data.rejected, ...lists.data.expired]).filter((i) => i.requestedBy === me).map((item) => (
-            <li key={item.approvalId} data-testid="approval-mine-closed">{trx(ACTION_LABEL[item.action] ?? item.action)} · {item.amount ? liveMoney(item.amount) : "—"} · {item.status === "expired" ? tr("Expired") : tr("Rejected")}{item.decisionNote ? <> · {item.decisionNote}</> : null}</li>
+            <li key={item.approvalId} data-testid="approval-mine-closed">{trx(ACTION_LABEL[item.action] ?? item.action)} · <ApprovalAmount item={item} /> · {item.status === "expired" ? tr("Expired") : tr("Rejected")}{item.decisionNote ? <> · {decisionNoteText(item.decisionNote)}</> : null}</li>
           ))}</ul>
         </>
       ) : null}

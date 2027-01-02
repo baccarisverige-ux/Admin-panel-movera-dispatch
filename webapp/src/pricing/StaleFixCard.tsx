@@ -19,7 +19,7 @@ export function StaleFixCard({ value, saved, canEdit, onStandard, onChange }: Pr
         <small>{tr("A driver app in the background on a phone that stands still sends its last position again. For this many minutes such a parked car stays on the rider's map and gets offers, with the distance from that last point. A car that was moving, or a phone that stops sending, keeps the 5-minute rule. The live map shows “Old position · measured X min ago”.")}</small>
         {!onStandard ? <small className="dx-note">{tr("Set for the whole country: choose the country Standard at the top to change it.")}</small> : null}
       </div>
-      <NumberField info="tips.staleFixMaxMinutes" label={tr("Old position of a parked car counts for")} was={saved} value={value} unit={tr("min")} step={1} min={STALE_FIX_RANGE.min} max={STALE_FIX_RANGE.max} disabled={!canEdit || !onStandard} changed={value !== saved} onChange={(minutes) => onChange(Math.round(minutes))} />
+      <NumberField whole info="tips.staleFixMaxMinutes" label={tr("Old position of a parked car counts for")} was={saved} value={value} unit={tr("min")} step={1} min={STALE_FIX_RANGE.min} max={STALE_FIX_RANGE.max} disabled={!canEdit || !onStandard} changed={value !== saved} onChange={(minutes) => onChange(Math.round(minutes))} />
     </div>
   );
 }

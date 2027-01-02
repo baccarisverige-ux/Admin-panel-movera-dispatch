@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { tr, trx } from "../i18n";
+import { tr, trSentences, trx } from "../i18n";
 import { useLiveSessionMaybe } from "../live/LiveSessionContext";
 import { useMarketScope } from "../markets/useMarketScope";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
+import { useNumberText } from "../pricing/useNumberText";
+import { RATE_DECIMALS } from "../pricing/numberInput";
 import { ConfirmInfo } from "../ui/ConfirmInfo";
 import { Modal } from "../ui/Modal";
 import { SettingInfo } from "../ui/SettingInfo";
@@ -12,6 +15,18 @@ import { exemptMissing, INVOICE_COUNTRIES, invoiceLineLabel, LINE_TYPES, RULE_KI
 type Text3 = { sv: string; fr: string; en: string };
 const EMPTY: Text3 = { sv: "", fr: "", en: "" };
 const LANGS = [["sv", "Swedish"], ["fr", "French"], ["en", "English"]] as const;
+
+/** A number that may be empty, read the same in every browser; a text that can mean two numbers is asked again. */
+function NumberBox({ label, value, decimals, placeholder, disabled, onChange }: { label: string; value: number | null; decimals: number; placeholder?: string; disabled: boolean; onChange: (value: number | null) => void }) {
+  const { box, refused, errorId } = useNumberText({ value, label, decimals, disabled, onChange });
+  return (
+    <>
+      {/* info-skip: the box itself; each place it stands at has its own i beside it */}
+      <input {...box} aria-label={label} aria-describedby={refused ? errorId : undefined} placeholder={placeholder} />
+      {refused ? <small id={errorId} className="num-field-error" role="status">{trSentences(refused)}</small> : null}
+    </>
+  );
+}
 
 /**
  * v0.18.226 P1b admin step A (contract.json#sellerDetails.invoice.settings; Fable admin plan A): Settings › Invoices of
@@ -60,10 +75,10 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
   const setText = (key: "exemptText" | "onBehalfText", lang: keyof Text3, value: string) => draft && setDraft({ ...draft, [key]: { ...(draft[key] ?? EMPTY), [lang]: value } });
   const lineName = (type: string) => { const key = invoiceLineLabel(type); return key ? trx(key) : type; };
   const partName = (part: string) => (part === "vatRatePct" ? tr("The country's VAT rate (%)") : lineName(part));
-  const num = (value: string) => (value.trim() === "" ? null : Number(value.replace(",", ".")));
+  const fieldErrors = useFieldErrors();
 
   async function save() {
-    if (!live || !draft || issue || !reason.trim()) return;
+    if (!live || !draft || issue || fieldErrors.first || !reason.trim()) return;
     setBusy(true);
     setFailure("");
     try {
@@ -106,20 +121,21 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
           {exemptMissing(saved) ? (
             <p className="fd-banner amber" data-testid="invoice-settings-exempt-missing">{tr("No VAT-exempt sentence yet: a seller not registered for VAT gets no invoice in this country.")}</p>
           ) : null}
+          <FieldErrorScope value={fieldErrors.report}>
           <div className="field-grid">
             <label>
               {tr("The country's VAT rate (%)")}{" "}
-              <input type="number" step="0.01" aria-label={tr("The country's VAT rate (%)")} value={draft.vatRatePct ?? ""} placeholder={tr("Not set")} disabled={!canEdit} onChange={(e) => set({ vatRatePct: num(e.target.value) })} />
+              <NumberBox label={tr("The country's VAT rate (%)")} decimals={RATE_DECIMALS} value={draft.vatRatePct} placeholder={tr("Not set")} disabled={!canEdit} onChange={(vatRatePct) => set({ vatRatePct })} />
               <SettingInfo id="invoice.vatRatePct" label={tr("The country's VAT rate (%)")} />
             </label>
             <label>
               {tr("Keep invoices (years)")}{" "}
-              <input type="number" aria-label={tr("Keep invoices (years)")} value={draft.invoiceRetentionYears ?? ""} placeholder={tr("Not set")} disabled={!canEdit} onChange={(e) => set({ invoiceRetentionYears: num(e.target.value) })} />
+              <NumberBox label={tr("Keep invoices (years)")} decimals={0} value={draft.invoiceRetentionYears} placeholder={tr("Not set")} disabled={!canEdit} onChange={(invoiceRetentionYears) => set({ invoiceRetentionYears })} />
               <SettingInfo id="invoice.invoiceRetentionYears" label={tr("Keep invoices (years)")} />
             </label>
             <label>
               {tr("Keep Movera's own records (years)")}{" "}
-              <input type="number" aria-label={tr("Keep Movera's own records (years)")} value={draft.platformRetentionYears ?? ""} placeholder={tr("Not set")} disabled={!canEdit} onChange={(e) => set({ platformRetentionYears: num(e.target.value) })} />
+              <NumberBox label={tr("Keep Movera's own records (years)")} decimals={0} value={draft.platformRetentionYears} placeholder={tr("Not set")} disabled={!canEdit} onChange={(platformRetentionYears) => set({ platformRetentionYears })} />
               <SettingInfo id="invoice.platformRetentionYears" label={tr("Keep Movera's own records (years)")} />
             </label>
           </div>
@@ -143,7 +159,7 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
                     <td>
                       {rule?.rule === "other_rate" ? (
                         // info-at: invoice.lineRules
-                        <input type="number" step="0.01" aria-label={tr("Rate of {0} (%)", [lineName(type)])} value={rule.pct ?? ""} disabled={!canEdit} onChange={(e) => setDraft({ ...draft, lineRules: { ...draft.lineRules, [type]: { rule: "other_rate", pct: num(e.target.value) ?? undefined } } })} />
+                        <NumberBox label={tr("Rate of {0} (%)", [lineName(type)])} decimals={RATE_DECIMALS} value={rule.pct ?? null} disabled={!canEdit} onChange={(pct) => setDraft({ ...draft, lineRules: { ...draft.lineRules, [type]: { rule: "other_rate", pct: pct ?? undefined } } })} />
                       ) : null}
                     </td>
                   </tr>
@@ -151,6 +167,7 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
               })}
             </tbody>
           </table>
+          </FieldErrorScope>
 
           <h4 className="op-sub">{tr("Seller not registered for VAT")} <SettingInfo id="invoice.exemptText" label={tr("Seller not registered for VAT")} /></h4>
           <div className="field-grid">
@@ -184,7 +201,7 @@ export default function InvoiceSettingsPanel({ editable }: { editable: boolean }
           {notice ? <p role="status">{notice}</p> : null}
           {failure ? <p role="alert" className="pl-warn">{failure}</p> : null}
           {editable ? (
-            <button type="button" data-command="admin.server.invoiceSettings" className="dash-btn publish" disabled={!dirty || busy || issue !== null} onClick={() => { setNotice(""); setFailure(""); setAsking(true); }}>
+            <button type="button" data-command="admin.server.invoiceSettings" className="dash-btn publish" disabled={!dirty || busy || issue !== null || fieldErrors.first !== null} onClick={() => { setNotice(""); setFailure(""); setAsking(true); }}>
               {tr("Save invoice settings")}
             </button>
           ) : <p className="dx-calm">{tr("Only admins who publish settings can change these.")}</p>}
