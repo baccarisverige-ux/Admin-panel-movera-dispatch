@@ -77,7 +77,12 @@ export function LiveCardLimits() {
   );
 }
 
+/** One box per rider: what was said about one is not shown on the next one's page. */
 export function LiveRiderCardBlock({ riderId }: { riderId: string }) {
+  return <RiderCardBlockBox key={riderId} riderId={riderId} />;
+}
+
+function RiderCardBlockBox({ riderId }: { riderId: string }) {
   const session = useLiveSessionMaybe();
   const canRead = session?.can("finance.read") ?? false;
   const canEdit = session?.can("finance.edit") ?? false;
@@ -89,8 +94,8 @@ export function LiveRiderCardBlock({ riderId }: { riderId: string }) {
   const [notice, setNotice] = useState("");
   const inFlight = useRef(false);
   const block = read.data;
-  // Nothing to say: no block and no refused attempt counted.
-  if (!session || !canRead || !block || (!block.blocked && block.failuresLastDay === 0)) return null;
+  // Nothing to say: no block, no refused attempt counted and no answer to read.
+  if (!session || !canRead || !block || (!block.blocked && block.failuresLastDay === 0 && !notice)) return null;
   const unblock = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
