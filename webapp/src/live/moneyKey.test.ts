@@ -482,7 +482,7 @@ test("1b ii: a request on its way is not shown in the other tab as lost, and the
   assert.equal(two.heldMoneyRequests().length, 1);
 });
 
-test("1b ii: it ends after 24 hours (the server knows the key no longer), in the browser and in the tab that pressed", async () => {
+test("1b ii: after 23 hours (the server may have forgotten the key) it is never sent again and does not end by itself: only 'drop it' ends it, in every tab", async () => {
   const storage = browserStorage();
   let now = Date.parse("2026-12-23T10:00:00Z");
   const one = await tab(storage);
@@ -490,12 +490,24 @@ test("1b ii: it ends after 24 hours (the server knows the key no longer), in the
   for (const t of [one, two]) t.setMoneyClock(() => now);
   const { client, sent } = fakeClient([timeout, ok({})]);
   await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)));
-  now += 24 * 60 * 60_000 - 1000;
-  assert.equal(two.heldMoneyRequests().length, 1);
+  const state = (t: Tab) => t.heldMoneyRequests().map((item) => [item.canSend, item.canDrop]);
+  now += 23 * 60 * 60_000 - 1000;
   await assert.rejects(one.moneyPost(client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof one.MoneyHeldError);
+  assert.deepEqual([state(one), state(two)], [[[true, false]], [[false, false]]]);
+  const { intent } = one.heldMoneyRequests()[0]!;
+  one.dropHeld(intent);
+  two.dropHeld(intent);
+  assert.equal(two.heldMoneyRequests().length, 1, "before that age nothing is dropped unasked");
   now += 2000;
-  assert.deepEqual([two.heldMoneyRequests(), one.heldMoneyRequests()], [[], []]);
-  assert.equal(storage.map.size, 0);
+  assert.deepEqual([state(one), state(two)], [[[false, true]], [[false, true]]]);
+  await assert.rejects(one.resendHeld(intent), (e: unknown) => e instanceof one.MoneyHeldError); // never "Sent." when nothing was sent
+  now += 10 * 24 * 60 * 60_000;
+  for (const t of [one, two]) await assert.rejects(t.moneyPost(client, "", REFUND, refundBody(10000)), (e: unknown) => e instanceof t.MoneyHeldError);
+  assert.equal(sent.length, 1, "nothing was sent again");
+  const [name] = [...storage.map.keys()];
+  two.dropHeld(intent);
+  one.storedMoneyChanged(name!, null); // what the browser tells the other tab
+  assert.deepEqual([storage.map.size, state(one), state(two)], [0, [], []]);
   await one.moneyPost(client, "", REFUND, refundBody(10000));
   assert.notEqual(sent[1]!.key, sent[0]!.key);
 });

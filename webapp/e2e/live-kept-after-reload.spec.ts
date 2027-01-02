@@ -80,3 +80,27 @@ test("the admin's other tab shows it at once and sends nothing; sent again in it
   expect(keys).toEqual([keys[0], keys[0]]);
   await expect(other.getByTestId("held-money")).toHaveCount(0);
 });
+
+test("a request of 23 hours ago: no second sending, only 'Drop it', in the tab that pressed and after a reload", async ({ page }) => {
+  const keys: string[] = [];
+  const start = new Date("2026-12-23T10:00:00Z");
+  await page.clock.install({ time: start });
+  await open(page, keys, []);
+  await giveBack(page);
+  await giveBack(page, "5");
+  const box = page.getByTestId("held-money");
+  await expect(box.getByRole("button")).toHaveText(["Send the earlier one again"]);
+  await page.clock.setSystemTime(new Date(start.getTime() + 23 * 60 * 60_000 + 60_000));
+  await page.clock.runFor(16_000); // the box looks again every 15 seconds
+  await expect(box.getByRole("button")).toHaveText(["Drop it"]);
+  await expect(box).toContainText("Check the record before you choose.");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/after-23-hours.png` });
+  expect(keys).toHaveLength(1);
+  await page.reload();
+  await expect(box.getByRole("button")).toHaveText(["Drop it"]);
+  await box.getByRole("button", { name: "Drop it" }).click();
+  await expect(box.getByTestId("held-money-item")).toHaveCount(0);
+  await expect(box.getByRole("status")).toContainText("Dropped here only: this does not take back money that may already have moved.");
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((name) => name.includes("kept-money")))).toEqual([]);
+  expect(keys).toHaveLength(1);
+});
