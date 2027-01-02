@@ -591,7 +591,7 @@ export function DriversMap({ drivers, market, zones, hidden, withScope, focusId 
             <div><dt>{tr("Waiting")}</dt><dd>{trn("{0} {1} min", <Clock size={12} aria-hidden="true" />, request.waitingMin)}</dd></div>
             <div><dt>{tr("Trip")}</dt><dd>{access.trips ? <Link to={withScope(`/trips/${request.tripId}`)}>{request.tripId}</Link> : request.tripId}</dd></div>
           </dl>
-          {renderAssign ? <MapFocusContext.Provider value={mapFocus}>{renderAssign(request)}</MapFocusContext.Provider> : null}
+          {renderAssign ? <MapFocusContext.Provider key={request.tripId} value={mapFocus}>{/* one money box per ride */renderAssign(request)}</MapFocusContext.Provider> : null}
         </aside>
       ) : null}
       {waybillOpen && trip ? <WaybillDialog waybill={trip.waybill} onClose={() => setWaybillOpen(false)} /> : null}

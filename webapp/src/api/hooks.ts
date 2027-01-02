@@ -137,6 +137,10 @@ const globalCommandListeners = new Set<() => void>();
 function setGlobalCommandBusy(next: boolean) {
   if (globalCommandBusy === next) return;
   globalCommandBusy = next;
+  tellGlobalCommandBusy();
+}
+
+function tellGlobalCommandBusy() {
   for (const listener of globalCommandListeners) listener();
 }
 
@@ -186,7 +190,8 @@ export function useCommands() {
     await client.invalidateQueries({ predicate: (query) => queryTouched(query.queryKey, touched) });
   }
 
-  async function run(id: string, extra: Partial<CommandInput> = {}, onError?: (error: unknown) => void) {
+  /** `onDone` is the screen's follow-up: it runs before the buttons come on again, so they never see what was just sent. */
+  async function run(id: string, extra: Partial<CommandInput> = {}, onError?: (error: unknown) => void, onDone?: (result: CommandResult) => void) {
     const spec = commandById(id);
     if (!spec) throw new Error(`Unknown command ${id}`);
     if (lock.current || globalCommandBusy) {
@@ -213,7 +218,9 @@ export function useCommands() {
     if (api.kind === "http" && liveClass(id) === "screen") {
       setPhase("committed");
       setMessage("");
-      return { message: "", operationId: extra.idempotencyKey ?? newIdempotencyKey(id), status: "committed" as const, rev: 0 };
+      const shown = { message: "", operationId: extra.idempotencyKey ?? newIdempotencyKey(id), status: "committed" as const, rev: 0 };
+      onDone?.(shown);
+      return shown;
     }
 
     lock.current = true;
@@ -248,6 +255,7 @@ export function useCommands() {
       setMessage(CHECKING_MESSAGE);
     }, 900);
     const actorId = session.agent?.id ?? "signed-out";
+    let done: CommandResult | undefined;
 
     /** Asks the server what happened to this operation key. */
     async function recheck(fallback: string, answer?: CommandResult) {
@@ -301,6 +309,7 @@ export function useCommands() {
       const reread = refresh(spec, extra, expectedRev, result.rev);
       if (api.kind === "http") await atMost(reread, REFRESH_WAIT_MS);
       else await reread;
+      done = result;
       return result;
     } catch (error) {
       clearTimeout(timer);
@@ -317,8 +326,14 @@ export function useCommands() {
       await client.invalidateQueries();
       return undefined;
     } finally {
+      // Free for a command the follow-up sends itself; the buttons hear of it only after the follow-up (one drawn state).
       lock.current = false;
-      setGlobalCommandBusy(false);
+      globalCommandBusy = false;
+      try {
+        if (done) onDone?.(done);
+      } finally {
+        tellGlobalCommandBusy();
+      }
     }
   }
 

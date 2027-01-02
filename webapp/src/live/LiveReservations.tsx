@@ -60,6 +60,14 @@ export function LiveReservations() {
   const [reason, setReason] = useState("");
   const [driverId, setDriverId] = useState("");
   const [amount, setAmount] = useState("");
+  const [typedFor, setTypedFor] = useState(""); // the ride the boxes were opened for
+  const clear = () => { setReason(""); setDriverId(""); setAmount(""); };
+  /** What was typed for one ride never stands in another ride's boxes. */
+  const openFor = (trip: ServerReservation, action: Exclude<ReservationAction, "open">) => {
+    if (trip.tripId !== typedFor) clear();
+    setTypedFor(trip.tripId);
+    setOpen({ tripId: trip.tripId, action, shown: shownTrip(trip) });
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
@@ -72,15 +80,13 @@ export function LiveReservations() {
     try {
       // The ride is read again and the step goes only when it is still the one the admin saw (live/tripShown.ts).
       const trip = await client.json<ServerReservation>(`/admin/trips/${encodeURIComponent(tripId)}`);
-      const call = reservationCall(action, trip, { reason, driverId, amountMinor: raiseAmountMinor(amount, trip) ?? 0 });
+      const call = reservationCall(action, trip, tripId === typedFor ? { reason, driverId, amountMinor: raiseAmountMinor(amount, trip) ?? 0 } : {});
       if (action !== "contact" && !moneyOpen(call.path, call.body) && !sameRide(trip, shown)) throw rideChanged();
       const answer = await postMaybeMoney<unknown>(client, `reservation:${call.path}`, call.path, call.body);
       // v0.18.226 Part B (contract.json#adminApproval.partB): a raise over the maximum waits for a second admin.
       setNotice(pendingOf(answer) ? tr("Over the limit: waiting for a second admin.") : tr("Done: {0}.", [trx(BUTTON[action])]));
       setOpen(null);
-      setReason("");
-      setDriverId("");
-      setAmount("");
+      clear();
       void queryClient.invalidateQueries({ queryKey: ["live", "reservations"] });
     } catch (failure) {
       const said = orRideChanged(failure);
@@ -131,7 +137,7 @@ export function LiveReservations() {
                   <span className="op-inline">
                     <Link className="dash-btn small ghost" to={`/trips/${trip.tripId}`}>{tr("Open")}</Link>
                     {canAct ? reservationActions(trip).filter((a): a is Exclude<ReservationAction, "open"> => a !== "open").map((action) => (
-                      <ActButton key={action} action={action} disabled={busy} onClick={() => (action === "dispatchNow" ? void run(trip.tripId, action, shownTrip(trip)) : setOpen({ tripId: trip.tripId, action, shown: shownTrip(trip) }))}>{trx(BUTTON[action])}</ActButton>
+                      <ActButton key={action} action={action} disabled={busy} onClick={() => (action === "dispatchNow" ? void run(trip.tripId, action, shownTrip(trip)) : openFor(trip, action))}>{trx(BUTTON[action])}</ActButton>
                     )) : null}
                   </span>
                   {open?.tripId === trip.tripId ? (

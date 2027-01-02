@@ -215,9 +215,7 @@ export function CommandButton({
       idempotencyKey,
       sliceKey,
       value,
-    }, onError).then((result) => {
-      if (result) onDone?.(result);
-    });
+    }, onError, onDone);
   }
 
   if (live && !liveHandles(command)) return null;
