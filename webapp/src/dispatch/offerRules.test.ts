@@ -98,8 +98,8 @@ test("G4 live fix: the Rider raise limit box carries the contract's min, max and
   const field = readFileSync(new URL("../pricing/NumberField.tsx", import.meta.url), "utf8");
   for (const attribute of ["min={min}", "max={max}", "step={step}"]) assert.ok(field.includes(attribute), `the input has ${attribute}`);
   // Typed out of range: the box says so and the value is not passed on (numberInputError), like the other rule cards.
-  assert.equal(numberInputError("0.5", 1, 3, "×"), "Min 1 ×.");
-  assert.equal(numberInputError("4", 1, 3, "×"), "Max 3 ×.");
+  assert.equal(numberInputError("0.5", 1, 3, "×"), "at least 1 ×");
+  assert.equal(numberInputError("4", 1, 3, "×"), "at most 3 ×");
   assert.equal(numberInputError("2,5", 1, 3, "×"), null);
   for (const maxFactor of [0.9, 3.1]) assert.ok(zoneIssues({ ...zone(), raisePrice: { maxFactor } }).includes("Rider raise limit: must be 1× to 3× the booked price."));
 });

@@ -11,6 +11,7 @@ import contract from "../../../contracts/contract.json" with { type: "json" };
 import type { Doc } from "./configDocs.ts";
 import type { LiveMoney } from "./types.ts";
 import { parseMinor } from "./format.ts";
+import { readNumber } from "../pricing/numberInput.ts";
 import { CURRENCIES, isCurrency } from "../domain/money.ts";
 
 type CapRange = { minMinor: number; maxMinor: number };
@@ -168,7 +169,7 @@ export function limitsCheck(doc: Doc | null | undefined, country: string, form: 
       }
     }
   }
-  const pairs = /^\s*\d+\s*$/.test(form.pairText) ? Number(form.pairText) : Number.NaN;
+  const pairs = readNumber(form.pairText, 0);
   const pairProblem = pairTripsProblem(pairs);
   const change: CreditLimitsChange = {};
   if (!problem) {

@@ -4,6 +4,8 @@ import { CommandButton } from "../ui/CommandButton";
 import { currentLanguage, tr, uiLocale } from "../i18n/core";
 import { shortDate } from "./format";
 import type { LiveRiderModeration as Moderation } from "../api/seed";
+import { WholeBox } from "../ui/WholeBox";
+import { FieldErrorScope, useFieldErrors } from "../ui/fieldErrors";
 import { useLiveSessionMaybe } from "./LiveSessionContext";
 
 /**
@@ -22,6 +24,7 @@ export function LiveRiderModeration({ riderId, moderation, canEdit: roleAllows }
   const session = useLiveSessionMaybe();
   const canEdit = roleAllows && (session?.can("riders.block") ?? false);
   const [days, setDays] = useState(7);
+  const fieldErrors = useFieldErrors();
   const [notice, setNotice] = useState("");
   const level = moderation?.level ?? "none";
   const language = currentLanguage();
@@ -36,7 +39,7 @@ export function LiveRiderModeration({ riderId, moderation, canEdit: roleAllows }
       after={label}
       value={to === "paused" ? { level: to, pauseDays: days } : { level: to }}
       reasonChoices={choices}
-      disabled={!canEdit || (to === "paused" && !(days >= 1 && days <= 365))}
+      disabled={!canEdit || (to === "paused" && (!(days >= 1 && days <= 365) || fieldErrors.first !== null))}
       onDone={() => setNotice(tr("Saved."))}
     >
       {label}
@@ -52,7 +55,7 @@ export function LiveRiderModeration({ riderId, moderation, canEdit: roleAllows }
       </p>
       <div className="fd-action-row">
         {level !== "warning" ? step("warning", tr("Warn"), "dash-btn ghost") : null}
-        <label className="fd-reason"><span>{tr("Days")}</span><input type="number" min={1} max={365} aria-label={tr("Pause days")} value={days} onChange={(event) => setDays(Number(event.target.value))} /></label>
+        <FieldErrorScope value={fieldErrors.report}><label className="fd-reason"><span>{tr("Days")}</span><WholeBox size={6} label={tr("Pause days")} value={days} onChange={setDays} /></label></FieldErrorScope>
         {step("paused", tr("Pause"), "dash-btn ghost")}
         {level !== "banned" ? step("banned", tr("Ban"), "dash-btn danger") : null}
         {level !== "none" ? step("none", tr("Clear"), "dash-btn") : null}
